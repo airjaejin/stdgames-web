@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STDGames · 생각하는 작은 게임</title>
-<meta name="claude:search" content="생각하는 작은 게임 83개를 그림 카드로 골라 바로 하는 목록 화면이다. 퍼즐, 낱말, 숫자, 손 빠르기 게임, 컴퓨터와 두는 판 놀이가 있다. 무료이고 가입과 광고가 없다. 기록은 이 기기의 브라우저에만 남는다. 미니게임 모음이다.">
-<meta name="description" content="생각하는 작은 게임 83개. 무료, 가입 없음, 광고 없음. 카드를 누르면 바로 시작한다.">
+<meta name="claude:search" content="생각하는 작은 게임 80개를 그림 카드로 골라 바로 하는 목록 화면이다. 퍼즐, 낱말, 숫자, 손 빠르기 게임, 컴퓨터와 두는 판 놀이가 있다. 무료이고 가입과 광고가 없다. 기록은 이 기기의 브라우저에만 남는다. 미니게임 모음이다.">
+<meta name="description" content="생각하는 작은 게임 80개. 무료, 가입 없음, 광고 없음. 카드를 누르면 바로 시작한다.">
 <meta name="theme-color" content="#2f6fde">
 <meta property="og:type" content="website">
-<meta property="og:title" content="STDGames · 생각하는 작은 게임 83개">
+<meta property="og:title" content="STDGames · 생각하는 작은 게임 80개">
 <meta property="og:description" content="무료 · 가입 없음 · 광고 없음. 퍼즐, 낱말, 숫자, 판 놀이를 브라우저에서 바로 한다.">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -17,129 +17,105 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="shared/base.css">
 <style>
-  header, .start, #duelWrap, .tools, .filters, .jump, main, footer { max-width: 760px; margin-left: auto; margin-right: auto; }
-  @media (min-width: 1000px) { header, .start, #duelWrap, .tools, .filters, .jump, main, footer { max-width: 1100px; } }
+  header, main, footer { max-width: 760px; margin-left: auto; margin-right: auto; }
+  @media (min-width: 1000px) { header, main, footer { max-width: 1100px; } }
   header { padding: 20px 16px 4px; }
   header h1 { margin: 0; font-size: 26px; line-height: 1.25; }
   header h1 small { display: block; font-size: 17px; font-weight: 600; color: var(--muted); margin-top: 2px; }
-  header p { margin: 8px 0 0; font-size: 15px; }
+  header p { margin: 8px 0 0; font-size: 15px; word-break: keep-all; overflow-wrap: anywhere; }
   header p b { color: var(--free); }
-  .tools { padding: 12px 16px 0; display: flex; gap: 8px; }
-  .search { flex: 1; min-width: 0; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 0 12px; font: inherit; font-size: 16px; }
-  .search::placeholder { color: var(--muted); }
-  .tools .btn { flex: none; }
-  .filters { margin-top: 10px; padding: 0 16px; display: flex; gap: 8px; flex-wrap: wrap; }
-  .filters button { min-height: 44px; font-size: 15px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
-  .filters button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
-  main { padding: 12px 16px 32px; }
-  h2.group { font-size: 16px; color: var(--muted); margin: 20px 0 8px; font-weight: 700; }
-  h2.group span { font-weight: 400; font-size: 14px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-  @media (min-width: 1000px) { .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
-  a.card {
+  main { padding: 0 16px 24px; }
+  /* 세 칸: 처음이면 여기부터, 아무거나 한 판, 오늘의 게임 */
+  .sec { margin-top: 16px; }
+  .sec > h2 { margin: 0 0 8px; font-size: 19px; }
+  .g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  @media (min-width: 700px) { .g3 { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; } }
+  a.card.mini {
     display: block; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 10px 12px; text-decoration: none; color: inherit; box-shadow: var(--shadow); overflow: hidden;
+    padding: 8px; text-decoration: none; color: inherit; box-shadow: var(--shadow); overflow: hidden;
+    word-break: keep-all; overflow-wrap: anywhere;
   }
-  a.card, header p { word-break: keep-all; overflow-wrap: anywhere; }
-  a.card:hover { border-color: var(--accent); }
-  a.card picture { display: block; margin: -10px -12px 8px; aspect-ratio: 4 / 3; background: var(--bg); border-bottom: 1px solid var(--line); }
-  a.card picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  a.card .t { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; line-height: 1.3; }
-  a.card .m { font-size: 13px; line-height: 1.4; color: var(--accent-text); margin-top: 3px; font-weight: 600; }
-  a.card .r { font-size: 14px; line-height: 1.45; color: var(--ink); margin-top: 4px; }
-  a.card .s { font-size: 13px; color: var(--muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
-  a.card .s:empty { display: none; }
-  .tag { font-size: 13px; font-weight: 600; padding: 0 6px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); line-height: 1.6; }
-  .tag.think { color: var(--t-think); } .tag.hand { color: var(--t-hand); } .tag.board { color: var(--t-board); } .tag.luck { color: var(--t-luck); }
-  .tag.day { color: var(--ink); }
-  #duelWrap { padding: 0 16px; }
-  .duel { background: var(--panel); border: 2px solid var(--accent); border-radius: var(--radius); padding: 12px; margin-top: 12px; }
-  @media (min-width: 1000px) { .duel .grid { grid-template-columns: repeat(3, minmax(0, 240px)); } }
-  .duel h2 { margin: 0; font-size: 18px; }
-  .duel .sub { margin: 10px 0 0; font-size: 14px; color: var(--muted); word-break: keep-all; }
-  .duel .prog { margin: 4px 0 10px; font-size: 15px; font-weight: 700; color: var(--ink); }
-  .duel .prog.all { color: var(--free); }
+  a.card.mini:hover { border-color: var(--accent); }
+  a.card.mini picture { display: block; margin: -8px -8px 6px; aspect-ratio: 4 / 3; background: var(--bg); border-bottom: 1px solid var(--line); }
+  a.card.mini picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  a.card.mini .t { font-weight: 700; font-size: 14px; line-height: 1.3; min-height: 2.6em; }
+  a.card.mini .s { font-size: 13px; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  a.card.mini .s:empty { display: none; }
+  a.card.mini .s.done { color: var(--free); font-weight: 700; }
+  .tag { font-size: 13px; font-weight: 600; padding: 0 5px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); line-height: 1.6; white-space: nowrap; }
+  .tag.new { color: var(--accent-text); border-color: var(--accent); }
+  .randRow { margin-top: 16px; }
+  .randRow .btn { width: 100%; min-height: 52px; font-size: 18px; font-weight: 700; }
+  /* 열린 수, 열쇠, 다음 열쇠 */
+  #openBar { margin-top: 10px; }
+  #openBar:empty { display: none; }
+  .ob { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--ink); }
+  .ob b { font-variant-numeric: tabular-nums; }
+  .ob .bar { flex: 1 1 100px; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; min-width: 60px; }
+  .ob .bar i { display: block; height: 100%; background: var(--accent); }
+  .pickBtn { width: 100%; margin-top: 8px; min-height: 48px; font-size: 16px; }
+  .ob-next { margin: 6px 0 0; font-size: 14px; color: var(--muted); word-break: keep-all; }
+  .ob-next a { color: var(--accent-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  /* 오늘의 게임 */
+  .duel { background: var(--panel); border: 2px solid var(--accent); border-radius: var(--radius); padding: 12px; }
+  .duel > h2 { margin: 0; }
+  .duel .prog { margin: 2px 0 10px; font-size: 14px; font-weight: 600; color: var(--muted); word-break: keep-all; }
+  .duel .prog.all { color: var(--free); font-weight: 700; }
+  .duel a.card.mini { box-shadow: none; }
+  .duel a.card.mini .s { color: var(--ink); }
+  .duel .tmr { margin: 8px 0 0; font-size: 14px; color: var(--muted); word-break: keep-all; }
   .duel .bundleRow { margin-top: 8px; }
   .duel .bundleRow .btn { width: 100%; }
   .duel .bundleRow .btn[hidden] { display: none; }
-  @media (min-width: 1000px) { .duel .bundleRow .btn { width: auto; } }
-  .duel .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .duel a.card { padding: 8px; box-shadow: none; }
-  .duel a.card picture { margin: -8px -8px 6px; }
-  .duel a.card .t { font-size: 14px; }
-  .duel a.card .s { margin-top: 4px; color: var(--ink); }
-  .duel a.card .s.done { color: var(--free); font-weight: 700; }
   .join { display: flex; gap: 8px; margin-top: 10px; }
   .join input { flex: 1; min-width: 0; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); padding: 0 12px; font: 700 18px/1 ui-monospace, Consolas, monospace; letter-spacing: 1px; text-transform: uppercase; }
-  .join input::placeholder { font-weight: 400; font-size: 15px; letter-spacing: 0; color: var(--muted); }
+  .join input::placeholder { font-weight: 400; font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--muted); }
   .myrooms { margin: 10px 0 0; padding: 0; list-style: none; }
+  .myrooms:empty { display: none; }
   .myrooms a { display: flex; justify-content: space-between; gap: 8px; min-height: 44px; align-items: center; padding: 0 4px; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 14px; }
   .myrooms a b { font-weight: 700; } .myrooms a span { color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+  /* 새 게임 고르기 창 */
+  .overlay .pk { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+  .overlay .pkc { display: flex; gap: 10px; align-items: flex-start; width: 100%; min-height: 44px; padding: 8px; font: inherit; color: var(--ink); text-align: left; cursor: pointer; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
+  .overlay .pkc:hover, .overlay .pkc:focus-visible { border-color: var(--accent); }
+  .overlay .pkc .im { flex: none; width: 88px; aspect-ratio: 4 / 3; border-radius: 6px; overflow: hidden; background: var(--panel); }
+  .overlay .pkc .im picture, .overlay .pkc .im img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .overlay .pkc .tx { display: flex; flex-direction: column; gap: 1px; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+  .overlay .pkc .why { font-size: 13px; font-weight: 600; color: var(--accent-text); }
+  .overlay .pkc .t { font-size: 15px; font-weight: 700; line-height: 1.3; }
+  .overlay .pkc .r { font-size: 13px; color: var(--muted); line-height: 1.4; }
   footer .row { display: flex; gap: 8px; flex-wrap: wrap; }
   .codebox { width: 100%; min-height: 88px; font: 13px/1.4 ui-monospace, monospace; padding: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); box-sizing: border-box; word-break: break-all; }
-  .jump { margin-top: 10px; padding: 0 16px; display: flex; gap: 0 6px; flex-wrap: wrap; }
-  .start { padding: 12px 16px 0; }
-  .start h2 { margin: 0 0 8px; font-size: 18px; }
-  .start .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  @media (min-width: 1000px) { .start .grid { grid-template-columns: repeat(3, minmax(0, 240px)); } }
-  .start a.card { padding: 8px 10px; box-shadow: none; }
-  .start a.card .t { font-size: 15px; }
-  .start a.card .r { font-size: 13px; color: var(--muted); margin-top: 2px; }
-  .start .btn { width: 100%; margin-top: 8px; }
-  @media (min-width: 1000px) { .start .btn { width: auto; } }
-  .jump a { flex: none; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center; padding: 0 10px; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
-  .empty { color: var(--muted); padding: 24px 0; text-align: center; }
-  .empty .btn { margin-top: 12px; }
-  .times { align-items: center; }
-  .times .lab { font-size: 14px; color: var(--muted); font-weight: 600; }
-  .times button { padding: 0 12px; }
-  .tag.min { color: var(--ink); font-weight: 500; }
-  p.gdesc { margin: -4px 0 8px; font-size: 14px; color: var(--muted); word-break: keep-all; }
-  .duel h2 .what { display: block; font-size: 14px; font-weight: 600; color: var(--ink); margin-top: 2px; }
-  .duel a.card .t { min-height: 2.6em; }
   footer h2 { font-size: 15px; color: var(--ink); margin: 18px 0 6px; }
   footer a { color: var(--accent-text); }
-  footer { padding: 8px 16px 32px; color: var(--muted); font-size: 14px; }
+  footer { padding: 8px 16px 32px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
   footer p { margin: 0 0 10px; word-break: keep-all; overflow-wrap: anywhere; }
-  :root { --free: #17703d; --t-think: #2558b8; --t-hand: #a84604; --t-board: #7a3db0; --t-luck: #16743e; }
-  @media (prefers-color-scheme: dark) { :root { --free: #6fd39a; --t-think: #8fb3f7; --t-hand: #ffa064; --t-board: #c9a2f0; --t-luck: #6fd39a; } }
+  :root { --free: #17703d; }
+  @media (prefers-color-scheme: dark) { :root { --free: #6fd39a; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>STDGames<small>생각하는 작은 게임 83개</small></h1>
+  <h1>STDGames<small>생각하는 작은 게임 80개</small></h1>
   <p><b>무료 · 가입 없음 · 광고 없음.</b> 카드를 누르면 바로 시작한다. 한 판은 대개 1~5분이다.</p>
 </header>
-<section class="start" aria-labelledby="startH">
+<main>
+<section class="sec" aria-labelledby="startH">
   <h2 id="startH">처음이면 여기부터</h2>
-  <div class="grid" id="startGrid"></div>
-  <button class="btn primary" id="randBtn">아무거나 한 판</button>
+  <div class="g3" id="startGrid"></div>
+  <div id="openBar" aria-live="polite"></div>
 </section>
+<div class="randRow"><button class="btn primary" id="randBtn" type="button">🎲 아무거나 한 판</button></div>
 <div id="duelWrap"></div>
-<div class="tools">
-  <input class="search" id="q" type="search" placeholder="게임 찾기 (예: 스도쿠, 지뢰, 낱말)" aria-label="게임 찾기">
-</div>
-<div class="filters">
-  <div class="filters-in" id="kindSeg" role="group" aria-label="고르기" style="display:contents">
-    <button data-k="" class="on" aria-pressed="true">전체</button>
-    <button data-k="daily">매일 새 문제</button>
-    <button data-k="duel">친구와 기록 겨루기</button>
-    <button data-k="think">머리 쓰기</button>
-    <button data-k="hand">손 빠르기</button>
-    <button data-k="board">컴퓨터와 두기</button>
-    <button data-k="luck">운</button>
-  </div>
-</div>
-<div class="filters times" id="timeSeg" role="group" aria-label="걸리는 시간">
-  <span class="lab">한 판</span><button data-m="1">1분</button><button data-m="3">3분쯤</button><button data-m="5">5분쯤</button><button data-m="10">10분 넘게</button>
-</div>
-<nav class="jump" id="jump" aria-label="묶음으로 가기"></nav>
-<main id="list" aria-live="polite"></main>
+</main>
 <footer>
   <h2>기록</h2>
-  <p>카드 아래 숫자는 이 기기에서 끝낸 판 수와 최고 기록이다. 기록은 이 브라우저에만 저장되고 어디로도 보내지 않는다. 기기를 바꿀 때는 '기록 옮기기'로 코드를 복사해 새 기기에 붙여 넣는다.</p>
+  <p>카드 아래 숫자는 이 기기에서 끝낸 판 수다. 최고 기록은 게임 화면에 나온다. 기록은 이 브라우저에만 저장되고 어디로도 보내지 않는다. 기기를 바꿀 때는 '기록 옮기기'로 코드를 복사해 새 기기에 붙여 넣는다.</p>
   <div class="row"><button class="btn" id="moveBtn">기록 옮기기</button><button class="btn" id="wipeBtn">이 기기의 기록 모두 지우기</button></div>
-  <h2>오늘의 대결과 대결방</h2>
+  <h2>게임 열기</h2>
+  <p>처음에는 맛보기 셋과 오늘의 게임 셋이 열려 있다. 게임을 처음 끝낼 때마다 열쇠가 하나 생기고(많아야 셋), '새 게임 고르기'에서 열쇠로 새 게임 하나를 연다. 연 게임은 '처음이면 여기부터'에 더해진다. 후보는 해 본 게임과 같은 묶음에서 둘, 아직 안 해 본 묶음에서 하나를 고른다. 오늘의 게임은 날마다 바뀌고, 한 번 해 본 게임은 계속 열려 있다.</p>
+  <div class="row"><button class="btn" id="allBtn">모든 게임 한꺼번에 열기</button></div>
+  <h2>오늘의 게임과 대결방</h2>
   <p>실시간 대전이 아니다. 같은 판을 각자 편할 때 하고 기록을 견준다. 게임을 끝내고 '친구 부르기'를 누르면 방 코드와 링크가 나온다. 링크에는 방 코드와 기록표(적은 이름과 기록)만 담기고, 기록표는 링크를 주고받을 때 합쳐진다. 링크의 기록은 고칠 수 있으니 친구끼리 재미로 겨룬다.</p>
   <h2>만든 곳과 이용 안내</h2>
   <p>STDGames는 혼자 만드는 작은 게임 모음이다. 고칠 점이나 물을 것은 <a href="https://github.com/airjaejin/stdgames-web/issues" rel="noopener">GitHub 이슈</a>에 남긴다.</p>
@@ -150,27 +126,22 @@
 <script src="games.js"></script>
 <script>
   const KIND = { think: '머리 쓰기', hand: '손 빠르기', board: '컴퓨터와 두기', luck: '운' };
-  let kind = '', query = '', mins = 0;
   const MINTXT = m => m >= 10 ? '10분 넘게' : '약 ' + m + '분';
-  function card(g) {
-    const s = STDG.statsFor(g.slug), a = document.createElement('a');
-    a.className = 'card'; a.href = 'games/' + g.slug + '/index.html';
-    a.innerHTML = '<picture><source media="(prefers-color-scheme: dark)" srcset="games/' + g.slug + '/thumb-dark.webp"><img src="games/' + g.slug + '/thumb.webp" alt="" width="360" height="270" loading="lazy" decoding="async"></picture><div class="t"></div>' + (g.mix ? '<div class="m"></div>' : '') + '<div class="r"></div><div class="s"></div>';
-    const t = a.querySelector('.t'), tag = document.createElement('span');
-    t.textContent = g.title + ' '; tag.className = 'tag ' + g.kind; tag.textContent = KIND[g.kind]; t.appendChild(tag);
-    if (g.min) { const d = document.createElement('span'); d.className = 'tag min'; d.textContent = MINTXT(g.min); t.appendChild(d); }
-    if (g.daily) { const d = document.createElement('span'); d.className = 'tag day'; d.textContent = '매일 새 문제'; t.appendChild(d); }
-    if (g.mix) a.querySelector('.m').textContent = g.mix;
-    a.querySelector('.r').textContent = g.rule;
-    if (s.finishes) a.querySelector('.s').textContent = (playedToday(s) ? '오늘 했음 · ' : '') + '끝낸 판 ' + s.finishes + (s.best !== null && s.best !== undefined && !(s.best === 0 && s.dir !== 'low') ? ' · 최고 ' + fmt(s.best) + (s.bestUnit || s.unit || '') + (s.dir === 'low' ? ' (낮을수록 좋다)' : '') : '');
-    return a;
-  }
   const TODAY = STDG.todaySeed(), fmt = v => typeof v === 'number' ? (Number.isInteger(v) ? v.toLocaleString('ko-KR') : String(Math.round(v * 100) / 100)) : String(v);
   const dayOf = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
-  const playedToday = s => !!s.last && dayOf(s.last) === TODAY;
-  // 오늘의 대결: 날짜로 정한 세 게임. 오늘 이 기기에서 연 모든 사람이 같은 세 게임, 같은 판을 받는다
-  function todayDuel() {
-    const pool = STDG_GAMES.filter(g => g.duel), r = STDG.rng('duel:' + TODAY), out = [];
+  const pic = g => '<picture><source media="(prefers-color-scheme: dark)" srcset="games/' + g.slug + '/thumb-dark.webp"><img src="games/' + g.slug + '/thumb.webp" alt="" width="360" height="270" loading="lazy" decoding="async"></picture>';
+  // 그림 카드 하나: 그림, 이름, 아래 한 줄
+  function mini(g, sub, href, tag) {
+    const a = document.createElement('a'); a.className = 'card mini'; a.href = href || ('games/' + g.slug + '/index.html');
+    a.innerHTML = pic(g) + '<div class="t"></div><div class="s"></div>';
+    a.querySelector('.t').textContent = g.title;
+    if (tag) { const b = document.createElement('span'); b.className = 'tag new'; b.textContent = tag; a.querySelector('.t').append(' ', b); }
+    a.querySelector('.s').textContent = sub || '';
+    return a;
+  }
+  // 오늘의 게임: 날짜로 정한 세 게임. 오늘 이 기기에서 연 모든 사람이 같은 세 게임, 같은 판을 받는다
+  function todayDuel(day) {
+    const pool = STDG_GAMES.filter(g => g.duel), r = STDG.rng('duel:' + (day || TODAY)), out = [];
     const hands = pool.filter(g => g.kind === 'hand'), minds = pool.filter(g => g.kind !== 'hand');
     const pick = arr => { const left = arr.filter(g => !out.includes(g)); out.push(left[Math.floor(r() * left.length)]); };
     pick(minds); pick(hands); pick(pool);
@@ -185,9 +156,8 @@
   }
   function duelBox() {
     const box = document.createElement('section'), list = todayDuel(), st = streak();
-    box.className = 'duel'; box.setAttribute('aria-label', '오늘의 묶음');
-    box.innerHTML = '<h2>오늘의 묶음 <span class="what">오늘의 세 판. 누구나 같은 판이다</span></h2><p class="prog" aria-live="polite"></p><div class="grid"></div><div class="bundleRow"><button class="btn" id="bundleShare" type="button">오늘 결과 보내기</button></div><p class="sub"></p><form class="join"><input id="roomIn" maxlength="9" placeholder="방 코드 넣기" aria-label="방 코드" autocomplete="off" spellcheck="false"><button class="btn primary" type="submit">들어가기</button></form><ul class="myrooms" aria-label="내 대결방"></ul>';
-    box.querySelector('.sub').textContent = '친구와 견주기: 세 판의 기록을 보내거나, 게임 결과에서 친구 부르기로 방을 만든다. 동시에 하지 않아도 된다. 친구가 보낸 방 코드(8글자)는 아래에 넣는다.';
+    box.className = 'sec duel'; box.setAttribute('aria-labelledby', 'todayH');
+    box.innerHTML = '<h2 id="todayH">오늘의 게임</h2><p class="prog" aria-live="polite"></p><div class="g3"></div><p class="tmr"></p><div class="bundleRow"><button class="btn" id="bundleShare" type="button">오늘 결과 보내기</button></div><form class="join"><input id="roomIn" maxlength="9" placeholder="친구가 보낸 방 코드" aria-label="친구가 보낸 방 코드 (8글자)" autocomplete="off" spellcheck="false"><button class="btn" type="submit">들어가기</button></form><ul class="myrooms" aria-label="내 대결방"></ul>';
     box.querySelector('.join').onsubmit = e => {
       e.preventDefault(); const u = STDG.room.url(box.querySelector('#roomIn').value);
       if (u) location.href = u; else STDG.toast('방 코드가 맞지 않다. 8글자(예: 8242-82WN)를 다시 본다.');
@@ -201,99 +171,121 @@
       a.querySelector('span').textContent = (i >= 0 ? (i + 1) + '위' : '나는 아직 안 함') + ' / ' + rm.rows.length + '명';
       li.appendChild(a); ul.appendChild(li);
     }
-    const grid = box.querySelector('.grid'), done = [];
+    const grid = box.querySelector('.g3'), done = [];
     for (const g of list) {
-      const s = STDG.statsFor(g.slug), a = document.createElement('a'), rec = (s.daily || {})[TODAY];
-      const code = STDG.room.encode(g.slug, null, TODAY, null);
-      a.className = 'card'; a.href = (code && STDG.room.url(code)) || ('games/' + g.slug + '/index.html?day=' + TODAY);
-      a.innerHTML = '<div class="t"></div><div class="s"></div>';
-      a.querySelector('.t').textContent = g.title;
-      const el = a.querySelector('.s');
-      if (rec !== undefined) { el.textContent = '했음 · ' + fmt(rec) + (s.unit || ''); el.classList.add('done'); done.push([g, rec, s.unit || '']); } else el.textContent = '아직';
+      const s = STDG.statsFor(g.slug), rec = (s.daily || {})[TODAY], code = STDG.room.encode(g.slug, null, TODAY, null);
+      const a = mini(g, rec !== undefined ? '했음 · ' + fmt(rec) + (s.unit || '') : '아직', (code && STDG.room.url(code)) || ('games/' + g.slug + '/index.html?day=' + TODAY));
+      if (rec !== undefined) { a.querySelector('.s').classList.add('done'); done.push([g, rec, s.unit || '']); }
       grid.appendChild(a);
     }
-    // 오늘 몇 판 했나, 연속 며칠째인가, 다 하면 결과 한 번에 보내기
+    // 내일의 게임은 묶음 이름만 보여 궁금하게 한다 (게임은 자정에 바뀐다)
+    const tm = new Date(); tm.setDate(tm.getDate() + 1);
+    box.querySelector('.tmr').textContent = '내일은 ' + todayDuel(dayOf(tm)).map(g => "'" + g.group + "'").join(', ') + ' 묶음에서 한 판씩 나온다.';
+    // 오늘 몇 판 했나, 연속 며칠째인가, 한 판이라도 하면 결과 한 번에 보내기
     const prog = box.querySelector('.prog'), btn = box.querySelector('#bundleShare');
-    prog.textContent = (done.length === list.length ? '오늘 세 판을 다 했다!' : '오늘 ' + done.length + '/' + list.length + '판') + (st.n ? ' · 연속 ' + st.n + '일째' + (st.today ? '' : ' (오늘 하면 이어진다)') : '');
+    prog.textContent = (done.length === list.length ? '오늘 세 판을 다 했다!' : '누구나 같은 판이다. 오늘 ' + done.length + '/' + list.length + '판') + (st.n ? ' · 연속 ' + st.n + '일째' + (st.today ? '' : ' (오늘 하면 이어진다)') : '');
     if (done.length === list.length) prog.classList.add('all');
     btn.hidden = !done.length;
     btn.textContent = done.length === list.length ? '오늘 결과 보내기' : '지금까지 결과 보내기 (' + done.length + '/' + list.length + ')';
     btn.onclick = async () => {
       const lines = list.map(g => { const d = done.find(x => x[0] === g); return (d ? '■ ' : '□ ') + g.title + ' ' + (d ? fmt(d[1]) + d[2] : '아직'); });
-      const text = 'STDGames 오늘의 묶음 ' + TODAY + '\n' + lines.join('\n') + (st.n ? '\n연속 ' + st.n + '일째' : '') + '\n같은 판으로 해 본다:', url = location.href.split(/[?#]/)[0];
-      if (navigator.share) { try { await navigator.share({ title: 'STDGames 오늘의 묶음', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      const text = 'STDGames 오늘의 게임 ' + TODAY + '\n' + lines.join('\n') + (st.n ? '\n연속 ' + st.n + '일째' : '') + '\n같은 판으로 해 본다:', url = location.href.split(/[?#]/)[0];
+      if (navigator.share) { try { await navigator.share({ title: 'STDGames 오늘의 게임', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
       try { await navigator.clipboard.writeText(text + '\n' + url); STDG.toast('결과와 주소를 복사했다. 붙여 넣어 보낸다.'); } catch (e) { STDG.toast('복사가 막혔다. 주소창의 주소를 보낸다.'); }
     };
     return box;
   }
-  const norm = x => x.toLowerCase().replace(/\s+/g, '');
-  function match(g) {
-    if (kind === 'daily' && !g.daily) return false;
-    if (mins && g.min !== mins) return false;
-    if (kind === 'duel' && !g.duel) return false;
-    if (KIND[kind] && g.kind !== kind) return false;
-    if (query) { const q = norm(query); if (![g.title, g.rule, g.mix || '', KIND[g.kind], g.group, g.alias || ''].some(x => norm(x).includes(q))) return false; }
-    return true;
+  // 조금씩 열기. 열린 게임: 맛보기 3개(games.js first 1~3), 오늘의 게임, 열쇠로 고른 것, 한 번이라도 해 본 것
+  function openSet() {
+    const o = STDG.open.get(), set = new Set(o.picked);
+    for (const g of STDG_GAMES) {
+      const s = STDG.statsFor(g.slug);
+      if (o.all || (g.first && g.first <= 3) || s.starts > 0 || s.finishes > 0) set.add(g.slug);
+    }
+    todayDuel().forEach(g => set.add(g.slug));
+    return set;
   }
-  // 아무것도 고르지 않으면: 맨 위 "처음이면 이거"(games.js 의 first 순서), 그 아래 묶음. 위에 나온 게임은 묶음에서 다시 보이지 않는다
-  function sections() {
-    const items = STDG_GAMES.filter(match);
-    if (query) return [{ name: '찾은 게임', items }];
-    // 고르기를 켜도 놀이 방식 묶음은 그대로 보여 준다 (처음이면 이거 묶음은 아무것도 안 골랐을 때만)
-    const all = !kind && !mins, first = all ? items.filter(g => g.first).sort((a, b) => a.first - b.first) : [];
-    const out = all ? [{ name: '처음이면 이거', desc: '여기부터 해 보면 이 모음이 어떤지 안다', items: first }] : [];
-    for (const [name, desc] of STDG_GROUPS) out.push({ name, desc, items: items.filter(x => x.group === name && !first.includes(x)) });
-    return out.filter(x => x.items.length);
+  // '처음이면 여기부터' 칸에 놓을 게임: 맛보기, 열쇠로 고른 차례, 해 본 것(최근 먼저). 오늘의 게임은 아래 칸에 있으니 뺀다
+  function myGames(open) {
+    const o = STDG.open.get(), td = todayDuel(), by = Object.fromEntries(STDG_GAMES.map(g => [g.slug, g]));
+    if (o.all) return STDG_GAMES.filter(g => !td.includes(g));
+    const out = STDG_GAMES.filter(g => g.first && g.first <= 3).sort((a, b) => a.first - b.first);
+    for (const s of o.picked) if (by[s] && !out.includes(by[s])) out.push(by[s]);
+    STDG_GAMES.filter(g => open.has(g.slug) && !out.includes(g)).sort((a, b) => (STDG.statsFor(b.slug).last || 0) - (STDG.statsFor(a.slug).last || 0)).forEach(g => out.push(g));
+    return out.filter(g => !td.includes(g));
   }
-  // 처음이면 여기부터: games.js 의 first 앞 셋
-  function startRow() {
-    const box = document.getElementById('startGrid'); box.innerHTML = '';
-    STDG_GAMES.filter(g => g.first).sort((a, b) => a.first - b.first).slice(0, 3).forEach(g => {
-      const a = document.createElement('a'); a.className = 'card'; a.href = 'games/' + g.slug + '/index.html';
-      a.innerHTML = '<div class="t"></div><div class="r"></div>';
-      a.querySelector('.t').textContent = g.title; a.querySelector('.r').textContent = MINTXT(g.min || 3);
-      box.appendChild(a);
-    });
+  // 열쇠 후보 셋: 끝낸 판이 많거나 좋다고 한 묶음에서 둘(취향), 아직 안 해 본 묶음에서 하나(새 맛)
+  let shuffleN = 0;
+  function suggest(open) {
+    const locked = STDG_GAMES.filter(g => !open.has(g.slug)), gs = {}, ks = {}, like = STDG.open.get().like || {}, lg = {};
+    for (const g of STDG_GAMES) { const f = STDG.statsFor(g.slug).finishes || 0; gs[g.group] = (gs[g.group] || 0) + f; ks[g.kind] = (ks[g.kind] || 0) + f; }
+    // 맞다/안 맞다고 답한 것은 끝낸 판보다 무겁게 친다
+    for (const [sl, v] of Object.entries(like)) { const g = STDG_GAMES.find(x => x.slug === sl); if (!g) continue; lg[g.group] = (lg[g.group] || 0) + v; gs[g.group] = Math.max(0, (gs[g.group] || 0) + v * 4); ks[g.kind] = Math.max(0, (ks[g.kind] || 0) + v * 2); }
+    const r = STDG.rng('pick:' + TODAY + ':' + STDG.open.get().picked.length + ':' + shuffleN), rnd = {};
+    locked.forEach(g => { rnd[g.slug] = r(); });
+    const out = [], liked = locked.filter(g => gs[g.group] || ks[g.kind]).sort((a, b) => (gs[b.group] * 3 + ks[b.kind] + rnd[b.slug] * 2) - (gs[a.group] * 3 + ks[a.kind] + rnd[a.slug] * 2));
+    for (const g of liked) if (out.length < 2 && !out.some(x => x.g.group === g.group)) out.push({ g, why: lg[g.group] > 0 ? '좋다고 한 것과 같은 묶음' : gs[g.group] ? '해 본 것과 같은 묶음' : '해 본 것과 같은 갈래' });
+    const fresh = locked.filter(g => !gs[g.group] && !(lg[g.group] < 0) && !out.some(x => x.g === g)).sort((a, b) => rnd[a.slug] - rnd[b.slug]);
+    if (fresh.length) out.push({ g: fresh[0], why: '새 맛 · ' + fresh[0].group });
+    for (const g of locked.slice().sort((a, b) => ((lg[a.group] < 0) - (lg[b.group] < 0)) || rnd[a.slug] - rnd[b.slug])) if (out.length < 3 && !out.some(x => x.g === g)) out.push({ g, why: '새 게임' });
+    return out;
+  }
+  function pickGame(g) {
+    if (!STDG.open.pick(g.slug)) { STDG.toast('열쇠가 없다. 게임을 처음 끝낼 때마다 열쇠가 하나 생긴다.'); return; }
+    location.href = 'games/' + g.slug + '/index.html';
+  }
+  // 새 게임 고르기 창: 후보 셋을 그림, 까닭, 이름, 규칙으로 보여 준다
+  function openPick() {
+    const o = STDG.open.get(), open = openSet();
+    if (o.keys < 1 || STDG_GAMES.every(g => open.has(g.slug))) return;
+    const fill = () => {
+      const ex = document.querySelector('.overlay .stdg-extra'); ex.innerHTML = '<div class="pk"></div>';
+      for (const { g, why } of suggest(open)) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'pkc';
+        b.innerHTML = '<span class="im">' + pic(g) + '</span><span class="tx"><span class="why"></span><span class="t"></span><span class="r"></span></span>';
+        b.querySelector('.why').textContent = why; b.querySelector('.t').textContent = g.title; b.querySelector('.r').textContent = g.rule;
+        b.onclick = () => { STDG.hideOverlay(); pickGame(g); };
+        ex.firstChild.appendChild(b);
+      }
+    };
+    STDG.overlay('🔑 새 게임 하나를 연다', '열쇠 ' + o.keys + '개. 해 본 게임을 보고 고른 후보다. 누르면 열고 바로 한다.', [
+      { label: '닫기' },
+      { label: '다른 후보 보기', keep: true, onClick: () => { shuffleN++; fill(); } },
+    ]);
+    fill();
+  }
+  // 다음 열쇠를 얻는 가장 빠른 길: 열려 있지만 아직 안 끝낸 게임 가운데 짧은 것 (오늘의 게임 먼저)
+  function nextKeyGame(open) {
+    const td = todayDuel();
+    return STDG_GAMES.filter(g => open.has(g.slug) && !(STDG.statsFor(g.slug).finishes > 0))
+      .sort((a, b) => (a.min || 3) - (b.min || 3) || (td.includes(b) - td.includes(a)))[0] || null;
+  }
+  function openBar(open) {
+    const o = STDG.open.get(), bar = document.getElementById('openBar'), n = STDG_GAMES.filter(g => open.has(g.slug)).length, all = STDG_GAMES.length;
+    bar.innerHTML = '';
+    if (o.all || n >= all) return;
+    const row = document.createElement('div'); row.className = 'ob';
+    row.innerHTML = '<span>열린 게임 <b></b></span><span class="bar" aria-hidden="true"><i></i></span><span>🔑 열쇠 <b></b>개</span>';
+    row.querySelectorAll('b')[0].textContent = n + ' / ' + all; row.querySelector('.bar i').style.width = Math.round(n / all * 100) + '%'; row.querySelectorAll('b')[1].textContent = o.keys;
+    bar.appendChild(row);
+    if (o.keys > 0) { const b = document.createElement('button'); b.className = 'btn primary pickBtn'; b.type = 'button'; b.id = 'pickBtn'; b.textContent = '🔑 새 게임 고르기'; b.onclick = openPick; bar.appendChild(b); }
+    const nx = nextKeyGame(open), p = document.createElement('p'); p.className = 'ob-next';
+    if (nx) { p.append('다음 열쇠: 아직 안 끝낸 게임을 한 판 끝낸다. 가장 짧은 것은 '); const a = document.createElement('a'); a.href = 'games/' + nx.slug + '/index.html'; a.textContent = nx.title + ' (' + MINTXT(nx.min || 3) + ')'; p.append(a, '.'); }
+    else p.textContent = '열린 게임을 모두 끝내 봤다. 내일 오늘의 게임이 바뀌면 새 게임이 들어온다.';
+    bar.appendChild(p);
   }
   function render() {
-    startRow();
-    const main = document.getElementById('list'), nav = document.getElementById('jump'); main.innerHTML = ''; nav.innerHTML = '';
-    const secs = sections();
+    const open = openSet(), o = STDG.open.get(), grid = document.getElementById('startGrid'); grid.innerHTML = '';
+    for (const g of myGames(open)) {
+      const s = STDG.statsFor(g.slug);
+      grid.appendChild(mini(g, s.finishes ? '끝낸 판 ' + s.finishes : MINTXT(g.min || 3), null, o.picked.includes(g.slug) && !s.starts ? '새로 열림' : ''));
+    }
+    openBar(open);
     const dw = document.getElementById('duelWrap'); dw.innerHTML = ''; dw.appendChild(duelBox());
-    if (!secs.length || !secs[0].items.length) {
-      // 고르기와 찾기가 겹쳐 없을 때: 고르기를 풀면 몇 개가 나오는지 알려 주고 푸는 단추를 둔다
-      const on = [kind && document.querySelector('#kindSeg .on').textContent, mins && MINTXT(mins)].filter(Boolean).join(', ');
-      const all = query && on ? STDG_GAMES.filter(g => { const k = kind, m = mins; kind = ''; mins = 0; const ok = match(g); kind = k; mins = m; return ok; }).length : 0;
-      const p = document.createElement('div'); p.className = 'empty';
-      p.textContent = all ? "'" + on + "' 안에는 '" + query + "'에 맞는 게임이 없다. 전체에서는 " + all + '개가 있다.' : on && !query ? "'" + on + "'에 맞는 게임이 없다." : '맞는 게임이 없다. 다른 말로 찾아 본다.';
-      if (all || (on && !query)) { const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = all ? '전체에서 찾기' : '고르기 풀기'; b.onclick = () => { mins = 0; document.querySelectorAll('#timeSeg button').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-pressed', false); }); document.querySelector('#kindSeg [data-k=""]').click(); }; p.append(document.createElement('br'), b); }
-      main.appendChild(p); return;
-    }
-    for (const sec of secs) {
-      const h = document.createElement('h2'), grid = document.createElement('div'), a = document.createElement('a');
-      h.className = 'group'; h.textContent = sec.name + ' '; const n = document.createElement('span'); n.textContent = sec.items.length + '개'; h.appendChild(n);
-      grid.className = 'grid'; sec.items.forEach(g => grid.appendChild(card(g))); main.append(h);
-      if (sec.desc) { const d = document.createElement('p'); d.className = 'gdesc'; d.textContent = sec.desc; main.append(d); }
-      main.append(grid);
-      if (secs.length > 1) { a.href = '#'; a.textContent = sec.name; a.onclick = e => { e.preventDefault(); h.scrollIntoView({ behavior: 'smooth' }); }; nav.appendChild(a); }
-    }
   }
-  document.getElementById('kindSeg').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    kind = b.dataset.k;
-    document.querySelectorAll('#kindSeg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
-    render();
-  });
-  document.getElementById('timeSeg').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    mins = +b.dataset.m === mins ? 0 : +b.dataset.m; // 같은 단추를 다시 누르면 푼다
-    document.querySelectorAll('#timeSeg button').forEach(x => { x.classList.toggle('on', +x.dataset.m === mins); x.setAttribute('aria-pressed', +x.dataset.m === mins); });
-    render();
-  });
-  document.getElementById('q').addEventListener('input', e => { query = e.target.value.trim(); render(); });
   document.getElementById('randBtn').onclick = () => {
-    const pool = STDG_GAMES.filter(match), g = (pool.length ? pool : STDG_GAMES)[Math.floor(Math.random() * (pool.length || STDG_GAMES.length))];
-    location.href = 'games/' + g.slug + '/index.html';
+    const op = [...openSet()], s = op[Math.floor(Math.random() * op.length)];
+    location.href = 'games/' + s + '/index.html';
   };
   document.getElementById('moveBtn').onclick = () => {
     const code = STDG.exportCode();
@@ -312,6 +304,12 @@
     ex.querySelector('textarea').value = code;
     ex.querySelector('textarea').onfocus = e => e.target.select();
   };
+  document.getElementById('allBtn').onclick = () => {
+    STDG.overlay('모든 게임을 열까?', '잠긴 게임이 모두 열린다. 하나씩 여는 재미는 없어진다. 되돌릴 수 없다.', [
+      { label: '그대로 두기' },
+      { label: '모두 열기', primary: true, onClick: () => { STDG.open.all(); render(); STDG.toast('모든 게임을 열었다.'); } },
+    ]);
+  };
   document.getElementById('wipeBtn').onclick = () => {
     STDG.overlay('기록을 모두 지울까?', '이 기기에 남은 모든 게임의 기록(끝낸 판, 최고 기록, 매일 새 문제 진행)이 사라진다. 되돌릴 수 없다.', [
       { label: '그대로 두기' },
@@ -319,6 +317,7 @@
     ]);
   };
   render();
+  if (location.hash === '#pick') openPick(); // 결과 화면의 '새 게임 열러 가기'
 </script>
 </body>
 </html>

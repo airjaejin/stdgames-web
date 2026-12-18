@@ -47,7 +47,6 @@ window.STDG_GAMES = [
   { slug: 'word-guess',   title: '낱말 맞히기',      kind: 'think', group: '낱말', min: 3, rule: '여섯 번 안에 두 글자 낱말을 맞힌다. 자모마다 맞음, 자리 틀림을 알려 준다.', daily: 1, duel: 1, alias: '단어 한글 낱말 퀴즈' },
   { slug: 'word-scramble',title: '글자 섞기',        kind: 'think', group: '낱말', min: 3, rule: '섞인 글자를 바로 놓아 낱말을 만든다.', alias: '단어 한글 애너그램' },
   { slug: 'word-groups',  title: '낱말 묶기',        kind: 'think', group: '낱말', min: 3, rule: '낱말 16개를 뜻이 통하는 넷씩 네 묶음으로 모은다.', daily: 1, alias: '단어 한글 연결' },
-  { slug: 'word-solitaire',title: '낱말 솔리테어',   kind: 'think', group: '낱말', min: 3, rule: '같은 묶음의 낱말 카드를 모아, 묶음 카드 위에 모두 올린다.', first: 8, mix: '솔리테어 × 낱말 묶기', daily: 1, alias: '단어 한글 카드' },
   { slug: 'word-cover',   title: '남김없이 낱말 찾기',kind: 'think', group: '낱말', min: 3, rule: '주제에 맞는 낱말을 이어 찾는다. 글자판의 글자를 하나도 남기지 않는다.', mix: '낱말 찾기 + 모든 칸 채우기', daily: 1, alias: '단어 한글 글자판' },
   { slug: 'tilt-blocks',  title: '쏠리는 블록 놓기', kind: 'think', group: '타일·카드 맞추기', min: 3, rule: '조각을 놓아 줄을 채워 지운다. 세 조각을 놓을 때마다 판 전체가 한쪽으로 쏠린다.', first: 2, mix: '블록 놓기 × 판 전체 밀기', duel: 1 },
   { slug: 'picture-cards',title: '조각 그림 카드',   kind: 'think', group: '타일·카드 맞추기', min: 3, rule: '카드 자리를 맞바꿔 그림을 맞춘다. 맞게 붙은 카드는 한 덩어리로 움직인다.', mix: '직소 × 카드 바꾸기', daily: 1 },
@@ -59,7 +58,6 @@ window.STDG_GAMES = [
   { slug: 'dot-chain',    title: '점 이어 지우기',   kind: 'think', group: '타일·카드 맞추기', min: 3, rule: '이웃한 같은 색 점을 선으로 이어 지운다. 정해진 수 안에 목표를 채운다.' },
   { slug: 'match3-rush',  title: '1분 셋 맞추기',    kind: 'hand',  group: '타일·카드 맞추기', min: 1, rule: '이웃한 둘을 바꿔 같은 것 셋을 맞춘다. 1분 동안 점수를 모은다.', quick: 1, duel: 1, alias: '3매치 같은 그림 맞추기' },
   { slug: 'quick-cards',  title: '20장 1분 카드',    kind: 'hand',  group: '타일·카드 맞추기', min: 1, rule: '바닥 카드와 숫자가 하나 차이 나는 카드를 1분 안에 모두 걷는다. 보관 칸 1개, 조커 1장.', daily: 1, quick: 1, duel: 1 },
-  { slug: 'parity-peaks', title: '홀짝 봉우리 카드', kind: 'think', group: '타일·카드 맞추기', min: 3, rule: '바닥 카드와 하나 차이 나고 색이 다른 카드를 걷는다. 연속마다 한 번은 같은 색도 된다.', daily: 1 },
   { slug: 'planet-merge', title: '행성 합치기',      kind: 'hand',  group: '합치기', min: 3, rule: '떨어뜨린 것이 같은 것과 닿으면 한 단계 커진다. 통이 넘치면 끝.', duel: 1, alias: '합치기 머지 merge' },
   { slug: 'chain-merge',  title: '이어 합치기',      kind: 'think', group: '합치기', min: 3, rule: '같은 수를 둘 이상 이어 하나로 합친다. 같거나 두 배인 수로 계속 이을 수 있다.', mix: '숫자 합치기 × 선 잇기', daily: 1, alias: '합치기 머지 merge' },
   { slug: 'no-three',     title: '셋 금지 합치기',   kind: 'think', group: '합치기', min: 3, rule: '밀어서 같은 수를 합친다. 한 줄에 같은 수가 셋이면 끝. (놓기에 금지 모드 포함)', alias: '합치기 머지 merge 숫자' },
@@ -89,5 +87,4 @@ window.STDG_GAMES = [
   { slug: 'bomb-flip',    title: '폭탄 뒤집기',      kind: 'board', group: '판 놀이와 묘수', min: 5, rule: '끼워 뒤집는 놀이. 다섯 번 뒤집힌 돌은 폭탄이 되고, 터진 자리는 벽이 된다.' },
   { slug: 'fading-omok',  title: '사라지는 돌 오목', kind: 'board', group: '판 놀이와 묘수', min: 5, rule: '각자 돌은 일곱 개까지(6·8 선택). 넘치게 두면 가장 오래된 돌이 사라진다.', alias: '오목 gomoku' },
   { slug: 'rule-dice',    title: '규칙 카드 주사위', kind: 'luck',  group: '판 놀이와 묘수', min: 5, rule: '주사위 다섯 개로 족보를 만들어 목표 점수를 넘긴다. 판마다 규칙을 바꾸는 카드를 하나씩 얻는다.', mix: '주사위 족보 + 규칙 카드', daily: 1, alias: '주사위 dice' },
-  { slug: 'seunggyeong',  title: '승경도',           kind: 'luck',  group: '판 놀이와 묘수', min: 10, rule: '윤목을 굴려 벼슬을 올리고 먼저 물러나면(퇴임) 이긴다.', alias: '전통 놀이 윷 주사위' },
 ];

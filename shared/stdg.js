@@ -118,6 +118,18 @@
     const m = new Map(); for (const [n, v] of a.concat(b)) if (!m.has(n) || better(v, m.get(n), dir)) m.set(n, v);
     return sortRows([...m.entries()], dir);
   }
+  // 조금씩 열기: 게임을 처음 끝낼 때마다 열쇠 하나 (많아야 3개). 열쇠로 목록에서 새 게임 하나를 연다
+  let newKeyAt = 0, keyFullAt = 0;
+  function openGet() {
+    let o = null; try { o = JSON.parse(localStorage.getItem(PREFIX + 'open')); } catch (e) { /* 막힘 */ }
+    if (!o) {
+      let played = 0; try { for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIX)) { const v = JSON.parse(localStorage.getItem(k)); if (v && v.finishes > 0) played++; } } catch (e) { /* 막힘 */ }
+      o = { picked: [], keys: played ? 1 : 0, all: false };
+    }
+    o.picked = o.picked || []; o.like = o.like || {}; o.keys = Math.max(0, Math.min(3, o.keys || 0));
+    return o;
+  }
+  function openPut(o) { try { localStorage.setItem(PREFIX + 'open', JSON.stringify(o)); } catch (e) { /* 막힘 */ } }
   function rooms() { try { return JSON.parse(localStorage.getItem(PREFIX + 'rooms')) || {}; } catch (e) { return {}; } }
   function roomGet(code) { return rooms()[code] || null; }
   function roomPut(code, o) {
@@ -263,7 +275,19 @@
     const ex = el.querySelector('.stdg-extra'), foot = el.querySelector('.stdg-foot');
     const line = recordLine(el.querySelector('p').textContent);
     if (line) { const div = document.createElement('div'); div.className = 'stdg-rec'; div.textContent = line; ex.prepend(div); }
-    if (/\/games\/[^/]+\//.test(location.pathname)) foot.innerHTML = '<a class="stdg-back" href="../../index.html">다른 게임 고르기</a>';
+    if (!/\/games\/[^/]+\//.test(location.pathname)) return;
+    const o = openGet(), me = slugNow(), now = Date.now();
+    let h = '';
+    if (now - newKeyAt < 10000) h += '<p class="stdg-key">🔑 처음 끝낸 게임이라 열쇠를 하나 얻었다 (열쇠 ' + o.keys + '개). 목록에서 새 게임 하나를 연다.</p><a class="btn primary stdg-pick" href="../../index.html#pick">새 게임 열러 가기</a>';
+    else if (now - keyFullAt < 10000) h += '<p class="stdg-key">🔑 열쇠가 이미 셋이라 더 받지 못했다. 목록에서 먼저 하나를 쓴다.</p><a class="btn primary stdg-pick" href="../../index.html#pick">새 게임 열러 가기</a>';
+    // 취향 묻기: 아직 답하지 않은 게임에서, 처음 세 판까지만 묻는다. 답은 새 게임 후보를 고를 때 쓴다
+    const d = load(me) || {};
+    if (!o.all && o.like[me] === undefined && (d.finishes || 0) >= 1 && d.finishes <= 3) h += '<div class="stdg-like" role="group" aria-label="이 게임이 취향에 맞는지"><p>이 게임, 취향에 맞나? 새 게임 후보를 고를 때 쓴다.</p><button class="btn" type="button" data-v="1">👍 맞다</button><button class="btn" type="button" data-v="-1">👎 안 맞다</button></div>';
+    foot.innerHTML = h + '<a class="stdg-back" href="../../index.html">다른 게임 고르기</a>';
+    foot.querySelectorAll('.stdg-like button').forEach(b => { b.onclick = () => {
+      const v = +b.dataset.v, o2 = openGet(); o2.like[me] = v; openPut(o2);
+      const box = b.parentNode; box.innerHTML = '<p>' + (v > 0 ? '알았다. 이런 게임을 먼저 권한다.' : '알았다. 다른 갈래 게임을 먼저 권한다.') + '</p>'; box.setAttribute('aria-live', 'polite');
+    }; });
   }
 
   // 결과 그림 (정사각 1080) : 게임 이름, 기록, 날짜, 도전 문구
@@ -370,6 +394,13 @@
 
   window.STDG = {
     kbGrid,
+    // 열린 게임: picked(고른 것), keys(남은 열쇠), all(모두 열기)
+    open: {
+      get: openGet,
+      pick(s) { const o = openGet(); if (o.keys < 1 || o.picked.includes(s)) return false; o.picked.push(s); o.keys--; openPut(o); return true; },
+      like(s, v) { const o = openGet(); if (v) o.like[s] = v > 0 ? 1 : -1; else delete o.like[s]; openPut(o); },
+      all() { const o = openGet(); o.all = true; openPut(o); },
+    },
     // inkOn(배경색): 그 위에 쓸 무늬 색. 흰색과 검은색 가운데 대비가 큰 쪽
     inkOn(c) {
       const m = String(c).trim().match(/^#([0-9a-f]{6}|[0-9a-f]{3})$/i), r = String(c).match(/\d+(\.\d+)?/g);
@@ -398,7 +429,9 @@
         if (code) { const room = roomGet(code) || {}, me = myName(room); roomPut(code, { s: slugNow(), me, u: r.unit, d: r.dir, rows: mergeRows(room.rows || [], [[me, r.score]], r.dir) }); }
       } else r.score = null;
       d.last = Date.now();
+      const ok = d.finishes === 1 ? openGet() : null; // 저장 전에 읽어야 처음 상태(열쇠 수)를 이 판 빼고 센다
       save(d);
+      if (ok && !ok.all) { if (ok.keys < 3) { ok.keys++; openPut(ok); newKeyAt = Date.now(); } else keyFullAt = Date.now(); }
       lastFinish = Date.now(); lastResult = r;
       if (overlayEl && overlayEl.classList.contains('show') && !overlayEl.querySelector('.stdg-rec')) { const ov = overlayEl; resultSaved = [ov.querySelector('h2').textContent, ov.querySelector('p').textContent, null]; addRoundButtons(ov.querySelector('.controls')); resultFrame(ov); lastFinish = 0; }
     },
