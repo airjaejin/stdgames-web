@@ -34,6 +34,8 @@
   .key.s1 { background: #d9a400; color: #fff; border-color: #d9a400; }
   .key.s0 { background: #8b9096; color: #fff; border-color: #8b9096; opacity: .75; }
   .msg { text-align: center; min-height: 22px; font-size: 14px; color: var(--muted); }
+  .lg-g { color: #17703d; } .lg-y { color: #7a5a00; }
+  @media (prefers-color-scheme: dark) { .lg-g { color: #6fd39a; } .lg-y { color: #f2c94c; } }
 </style>
 </head>
 <body>
@@ -57,7 +59,7 @@
     <summary>하는 법</summary>
     <ul>
       <li>숨은 낱말은 두 글자 이름씨(명사)입니다. 두 글자 낱말을 넣고 '입력'을 누르세요. 낱말 목록에 있는 말만 받습니다.</li>
-      <li>글자마다 첫소리·가운뎃소리·끝소리(받침) 세 칸으로 나누어 알려 줍니다. <b style="color:#1f9d55">초록</b>은 그 자리에 맞는 자모, <b style="color:#b38700">노랑</b>은 낱말 안 다른 자리에 있는 자모, <b>회색</b>은 낱말에 없는 자모입니다.</li>
+      <li>글자마다 첫소리·가운뎃소리·끝소리(받침) 세 칸으로 나누어 알려 줍니다. <b class="lg-g">초록</b>은 그 자리에 맞는 자모, <b class="lg-y">노랑</b>은 낱말 안 다른 자리에 있는 자모, <b>회색</b>은 낱말에 없는 자모입니다.</li>
       <li>받침이 없으면 '·'로 보입니다. 받침 없음이 맞으면 초록이 됩니다. ㅘ·ㄲ·ㄺ 같은 겹자모는 한 칸으로 봅니다.</li>
       <li>같은 자모가 여러 번 나오면, 숨은 낱말에 있는 개수만큼만 노랑·초록으로 칠합니다.</li>
       <li>화면 자판은 두벌식입니다. ⇧를 누르면 ㄲ·ㄸ·ㅃ·ㅆ·ㅉ·ㅒ·ㅖ를 칠 수 있습니다. ㅘ는 ㅗ와 ㅏ를, 겹받침은 받침 둘을 이어 치면 됩니다. PC 자판(한글 두벌식 자리)으로도 칠 수 있습니다.</li>
@@ -233,7 +235,7 @@ function press(k) {
 function flashRow() { const r = $('board').children[guesses.length]; if (r) { r.classList.remove('shake'); void r.offsetWidth; r.classList.add('shake'); } }
 function submit() {
   const u = units();
-  if (u.length < 2 || !u.every(x => x.full)) { flashRow(); STDG.toast('두 글자를 채워 주세요'); return; }
+  if (u.length < 2 || !u.every(x => x.full)) { flashRow(); const why = u.length && !u.every(x => x.full) ? '글자마다 첫소리 다음에 모음(ㅏ, ㅗ 같은)을 넣어야 한 글자가 된다.' : '두 글자를 채워야 낸다.'; STDG.toast(why); msg(why); return; }
   const w = u.map(x => x.ch).join('');
   if (!WSET.has(w)) { flashRow(); STDG.toast('"' + w + '"은(는) 낱말 목록에 없어요'); return; }
   guesses.push(w); keys = [];

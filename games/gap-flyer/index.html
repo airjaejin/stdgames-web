@@ -159,7 +159,7 @@ function press() {
 function die() {
   shake = RM.matches ? 0 : 1; flash = RM.matches ? 0.4 : 1; deadAt = time;
   for (let i = 0; i < 18; i++) { const a = Math.random() * 6.283, s = 80 + Math.random() * 220; parts.push({ x: GF.PX, y: st.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 80, t: 0, life: 0.6 + Math.random() * 0.5, col: i % 2 ? C.plane : C.planeD, r: 3 + Math.random() * 3, paper: true, rot: Math.random() * 6 }); }
-  newBest = STDG.best(st.score, 'high');
+  newBest = STDG.best(st.score, 'high') && st.score > 0; // 0개는 축하하지 않는다
   STDG.finish({ win: false, score: st.score, dir: 'high', unit: '개' });
   hud();
 }

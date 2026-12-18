@@ -259,6 +259,8 @@
       if (c.width < 100 && c.clientWidth < 100) return;
       if (!c.getAttribute('aria-label')) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', gameName() + ' 판. 규칙은 위에, 하는 법은 아래 도움말에 있다.'); }
     });
+    // 판정·안내 줄이 바뀌면 화면 읽기 프로그램이 읽어 준다
+    document.querySelectorAll('#msg, .msg, #status, .status, #note, #info').forEach(e => { if (!e.closest('[aria-live]') && !e.querySelector('[aria-live]')) e.setAttribute('aria-live', 'polite'); });
   }
   if (HAS_DOM) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', labelCanvases); else setTimeout(labelCanvases, 0); }
 

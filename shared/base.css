@@ -7,6 +7,7 @@
   --line: #dcdad4;
   --accent: #2f6fde;
   --accent-ink: #ffffff;
+  --accent-text: #2558b8; /* 밝은 바탕 위 파란 글씨 (4.5:1 넘게) */
   --good: #1f8a4c;
   --bad: #c8412f;
   --warn: #c98a12;
@@ -20,7 +21,8 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #15171a; --panel: #1e2125; --ink: #e8e9eb; --muted: #9aa0a6;
-    --line: #33373d; --accent: #5b8ff0; --shadow: 0 1px 2px rgba(0,0,0,.4);
+    --line: #33373d; --accent: #5b8ff0; --accent-ink: #0d1526; --accent-text: #8fb3f7; --shadow: 0 1px 2px rgba(0,0,0,.4);
+    /* 밝은 파랑 위에는 흰 글씨가 흐리다(3.2:1). 어두운 글씨로 6:1 을 맞춘다 */
   }
 }
 * { box-sizing: border-box; }
@@ -89,7 +91,8 @@ canvas { display: block; touch-action: none; }
 
 /* 도움말 */
 .help { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; font-size: 14px; margin-top: 12px; }
-.help summary { cursor: pointer; font-weight: 600; }
+.help summary { cursor: pointer; font-weight: 600; margin: -12px -14px; padding: 11px 14px; min-height: 44px; }
+.help[open] summary { margin-bottom: 0; }
 .help ul { margin: 8px 0 0; padding-left: 20px; }
 
 .toast {

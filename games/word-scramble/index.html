@@ -9,7 +9,7 @@
 <style>
   .modebar { display: flex; justify-content: center; margin: 0 0 6px; }
   .hintline { text-align: center; font-size: 15px; margin: 2px 0 8px; }
-  .hintline b { color: var(--accent); }
+  .hintline b { color: var(--accent-text); }
   .preview { text-align: center; font-size: 30px; font-weight: 800; min-height: 44px; letter-spacing: 2px; }
   .slots, .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 520px; margin: 0 auto; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   .slots { min-height: 60px; margin-bottom: 14px; }
@@ -253,6 +253,7 @@ function render() {
   for (let k = 0; k < parts.length; k++) {
     const s = document.createElement('button'); s.type = 'button'; s.className = 'slot';
     const p = placed[k];
+    s.setAttribute('aria-label', (k + 1) + '번째 칸' + (p !== undefined ? ' ' + tiles[p].t + ', 눌러서 빼기' : ' 빈칸'));
     if (p !== undefined) { s.textContent = tiles[p].t; s.classList.add('fill'); s.onclick = () => unplace(k); }
     sl.appendChild(s);
   }
