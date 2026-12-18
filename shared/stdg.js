@@ -77,7 +77,7 @@
   const ALPH = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
   const range = (n, f) => Array.from({ length: n }, (_, i) => f(i + 1));
   const ROOM_GAMES = [ // 차례를 바꾸지 않는다 (방 코드에 이 번호가 담긴다). 새 게임은 맨 뒤에 (32개까지). 셋째 값: 오늘의 게임 방의 기본 고르기
-    ['quick-cards'], ['quick-math'], ['number-hunt', ['4', '5', '6'], '5'], ['reaction'], ['memory-cards', ['4x4', '4x5', '6x6'], '4x4'], ['one-stroke'],
+    [null], /* 지운 게임 자리 (20장 1분 카드) */ ['quick-math'], ['number-hunt', ['4', '5', '6'], '5'], ['reaction'], ['memory-cards', ['4x4', '4x5', '6x6'], '4x4'], ['one-stroke'],
     [null, ['new', 'old']], /* 지운 게임 자리 (쏠리는 블록 놓기). 번호를 지키려고 남긴다 */ ['planet-merge'], ['tower-stack'], ['gap-flyer'], ['ball-bricks'], ['match3-rush'],
     ['word-guess'], ['liar-baseball', ['lie', 'plain']], ['mix-pour', range(200, i => 'new-' + i).concat(range(100, i => 'old-' + i))],
     ['budget-merge', ['64', '128', '256']], ['pattern-iq'],
