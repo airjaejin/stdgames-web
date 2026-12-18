@@ -21,9 +21,6 @@
   @media (min-width: 1000px) { header, main, footer { max-width: 1100px; } }
   header { padding: 20px 16px 4px; }
   header h1 { margin: 0; font-size: 26px; line-height: 1.25; }
-  header h1 small { display: block; font-size: 17px; font-weight: 600; color: var(--muted); margin-top: 2px; }
-  header p { margin: 8px 0 0; font-size: 15px; word-break: keep-all; overflow-wrap: anywhere; }
-  header p b { color: var(--free); }
   main { padding: 0 16px 24px; }
   /* 세 칸: 처음이면 여기부터, 아무거나 한 판, 오늘의 게임 */
   .sec { margin-top: 16px; }
@@ -53,15 +50,13 @@
   .ob b { font-variant-numeric: tabular-nums; }
   .ob .bar { flex: 1 1 100px; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; min-width: 60px; }
   .ob .bar i { display: block; height: 100%; background: var(--accent); }
-  .pickBtn { width: 100%; margin-top: 8px; min-height: 48px; font-size: 16px; }
   .ob-next { margin: 6px 0 0; font-size: 14px; color: var(--muted); word-break: keep-all; }
   .ob-next a { color: var(--accent-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
   /* 오늘의 게임 */
-  .duel { background: var(--panel); border: 2px solid var(--accent); border-radius: var(--radius); padding: 12px; }
+  .duel .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .duel > h2 { margin: 0; }
   .duel .prog { margin: 2px 0 10px; font-size: 14px; font-weight: 600; color: var(--muted); word-break: keep-all; }
   .duel .prog.all { color: var(--free); font-weight: 700; }
-  .duel a.card.mini { box-shadow: none; }
   .duel a.card.mini .s { color: var(--ink); }
   .duel .tmr { margin: 8px 0 0; font-size: 14px; color: var(--muted); word-break: keep-all; }
   .duel .bundleRow { margin-top: 8px; }
@@ -96,8 +91,7 @@
 </head>
 <body>
 <header>
-  <h1>STDGames<small>생각하는 작은 게임 80개</small></h1>
-  <p><b>무료 · 가입 없음 · 광고 없음.</b> 카드를 누르면 바로 시작한다. 한 판은 대개 1~5분이다.</p>
+  <h1>STDGames</h1>
 </header>
 <main>
 <section class="sec" aria-labelledby="startH">
@@ -113,7 +107,7 @@
   <p>카드 아래 숫자는 이 기기에서 끝낸 판 수다. 최고 기록은 게임 화면에 나온다. 기록은 이 브라우저에만 저장되고 어디로도 보내지 않는다. 기기를 바꿀 때는 '기록 옮기기'로 코드를 복사해 새 기기에 붙여 넣는다.</p>
   <div class="row"><button class="btn" id="moveBtn">기록 옮기기</button><button class="btn" id="wipeBtn">이 기기의 기록 모두 지우기</button></div>
   <h2>게임 열기</h2>
-  <p>처음에는 맛보기 셋과 오늘의 게임 셋이 열려 있다. 게임을 처음 끝낼 때마다 열쇠가 하나 생기고(많아야 셋), '새 게임 고르기'에서 열쇠로 새 게임 하나를 연다. 연 게임은 '처음이면 여기부터'에 더해진다. 후보는 해 본 게임과 같은 묶음에서 둘, 아직 안 해 본 묶음에서 하나를 고른다. 오늘의 게임은 날마다 바뀌고, 한 번 해 본 게임은 계속 열려 있다.</p>
+  <p>처음에는 맛보기 셋과 오늘의 게임 셋이 열려 있다. 게임을 처음 끝낼 때마다 열쇠가 하나 생기고(많아야 셋), 게임 결과 화면의 '새 게임 열러 가기'에서 열쇠로 새 게임 하나를 연다. 연 게임은 '처음이면 여기부터'에 더해진다. 후보는 해 본 게임과 같은 묶음에서 둘, 아직 안 해 본 묶음에서 하나를 고른다. 오늘의 게임은 날마다 바뀌고, 한 번 해 본 게임은 계속 열려 있다.</p>
   <div class="row"><button class="btn" id="allBtn">모든 게임 한꺼번에 열기</button></div>
   <h2>오늘의 게임과 대결방</h2>
   <p>실시간 대전이 아니다. 같은 판을 각자 편할 때 하고 기록을 견준다. 게임을 끝내고 '친구 부르기'를 누르면 방 코드와 링크가 나온다. 링크에는 방 코드와 기록표(적은 이름과 기록)만 담기고, 기록표는 링크를 주고받을 때 합쳐진다. 링크의 기록은 고칠 수 있으니 친구끼리 재미로 겨룬다.</p>
@@ -268,7 +262,6 @@
     row.innerHTML = '<span>열린 게임 <b></b></span><span class="bar" aria-hidden="true"><i></i></span><span>🔑 열쇠 <b></b>개</span>';
     row.querySelectorAll('b')[0].textContent = n + ' / ' + all; row.querySelector('.bar i').style.width = Math.round(n / all * 100) + '%'; row.querySelectorAll('b')[1].textContent = o.keys;
     bar.appendChild(row);
-    if (o.keys > 0) { const b = document.createElement('button'); b.className = 'btn primary pickBtn'; b.type = 'button'; b.id = 'pickBtn'; b.textContent = '🔑 새 게임 고르기'; b.onclick = openPick; bar.appendChild(b); }
     const nx = nextKeyGame(open), p = document.createElement('p'); p.className = 'ob-next';
     if (nx) { p.append('다음 열쇠: 아직 안 끝낸 게임을 한 판 끝낸다. 가장 짧은 것은 '); const a = document.createElement('a'); a.href = 'games/' + nx.slug + '/index.html'; a.textContent = nx.title + ' (' + MINTXT(nx.min || 3) + ')'; p.append(a, '.'); }
     else p.textContent = '열린 게임을 모두 끝내 봤다. 내일 오늘의 게임이 바뀌면 새 게임이 들어온다.';

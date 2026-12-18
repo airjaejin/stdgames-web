@@ -278,8 +278,10 @@
     if (!/\/games\/[^/]+\//.test(location.pathname)) return;
     const o = openGet(), me = slugNow(), now = Date.now();
     let h = '';
-    if (now - newKeyAt < 10000) h += '<p class="stdg-key">🔑 처음 끝낸 게임이라 열쇠를 하나 얻었다 (열쇠 ' + o.keys + '개). 목록에서 새 게임 하나를 연다.</p><a class="btn primary stdg-pick" href="../../index.html#pick">새 게임 열러 가기</a>';
-    else if (now - keyFullAt < 10000) h += '<p class="stdg-key">🔑 열쇠가 이미 셋이라 더 받지 못했다. 목록에서 먼저 하나를 쓴다.</p><a class="btn primary stdg-pick" href="../../index.html#pick">새 게임 열러 가기</a>';
+    if (now - newKeyAt < 10000) h += '<p class="stdg-key">🔑 처음 끝낸 게임이라 열쇠를 하나 얻었다 (열쇠 ' + o.keys + '개). 열쇠로 새 게임 하나를 연다.</p><a class="btn primary stdg-pick" href="../../index.html#pick">새 게임 열러 가기</a>';
+    else if (now - keyFullAt < 10000) h += '<p class="stdg-key">🔑 열쇠가 이미 셋이라 더 받지 못했다. 먼저 하나를 쓴다.</p><a class="btn primary stdg-pick" href="../../index.html#pick">새 게임 열러 가기</a>';
+    // 첫 화면에는 고르기 단추가 없다. 쓰지 않은 열쇠가 있으면 결과 화면에서 쓰게 한다
+    else if (!o.all && o.keys > 0) h += '<p class="stdg-key">🔑 쓰지 않은 열쇠가 ' + o.keys + '개 있다.</p><a class="btn primary stdg-pick" href="../../index.html#pick">새 게임 열러 가기</a>';
     // 취향 묻기: 아직 답하지 않은 게임에서, 처음 세 판까지만 묻는다. 답은 새 게임 후보를 고를 때 쓴다
     const d = load(me) || {};
     if (!o.all && o.like[me] === undefined && (d.finishes || 0) >= 1 && d.finishes <= 3) h += '<div class="stdg-like" role="group" aria-label="이 게임이 취향에 맞는지"><p>이 게임, 취향에 맞나? 새 게임 후보를 고를 때 쓴다.</p><button class="btn" type="button" data-v="1">👍 맞다</button><button class="btn" type="button" data-v="-1">👎 안 맞다</button></div>';
