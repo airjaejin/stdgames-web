@@ -123,7 +123,7 @@
 <div class="topbar">
   <a href="../../index.html" aria-label="목록으로">← 목록</a>
   <h1>섞인 군대 체스</h1>
-  <button class="icon-btn" id="newBtn">새 판</button>
+  <button class="icon-btn" id="newBtn" data-ask="own">새 판</button>
 </div>
 <div class="wrap">
   <p class="rule"><span>체스와 같지만, 왕 말고 어떤 말을 받을지는 판마다 다르다.</span> <span>상대 왕을 꼼짝 못 하게 하면 이긴다.</span></p>
@@ -1032,6 +1032,17 @@ if (typeof module !== 'undefined') module.exports = Chess;
     var L = moves.filter(function (x) { return C.to(x.m) === s; }); if (!L.length) return false;
     if (L.length > 1) openPromo(L); else play(L[0].m); return true;
   }
+  // 키보드: 방향키로 칸을 고르고 Enter 로 내 말을 든 뒤, 갈 칸에서 Enter
+  STDG.kbGrid($('bd'), { rows: function () { return 8; }, cols: function () { return 8; },
+    rect: function (r, c) { var w = $('bd').clientWidth / 8, h = $('bd').clientHeight / 8; return { x: c * w, y: r * h, w: w, h: h }; },
+    act: function (r, c) {
+      if ($('promo').classList.contains('show') || st.over || busy) return; var s = (7 - r) * 16 + c;
+      if (sel >= 0 && s !== sel && tryTo(s)) return;
+      var p = U.at(s);
+      if (p && !(p & 8)) { if (sel === s) { sel = -1; moves = []; } else pickUp(s); ui(); }
+      else { sel = -1; moves = []; hint = null; foe = p && foe !== s ? s : -1; ui(); } },
+    say: function (r, c) { return 'abcdefgh'[c] + (8 - r) + (sel === (7 - r) * 16 + c ? ', 든 말' : ''); },
+    help: '방향키로 칸을 고르고 Enter 나 Space 로 내 말을 든다. 갈 칸으로 가서 다시 누르면 둔다.' });
   var drag = null;
   $('bd').addEventListener('pointerdown', function (e) {
     if (e.button || $('promo').classList.contains('show')) return; e.preventDefault();

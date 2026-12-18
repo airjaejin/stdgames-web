@@ -481,6 +481,19 @@ function visit(c) {
   const r1 = Math.floor(last / B.C), c1 = last % B.C, r2 = Math.floor(c / B.C), c2 = c % B.C;
   if (!B.diag && Math.abs(r1 - r2) === 1 && Math.abs(c1 - c2) === 1) { const m = [r1 * B.C + c2, r2 * B.C + c1].filter(k => !shut(k) && !sel.includes(k)); if (m.length === 1) { sel.push(m[0], c); drag.moved = true; } }
 }
+// 키보드: 방향키로 글자를 고르고 Enter 로 누른다. 누르는 법은 손가락으로 한 글자씩 누를 때와 같다
+function kbTap(c) {
+  if (over || c < 0) return;
+  if (shut(c)) { sel = []; draw(); return say(B.words[owner[c]].w, 'word'); }
+  const i = sel.indexOf(c);
+  if (sel.length && i === sel.length - 1) { if (sel.length > 1) return submit(); sel = []; draw(); return tip(); }
+  if (i >= 0) sel.length = i + 1; else if (sel.length && WC.near(B, sel[sel.length - 1], c)) sel.push(c); else sel = [c];
+  draw(); tip();
+}
+STDG.kbGrid($('sv'), { rows: () => B.R, cols: () => B.C,
+  rect: (r, c) => { const q = $('sv').getBoundingClientRect(), w = q.width / B.C, h = q.height / B.R; return { x: c * w, y: r * h, w, h }; },
+  act: (r, c) => kbTap(r * B.C + c), say: (r, c) => (r + 1) + '째 줄 ' + (c + 1) + '째 칸 ' + B.g[r * B.C + c] + (sel.includes(r * B.C + c) ? ', 고름' : ''),
+  help: '방향키로 글자를 고르고 Enter 나 Space 로 하나씩 잇는다. 마지막 글자를 한 번 더 누르면 낸다.' });
 $('sv').addEventListener('pointerdown', e => {
   if (e.button || over || drag) return; e.preventDefault(); const c = at(e.clientX, e.clientY, false); if (c < 0) return;
   if (shut(c)) { sel = []; draw(); const w = B.words[owner[c]].w; return say(w, 'word'); }

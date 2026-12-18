@@ -172,7 +172,7 @@
     }
     const grid = box.querySelector('.g3'), done = [];
     for (const g of list) {
-      const s = STDG.statsFor(g.slug), rec = (s.daily || {})[TODAY], code = STDG.room.encode(g.slug, null, TODAY, null);
+      const s = STDG.statsFor(g.slug), rec = (s.daily || {})[TODAY], code = STDG.room.encode(g.slug, STDG.room.dayMode(g.slug), TODAY, null);
       const a = mini(g, rec !== undefined ? '했음 · ' + fmt(rec) + (s.unit || '') : '아직', (code && STDG.room.url(code)) || ('games/' + g.slug + '/index.html?day=' + TODAY));
       if (rec !== undefined) { a.querySelector('.s').classList.add('done'); done.push([g, rec, s.unit || '']); }
       grid.appendChild(a);

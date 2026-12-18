@@ -1821,6 +1821,7 @@ if (typeof module !== 'undefined') module.exports = TL;
     $('result').innerHTML = (grown ? '<div class="scene pop">' + scene(D.tier, D.guests) + '</div>' : '') + '<div class="panel result"><h2>' + head + '</h2><p class="big">' + ok + ' / ' + n + '</p>' + (n <= 10 ? '<p class="sq" aria-hidden="true">' + S.log.map(x => x.ok ? '🟩' : '🟥').join('') + '</p>' : '') + (helper() ? '' : '<p class="sub">걸린 시간 ' + say(S.sec) + (S.limit ? ' (제한 ' + S.limit / 60 + '분)' : '') + '</p>') + '<p>' + text + '</p>'
       + (share ? '<textarea class="share" id="shareBox" rows="3" readonly aria-label="복사할 결과">' + shareText(ok) + '</textarea>' : '') + '<div class="controls">' + btn.map(([k, t, pri]) => '<button class="btn' + (pri ? ' primary' : '') + '" data-go="' + k + '">' + t + '</button>').join('') + '</div>'
       + '<div class="review">' + S.items.map((it, k) => '<button data-see="' + k + '">' + (S.log[k].ok ? '<b class="g">○</b>' : '<b class="b">✕</b>') + '<span>' + (k + 1) + '. ' + TL.TYPES[it.t].name + '</span><em>' + (S.log[k].late ? '시간 끝' : say(S.log[k].sec)) + ' · 풀이</em></button>').join('') + '</div></div>';
+    const res = document.createElement('div'); $('result').querySelector('.panel.result').appendChild(res); STDG.inlineResult(res, '', { rec: false }); // 공통 줄: 열쇠, 취향, 다른 게임 고르기
     show('result');
   }
   function review(k) {

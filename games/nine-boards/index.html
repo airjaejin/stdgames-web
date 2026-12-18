@@ -79,7 +79,7 @@
 <div class="topbar">
   <a href="../../index.html" aria-label="목록으로">← 목록</a>
   <h1>아홉 판 삼목</h1>
-  <button class="icon-btn" id="newBtn">새 판</button>
+  <button class="icon-btn" id="newBtn" data-ask="own">새 판</button>
 </div>
 <div class="wrap">
   <p class="rule"><span>내가 둔 칸의 자리가 상대가 둘 판을 정한다.</span> <span>작은 판 셋을 한 줄로 이기면 승리.</span></p>
@@ -455,6 +455,13 @@ if (typeof module !== 'undefined') module.exports = Nine;
     var q = (m / 9) | 0; if (s.must >= 0 && q !== s.must) { STDG.toast(N.WHERE[s.must] + ' 판에만 둘 수 있다.'); var b = SM[s.must]; b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }
     else if (s.own[q] !== -1) STDG.toast('이미 끝난 판이다.');
   }
+  // 키보드: 아홉 판 전체를 9×9 칸으로 보고 방향키로 고른다. Enter 로 둔다
+  var kbM = function (r, c) { return ((r / 3 | 0) * 3 + (c / 3 | 0)) * 9 + (r % 3) * 3 + c % 3; };
+  STDG.kbGrid(bd, { rows: function () { return 9; }, cols: function () { return 9; },
+    rect: function (r, c) { var a = CE[kbM(r, c)].getBoundingClientRect(), o = bd.getBoundingClientRect(); return { x: a.left - o.left, y: a.top - o.top, w: a.width, h: a.height }; },
+    act: function (r, c) { var m = kbM(r, c); if (!mine()) { if (busy && !s.over) STDG.toast('컴퓨터 차례다.'); return; } hint = null; if (!canPut(m)) return deny(m); go(m); },
+    say: function (r, c) { var m = kbM(r, c); return N.WHERE[(m / 9) | 0] + ' 판 ' + ((m % 9) + 1) + '째 칸' + (canPut(m) ? '' : ', 둘 수 없음'); },
+    help: '방향키로 칸을 고르고 Enter 나 Space 로 둔다. 아홉 판이 한 판처럼 이어진다.' });
   bd.addEventListener('pointerdown', function (e) {
     if (e.button) return; e.preventDefault(); if (!mine()) { if (busy && !s.over) STDG.toast('컴퓨터 차례다.'); return; }
     touchy = e.pointerType !== 'mouse' && opt.pre; var m = cellAt(e); press = { id: e.pointerId, was: pre, m: m }; hint = null; if (m >= 0 && !canPut(m)) deny(m); look(m); try { bd.setPointerCapture(e.pointerId); } catch (x) { /* 흉내 낸 손가락 */ }

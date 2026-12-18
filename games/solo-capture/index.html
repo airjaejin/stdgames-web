@@ -359,6 +359,13 @@ if (typeof module !== 'undefined') module.exports = Solo;
   function sqAt(e) { var q = $('bd').getBoundingClientRect(), x = Math.floor((e.clientX - q.left) / q.width * b.w), y = Math.floor((e.clientY - q.top) / q.height * b.h); return x < 0 || y < 0 || x >= b.w || y >= b.h ? -1 : y * b.w + x; }
   var drag = null, bd = $('bd');
   function choose(s) { sel = s; caps = S.reach(b, s); hint = null; ui(); }
+  // 키보드: 방향키로 칸을 고르고 Enter 로 말을 고른 뒤, 고리가 뜬 말에서 Enter 로 잡는다
+  STDG.kbGrid(bd, { rows: function () { return b.h; }, cols: function () { return b.w; },
+    rect: function (r, c) { var w = bd.clientWidth / b.w, h = bd.clientHeight / b.h; return { x: c * w, y: r * h, w: w, h: h }; },
+    act: function (r, c) { if (won) return; var s = r * b.w + c;
+      if (sel >= 0 && s !== sel && caps.indexOf(s) >= 0) return play([sel, s]);
+      if (b.c[s]) { if (sel === s) { sel = -1; caps = []; ui(); } else choose(s); } else { sel = -1; caps = []; ui(); } },
+    help: '방향키로 칸을 고르고 Enter 나 Space 로 말을 고른다. 고리가 뜬 말로 가서 다시 누르면 잡는다.' });
   bd.addEventListener('pointerdown', function (e) {
     if (e.button || won) return; e.preventDefault(); var s = sqAt(e); if (s < 0) return;
     if (b.c[s]) {

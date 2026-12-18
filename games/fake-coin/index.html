@@ -267,6 +267,7 @@ if (typeof module !== 'undefined') module.exports = FC;
       const f = FC.advise(G.first, G.p.w), q = [0, 1, 2].map(x => FC.after(G.first, f.left, f.right, x)).map(s => FC.possible(s) ? FC.cases(s) : 0); h += '<p>좋은 첫 저울 하나: <b>' + nums(f.left) + '</b> 대 <b>' + nums(f.right) + '</b>. 평형이면 ' + q[0] + '가지, 왼쪽이 무거우면 ' + q[1] + '가지, 오른쪽이 무거우면 ' + q[2] + '가지만 남습니다.</p>';
     }
     if (D.mode === 'day') h += '<p>오늘의 동전은 내일 바뀝니다.</p>'; $('after').innerHTML = h; $('after').hidden = false; draw();
+    const box = document.createElement('div'); $('after').appendChild(box); STDG.inlineResult(box, $('after').textContent); // 공통 줄: 기록, 대결방, 열쇠, 다른 게임 고르기
   }
   const begin0 = begin; begin = function () { $('after').hidden = true; begin0(); };
   // 누르기와 끌기

@@ -76,8 +76,8 @@
   // 기록표는 링크의 r= 에 실려 단톡방을 오가며 쌓이고, 이 기기에도 남는다 (stdg:rooms).
   const ALPH = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
   const range = (n, f) => Array.from({ length: n }, (_, i) => f(i + 1));
-  const ROOM_GAMES = [ // 차례를 바꾸지 않는다 (방 코드에 이 번호가 담긴다). 새 게임은 맨 뒤에 (32개까지)
-    ['quick-cards'], ['quick-math'], ['number-hunt', ['4', '5', '6']], ['reaction'], ['memory-cards', ['4x4', '4x5', '6x6']], ['one-stroke'],
+  const ROOM_GAMES = [ // 차례를 바꾸지 않는다 (방 코드에 이 번호가 담긴다). 새 게임은 맨 뒤에 (32개까지). 셋째 값: 오늘의 게임 방의 기본 고르기
+    ['quick-cards'], ['quick-math'], ['number-hunt', ['4', '5', '6'], '5'], ['reaction'], ['memory-cards', ['4x4', '4x5', '6x6'], '4x4'], ['one-stroke'],
     [null, ['new', 'old']], /* 지운 게임 자리 (쏠리는 블록 놓기). 번호를 지키려고 남긴다 */ ['planet-merge'], ['tower-stack'], ['gap-flyer'], ['ball-bricks'], ['match3-rush'],
     ['word-guess'], ['liar-baseball', ['lie', 'plain']], ['mix-pour', range(200, i => 'new-' + i).concat(range(100, i => 'old-' + i))],
     ['budget-merge', ['64', '128', '256']], ['pattern-iq'],
@@ -120,6 +120,7 @@
   }
   // 조금씩 열기: 게임을 처음 끝낼 때마다 열쇠 하나 (많아야 3개). 열쇠로 목록에서 새 게임 하나를 연다
   let newKeyAt = 0, keyFullAt = 0;
+  let playing = false, touched = false, askBypass = false; // 판을 시작해 손댄 뒤 끝내기 전이면 '새 판' 전에 묻는다
   function openGet() {
     let o = null; try { o = JSON.parse(localStorage.getItem(PREFIX + 'open')); } catch (e) { /* 막힘 */ }
     if (!o) {
@@ -169,9 +170,11 @@
   // 지금 판의 방 코드 (만들 수 없으면 null: 예전 링크의 큰 판 번호 등)
   function roomCode() {
     if (!cur) return null;
-    if (cur.kind !== 'free') return CH && CH.room ? CH.room : null; // 예전 꼴 링크(seed, target)는 방 없이 1:1 도전
+    if (cur.kind !== 'free') return CH && CH.room && !modeOff() ? CH.room : null; // 예전 꼴 링크(seed, target)는 방 없이 1:1 도전
     return encodeRoom(slugNow(), curMode, cur.kind === 'day' ? CH.day : null, cur.kind === 'day' ? null : cur.seed);
   }
+  // 방(도전장)에 담긴 고르기와 지금 판의 고르기가 다르면 같은 판이 아니다. 그 판은 기록표에 넣지 않는다
+  function modeOff() { return !!(cur && cur.kind !== 'free' && CH && CH.mode !== null && CH.mode !== undefined && curMode !== null && curMode !== CH.mode); }
   function myName(room) { return (room && room.me) || nickNow() || '나'; }
   function leader(room, me) { return room && (room.rows || []).find(r => r[0] !== me) || null; }
   let overlayEl = null, toastEl = null, toastTimer = null, lastFocus = null, onEsc = null, resultSaved = null;
@@ -238,6 +241,7 @@
   }
   function resultLine(r) {
     if (!cur || cur.kind === 'free' || r.score === undefined || r.score === null) return '';
+    if (modeOff()) return '\n\n방과 다른 크기(고르기)로 한 판이라 대결방 기록표에 넣지 않았다.';
     const code = roomCode(), room = code && roomGet(code), u = r.unit;
     if (room && room.rows && room.rows.length) {
       const me = myName(room), rows = room.rows, i = rows.findIndex(x => x[0] === me), top = leader(room, me);
@@ -280,9 +284,9 @@
     parts.push('끝낸 판 ' + d.finishes + '번');
     return parts.join(' · ');
   }
-  function resultFrame(el) {
+  function resultFrame(el, said, noRec) {
     const ex = el.querySelector('.stdg-extra'), foot = el.querySelector('.stdg-foot');
-    const line = recordLine(el.querySelector('h2').textContent + ' ' + el.querySelector('p').textContent);
+    const line = noRec ? '' : recordLine(said !== undefined ? said : el.querySelector('h2').textContent + ' ' + el.querySelector('p').textContent);
     if (line) { const div = document.createElement('div'); div.className = 'stdg-rec'; div.textContent = line; ex.prepend(div); }
     if (!/\/games\/[^/]+\//.test(location.pathname)) return;
     const o = openGet(), me = slugNow(), now = Date.now();
@@ -319,7 +323,16 @@
     g.font = '500 34px ' + F; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText('airjaejin.github.io/stdgames-web', 80, 1010);
     return c;
   }
+  // 화면 읽기 프로그램용 숨은 알림 줄: 판이 끝나면 결과를 읽어 준다 (STDG.say 로 게임도 쓴다)
+  let sayEl = null;
+  function sayLine() {
+    if (!HAS_DOM || !document.body) return null;
+    if (!sayEl) { sayEl = document.createElement('div'); sayEl.className = 'stdg-say'; sayEl.setAttribute('role', 'status'); sayEl.setAttribute('aria-live', 'polite'); sayEl.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap'; document.body.appendChild(sayEl); }
+    return sayEl;
+  }
+  function say(t) { const e = sayLine(); if (!e) return; e.textContent = ''; setTimeout(() => { e.textContent = t; }, 50); }
   function labelCanvases() {
+    sayLine();
     const wrap = document.querySelector('.wrap'); if (wrap && !document.querySelector('main, [role="main"]')) wrap.setAttribute('role', 'main'); // 화면 읽기 프로그램의 '본문으로 가기'
     document.querySelectorAll('canvas').forEach(c => {
       if (c.width < 100 && c.clientWidth < 100) return;
@@ -329,6 +342,24 @@
     document.querySelectorAll('#msg, .msg, #status, .status, #note, #info, #verdict, #why, #exp, #phase, #turninfo, #turnTo, #tip, #modeLine, #trapped, #solved, #sayNo, #sayGo, #chipText, #fb').forEach(e => { if (!e.closest('[aria-live]') && !e.querySelector('[aria-live]')) e.setAttribute('aria-live', 'polite'); });
   }
   if (HAS_DOM) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', labelCanvases); else setTimeout(labelCanvases, 0); }
+  // 하던 판을 묻지 않고 지우지 않는다: 판에 손댄 뒤 끝내기 전에 맨 위 '새 판'(다시, 처음부터)을 누르면 한 번 묻는다.
+  // 스스로 묻는 게임은 단추에 data-ask="own" 을 단다
+  if (HAS_DOM) {
+    const outside = t => !t || !t.closest || t.closest('.topbar, .overlay, details, footer, .toast');
+    const mark = e => { if (playing && !outside(e.target)) touched = true; };
+    document.addEventListener('pointerdown', mark, true);
+    document.addEventListener('keydown', e => { if (playing && e.key !== 'Tab' && e.key !== 'Escape' && !e.altKey && !e.ctrlKey && !e.metaKey && !(e.target && e.target.closest && (e.target.closest('.overlay') || ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.topbar, details'))))) touched = true; }, true); // 판 글쇠는 맨 위 단추에 초점이 있어도 판을 움직인다
+    document.addEventListener('click', e => {
+      const b = e.target && e.target.closest && e.target.closest('#newBtn');
+      if (!b || askBypass || b.dataset.ask === 'own' || !playing || !touched || !/^(새 판|다시|처음부터)$/.test(b.textContent.trim())) return;
+      if (overlayEl && overlayEl.classList.contains('show')) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      STDG.overlay('지금 판을 버릴까?', '하던 판은 기록되지 않는다.', [
+        { label: '새 판', primary: true, onClick: () => { touched = false; askBypass = true; try { b.click(); } finally { askBypass = false; } } },
+        { label: '계속하기' },
+      ]);
+    }, true);
+  }
 
   /* 캔버스 판을 키보드로: 방향키로 칸을 고르고 Enter/Space 로 누른다.
      o.rows(), o.cols(): 칸 수. o.rect(r,c): 캔버스 안 칸 자리 {x,y,w,h} (CSS px), 없는 칸은 null.
@@ -406,6 +437,17 @@
 
   window.STDG = {
     kbGrid,
+    // 결과를 알림 창 대신 판 아래에 보이는 게임: 그 자리(box)에 공통 줄(기록, 대결방 기록표, 열쇠, 취향, 다른 게임 고르기)을 채운다.
+    // said: 게임이 이미 보여 준 결과 글 (같은 말을 되풀이하지 않게). STDG.finish 뒤에 부른다
+    inlineResult(box, said, opt) {
+      if (!HAS_DOM || !box) return;
+      box.classList.add('stdg-inline'); box.innerHTML = '<div class="stdg-extra"></div><div class="stdg-foot"></div>';
+      const room = lastResult ? resultLine(lastResult).trim() : '';
+      if (room) { const p = document.createElement('p'); p.className = 'stdg-roomtxt'; p.textContent = room; box.prepend(p); }
+      resultFrame(box, said || '', opt && opt.rec === false); // rec:false 는 기록 줄을 빼고 열쇠·취향·다른 게임 고르기만
+    },
+    clearInline(box) { if (box) box.innerHTML = ''; },
+    say, // 화면 읽기 프로그램에 한 줄 읽힌다
     // 열린 게임: picked(고른 것), keys(남은 열쇠), all(모두 열기)
     open: {
       get: openGet,
@@ -427,8 +469,9 @@
       if (!d.days.includes(t)) d.days.push(t);
       save(d);
     },
-    start() { const d = get(); d.starts++; save(d); },
+    start() { const d = get(); d.starts++; save(d); touched = false; playing = true; },
     finish(r) {
+      playing = false; touched = false;
       r = Object.assign({}, r || {});
       const d = get(); d.finishes++;
       if (r.win) d.wins++;
@@ -445,6 +488,7 @@
       save(d);
       if (ok && !ok.all) { if (ok.keys < 3) { ok.keys++; openPut(ok); newKeyAt = Date.now(); } else keyFullAt = Date.now(); }
       lastFinish = Date.now(); lastResult = r;
+      say('판이 끝났다.' + (r.score !== null && r.score !== undefined ? ' 기록 ' + fmt(r.score) + (r.unit || '') + '.' : '') + (Date.now() - lastBestAt < 3000 ? ' 새 최고 기록.' : ''));
       if (overlayEl && overlayEl.classList.contains('show') && !overlayEl.querySelector('.stdg-rec')) { const ov = overlayEl; resultSaved = [ov.querySelector('h2').textContent, ov.querySelector('p').textContent, null]; addRoundButtons(ov.querySelector('.controls')); resultFrame(ov); lastFinish = 0; }
     },
     best(value, dir, unit) {
@@ -521,6 +565,7 @@
     room: {
       decode: decodeRoom,
       encode: encodeRoom,
+      dayMode: s => (ROOM_GAMES.find(g => g[0] === s) || [])[2] || null, // 오늘의 게임 방에 담을 기본 고르기
       list() { const all = rooms(); return Object.keys(all).map(k => Object.assign({ code: k }, all[k])).sort((a, b) => b.t - a.t); },
       url(code) { const rm = decodeRoom(code); if (!rm) return null; const room = roomGet(rm.code); return 'games/' + rm.slug + '/index.html?room=' + rm.code + (room && room.rows && room.rows.length ? '&r=' + encodeURIComponent(rowsStr(room.rows)) + (room.d === 'low' ? '&d=l' : '') + (room.u ? '&u=' + encodeURIComponent(room.u) : '') : ''); },
     },

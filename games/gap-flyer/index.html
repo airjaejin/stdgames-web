@@ -41,6 +41,7 @@
     <div class="stat"><b id="runs">0</b><span>판 수</span></div>
   </div>
   <div class="board-area" id="area"><div class="cvbox"><canvas id="cv"></canvas><div class="endbtns" id="endBtns"><button class="btn primary" id="sendBtn">친구 부르기</button><button class="btn" id="sameBtn">같은 판 다시</button></div></div></div>
+  <div id="stdgRes" aria-live="polite"></div>
   <details class="help">
     <summary>하는 법</summary>
     <ul>
@@ -146,7 +147,7 @@ function resize() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 function newRun() {
-  st = GF.create(STDG.rng(STDG.round())); // 기둥 틈의 높이 차례는 이 판의 씨앗으로 정한다 (같은 씨앗 = 같은 기둥)
+  STDG.clearInline($('stdgRes')); st = GF.create(STDG.rng(STDG.round())); // 기둥 틈의 높이 차례는 이 판의 씨앗으로 정한다 (같은 씨앗 = 같은 기둥)
   parts.length = 0; trail.length = 0; shake = 0; flash = 0; rot = 0; newBest = false; acc = 0; paused = false;
   hud();
 }
@@ -174,6 +175,8 @@ function die() {
   newBest = STDG.best(st.score, 'high') && st.score > 0; // 0개는 축하하지 않는다
   STDG.finish({ win: false, score: st.score, dir: 'high', unit: '개' });
   hud();
+  STDG.inlineResult($('stdgRes'), ''); // 판 아래: 기록, 대결방 기록표, 열쇠, 다른 게임 고르기
+  const ri = STDG.roundInfo(), ch = STDG.challenge(); $('sendBtn').textContent = ri && ri.kind !== 'free' && ch && ch.room ? '기록표 보내기' : ri && ri.kind !== 'free' ? '도전장 보내기' : '친구 부르기'; // 다른 게임 끝 알림과 같은 이름
 }
 function step(dt) {
   time += dt;
