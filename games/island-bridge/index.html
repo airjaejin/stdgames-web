@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>섬 다리 잇기 · STDGames</title>
+<meta name="claude:search" content="섬 다리 잇기: 생각하는 퍼즐. 규칙: 섬의 숫자만큼 다리를 놓아 모든 섬을 잇는다. 다리는 겹치지 않는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .rule { margin-bottom: 6px; }
+  .sizebar { display: flex; justify-content: center; margin: 0 0 4px; }
+  .hud { margin: 2px 0 6px; }
+  .hud .stat { padding: 2px 12px; }
+  .controls { margin: 8px 0; }
+  #cv { border-radius: 8px; }
+  .msg { text-align: center; color: var(--muted); font-size: 13px; min-height: 20px; margin-top: 6px; word-break: keep-all; }
+  .msg.hint { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>섬 다리 잇기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">섬의 숫자만큼 다리를 놓아 모든 섬을 잇는다. 다리는 겹치지 않는다.</p>
+  <div class="sizebar">
+    <div class="seg" id="sizeSeg">
+      <button data-n="7">7×7</button>
+      <button data-n="9">9×9</button>
+      <button data-n="11">11×11</button>
+    </div>
+  </div>
+  <div class="hud">
+    <div class="stat"><b id="time">0:00</b><span>시간</span></div>
+    <div class="stat"><b id="left">0</b><span>남은 섬</span></div>
+    <div class="stat"><b id="best">-</b><span>이 크기 최고</span></div>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="msg" id="msg"></div>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="clearBtn">모두 지우기</button>
+    <button class="btn" id="hintBtn">힌트</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>섬(동그라미)의 숫자는 그 섬에 붙는 다리의 개수입니다.</li>
+      <li>다리는 가로나 세로 곧은 줄로만 놓고, 두 섬 사이에는 다리를 1개나 2개 놓을 수 있습니다.</li>
+      <li>다리끼리 엇갈려 겹칠 수 없고, 다리는 섬을 건너뛰지 못합니다.</li>
+      <li>마지막에는 모든 섬이 다리로 하나로 이어져 있어야 합니다.</li>
+      <li>섬에서 옆 섬 쪽으로 끌면 그 사이 다리가 0 → 1 → 2 → 0 순서로 바뀝니다. 놓인 다리를 눌러도 같은 순서로 바뀝니다.</li>
+      <li>숫자를 다 채운 섬은 초록, 넘친 섬은 빨강으로 보입니다.</li>
+      <li>모든 판은 컴퓨터가 풀어 보아 답이 하나뿐인 것만 냅니다. 최고 기록(가장 빠른 시간)은 크기마다 따로 남습니다.</li>
+      <li>힌트는 다음에 놓거나 지울 다리를 점선으로 보여 주고 까닭을 한 줄로 알려 준다. 키보드: Ctrl+Z 되돌리기, H 힌트.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+var CORE = (function () {
+  function shuffle(a, rnd) { for (var i = a.length - 1; i > 0; i--) { var j = (rnd() * (i + 1)) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+  // 섬 위치로 서로 보이는 짝(다리 놓을 수 있는 자리)과 엇갈림을 만든다
+  function buildEdges(N, islands) {
+    var at = new Int16Array(N * N).fill(-1);
+    islands.forEach(function (s, k) { at[s.r * N + s.c] = k; });
+    var edges = [], hCell = new Int16Array(N * N).fill(-1), vCell = new Int16Array(N * N).fill(-1);
+    islands.forEach(function (s, a) {
+      for (var d = 0; d < 2; d++) {
+        var cells = [], r = s.r + DIRS[d][0], c = s.c + DIRS[d][1];
+        while (r < N && c < N && at[r * N + c] < 0) { cells.push(r * N + c); r += DIRS[d][0]; c += DIRS[d][1]; }
+        if (r < N && c < N && cells.length) {
+          var e = edges.length;
+          edges.push({ a: a, b: at[r * N + c], h: d === 0, cells: cells });
+          cells.forEach(function (j) { if (d === 0) hCell[j] = e; else vCell[j] = e; });
+        } else if (r < N && c < N && !cells.length) {
+          // 바로 붙은 섬: 사이 칸이 없어도 다리는 놓을 수 있다
+          edges.push({ a: a, b: at[r * N + c], h: d === 0, cells: [] });
+        }
+      }
+    });
+    var cross = edges.map(function () { return []; });
+    for (var j = 0; j < N * N; j++) if (hCell[j] >= 0 && vCell[j] >= 0) { cross[hCell[j]].push(vCell[j]); cross[vCell[j]].push(hCell[j]); }
+    var inc = islands.map(function () { return []; });
+    edges.forEach(function (e, k) { inc[e.a].push(k); inc[e.b].push(k); });
+    return { edges: edges, cross: cross, inc: inc, at: at };
+  }
+  function connectedBy(nI, edges, ok) {
+    if (!nI) return true;
+    var adj = []; for (var i = 0; i < nI; i++) adj.push([]);
+    edges.forEach(function (e, k) { if (ok(k)) { adj[e.a].push(e.b); adj[e.b].push(e.a); } });
+    var seen = new Uint8Array(nI), st = [0], n = 1; seen[0] = 1;
+    while (st.length) { var x = st.pop(); for (var t = 0; t < adj[x].length; t++) { var y = adj[x][t]; if (!seen[y]) { seen[y] = 1; n++; st.push(y); } } }
+    return n === nI;
+  }
+  // 해답 수 (limit까지)
+  function solve(N, islands, limit, out) {
+    var B = buildEdges(N, islands), E = B.edges.length, nI = islands.length, count = 0, nodes = 0;
+    var lo = new Int8Array(E), hi = new Int8Array(E);
+    B.edges.forEach(function (e, k) { hi[k] = Math.min(2, islands[e.a].n, islands[e.b].n); });
+    function prop(lo, hi) {
+      var changed = true;
+      while (changed) {
+        changed = false;
+        for (var i = 0; i < nI; i++) {
+          var inc = B.inc[i], sl = 0, sh = 0, n = islands[i].n;
+          for (var t = 0; t < inc.length; t++) { sl += lo[inc[t]]; sh += hi[inc[t]]; }
+          if (sl > n || sh < n) return false;
+          for (var t = 0; t < inc.length; t++) {
+            var e = inc[t], nh = Math.min(hi[e], n - (sl - lo[e])), nl = Math.max(lo[e], n - (sh - hi[e]));
+            if (nl > nh) return false;
+            if (nh !== hi[e] || nl !== lo[e]) { sh += nh - hi[e]; sl += nl - lo[e]; hi[e] = nh; lo[e] = nl; changed = true; }
+          }
+        }
+        for (var e = 0; e < E; e++) if (lo[e] > 0) {
+          var cr = B.cross[e];
+          for (var t = 0; t < cr.length; t++) { var f = cr[t]; if (hi[f] > 0) { if (lo[f] > 0) return false; hi[f] = 0; changed = true; } }
+        }
+      }
+      return connectedBy(nI, B.edges, function (k) { return hi[k] > 0; });
+    }
+    function rec(lo, hi) {
+      if (++nodes > 200000) { count = limit; return true; }
+      if (!prop(lo, hi)) return false;
+      var best = -1, bs = 99;
+      for (var e = 0; e < E; e++) if (lo[e] < hi[e]) {
+        var s = hi[e] - lo[e]; if (s < bs) { bs = s; best = e; }
+      }
+      if (best < 0) {
+        if (!connectedBy(nI, B.edges, function (k) { return lo[k] > 0; })) return false;
+        count++; if (out && count === 1) out.sol = Array.from(lo);
+        return count >= limit;
+      }
+      for (var v = hi[best]; v >= lo[best]; v--) {
+        var l2 = Int8Array.from(lo), h2 = Int8Array.from(hi); l2[best] = v; h2[best] = v;
+        if (rec(l2, h2)) return true;
+      }
+      return false;
+    }
+    rec(lo, hi);
+    return { count: count, nodes: nodes, B: B };
+  }
+  var SPEC = { 7: { target: 11, maxD: 4 }, 9: { target: 18, maxD: 5 }, 11: { target: 27, maxD: 6 } };
+  function attempt(N, rnd) {
+    var sp = SPEC[N], isl = new Int16Array(N * N).fill(-1), used = new Uint8Array(N * N), islands = [], bridges = [];
+    function freeSpot(r, c) {
+      if (r < 0 || c < 0 || r >= N || c >= N || isl[r * N + c] >= 0 || used[r * N + c]) return false;
+      for (var d = 0; d < 4; d++) { var y = r + DIRS[d][0], x = c + DIRS[d][1]; if (y >= 0 && x >= 0 && y < N && x < N && isl[y * N + x] >= 0) return false; }
+      return true;
+    }
+    var r0 = (rnd() * N) | 0, c0 = (rnd() * N) | 0;
+    isl[r0 * N + c0] = 0; islands.push({ r: r0, c: c0, n: 0 });
+    var fails = 0;
+    while (islands.length < sp.target && fails < 300) {
+      var a = (rnd() * islands.length) | 0, d = (rnd() * 4) | 0, dist = 2 + ((rnd() * (sp.maxD - 1)) | 0);
+      var s = islands[a], r = s.r + DIRS[d][0] * dist, c = s.c + DIRS[d][1] * dist;
+      if (!freeSpot(r, c)) { fails++; continue; }
+      var ok = true, path = [];
+      for (var k = 1; k < dist; k++) { var j = (s.r + DIRS[d][0] * k) * N + s.c + DIRS[d][1] * k; if (isl[j] >= 0 || used[j]) { ok = false; break; } path.push(j); }
+      if (!ok) { fails++; continue; }
+      var b = islands.length;
+      isl[r * N + c] = b; islands.push({ r: r, c: c, n: 0 });
+      path.forEach(function (j) { used[j] = 1; });
+      bridges.push({ a: a, b: b, v: rnd() < 0.4 ? 2 : 1 });
+    }
+    if (islands.length < sp.target * 0.75) return null;
+    // 남은 보이는 짝에 다리를 조금 더 놓아 고리를 만든다
+    var B = buildEdges(N, islands), has = {};
+    bridges.forEach(function (x) { has[Math.min(x.a, x.b) + ',' + Math.max(x.a, x.b)] = 1; });
+    var order = B.edges.map(function (e, k) { return k; }); shuffle(order, rnd);
+    order.forEach(function (k) {
+      var e = B.edges[k], key = Math.min(e.a, e.b) + ',' + Math.max(e.a, e.b);
+      if (has[key] || rnd() > 0.35) return;
+      for (var t = 0; t < e.cells.length; t++) if (used[e.cells[t]]) return;
+      e.cells.forEach(function (j) { used[j] = 1; });
+      has[key] = 1; bridges.push({ a: e.a, b: e.b, v: rnd() < 0.4 ? 2 : 1 });
+    });
+    bridges.forEach(function (x) { islands[x.a].n += x.v; islands[x.b].n += x.v; });
+    return { N: N, islands: islands };
+  }
+  function generate(N, rnd, budgetMs) {
+    var t0 = Date.now(), tries = 0;
+    do {
+      tries++;
+      var p = attempt(N, rnd);
+      if (!p) continue;
+      var out = {}, res = solve(N, p.islands, 2, out);
+      if (res.count === 1) { p.sol = out.sol; p.tries = tries; return p; }
+    } while (Date.now() - t0 < budgetMs);
+    return null;
+  }
+  // 놓은 다리 값(edges 순서)이 규칙을 다 맞추는가
+  function check(islands, B, val) {
+    var deg = islands.map(function () { return 0; });
+    B.edges.forEach(function (e, k) { deg[e.a] += val[k]; deg[e.b] += val[k]; });
+    for (var e = 0; e < B.edges.length; e++) if (val[e]) for (var t = 0; t < B.cross[e].length; t++) if (val[B.cross[e][t]]) return { ok: false, deg: deg };
+    var sat = deg.every(function (d, i) { return d === islands[i].n; });
+    return { ok: sat && connectedBy(islands.length, B.edges, function (k) { return val[k] > 0; }), sat: sat, deg: deg };
+  }
+  return { generate: generate, solve: solve, buildEdges: buildEdges, check: check, connectedBy: connectedBy };
+})();
+if (typeof module !== 'undefined') module.exports = CORE;
+</script>
+<script>
+'use strict';
+STDG.init('island-bridge');
+const BEST_KEY = 'stdg:island-bridge:bestTime', SIZE_KEY = 'stdg:island-bridge:size';
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), area = document.getElementById('area'), msgEl = document.getElementById('msg');
+let G = null, hist = [], drag = null, colors = {}, size = 0, timerId = 0, lastTick = 0, hintE = -1, hintI = -1, genToken = 0;
+
+function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+function fmt(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  ['--panel', '--ink', '--muted', '--line', '--accent', '--bad', '--good', '--bg', '--accent-ink'].forEach(k => colors[k.slice(2)] = cs.getPropertyValue(k).trim());
+}
+function bests() { return lsGet(BEST_KEY) || {}; }
+
+function newGame(N) {
+  N = N || (G && G.N) || lsGet(SIZE_KEY) || 7;
+  lsSet(SIZE_KEY, N);
+  msgEl.textContent = '판을 만드는 중…';
+  // 폰에서 화면이 멈추지 않게 시도를 잘게 나눠 돈다 (budget 0 = 한 번 시도, 같은 난수 차례라 결과는 한꺼번에 돌 때와 같다)
+  const token = ++genToken, rnd = STDG.rng((Date.now() ^ (Math.random() * 1e9)) >>> 0), t0 = Date.now();
+  let p = null;
+  setTimeout(function slice() {
+    if (token !== genToken) return;
+    const t = Date.now();
+    while (!p && Date.now() - t < 12) p = CORE.generate(N, rnd, 0);
+    if (!p && Date.now() - t0 < 2400) { setTimeout(slice, 0); return; }
+    if (!p) { msgEl.textContent = '판을 만들지 못했어요. 새 판을 눌러 주세요.'; return; }
+    const B = CORE.buildEdges(N, p.islands);
+    G = { N, islands: p.islands, B, sol: p.sol, val: new Array(B.edges.length).fill(0), time: 0, done: false, hints: 0 };
+    hist = []; hintE = -1; hintI = -1; msgEl.className = 'msg';
+    msgEl.textContent = N + '×' + N + ' · 섬 ' + p.islands.length + '개';
+    STDG.start();
+    syncUI(); startTimer(); resize();
+  }, 20);
+}
+function startTimer() {
+  clearInterval(timerId); lastTick = Date.now();
+  timerId = setInterval(() => {
+    const now = Date.now();
+    if (G && !G.done && !document.hidden) { G.time += (now - lastTick) / 1000; document.getElementById('time').textContent = fmt(G.time); }
+    lastTick = now;
+  }, 1000);
+}
+document.addEventListener('visibilitychange', () => { lastTick = Date.now(); });
+function syncUI() {
+  document.querySelectorAll('#sizeSeg button').forEach(b => b.classList.toggle('on', G && +b.dataset.n === G.N));
+  if (!G) return;
+  document.getElementById('time').textContent = fmt(G.time);
+  const r = CORE.check(G.islands, G.B, G.val);
+  document.getElementById('left').textContent = r.deg.filter((d, i) => d !== G.islands[i].n).length;
+  const b = bests()[G.N];
+  document.getElementById('best').textContent = b ? fmt(b) : '-';
+  document.getElementById('undoBtn').disabled = !hist.length || G.done;
+  document.getElementById('clearBtn').disabled = G.done || G.val.every(v => !v);
+  document.getElementById('hintBtn').disabled = G.done;
+}
+function cycle(e) {
+  const nv = (G.val[e] + 1) % 3;
+  if (nv > 0) {
+    const bad = G.B.cross[e].some(f => G.val[f] > 0);
+    if (bad) { STDG.toast('다리끼리 엇갈릴 수 없어요'); return; }
+  }
+  hist.push(G.val.slice()); if (hist.length > 300) hist.shift();
+  G.val[e] = nv;
+  after();
+}
+function undo() { if (!G || G.done || !hist.length) return; G.val = hist.pop(); after(); }
+function after() {
+  if (hintE >= 0 || hintI >= 0) { hintE = -1; hintI = -1; msgEl.className = 'msg'; msgEl.textContent = ''; }
+  syncUI(); draw();
+  const r = CORE.check(G.islands, G.B, G.val);
+  if (r.ok) win();
+  else if (r.sat) STDG.toast('숫자는 다 맞았지만 섬이 모두 이어지지 않았어요');
+}
+// 힌트: 틀린 다리가 있으면 먼저 짚고, 없으면 섬 하나만 보고 알 수 있는 다리, 그것도 없으면 답의 다리 하나
+function showHint(k, i, text) {
+  hintE = k; hintI = i; G.hints++;
+  msgEl.className = 'msg hint'; msgEl.textContent = text; draw();
+}
+function hint() {
+  if (!G || G.done || !G.sol) return;
+  const B = G.B, val = G.val, sol = G.sol, isl = G.islands, deg = CORE.check(isl, B, val).deg;
+  const other = (k, i) => B.edges[k].a === i ? B.edges[k].b : B.edges[k].a;
+  const wrong = val.findIndex((v, k) => v > sol[k]);
+  if (wrong >= 0) {
+    const e = B.edges[wrong], over = [e.a, e.b].find(i => deg[i] > isl[i].n);
+    if (over !== undefined) showHint(wrong, over, '이 섬은 ' + isl[over].n + '인데 다리가 ' + deg[over] + '개 붙었다. 점선 다리를 줄인다.');
+    else showHint(wrong, -1, '점선 다리는 답보다 많다. 두면 끝에 숫자나 이어짐이 어긋난다.');
+    return;
+  }
+  for (let i = 0; i < isl.length; i++) {
+    const need = isl[i].n - deg[i]; if (need <= 0) continue;
+    const inc = B.inc[i], cap = inc.map(k => {
+      if (B.cross[k].some(f => val[f] > 0)) return 0;
+      const j = other(k, i); return Math.max(0, Math.min(2 - val[k], isl[j].n - deg[j]));
+    });
+    const total = cap.reduce((a, b) => a + b, 0);
+    for (let t = 0; t < inc.length; t++) {
+      const rest = total - cap[t];
+      if (cap[t] > 0 && need - rest > 0) {
+        showHint(inc[t], i, rest === 0 ? '이 섬(' + isl[i].n + ')은 다리를 더 놓을 곳이 이쪽뿐이다. 점선 자리에 다리를 놓는다.'
+          : '이 섬(' + isl[i].n + ')은 다리가 ' + need + '개 더 필요한데 다른 쪽엔 ' + rest + '개까지만 된다. 점선 자리에 놓는다.');
+        return;
+      }
+    }
+  }
+  const k = sol.findIndex((v, k) => v > val[k]);
+  if (k >= 0) showHint(k, -1, '점선 자리는 몇 수 앞을 봐야 보인다. 답에서 이 두 섬 사이 다리는 ' + sol[k] + '개다.');
+}
+function win() {
+  G.done = true;
+  const t = Math.max(1, Math.floor(G.time)), b = bests(), prev = b[G.N], isBest = !prev || t < prev;
+  if (isBest) { b[G.N] = t; lsSet(BEST_KEY, b); }
+  STDG.finish({ win: true, score: t });
+  syncUI(); draw();
+  STDG.overlay(isBest ? '새 최고 기록!' : '모든 섬을 이었어요!', G.N + '×' + G.N + ' · ' + fmt(t) + (G.hints ? ' · 힌트 ' + G.hints + '번' : '') + (prev && !isBest ? '\n최고 기록 ' + fmt(prev) : ''),
+    [{ label: '다음 판', primary: true, onClick: () => newGame(G.N) }, { label: '닫기' }]);
+}
+
+function resize() {
+  size = Math.floor(Math.min(area.clientWidth, 520));
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.width = size + 'px'; cv.style.height = size + 'px';
+  cv.width = Math.round(size * dpr); cv.height = Math.round(size * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+function center(i) { const s = size / G.N, q = G.islands[i]; return [(q.c + 0.5) * s, (q.r + 0.5) * s]; }
+function draw() {
+  if (!size) return;
+  const C = colors;
+  ctx.globalAlpha = 1; ctx.fillStyle = C.panel; ctx.fillRect(0, 0, size, size);
+  if (!G) return;
+  const N = G.N, s = size / N, R = s * 0.4;
+  // 바탕 점
+  ctx.fillStyle = C.line;
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { ctx.beginPath(); ctx.arc((c + 0.5) * s, (r + 0.5) * s, 1.5, 0, 7); ctx.fill(); }
+  // 다리
+  const chk = CORE.check(G.islands, G.B, G.val);
+  G.B.edges.forEach((e, k) => {
+    const v = G.val[k]; if (!v) return;
+    const [x1, y1] = center(e.a), [x2, y2] = center(e.b);
+    ctx.strokeStyle = G.done ? C.good : C.ink; ctx.lineWidth = Math.max(2, s * 0.07); ctx.lineCap = 'round';
+    const off = v === 2 ? s * 0.12 : 0;
+    for (const o of v === 2 ? [-off, off] : [0]) {
+      ctx.beginPath();
+      if (e.h) { ctx.moveTo(x1 + R, y1 + o); ctx.lineTo(x2 - R, y2 + o); }
+      else { ctx.moveTo(x1 + o, y1 + R); ctx.lineTo(x2 + o, y2 - R); }
+      ctx.stroke();
+    }
+  });
+  // 힌트 자리
+  if (hintE >= 0) {
+    const e = G.B.edges[hintE], [x1, y1] = center(e.a), [x2, y2] = center(e.b);
+    ctx.strokeStyle = C.accent; ctx.lineWidth = Math.max(3, s * 0.1); ctx.setLineDash([s * 0.18, s * 0.12]); ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
+  }
+  // 끄는 중 미리보기
+  if (drag && drag.target >= 0) {
+    const e = G.B.edges[drag.target], [x1, y1] = center(e.a), [x2, y2] = center(e.b);
+    ctx.strokeStyle = C.accent; ctx.globalAlpha = 0.5; ctx.lineWidth = s * 0.3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  // 섬
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '700 ' + Math.round(s * 0.42) + 'px system-ui, sans-serif';
+  G.islands.forEach((q, i) => {
+    const [x, y] = center(i), d = chk.deg[i];
+    const st = d === q.n ? 'ok' : d > q.n ? 'bad' : '';
+    ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2);
+    ctx.fillStyle = st === 'ok' ? C.good : st === 'bad' ? C.bad : C.panel; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = st ? (st === 'ok' ? C.good : C.bad) : C.ink; ctx.stroke();
+    if (hintI === i) { ctx.lineWidth = 2.5; ctx.strokeStyle = C.accent; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(x, y, Math.min(R + 3, s * 0.5 - 1.5), 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+    if (drag && drag.from === i) { ctx.lineWidth = 3; ctx.strokeStyle = C.accent; ctx.beginPath(); ctx.arc(x, y, R + 3, 0, 7); ctx.stroke(); }
+    ctx.fillStyle = st ? '#fff' : C.ink;
+    ctx.fillText(q.n, x, y + 1);
+  });
+}
+function cellOf(e) {
+  const r = cv.getBoundingClientRect(), s = r.width / G.N;
+  return { x: (e.clientX - r.left) * size / r.width, y: (e.clientY - r.top) * size / r.height, c: Math.floor((e.clientX - r.left) / s), r: Math.floor((e.clientY - r.top) / s) };
+}
+function edgeFrom(i, dx, dy) {
+  // i에서 (dx,dy) 쪽으로 난 다리 자리
+  const q = G.islands[i];
+  return G.B.inc[i].find(k => {
+    const e = G.B.edges[k], o = G.islands[e.a === i ? e.b : e.a];
+    return Math.sign(o.c - q.c) === dx && Math.sign(o.r - q.r) === dy;
+  });
+}
+function edgeAtCell(r, c) {
+  const j = r * G.N + c;
+  const hits = G.B.edges.map((e, k) => k).filter(k => G.B.edges[k].cells.includes(j));
+  return hits.find(k => G.val[k] > 0) ?? (hits.length === 1 ? hits[0] : undefined);
+}
+cv.addEventListener('pointerdown', e => {
+  if (!G || G.done) return;
+  e.preventDefault();
+  try { cv.setPointerCapture(e.pointerId); } catch (_) { }
+  const p = cellOf(e);
+  if (p.r < 0 || p.c < 0 || p.r >= G.N || p.c >= G.N) return;
+  const i = G.B.at[p.r * G.N + p.c];
+  drag = { from: i, x0: p.x, y0: p.y, target: -1, r: p.r, c: p.c, moved: false };
+  draw();
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const p = cellOf(e), s = size / G.N, dx = p.x - drag.x0, dy = p.y - drag.y0;
+  if (Math.hypot(dx, dy) > s * 0.4) drag.moved = true;
+  if (drag.from < 0) return;
+  let t = -1;
+  if (Math.hypot(dx, dy) > s * 0.5) {
+    const k = Math.abs(dx) > Math.abs(dy) ? edgeFrom(drag.from, Math.sign(dx), 0) : edgeFrom(drag.from, 0, Math.sign(dy));
+    if (k !== undefined) t = k;
+  }
+  if (t !== drag.target) { drag.target = t; draw(); }
+});
+cv.addEventListener('pointerup', () => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.from >= 0 && d.target >= 0) { cycle(d.target); return; }
+  if (d.from < 0 && !d.moved) { const k = edgeAtCell(d.r, d.c); if (k !== undefined) { cycle(k); return; } }
+  if (d.from >= 0 && !d.moved) msgEl.textContent = '섬에서 이웃 섬 쪽으로 끌어 다리를 놓으세요';
+  draw();
+});
+cv.addEventListener('pointercancel', () => { drag = null; draw(); });
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { undo(); e.preventDefault(); } else if (!e.ctrlKey && !e.metaKey && (e.key === 'h' || e.key === 'H')) hint(); });
+document.getElementById('hintBtn').onclick = hint;
+document.getElementById('undoBtn').onclick = undo;
+document.getElementById('clearBtn').onclick = () => { if (!G || G.done) return; hist.push(G.val.slice()); G.val = G.val.map(() => 0); after(); };
+function confirmNew(N) {
+  if (G && !G.done && hist.length) STDG.overlay('새 판을 시작할까요?', '지금 판은 사라집니다.', [{ label: '새 판', primary: true, onClick: () => newGame(N) }, { label: '계속하기' }]);
+  else newGame(N);
+}
+document.getElementById('newBtn').onclick = () => confirmNew();
+document.querySelectorAll('#sizeSeg button').forEach(b => b.onclick = () => { if (G && +b.dataset.n === G.N && !G.done) return; confirmNew(+b.dataset.n); });
+window.addEventListener('resize', resize);
+if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); draw(); });
+readColors(); resize(); syncUI(); newGame();
+</script>
+</body>
+</html>

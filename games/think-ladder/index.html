@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>생각 사다리 · STDGames</title>
+<meta name="claude:search" content="생각 사다리: 생각 퀴즈. 규칙: 씨앗에서 숲까지, 다섯 문제를 풀어 한 단계씩 오른다. 답마다 까닭을 보여 준다. 도형, 공간, 수, 논리 문제 17가지가 그때그때 새로 만들어진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  :root { --paper: #fffdf6; --paper-line: #e6dfcd; --floor: #efece4; --sky1: #cfe8ff; --sky2: #f3faff; --soil: #a9794e; --soil2: #8a5f3b; --leaf: #4caf6a; --leaf2: #2f8a50; --trunk: #8a5f3b; --sun: #ffd25e;
+    --t0: #c9cdd3; --t1: #8fc1ff; --t2: #ffd27a; --t3: #a6e0ae; --t4: #f4b3cf; --t5: #c9b6f5; --t6: #ffb59a; }
+  @media (prefers-color-scheme: dark) { :root { --paper: #2a2e34; --paper-line: #3d434b; --floor: #2a2e33; --sky1: #1d2a44; --sky2: #26324a; --soil: #5f4630; --soil2: #4a3524; --leaf: #4fa56a; --leaf2: #2e7c4b; --trunk: #7a5638; --sun: #f3eec2;
+    --t0: #6b727c; --t1: #4d83c9; --t2: #b98a2f; --t3: #4f9a60; --t4: #b4628a; --t5: #7f68c0; --t6: #c4704f; } }
+  [hidden] { display: none !important; }
+  /* 처음 화면 */
+  .scene { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); background: var(--sky2); position: relative; }
+  .scene svg { display: block; width: 100%; height: auto; }
+  .steps { display: grid; grid-template-columns: repeat(5, 1fr); margin: 10px 0 4px; font-size: 13px; text-align: center; color: var(--muted); position: relative; }
+  .steps::before { content: ''; position: absolute; left: 10%; right: 10%; top: 8px; height: 3px; background: var(--line); border-radius: 2px; }
+  .steps span { position: relative; padding-top: 22px; }
+  .steps span::before { content: ''; position: absolute; left: 50%; top: 2px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--panel); border: 3px solid var(--line); box-sizing: border-box; }
+  .steps .done::before { background: var(--leaf); border-color: var(--leaf); }
+  .steps .now { color: var(--ink); font-weight: 700; }
+  .steps .now::before { border-color: var(--leaf); box-shadow: 0 0 0 4px color-mix(in srgb, var(--leaf) 25%, transparent); }
+  .menu { display: grid; gap: 8px; margin-top: 10px; }
+  .menu .go { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow); cursor: pointer; min-height: 58px; }
+  .menu .go b { display: block; font-size: 16px; line-height: 1.3; } .menu .go small { display: block; color: var(--muted); font-size: 13px; line-height: 1.35; }
+  .menu .go::after { content: '›'; margin-left: auto; font-size: 22px; color: var(--muted); }
+  .menu .go.main { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); } .menu .go.main small, .menu .go.main::after { color: inherit; opacity: .88; }
+  .note { font-size: 13px; color: var(--muted); text-align: center; margin: 12px 0 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; box-shadow: var(--shadow); margin-top: 10px; }
+  .panel h2 { font-size: 17px; margin: 0 0 8px; }
+  select, .code { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; min-height: 44px; padding: 0 10px; }
+  .code { width: 110px; text-align: center; font-size: 22px; font-weight: 700; letter-spacing: 3px; font-variant-numeric: tabular-nums; }
+  .seg.full { display: flex; } .seg.full button { flex: 1; padding: 8px 2px; font-size: 14px; }
+  /* 기록 */
+  .bars { display: grid; gap: 7px; } .bars div { display: grid; grid-template-columns: 106px 1fr 58px; align-items: center; gap: 8px; font-size: 14px; }
+  .bars i { display: block; height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; } .bars i u { display: block; height: 100%; background: var(--leaf); border-radius: 5px; } .bars em { font-style: normal; color: var(--muted); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+  .bars .area { font-weight: 700; margin-top: 6px; }
+  /* 푸는 화면 */
+  .run { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; min-height: 30px; }
+  .run .pips { display: flex; gap: 5px; } .run .pips i { width: 13px; height: 13px; border-radius: 50%; background: var(--line); } .run .pips i.ok { background: var(--good); } .run .pips i.no { background: var(--bad); border-radius: 3px; } .run .pips i.cur { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent); }
+  .run .chip { font-size: 13px; padding: 3px 9px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .run .time { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 17px; } .run .time.low { color: var(--bad); }
+  .ask { font-size: 16px; font-weight: 700; line-height: 1.4; margin: 0 0 8px; text-align: center; word-break: keep-all; }
+  .sub { font-size: 13px; color: var(--muted); margin: 6px 0 0; text-align: center; word-break: keep-all; }
+  .figbox { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin-bottom: 10px; }
+  .figbox:empty { display: none; }
+  .figbox svg, .opts svg, .why svg { display: block; max-width: 100%; height: auto; }
+  .one { display: flex; justify-content: center; gap: 10px; position: relative; } .one svg.poly { width: 130px; } .one svg.solid { width: 220px; } .one svg.net { max-height: 182px; width: auto; max-width: 62%; } .one svg.net.w4 { max-width: 70%; } .one svg.net.w5 { max-width: 84%; } .one svg.lines { width: auto; max-width: 78%; } .one svg.board { max-width: 170px; } .one.small svg.lines { max-width: 31%; }
+  .look b { position: absolute; bottom: 4px; font-size: 14px; color: var(--accent); } .look .lt { left: 12%; } .look .rt { right: 12%; }
+  .ser { display: flex; gap: 5px; justify-content: center; } .ser span { flex: 1 1 0; max-width: 54px; min-width: 0; padding: 12px 0; text-align: center; border: 1.5px solid var(--line); border-radius: 9px; background: var(--bg); font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; } .ser .q { border: 2px dashed var(--accent); color: var(--accent); background: transparent; }
+  .scales { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; justify-items: center; } .scales svg { width: 100%; max-width: 190px; } .scales.n2 svg:last-child { grid-column: 1 / 3; width: 52%; }
+  .folds { display: flex; gap: 6px; justify-content: center; } .folds svg { flex: 1 1 0; min-width: 0; max-width: 104px; }
+  .frames { display: flex; gap: 5px; align-items: center; justify-content: center; } .frames svg { flex: 1 1 0; min-width: 0; max-width: 92px; } .qbox { flex: 1 1 0; min-width: 0; max-width: 84px; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--accent); border-radius: 12px; color: var(--accent); font-size: 26px; font-weight: 800; box-sizing: border-box; }
+  .ana { display: grid; grid-template-columns: 92px 34px 92px; align-items: center; justify-content: center; gap: 2px 8px; } .ana svg { width: 92px; } .ana .ar { text-align: center; font-size: 24px; color: var(--muted); } .ana hr { grid-column: 1 / 4; width: 100%; border: 0; border-top: 1px dashed var(--line); margin: 4px 0; } .ana .qbox { width: 84px; justify-self: center; }
+  .mx { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; max-width: 228px; margin: 0 auto; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; } .mx > div { aspect-ratio: 1; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); } .mx > div:nth-child(3n) { border-right: 0; } .mx > div:nth-child(n+7) { border-bottom: 0; } .mx .q { display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 800; color: var(--accent); background: var(--bg); }
+  .says { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; } .says li { display: flex; gap: 8px; align-items: center; } .says b { flex: none; width: 46px; text-align: center; font-size: 14px; } .says span { background: var(--bg); border: 1px solid var(--line); border-radius: 4px 14px 14px 14px; padding: 6px 11px; font-size: 15px; line-height: 1.4; word-break: keep-all; }
+  .clues { margin: 0; padding: 0 0 0 22px; display: grid; gap: 4px; font-size: 15px; line-height: 1.45; } .clues li { word-break: keep-all; }
+  .line { display: flex; gap: 5px; align-items: center; justify-content: center; margin-bottom: 10px; } .line i { font-style: normal; font-size: 13px; color: var(--muted); } .line span { flex: 1 1 0; max-width: 58px; height: 38px; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--line); border-radius: 9px; font-size: 14px; font-weight: 700; background: var(--bg); } .line .q { border: 2px dashed var(--accent); color: var(--accent); }
+  .flows { display: grid; gap: 7px; } .flows hr { width: 100%; border: 0; border-top: 1px dashed var(--line); margin: 1px 0; } .flow { display: flex; align-items: center; justify-content: center; gap: 4px; } .flow svg { flex: 0 1 112px; min-width: 0; } .flow i { font-style: normal; color: var(--muted); font-size: 13px; } .flow .qbox.w { flex: 0 1 112px; aspect-ratio: auto; height: 32px; border-radius: 8px; font-size: 18px; max-width: 112px; } .flow.wrapf { flex-wrap: wrap; }
+  .mc { display: inline-flex; width: 27px; height: 27px; align-items: center; justify-content: center; border-radius: 7px; background: var(--ink); color: var(--bg); font-size: 14px; flex: none; } .mc.m1 { background: var(--accent); color: #fff; } .mc.m2 { background: var(--c5); color: #fff; }
+  .story { margin: 0; font-size: 17px; line-height: 1.6; word-break: keep-all; }
+  .opts { display: grid; gap: 8px; grid-template-columns: repeat(2, 1fr); touch-action: manipulation; }
+  .opts button { position: relative; border: 2px solid var(--line); background: var(--panel); border-radius: 12px; min-height: 50px; padding: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; box-shadow: var(--shadow); }
+  .opts button > i { position: absolute; left: 6px; top: 2px; font-style: normal; font-weight: 600; font-size: 12px; color: var(--muted); }
+  .opts button.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .opts button.right { border-color: var(--good); box-shadow: 0 0 0 2px var(--good); } .opts button.right::after { content: '○'; position: absolute; right: 6px; top: 0; color: var(--good); font-weight: 800; }
+  .opts button.wrong { border-color: var(--bad); box-shadow: 0 0 0 2px var(--bad); } .opts button.wrong::after { content: '✕'; position: absolute; right: 6px; top: 1px; color: var(--bad); font-weight: 800; font-size: 14px; }
+  .opts.locked button { cursor: default; } .opts.locked button:not(.right):not(.wrong) { opacity: .55; }
+  .opts.nums { grid-template-columns: repeat(5, 1fr); } .opts.nums > button > i, .opts.names > button > i { display: none; } .opts.nums.wide { grid-template-columns: repeat(3, 1fr); } .opts.nums button { padding: 6px 2px; font-size: 16px; }
+  .opts.four svg { width: 96px; } .opts.four button { padding: 4px; } .opts.duo svg { width: 118px; }
+  .opts.papers svg { width: 112px; } .opts.bags svg { width: 118px; } .opts.cubes4 { grid-template-columns: repeat(4, 1fr); } .opts.cubes4 button { padding: 12px 2px 4px; } .opts.faces { grid-template-columns: repeat(5, 1fr); } .opts.faces button { padding: 6px 4px; }
+  .opts.six, .opts.pieces { grid-template-columns: repeat(3, 1fr); } .opts.six svg { width: 92px; } .opts.pieces svg { width: 88px; } .opts.pieces button { padding: 2px; }
+  .opts.names { grid-template-columns: repeat(3, 1fr); } .opts.names.n4 { grid-template-columns: repeat(4, 1fr); } .opts.names.n5 { grid-template-columns: repeat(5, 1fr); } .opts.names button { font-size: 16px; padding: 4px 2px; }
+  .opts.lines { grid-template-columns: 1fr; } .opts.lines button { justify-content: flex-start; text-align: left; font-size: 15px; font-weight: 600; padding: 9px 30px 9px 30px; line-height: 1.4; word-break: keep-all; } .opts.lines button > i { top: 50%; transform: translateY(-50%); left: 11px; font-size: 14px; }
+  .opts.rows svg { width: 118px; }
+  .tip { background: color-mix(in srgb, var(--warn) 14%, var(--panel)); border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line)); border-radius: 12px; padding: 9px 12px; font-size: 14px; line-height: 1.5; margin-top: 10px; word-break: keep-all; }
+  .why { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--good); border-radius: 12px; padding: 12px; margin-top: 10px; scroll-margin-bottom: 12px; } .why.no { border-left-color: var(--bad); }
+  .why h3 { margin: 0 0 4px; font-size: 16px; } .why p { margin: 3px 0; font-size: 15px; line-height: 1.5; word-break: keep-all; } .why .wf { margin: 8px 0 2px; } .why svg.scale { width: 190px; margin: 0 auto; } .why .ana { grid-template-columns: 78px 30px 78px; } .why .ana svg { width: 78px; } .why .controls { margin: 10px 0 0; }
+  .pairfig { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; } .pairfig svg { width: 72px; } .pairfig i { font-style: normal; color: var(--muted); margin-right: 8px; }
+  .ex { display: grid; gap: 6px; } .ex div { display: flex; align-items: center; gap: 10px; font-size: 13px; } .ex b { width: 96px; flex: none; } .ex span { display: flex; gap: 5px; } .ex svg { width: 42px; }
+  .result { text-align: center; } .result .big { font-size: 34px; font-weight: 800; margin: 2px 0; } .result .sq { font-size: 22px; letter-spacing: 3px; }
+  .review { display: grid; gap: 6px; margin-top: 10px; text-align: left; } .review button { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px 12px; min-height: 44px; cursor: pointer; font-size: 15px; } .review button em { margin-left: auto; font-style: normal; color: var(--muted); font-size: 13px; }
+  .share { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); padding: 8px 10px; resize: none; }
+  .pop { animation: pop .25s ease-out; } @keyframes pop { from { transform: scale(.92); opacity: .3; } to { transform: none; opacity: 1; } }
+  @media (max-height: 700px) { .one svg.solid { width: 190px; } .opts.papers svg { width: 96px; } .mx { max-width: 196px; } .ana { grid-template-columns: 78px 30px 78px; } .ana svg { width: 78px; } .ana .qbox { width: 72px; } .opts.six svg { width: 80px; } .opts.four svg { width: 84px; } .opts.duo svg { width: 100px; } .one svg.net { max-height: 150px; } .one svg.poly { width: 112px; } .one svg.lines { max-width: 66%; } }
+  @media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
+  .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .lab { font-size: 14px; font-weight: 600; margin: 12px 0 6px; } .sub.left { text-align: left; margin-top: 10px; } .codeRow { display: flex; gap: 8px; align-items: center; } #typeSel { width: 100%; } .btn.big { min-width: 180px; min-height: 48px; font-size: 17px; }
+  .bar { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 10px 0; margin-top: 4px; background: linear-gradient(to top, var(--bg) 80%, transparent); z-index: 5; } .bar .btn { flex: 1 1 0; padding: 0 6px; min-height: 46px; white-space: nowrap; } .bar .btn.primary { flex: 1.5 1 0; }
+  .why .one svg.lines { max-width: 31%; } .why svg.topv { width: 128px; margin: 0 auto; }
+  .pairfig i { white-space: nowrap; }
+  .opts.faces > button > i { display: none; } .opts.pieces.k4, .opts.pieces.k7 { grid-template-columns: repeat(4, 1fr); } .opts.pieces.k4 svg, .opts.pieces.k7 svg { width: 70px; }
+  .opts.nums button.right::after, .opts.names button.right::after, .opts.faces button.right::after { right: 3px; top: -3px; font-size: 13px; } .opts.nums button.wrong::after, .opts.names button.wrong::after, .opts.faces button.wrong::after { right: 4px; top: -2px; font-size: 12px; }
+  .review b.g { color: var(--good); } .review b.b { color: var(--bad); } .result h2 { font-size: 20px; } .result p { margin: 4px 0 8px; word-break: keep-all; }
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" focusable="false"><defs><pattern id="tlStripe" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)"><rect width="5" height="5" style="fill:var(--panel)"/><line x1="1.2" y1="0" x2="1.2" y2="5" style="stroke:var(--ink)" stroke-width="2.2"/></pattern></defs></svg>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>생각 사다리</h1>
+  <button class="icon-btn" id="topBtn">기록</button>
+</div>
+<div class="wrap">
+  <section id="home">
+    <p class="rule">씨앗에서 숲까지, 다섯 문제를 풀어 한 단계씩 오른다. 답마다 까닭을 보여 준다.</p>
+    <div class="scene" id="scene"></div>
+    <div class="steps" id="steps"></div>
+    <div class="menu" id="menu"></div>
+    <p class="note">지능을 재는 검사가 아닙니다. 재미로 푸는 문제입니다.</p>
+    <details class="help">
+      <summary>하는 법</summary>
+      <ul>
+        <li>도형, 공간, 수, 논리 문제 17가지가 그때그때 새로 만들어진다. 답은 언제나 하나뿐이다.</li>
+        <li>보기를 누르고 <b>확인</b>을 누른다. 고른 보기를 한 번 더 눌러도 된다. 컴퓨터에서는 숫자 키와 Enter를 쓴다.</li>
+        <li><b>승급 시험</b>은 다섯 문제다. 네 개 이상 맞히면 다음 단계로 올라간다. 떨어져도 문제를 바꿔 얼마든지 다시 볼 수 있다.</li>
+        <li>풀이를 읽는 동안에는 시간이 멈춘다.</li>
+        <li><b>연습</b>에서는 힌트를 볼 수 있고, 같은 유형을 하나 더 풀 수 있다.</li>
+        <li>틀린 문제는 모아 두었다가 다시 풀 수 있다.</li>
+      </ul>
+    </details>
+  </section>
+  <section id="setup" hidden></section>
+  <section id="play" hidden>
+    <div class="run"><span class="pips" id="pips"></span><span class="chip" id="chip"></span><span class="time" id="time"></span></div>
+    <p class="ask" id="ask"></p>
+    <div class="figbox" id="fig"></div>
+    <div class="opts" id="opts"></div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="why" id="why" aria-live="polite" hidden></div>
+    <div class="bar" id="bar"></div>
+  </section>
+  <section id="result" hidden></section>
+  <section id="record" hidden></section>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 생각 사다리: 문제 만들기.
+ * 문제 하나 = { type, level, ask, fig, input:'one'|'multi', opts:[html], answer:[번호], need, hint, why:[문장], whyFig, data }
+ * 모든 유형은 TL.TYPES에 { name, area, levels:[쓸 수 있는 단계], make(level, rnd) }로 등록한다.
+ * 만들 때마다 답이 하나뿐인지 셈으로 확인하고, 아니면 다시 만든다. */
+const TL = (function () {
+  // ---------- 공통 ----------
+  const ri = (r, n) => Math.floor(r() * n);
+  const rr = (r, a, b) => a + Math.floor(r() * (b - a + 1));
+  const pick = (r, a) => a[Math.floor(r() * a.length)];
+  const shuffle = (r, a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = ri(r, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const range = n => Array.from({ length: n }, (_, i) => i);
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  const f1 = v => (Math.round(v * 100) / 100).toString();
+
+  // 한국어 조사: 받침에 맞춰 붙인다
+  function finalOf(w) {
+    const ch = w[w.length - 1], c = ch.charCodeAt(0);
+    if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28;
+    const d = '0123456789'.indexOf(ch);
+    return d >= 0 ? [21, 8, 0, 16, 0, 0, 1, 8, 8, 0][d] : 0; // 영 일 이 삼 사 오 육 칠 팔 구
+  }
+  const J = (w, a, b) => w + (finalOf(String(w)) ? a : b);           // J('지우','은','는')
+  const Jro = w => { const f = finalOf(String(w)); return w + (f && f !== 8 ? '으로' : '로'); };
+  const Jda = w => w + (finalOf(String(w)) ? '이다' : '다');
+  const COUNT_KO = ['영', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟'];
+  const NTH_KO = ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째'];
+  const NAMES = ['지우', '하늘', '도윤', '서아', '이안', '하린', '태오', '나래', '유진', '가온'];
+
+  // ---------- 그림 조각 ----------
+  const INK = 'var(--ink)', PANEL = 'var(--panel)', MUTED = 'var(--muted)', LINE = 'var(--line)', ACC = 'var(--accent)';
+  const COL = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)', 'var(--c7)', 'var(--c8)'];
+  const svg = (w, h, body, cls) => '<svg viewBox="0 0 ' + w + ' ' + h + '"' + (cls ? ' class="' + cls + '"' : '') + ' aria-hidden="true">' + body + '</svg>';
+  function poly(n, cx, cy, r, rot) {
+    const p = [];
+    for (let i = 0; i < n; i++) { const a = (rot || 0) - Math.PI / 2 + i * 2 * Math.PI / n; p.push(f1(cx + r * Math.cos(a)) + ',' + f1(cy + r * Math.sin(a))); }
+    return p.join(' ');
+  }
+  // 변의 수로 도형을 그린다: 0 동그라미, 3 세모, 4 네모(바로 선 것), 5, 6 …
+  function nShape(n, cx, cy, r, style) {
+    if (n === 0) return '<circle cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(r * 0.94) + '" style="' + style + '"/>';
+    if (n === 4) { const h = r * 0.84; return '<rect x="' + f1(cx - h) + '" y="' + f1(cy - h) + '" width="' + f1(2 * h) + '" height="' + f1(2 * h) + '" style="' + style + '"/>'; }
+    const dy = n === 3 ? r * 0.16 : n === 5 ? r * 0.05 : 0;
+    return '<polygon points="' + poly(n, cx, cy + dy, n === 3 ? r * 1.1 : r, n === 6 ? Math.PI / 6 : 0) + '" style="' + style + '"/>';
+  }
+  function star(cx, cy, r, style) {
+    const p = [];
+    for (let i = 0; i < 10; i++) { const q = i % 2 ? r * 0.46 : r * 1.06, a = -Math.PI / 2 + i * Math.PI / 5; p.push(f1(cx + q * Math.cos(a)) + ',' + f1(cy + r * 0.06 + q * Math.sin(a))); }
+    return '<polygon points="' + p.join(' ') + '" style="' + style + '"/>';
+  }
+  const text = (x, y, s, size, extra) => '<text x="' + f1(x) + '" y="' + f1(y) + '" font-size="' + size + '" text-anchor="middle" dominant-baseline="central" style="fill:' + INK + ';font-weight:700;' + (extra || '') + '">' + s + '</text>';
+
+  // 보기 섞기: good(html), bads[html] → {opts, answer}
+  function mix(r, good, bads) {
+    const all = shuffle(r, [good].concat(bads).map((h, i) => ({ h, ok: i === 0 })));
+    return { opts: all.map(o => o.h), answer: [all.findIndex(o => o.ok)] };
+  }
+  const TYPES = {};
+  // ---------- 수 잇기 ----------
+  // 아는 규칙 식구를 모두 대 보고, 빈칸에 들어갈 수가 하나로 모일 때만 문제로 낸다.
+  function seriesFits(x, q) {
+    const n = x.length, out = []; // {v, fam, p}
+    const test = (gen, fam, p) => {
+      const y = gen();
+      if (!y || y.length < n) return;
+      for (let i = 0; i < n; i++) { if (i !== q && y[i] !== x[i]) return; if (!Number.isFinite(y[i])) return; }
+      if (Number.isInteger(y[q])) out.push({ v: y[q], fam, p });
+    };
+    const x0 = x[0];
+    const known = range(n).filter(i => i !== q);
+    // 같은 수 더하기
+    { const a = known[0], b = known[1], d = (x[b] - x[a]) / (b - a); if (Number.isInteger(d)) test(() => range(n).map(i => x[a] + (i - a) * d), 'add', { d }); }
+    // 같은 수 곱하기 / 나누기
+    for (const m of [2, 3, 4, 5, 1 / 2, 1 / 3]) test(() => range(n).map(i => Math.round(x0 * Math.pow(m, i) * 1e6) / 1e6), 'mul', { m });
+    // 더하는 수가 일정하게 변함
+    { const [a, b, c] = known; const f = (i, v) => [1, i, i * (i - 1) / 2, v];
+      const M = [f(a, x[a]), f(b, x[b]), f(c, x[c])]; const s = solve3(M);
+      if (s && s[2] !== 0 && s.every(v => Math.abs(v - Math.round(v)) < 1e-9)) { const [p0, d0, c0] = s.map(Math.round); test(() => range(n).map(i => p0 + i * d0 + c0 * i * (i - 1) / 2), 'grow', { d0, c: c0 }); } }
+    // 두 수를 번갈아 더하기
+    for (let a = -30; a <= 30; a++) for (let b = -30; b <= 30; b++) if (a !== b) {
+      let v = x0, ok = true, pv = null;
+      for (let i = 0; i < n; i++) { if (i === q) pv = v; else if (v !== x[i]) { ok = false; break; } v += i % 2 ? b : a; }
+      if (ok) out.push({ v: pv, fam: 'alt', p: { a, b } });
+    }
+    // 곱하고 더하기 (×m + c)
+    for (const m of [2, 3]) for (let c = -9; c <= 9; c++) if (c) test(() => { const y = [x0]; while (y.length < n) y.push(y[y.length - 1] * m + c); return y; }, 'muladd', { m, c });
+    // 곱하기와 더하기를 번갈아
+    for (const m of [2, 3]) for (let c = -15; c <= 15; c++) if (c) for (const first of ['m', 'c']) test(() => { const y = [x0]; let k = first === 'm' ? 0 : 1; while (y.length < n) { const l = y[y.length - 1]; y.push(k % 2 ? l + c : l * m); k++; } return y; }, 'altmul', { m, c, first });
+    // 앞의 두 수를 더하기
+    { const x1 = q === 1 ? x[2] - x0 : x[1]; test(() => { const y = [x0, x1]; while (y.length < n) y.push(y[y.length - 1] + y[y.length - 2]); return y; }, 'fib', {}); }
+    // 더하는 수가 두 배(세 배)씩
+    for (const m of [2, 3]) { let d = null; if (q !== 1) d = x[1] - x0; else if (n > 2) d = (x[2] - x0) / (1 + m); if (Number.isInteger(d) && d) test(() => { const y = [x0]; let e = d; while (y.length < n) { y.push(y[y.length - 1] + e); e *= m; } return y; }, 'dmul', { d, m }); }
+    // 두 줄이 번갈아 (칸마다 한 줄씩: 더하기 또는 곱하기)
+    if (n >= 6) {
+      const lane = s => { // s=0 홀수째, 1 짝수째 → [{f(i)}]
+        const ids = range(n).filter(i => i % 2 === s), kn = ids.filter(i => i !== q); const res = [];
+        if (kn.length >= 2) { const d = (x[kn[1]] - x[kn[0]]) / ((kn[1] - kn[0]) / 2); if (Number.isInteger(d)) res.push({ kind: 'add', d, f: i => x[kn[0]] + (i - kn[0]) / 2 * d }); }
+        for (const m of [2, 3, 1 / 2]) { const b = x[kn[0]], f = i => b * Math.pow(m, (i - kn[0]) / 2); res.push({ kind: 'mul', m, f }); }
+        return res.filter(l => kn.every(i => Math.abs(l.f(i) - x[i]) < 1e-9));
+      };
+      for (const A of lane(0)) for (const B of lane(1)) test(() => range(n).map(i => (i % 2 ? B : A).f(i)), 'two', { A, B });
+    }
+    return out;
+  }
+  function solve3(M) {
+    M = M.map(r => r.slice());
+    for (let c = 0; c < 3; c++) {
+      let p = c; for (let r = c; r < 3; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      if (Math.abs(M[p][c]) < 1e-9) return null; [M[c], M[p]] = [M[p], M[c]];
+      for (let r = 0; r < 3; r++) if (r !== c) { const k = M[r][c] / M[c][c]; for (let j = c; j < 4; j++) M[r][j] -= k * M[c][j]; }
+    }
+    return [0, 1, 2].map(i => M[i][3] / M[i][i]);
+  }
+  const sgn = v => (v >= 0 ? '+' : '−') + Math.abs(v);
+  const eul = v => J(String(v), '을', '를');
+  // 식구마다 수열 하나를 만든다: { y, labels(사이에 한 일), why, hint, two(두 줄이 번갈아) }
+  const SERIES_MAKERS = {
+    add(r) {
+      const d = pick(r, [3, 4, 6, 7, 8, 9, -3, -4, -6, -7]), a = d > 0 ? rr(r, 1, 20) : rr(r, 45, 70);
+      return { y: range(6).map(i => a + i * d), labels: range(5).map(() => sgn(d)), why: d > 0 ? '앞의 수에 ' + d + '씩 더한다.' : '앞의 수에서 ' + (-d) + '씩 뺀다.', hint: '이웃한 두 수의 차이를 모두 적어 보세요.' };
+    },
+    grow(r, level) {
+      const [d0, c, a] = level === 1 ? [rr(r, 1, 3), 1, rr(r, 1, 9)] : level === 2 ? [rr(r, 2, 6), pick(r, [2, 3]), rr(r, 1, 12)] : [rr(r, 14, 22), pick(r, [-2, -3]), rr(r, 2, 15)];
+      const labels = range(5).map(i => sgn(d0 + c * i));
+      return { y: range(6).map(i => a + i * d0 + c * i * (i - 1) / 2), labels, why: '더하는 수가 ' + Math.abs(c) + '씩 ' + (c > 0 ? '커진다' : '작아진다') + ': ' + labels.join(', ') + '.', hint: '차이를 적은 다음, 그 차이끼리 또 견주어 보세요.' };
+    },
+    mul(r) {
+      const m = pick(r, [2, 3]), a = m === 2 ? rr(r, 2, 9) : rr(r, 1, 4), y = range(5).map(i => a * Math.pow(m, i)), down = r() < 0.35;
+      if (down) y.reverse();
+      return { y, labels: range(4).map(() => (down ? '÷' : '×') + m), why: down ? '앞의 수를 ' + Jro(String(m)) + ' 나눈다.' : '앞의 수에 ' + eul(m) + ' 곱한다.', hint: '차이가 들쑥날쑥하면 곱하기나 나누기를 떠올려 보세요.' };
+    },
+    alt(r) {
+      const a = rr(r, 3, 9), b = pick(r, [-1, -2, -3, -4, 1, 2, 10, 12]); if (a === b || a + b === 0) return null;
+      const y = [rr(r, 3, 20)]; for (let i = 0; i < 6; i++) y.push(y[i] + (i % 2 ? b : a));
+      return { y, labels: range(6).map(i => sgn(i % 2 ? b : a)), why: '두 가지 셈을 번갈아 한다: ' + [a, b, a, b].map(sgn).join(', ') + ' …', hint: '차이가 하나 걸러 같은지 보세요.' };
+    },
+    muladd(r) {
+      const m = pick(r, [2, 2, 3]), c = pick(r, [-3, -2, -1, 1, 2, 3]), y = [rr(r, 2, m === 2 ? 7 : 4)];
+      while (y.length < 5) y.push(y[y.length - 1] * m + c);
+      if (y[1] <= y[0]) return null;
+      return { y, labels: range(4).map(() => '×' + m + ' ' + sgn(c)), why: '앞의 수에 ' + eul(m) + ' 곱하고 ' + eul(Math.abs(c)) + (c > 0 ? ' 더한다.' : ' 뺀다.'), hint: '앞의 수를 두 배, 세 배 한 값과 견주어 보세요.' };
+    },
+    fib(r) {
+      const a = rr(r, 1, 6), b = rr(r, 2, 9); if (a === b) return null;
+      const y = [a, b]; while (y.length < 7) y.push(y[y.length - 1] + y[y.length - 2]);
+      return { y, labels: null, why: '앞의 두 수를 더하면 다음 수가 된다: ' + y[0] + ' + ' + y[1] + ' = ' + y[2] + ', ' + y[1] + ' + ' + y[2] + ' = ' + y[3] + ' …', hint: '이웃한 두 수를 더해 보세요.' };
+    },
+    altmul(r) {
+      const c = pick(r, [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]), y = [rr(r, 3, 8)];
+      for (let k = 0; y.length < 7; k++) { const l = y[y.length - 1]; y.push(k % 2 ? l + c : l * 2); }
+      if (Math.min(...y) < 1 || y[2] <= y[0]) return null;
+      return { y, labels: range(6).map(i => i % 2 ? sgn(c) : '×2'), why: '두 가지 셈을 번갈아 한다: ×2, ' + sgn(c) + ', ×2, ' + sgn(c) + ' …', hint: '크게 뛰는 곳과 조금 바뀌는 곳이 번갈아 나오는지 보세요.' };
+    },
+    dmul(r) {
+      const m = r() < 0.3 ? 3 : 2, d = m === 3 ? 1 : rr(r, 1, 3), y = [rr(r, 2, 15)], labels = [];
+      for (let e = d; y.length < 6; e *= m) { y.push(y[y.length - 1] + e); labels.push('+' + e); }
+      return { y, labels, why: '더하는 수가 ' + (m === 2 ? '두' : '세') + ' 배씩 커진다: ' + labels.join(', ') + '.', hint: '차이만 따로 적어 보면 규칙이 보여요.' };
+    },
+    two(r, level) {
+      const A = { a: rr(r, 1, 20), d: pick(r, [2, 3, 4, 5, 6]) };
+      const B = level === 3 ? { a: rr(r, 20, 50), d: pick(r, [-2, -3, -4, -5, 7, 8]) } : level === 4 ? { a: rr(r, 40, 80), d: pick(r, [-3, -4, -6, -7]) } : { a: rr(r, 1, 6), m: 2 };
+      const [L, M] = r() < 0.5 ? [A, B] : [B, A], val = (o, k) => o.m ? o.a * Math.pow(o.m, k) : o.a + o.d * k, say = o => o.m ? '×' + o.m : sgn(o.d);
+      return { y: range(8).map(i => val(i % 2 ? M : L, i >> 1)), two: true, labels: null, why: '두 줄이 번갈아 나온다. 홀수째 수는 ' + say(L) + '씩, 짝수째 수는 ' + say(M) + '씩 바뀐다.', hint: '한 칸씩 건너뛰며 읽어 보세요.' };
+    },
+  };
+  const SERIES_PLAN = { 1: ['add', 'add', 'grow'], 2: ['mul', 'grow', 'alt'], 3: ['muladd', 'fib', 'two', 'grow'], 4: ['altmul', 'dmul', 'two', 'alt'], 5: ['altmul', 'two', 'fib', 'muladd'] };
+  function seriesMake(level, r) {
+    for (let t = 0; t < 400; t++) {
+      const fam = pick(r, SERIES_PLAN[level]), s = SERIES_MAKERS[fam](r, level);
+      if (!s) continue;
+      const y = s.y, n = y.length;
+      if (y.some(v => v > 1500 || v < 1)) continue;
+      const mid = level === 5 ? r() < 0.7 : level === 4 && fam !== 'dmul' && r() < 0.4; // 빈칸이 가운데에 있는 문제
+      const q = mid ? rr(r, 2, n - 2) : n - 1, ans = y[q];
+      const vals = [...new Set(seriesFits(y, q).map(f => f.v))];
+      if (vals.length !== 1 || vals[0] !== ans) continue;
+      const step = Math.max(1, Math.abs(ans - y[q - 1]));
+      const cand = shuffle(r, [ans + 1, ans - 1, ans + 2, ans - 2, ans + step, ans - step, 2 * y[q - 1] - y[q - 2], ans + 10, ans - 10, ans + 3, ans - 3]).filter(v => v > 0 && v !== ans && !y.includes(v));
+      const bads = [...new Set(cand)].slice(0, 4);
+      if (bads.length < 4) continue;
+      const m = mix(r, String(ans), bads.map(String));
+      const boxes = y.map((v, i) => '<span class="' + (i === q ? 'q' : s.two && i % 2 ? 'b' : '') + '">' + (i === q ? '?' : v) + '</span>').join('');
+      // 풀이 그림: 수 사이에 한 일을 적는다
+      const W = 340, gx = (W - 40) / (n - 1), X = i => 20 + i * gx;
+      let wf = '';
+      const arc = (a, b, dip, col) => '<path d="M' + f1(a) + ' 37 Q' + f1((a + b) / 2) + ' ' + dip + ' ' + f1(b) + ' 37" style="fill:none;stroke:' + col + ';stroke-width:1.5"/>';
+      if (s.labels) s.labels.forEach((l, i) => { wf += arc(X(i), X(i + 1), 50, MUTED) + text((X(i) + X(i + 1)) / 2, 56, l, 12, 'fill:' + MUTED); });
+      else if (s.two) for (let i = 0; i + 2 < n; i++) wf += arc(X(i), X(i + 2), i % 2 ? 66 : 52, i % 2 ? COL[5] : COL[1]);
+      y.forEach((v, i) => { wf += '<rect x="' + f1(X(i) - 17) + '" y="6" width="34" height="28" rx="7" style="fill:' + (i === q ? ACC : PANEL) + ';stroke:' + (s.two && i % 2 ? COL[5] : LINE) + ';stroke-width:1.5"/>' + text(X(i), 21, v, v > 999 ? 12 : 14, i === q ? 'fill:#fff' : ''); });
+      return {
+        ask: '?에 들어갈 수는 무엇일까요?', fig: '<div class="ser">' + boxes + '</div>', input: 'one', optCls: 'nums', opts: m.opts, answer: m.answer, hint: s.hint,
+        why: [s.why, '그래서 ?는 ' + Jda(ans) + '.'], whyFig: svg(W, s.two ? 56 : s.labels ? 66 : 40, wf, 'wide'), data: { y, q, fam },
+      };
+    }
+    return null;
+  }
+  TYPES.series = { name: '수 잇기', area: '수', levels: [1, 2, 3, 4, 5], make: seriesMake };
+  // ---------- 저울 ----------
+  const SC_SHAPE = [
+    (x, y, r) => nShape(0, x, y, r, 'fill:' + COL[0] + ';stroke:' + INK + ';stroke-width:1'),
+    (x, y, r) => nShape(3, x, y, r, 'fill:' + COL[2] + ';stroke:' + INK + ';stroke-width:1'),
+    (x, y, r) => nShape(4, x, y, r, 'fill:' + COL[1] + ';stroke:' + INK + ';stroke-width:1'),
+    (x, y, r) => star(x, y, r, 'fill:' + COL[3] + ';stroke:' + INK + ';stroke-width:1'),
+  ];
+  const SC_NAME = ['동그라미', '세모', '네모', '별'];
+  // 접시 위에 도형을 쌓아 그린다 (v = 도형마다 개수)
+  function panItems(v, cx, baseY, r) {
+    const items = []; v.forEach((c, k) => { for (let i = 0; i < c; i++) items.push(k); });
+    const per = items.length <= 3 ? items.length : Math.ceil(items.length / 2); let s = '';
+    items.forEach((k, i) => { const row = Math.floor(i / per), inRow = Math.min(per, items.length - row * per), col = i - row * per; s += SC_SHAPE[k](cx + (col - (inRow - 1) / 2) * (2 * r + 2), baseY - r - row * (2 * r + 1.5), r); });
+    return s;
+  }
+  function scaleSvg(L, R, q) {
+    const W = 170, H = 96, y = 58;
+    let s = '<path d="M85 ' + (y + 4) + ' L73 ' + (H - 6) + ' L97 ' + (H - 6) + ' Z" style="fill:' + MUTED + '"/>' +
+      '<line x1="10" y1="' + (y + 3) + '" x2="160" y2="' + (y + 3) + '" style="stroke:' + INK + ';stroke-width:3;stroke-linecap:round"/>' +
+      '<line x1="12" y1="' + (y - 1) + '" x2="74" y2="' + (y - 1) + '" style="stroke:' + INK + ';stroke-width:4;stroke-linecap:round"/>' +
+      '<line x1="96" y1="' + (y - 1) + '" x2="158" y2="' + (y - 1) + '" style="stroke:' + INK + ';stroke-width:4;stroke-linecap:round"/>';
+    s += panItems(L, 43, y - 4, 9.5);
+    s += q ? '<rect x="106" y="' + (y - 34) + '" width="42" height="30" rx="7" style="fill:none;stroke:' + ACC + ';stroke-width:2;stroke-dasharray:4 3"/>' + text(127, y - 18, '?', 20, 'fill:' + ACC) : panItems(R, 127, y - 4, 9.5);
+    return svg(W, H, s, 'scale');
+  }
+  const bagSvg = v => svg(100, 46, panItems(v, 50, 43, 9.5), 'bag');
+  const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+  function rank(rows) {
+    const M = rows.map(x => x.slice()); let rk = 0; const n = M[0].length;
+    for (let c = 0; c < n && rk < M.length; c++) {
+      let p = -1; for (let i = rk; i < M.length; i++) if (Math.abs(M[i][c]) > 1e-9) { p = i; break; }
+      if (p < 0) continue; [M[rk], M[p]] = [M[p], M[rk]];
+      for (let i = 0; i < M.length; i++) if (i !== rk) { const k = M[i][c] / M[rk][c]; for (let j = 0; j < n; j++) M[i][j] -= k * M[rk][j]; }
+      rk++;
+    }
+    return rk;
+  }
+  function bags(k, max) { // 도형 k가지를 모두 1~max개 담는 방법
+    const out = [], rec = (i, left, v) => { if (i === k) { if (sum(v)) out.push(v.slice()); return; } for (let c = 0; c <= left; c++) { v.push(c); rec(i + 1, left - c, v); v.pop(); } };
+    rec(0, max, []); return out;
+  }
+  function scaleEasy(r) { // 1단계: 저울 하나, 도형 둘
+    const [a, b] = shuffle(r, range(3)), m = rr(r, 2, 3), x = rr(r, 1, 2) + (m === 2 ? 1 : 0), y = ri(r, 2), v = (p, q) => range(3).map(i => i === a ? p : i === b ? q : 0);
+    const L = v(x, y), ans = m * x + y, opts = shuffle(r, [ans - 2, ans - 1, ans + 1, ans + 2].filter(n => n > 0 && n <= 8)).slice(0, 3); if (opts.length < 3 || ans > 7) return null;
+    const q = mix(r, bagSvg(v(0, ans)), opts.map(n => bagSvg(v(0, n)))), N = SC_NAME;
+    return {
+      ask: '저울이 모두 평형이에요. ? 자리에 무엇을 올려야 할까요?', fig: '<div class="scales n1">' + scaleSvg(v(1, 0), v(0, m)) + scaleSvg(L, null, true) + '</div>', input: 'one', optCls: 'bags', opts: q.opts, answer: q.answer,
+      hint: J(N[a], '을', '를') + ' 같은 무게의 ' + Jro(N[b]) + ' 바꿔 넣어 보세요.', why: [N[a] + ' 하나는 ' + N[b] + ' ' + COUNT_KO[m] + ' 개와 무게가 같다.', (x > 1 ? N[a] + ' ' + COUNT_KO[x] + ' 개는 ' + N[b] + ' ' + m * x + '개' : '') + (y ? (x > 1 ? ', ' : '') + '남은 ' + N[b] + ' 하나를 더하면 ' + ans + '개다.' : '다.')], whyFig: scaleSvg(L, v(0, ans)),
+      data: { w: v(m, 1), sc: [[v(1, 0), v(0, m)]], L, R: v(0, ans), bads: opts.map(n => v(0, n)), k: 3, easy: true },
+    };
+  }
+  function scaleMake(level, r) {
+    if (level === 1) { for (let i = 0; i < 50; i++) { const p = scaleEasy(r); if (p) return p; } return null; }
+    const k = level <= 4 ? 3 : 4, maxSide = level <= 2 ? 3 : 4;
+    for (let t = 0; t < 600; t++) {
+      const w = shuffle(r, [1, 2, 3, 4, 5, 6]).slice(0, k);
+      const B = bags(k, maxSide);
+      const sameKind = level >= 4; // 4단계부터는 양쪽에 같은 도형이 올라가기도 한다
+      const pairs = [];
+      for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (dot(B[i], w) === dot(B[j], w)) { const over = B[i].some((v, s) => v && B[j][s]); if (over && !sameKind) continue; pairs.push([B[i], B[j], over]); }
+      if (pairs.length < k) continue;
+      const diff = p => p[0].map((v, i) => v - p[1][i]);
+      const sc = []; // 서로 다른 정보를 주는 저울 k-1개
+      for (const p of shuffle(r, pairs)) { if (sc.length === k - 1) break; if (rank(sc.map(diff).concat([diff(p)])) === sc.length + 1) sc.push(r() < 0.5 ? p : [p[1], p[0], p[2]]); }
+      if (sc.length < k - 1) continue;
+      if (level === 4 && !sc.some(p => p[2])) continue;
+      if (level === 3 && sc.some(p => sum(p[0]) === 1 && sum(p[1]) > 1) && r() < 0.6) continue; // 바로 바꿔 넣기만 하면 되는 것은 줄인다
+      if (level <= 2 && !sc.every(p => sum(p[0]) === 1 || sum(p[1]) === 1)) continue;
+      // 물음: 왼쪽은 정해지고 오른쪽을 고른다
+      const qs = shuffle(r, pairs.filter(p => !p[2] && sum(p[0]) <= 3 && sum(p[1]) <= 4));
+      for (const p0 of qs.slice(0, 12)) {
+        const p = r() < 0.5 ? p0 : [p0[1], p0[0]];
+        if (sc.some(s => rank([diff(s), diff(p)]) < 2)) continue; // 이미 보인 저울과 같은 것
+        const [L, R] = p, target = dot(L, w), allow = L.map((v, i) => !v);
+        const cands = B.filter(b => b.every((v, i) => !v || allow[i]) && dot(b, w) !== target && sum(b) <= 4);
+        cands.sort((a, b) => Math.abs(dot(a, w) - target) - Math.abs(dot(b, w) - target));
+        const bads = shuffle(r, cands.slice(0, 7)).slice(0, 3);
+        if (bads.length < 3) continue;
+        const m = mix(r, bagSvg(R), bads.map(bagSvg));
+        const g = w.reduce((a, b) => { while (b) [a, b] = [b, a % b]; return a; }), ww = w.map(v => v / g);
+        const used = range(k).filter(i => sc.some(s => s[0][i] || s[1][i]) || L[i] || R[i]);
+        const addUp = v => { const it = []; v.forEach((c, i) => { for (let q = 0; q < c; q++) it.push(ww[i]); }); return it.length > 1 ? it.join(' + ') + ' = ' : ''; };
+        return {
+          ask: '저울이 모두 평형이에요. ? 자리에 무엇을 올려야 할까요?',
+          fig: '<div class="scales n' + sc.length + '">' + sc.map(s => scaleSvg(s[0], s[1])).join('') + scaleSvg(L, null, true) + '</div>',
+          input: 'one', optCls: 'bags', opts: m.opts, answer: m.answer,
+          hint: level <= 2 ? '도형 하나를 같은 무게의 다른 도형으로 바꿔 넣어 보세요.' : sc.some(s => s[2]) ? '양쪽에서 같은 도형을 똑같이 덜어 내도 평형이에요.' : '저울 하나를 이용해 다른 저울의 도형을 바꿔 보세요.',
+          why: ['무게를 ' + Jro(used.map(i => SC_NAME[i] + ' ' + ww[i]).join(', ')) + ' 놓으면 위의 저울이 모두 맞는다.', '왼쪽은 ' + addUp(L) + target / g + ', 답도 ' + addUp(R) + target / g + '. 무게가 같아 평형이다.'],
+          whyFig: scaleSvg(L, R), data: { w, sc, L, R, bads, k },
+        };
+      }
+    }
+    return null;
+  }
+  TYPES.scale = { name: '저울', area: '수', levels: [1, 2, 3, 4, 5], make: scaleMake };
+  // ---------- 종이 접기 ----------
+  // 종이를 G×G칸으로 보고, 칸마다 접힌 뒤의 자리를 따라간다. 구멍은 같은 자리에 겹친 칸 모두에 생긴다.
+  function foldRun(G, folds) {
+    let reg = { x0: 0, y0: 0, x1: G, y1: G, tri: null };
+    let pos = []; for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) pos.push([x, y]);
+    const steps = [{ reg, pos }];
+    for (const f of folds) {
+      const { x0, y0, x1, y1 } = reg, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, s = x1 - x0;
+      let nr, mv;
+      if (f === 'R') { nr = { x0: mx, y0, x1, y1 }; mv = ([x, y]) => x < mx ? [x0 + x1 - 1 - x, y] : [x, y]; }        // 왼쪽을 오른쪽으로
+      else if (f === 'L') { nr = { x0, y0, x1: mx, y1 }; mv = ([x, y]) => x >= mx ? [x0 + x1 - 1 - x, y] : [x, y]; } // 오른쪽을 왼쪽으로
+      else if (f === 'D') { nr = { x0, y0: my, x1, y1 }; mv = ([x, y]) => y < my ? [x, y0 + y1 - 1 - y] : [x, y]; }  // 위를 아래로
+      else if (f === 'U') { nr = { x0, y0, x1, y1: my }; mv = ([x, y]) => y >= my ? [x, y0 + y1 - 1 - y] : [x, y]; } // 아래를 위로
+      else { // 빗금 접기: 'a' 왼쪽 위 → 오른쪽 아래, 'b' 오른쪽 위 → 왼쪽 아래
+        nr = { x0, y0, x1, y1, tri: f };
+        mv = f === 'a' ? ([x, y]) => { const u = x - x0, v = y - y0; return u + v < s - 1 ? [x0 + s - 1 - v, y0 + s - 1 - u] : [x, y]; }
+          : ([x, y]) => { const u = x - x0, v = y - y0; return u > v ? [x0 + v, y0 + u] : [x, y]; };
+      }
+      reg = Object.assign({ tri: null }, nr); pos = pos.map(mv); steps.push({ reg, pos, f });
+    }
+    return steps;
+  }
+  const holeKey = h => h.map(p => p[0] + ',' + p[1]).sort().join(' ');
+  function unfold(G, folds, punch) { // punch: 접힌 자리 목록 → 펼친 종이의 구멍
+    const last = foldRun(G, folds).at(-1), want = new Set(punch.map(p => p.join(',')));
+    const out = []; last.pos.forEach((p, i) => { if (want.has(p.join(','))) out.push([i % G, Math.floor(i / G)]); });
+    return out;
+  }
+  function paperSvg(G, st, o) { // st: 접힌 상태, o: { holes, crease, grid }
+    const S = 96, c = 88 / G, X = v => 4 + v * c, { x0, y0, x1, y1, tri } = st.reg;
+    let s = '<rect x="4" y="4" width="88" height="88" style="fill:none;stroke:' + LINE + ';stroke-dasharray:3 3"/>';
+    const P = tri === 'a' ? [[x1, y0], [x1, y1], [x0, y1]] : tri === 'b' ? [[x0, y0], [x1, y1], [x0, y1]] : [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    s += '<polygon points="' + P.map(p => f1(X(p[0])) + ',' + f1(X(p[1]))).join(' ') + '" style="fill:var(--paper);stroke:' + INK + ';stroke-width:1.8;stroke-linejoin:round"/>';
+    if (o.grid) for (let i = 1; i < G; i++) s += '<path d="M' + f1(X(i)) + ' 4V92M4 ' + f1(X(i)) + 'H92" style="stroke:var(--paper-line);stroke-width:.7"/>';
+    if (o.crease) {
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, f = o.crease;
+      const L = f === 'R' || f === 'L' ? [[mx, y0], [mx, y1]] : f === 'U' || f === 'D' ? [[x0, my], [x1, my]] : f === 'a' ? [[x1, y0], [x0, y1]] : [[x0, y0], [x1, y1]];
+      s += '<line x1="' + f1(X(L[0][0])) + '" y1="' + f1(X(L[0][1])) + '" x2="' + f1(X(L[1][0])) + '" y2="' + f1(X(L[1][1])) + '" style="stroke:' + ACC + ';stroke-width:1.6;stroke-dasharray:4 3"/>';
+      const w = x1 - x0, h = y1 - y0, qx = w / 4, qy = h / 4;
+      const A = { R: [[x0 + qx, my], [x1 - qx, my]], L: [[x1 - qx, my], [x0 + qx, my]], D: [[mx, y0 + qy], [mx, y1 - qy]], U: [[mx, y1 - qy], [mx, y0 + qy]], a: [[x0 + w * .22, y0 + h * .22], [x1 - w * .22, y1 - h * .22]], b: [[x1 - w * .22, y0 + h * .22], [x0 + w * .22, y1 - h * .22]] }[f];
+      const [a, b] = A.map(p => [X(p[0]), X(p[1])]), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l;
+      const cxx = (a[0] + b[0]) / 2 + uy * l * .28, cyy = (a[1] + b[1]) / 2 - ux * l * .28;
+      const tx = b[0] - cxx, ty = b[1] - cyy, tl = Math.hypot(tx, ty), vx = tx / tl, vy = ty / tl;
+      s += '<path d="M' + f1(a[0]) + ' ' + f1(a[1]) + ' Q' + f1(cxx) + ' ' + f1(cyy) + ' ' + f1(b[0]) + ' ' + f1(b[1]) + '" style="fill:none;stroke:' + ACC + ';stroke-width:2.4"/>' +
+        '<polygon points="' + [[b[0] + vx * 3, b[1] + vy * 3], [b[0] - vx * 6 - vy * 5, b[1] - vy * 6 + vx * 5], [b[0] - vx * 6 + vy * 5, b[1] - vy * 6 - vx * 5]].map(p => p.map(f1).join(',')).join(' ') + '" style="fill:' + ACC + '"/>';
+    }
+    for (const [x, y] of o.holes || []) s += '<circle cx="' + f1(X(x + .5)) + '" cy="' + f1(X(y + .5)) + '" r="' + f1(Math.min(8, c * .33)) + '" style="fill:' + INK + '"/>';
+    return svg(S, S, s, 'paper');
+  }
+  function foldMake(level, r) {
+    for (let t = 0; t < 300; t++) {
+      const G = level <= 2 ? 4 : level === 3 ? 6 : 8, H = ['L', 'R'], V = ['U', 'D'];
+      let folds, np;
+      const two = () => r() < 0.5 ? [pick(r, H), pick(r, V)] : [pick(r, V), pick(r, H)];
+      if (level === 1) { folds = [pick(r, H.concat(V))]; np = 1; }
+      else if (level === 2) { folds = r() < 0.5 ? two() : [pick(r, ['a', 'b'])]; np = 1; }
+      else if (level === 3) { folds = two(); np = 2; }
+      else if (level === 4) { folds = two().concat(pick(r, ['a', 'b'])); np = 1; }
+      else { folds = r() < 0.5 ? two().concat(pick(r, H.concat(V))) : two().concat(pick(r, ['a', 'b'])); np = 2; }
+      const steps = foldRun(G, folds), last = steps.at(-1), layers = {};
+      last.pos.forEach(p => { const k = p.join(','); layers[k] = (layers[k] || 0) + 1; });
+      const full = Math.pow(2, folds.length), spots = Object.keys(layers).filter(k => layers[k] === full).map(k => k.split(',').map(Number));
+      if (spots.length < np) continue;
+      const punch = shuffle(r, spots).slice(0, np), good = unfold(G, folds, punch);
+      if (good.length !== np * full) continue;
+      // 틀린 보기: 흔한 실수로 만든다
+      const seen = new Set([holeKey(good)]), bads = [];
+      const add = h => { const k = holeKey(h); if (!seen.has(k) && h.every(p => p[0] >= 0 && p[1] >= 0 && p[0] < G && p[1] < G) && new Set(h.map(String)).size === h.length) { seen.add(k); bads.push(h); } };
+      const rot = h => h.map(([x, y]) => [G - 1 - y, x]), flipX = h => h.map(([x, y]) => [G - 1 - x, y]), flipY = h => h.map(([x, y]) => [x, G - 1 - y]);
+      const others = shuffle(r, spots.filter(s => !punch.some(p => p.join() === s.join())));
+      const errs = [];
+      for (const o of others.slice(0, 4)) errs.push(unfold(G, folds, np === 1 ? [o] : [punch[0], o])); // 구멍 자리를 잘못 봄
+      errs.push(rot(good), flipX(good), flipY(good), rot(rot(good)));
+      { // 한 번은 뒤집지 않고 그대로 옮겨 펼친 것
+        const half = good.filter((p, i) => i < good.length); const f = folds[0];
+        const keep = half.filter(([x, y]) => f === 'L' ? x < G / 2 : f === 'R' ? x >= G / 2 : f === 'U' ? y < G / 2 : f === 'D' ? y >= G / 2 : true);
+        if (keep.length < half.length) errs.push(keep.concat(keep.map(([x, y]) => f === 'L' ? [x + G / 2, y] : f === 'R' ? [x - G / 2, y] : f === 'U' ? [x, y + G / 2] : [x, y - G / 2])));
+        if (keep.length < half.length && level >= 2) errs.push(keep); // 한 번 덜 펼친 것
+      }
+      for (const e of shuffle(r, errs)) { if (bads.length === 3) break; add(e); }
+      if (bads.length < 3) continue;
+      const grid = level <= 3, un = h => paperSvg(G, steps[0], { holes: h, grid });
+      const m = mix(r, un(good), bads.map(un));
+      const row = steps.map((st, i) => paperSvg(G, st, { crease: folds[i], holes: i === folds.length ? punch : [], grid: grid && i === 0 }));
+      const ids = new Set(good.map(([x, y]) => y * G + x));
+      const back = steps.slice().reverse().map(st => { const hs = new Map(); st.pos.forEach((p, i) => { if (ids.has(i)) hs.set(p.join(), p); }); return paperSvg(G, st, { holes: [...hs.values()], grid: false }); });
+      const cnt = back.map((_, i) => np * Math.pow(2, i));
+      return {
+        ask: '종이를 차례로 접고 구멍을 뚫었어요. 다시 펼치면 어떤 모양일까요?',
+        fig: '<div class="folds n' + row.length + '">' + row.join('') + '</div>', input: 'one', optCls: 'papers', opts: m.opts, answer: m.answer,
+        hint: '마지막에 접은 것부터 하나씩 거꾸로 펴 보세요. 접은 금이 거울이에요.',
+        why: ['접은 차례를 거꾸로 펴면, 구멍이 접은 금을 거울 삼아 맞은편에도 생긴다.', '구멍 수: ' + cnt.join('개 → ') + '개.'],
+        whyFig: '<div class="folds n' + back.length + '">' + back.join('') + '</div>', data: { G, folds, punch, good, bads },
+      };
+    }
+    return null;
+  }
+  TYPES.fold = { name: '종이 접기', area: '공간', levels: [1, 2, 3, 4, 5], make: foldMake };
+  // ---------- 전개도 ----------
+  const NETS = ['0100 1111 0100', '1000 1111 1000', '1000 1111 0100', '1000 1111 0010', '1000 1111 0001', '0100 1111 0010', '1100 0111 0100', '1100 0111 0010', '1100 0111 0001', '11100 00111', '1100 0110 0011']
+    .map(s => { const c = []; s.split(' ').forEach((row, y) => [...row].forEach((v, x) => { if (v === '1') c.push([x, y]); })); return c; });
+  const V = { neg: a => a.map(v => -v || 0), cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], key: a => a.map(v => v || 0).join(',') };
+  // 칸마다 접은 뒤 어느 쪽을 보는지(바깥 방향) 구한다. 그려진 쪽이 바깥이 되게 뒤로 접는다.
+  function foldNet(cells) {
+    const at = new Map(cells.map((c, i) => [c.join(), i])), fr = Array(cells.length).fill(null);
+    fr[0] = { u: [1, 0, 0], v: [0, -1, 0], n: [0, 0, 1] }; const q = [0];
+    while (q.length) {
+      const i = q.shift(), [x, y] = cells[i], { u, v, n } = fr[i];
+      const go = (dx, dy, f) => { const j = at.get([x + dx, y + dy].join()); if (j !== undefined && !fr[j]) { fr[j] = f; q.push(j); } };
+      go(1, 0, { u: V.neg(n), v, n: u }); go(-1, 0, { u: n, v, n: V.neg(u) });
+      go(0, 1, { u, v: V.neg(n), n: v }); go(0, -1, { u, v: n, n: V.neg(v) });
+    }
+    return fr.map(f => f.n);
+  }
+  // 어느 쪽으로 돌려도 같은 무늬 여섯 (면이 돌아간 방향은 따지지 않아도 되게)
+  const FACE = [
+    (x, y, r) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" style="fill:' + COL[0] + '"/>',
+    (x, y, r) => '<rect x="' + f1(x - r * .85) + '" y="' + f1(y - r * .85) + '" width="' + f1(r * 1.7) + '" height="' + f1(r * 1.7) + '" style="fill:' + COL[1] + '"/>',
+    (x, y, r) => '<path d="M' + [[-.34, -1], [.34, -1], [.34, -.34], [1, -.34], [1, .34], [.34, .34], [.34, 1], [-.34, 1], [-.34, .34], [-1, .34], [-1, -.34], [-.34, -.34]].map(p => f1(x + p[0] * r) + ' ' + f1(y + p[1] * r)).join('L') + 'Z" style="fill:' + COL[2] + '"/>',
+    (x, y, r) => '<circle cx="' + x + '" cy="' + y + '" r="' + f1(r * .78) + '" style="fill:none;stroke:' + COL[4] + ';stroke-width:' + f1(r * .42) + '"/>',
+    (x, y, r) => '<path d="M' + f1(x - r * .8) + ' ' + f1(y - r * .8) + 'L' + f1(x + r * .8) + ' ' + f1(y + r * .8) + 'M' + f1(x + r * .8) + ' ' + f1(y - r * .8) + 'L' + f1(x - r * .8) + ' ' + f1(y + r * .8) + '" style="stroke:' + COL[5] + ';stroke-width:' + f1(r * .46) + ';stroke-linecap:round"/>',
+    (x, y, r) => '<g style="fill:' + COL[6] + '"><circle cx="' + f1(x - r * .55) + '" cy="' + f1(y - r * .55) + '" r="' + f1(r * .34) + '"/><circle cx="' + f1(x + r * .55) + '" cy="' + f1(y - r * .55) + '" r="' + f1(r * .34) + '"/><circle cx="' + f1(x - r * .55) + '" cy="' + f1(y + r * .55) + '" r="' + f1(r * .34) + '"/><circle cx="' + f1(x + r * .55) + '" cy="' + f1(y + r * .55) + '" r="' + f1(r * .34) + '"/></g>',
+  ];
+  const FACE_NAME = ['빨간 동그라미', '파란 네모', '초록 십자', '보라 고리', '주황 가위표', '점 네 개'];
+  const faceSvg = k => svg(60, 60, '<rect x="3" y="3" width="54" height="54" rx="6" style="fill:#fff;stroke:#4a4f57;stroke-width:1.6"/>' + FACE[k](30, 30, 15), 'face');
+  function netSvg(cells, sym, hi) {
+    const xs = cells.map(c => c[0]), ys = cells.map(c => c[1]), w = Math.max(...xs) + 1, h = Math.max(...ys) + 1, s = 44;
+    let b = '';
+    cells.forEach(([x, y], i) => { b += '<rect x="' + (2 + x * s) + '" y="' + (2 + y * s) + '" width="' + s + '" height="' + s + '" style="fill:' + (hi && hi.includes(i) ? '#ffe9a8' : '#fff') + ';stroke:#4a4f57;stroke-width:1.8"/>' + FACE[sym[i]](2 + (x + .5) * s, 2 + (y + .5) * s, 12); });
+    return svg(w * s + 4, h * s + 4, b, 'net w' + w);
+  }
+  function cubeSvg(t, l, g) { // 위, 왼쪽(앞), 오른쪽 면의 무늬
+    const s = 36, a = s * .866, b = s * .5, cx = 40, cy = 42;
+    const face = (ox, oy, ux, uy, vx, vy, k, sh) => '<g transform="matrix(' + [ux / 40, uy / 40, vx / 40, vy / 40, ox, oy].map(v => v.toFixed(4)).join(' ') + ')"><rect width="40" height="40" style="fill:' + sh + ';stroke:#4a4f57;stroke-width:1.6;stroke-linejoin:round"/>' + FACE[k](20, 20, 11.5) + '</g>';
+    return svg(80, 84, face(cx, cy - s, a, b, -a, b, t, '#ffffff') + face(cx - a, cy - b, a, b, 0, s, l, '#eef0f3') + face(cx, cy, a, -b, 0, s, g, '#dfe3e8'), 'cube');
+  }
+  function netMake(level, r) {
+    for (let t = 0; t < 200; t++) {
+      let cells = level === 1 ? NETS[r() < 0.5 ? 0 : 5] : pick(r, NETS);
+      const turn = ri(r, 4), flip = r() < 0.5; // 전개도를 돌리거나 뒤집어 놓는다
+      for (let i = 0; i < turn; i++) { const mx = Math.max(...cells.map(c => c[1])); cells = cells.map(([x, y]) => [mx - y, x]); }
+      if (flip) { const mx = Math.max(...cells.map(c => c[0])); cells = cells.map(([x, y]) => [mx - x, y]); }
+      if (Math.max(...cells.map(c => c[1])) > 3 || Math.max(...cells.map(c => c[1])) > Math.max(...cells.map(c => c[0])) + 1 && r() < 0.8) continue;
+      const sym = shuffle(r, range(6)), nrm = foldNet(cells), by = new Map(nrm.map((n, i) => [V.key(n), sym[i]]));
+      if (by.size !== 6) return null;
+      const opp = {}; nrm.forEach((n, i) => { opp[sym[i]] = by.get(V.key(V.neg(n))); });
+      if (level <= 2) {
+        const a = pick(r, range(6)), good = opp[a], bads = shuffle(r, range(6).filter(k => k !== a && k !== good)).slice(0, 4);
+        if (level === 2) { // 바로 한 칸 건너가 아닌 짝을 묻는다
+          const i = sym.indexOf(a), j = sym.indexOf(good), [p, q] = [cells[i], cells[j]];
+          if ((p[0] === q[0] && Math.abs(p[1] - q[1]) === 2) || (p[1] === q[1] && Math.abs(p[0] - q[0]) === 2)) continue;
+        }
+        const m = mix(r, faceSvg(good), bads.map(faceSvg));
+        return {
+          ask: '전개도를 접어 상자를 만들면, ' + J(FACE_NAME[a], '과', '와') + ' 마주 보는 면은?', fig: '<div class="one">' + netSvg(cells, sym, [sym.indexOf(a)]) + '</div>',
+          input: 'one', optCls: 'faces', opts: m.opts, answer: m.answer, hint: '한 줄로 늘어선 면은 한 칸 건너뛴 것끼리 마주 봐요.',
+          why: [J(FACE_NAME[a], '과', '와') + ' ' + J(FACE_NAME[good], '이', '가') + ' 마주 본다.', '마주 보는 짝: ' + pairsText(opp) + '.'], whyFig: '<div class="one">' + netSvg(cells, sym, [sym.indexOf(a), sym.indexOf(good)]) + '</div>', data: { cells, sym, kind: 'opp', a, good },
+        };
+      }
+      // 만들 수 있는(없는) 주사위 고르기
+      const dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], ok = [];
+      for (const T of dirs) for (const L of dirs) { const R = V.cross(T, L); if (R.some(v => v)) ok.push([T, L, R].map(n => by.get(V.key(n)))); } // 오른쪽 = 위 × 왼쪽
+      const cyc = c => { const i = c.indexOf(Math.min(...c)); return c.slice(i).concat(c.slice(0, i)).join(); };
+      const okSet = new Set(ok.map(cyc)), mirror = c => [c[0], c[2], c[1]], valid = c => okSet.has(cyc(c));
+      const corner = []; { const s = new Set(); for (const c of shuffle(r, ok)) { const k = cyc(c); if (!s.has(k)) { s.add(k); corner.push(c); } } }
+      const oppo = []; for (let i = 0; i < 40; i++) { const a = ri(r, 6), o = opp[a], c = pick(r, range(6).filter(k => k !== a && k !== o)); oppo.push(shuffle(r, [a, o, c])); }
+      let good, bads, ask, inv = false;
+      if (level === 3) { good = corner[0]; bads = [oppo[0], oppo[1], mirror(corner[1])]; }
+      else if (level === 4) { inv = true; good = mirror(corner[0]); bads = [corner[1], corner[2], corner[3]]; }
+      else { good = corner[0]; bads = [mirror(corner[1]), mirror(corner[2]), mirror(corner[3])]; }
+      if (new Set([good].concat(bads).map(cyc)).size < 4) continue;
+      if (valid(good) === inv || bads.some(b => valid(b) !== inv)) continue;
+      ask = inv ? '전개도를 접어 만들 수 없는 상자는 어느 것일까요?' : '전개도를 접으면 어느 상자가 될까요?';
+      const m = mix(r, cubeSvg(...good), bads.map(b => cubeSvg(...b)));
+      const all = [good].concat(bads), say = c => { const p = [[0, 1], [0, 2], [1, 2]].find(([i, j]) => opp[c[i]] === c[j]); return p ? J(FACE_NAME[c[p[0]]], '과', '와') + ' ' + J(FACE_NAME[c[p[1]]], '은', '는') + ' 마주 보는 면이라 함께 보일 수 없다' : '세 면이 도는 방향이 거꾸로인 거울 모양이다'; };
+      const bt = [], mir = []; m.opts.forEach((o, i) => { const c = all.find(x => cubeSvg(...x) === o), s = say(c); if (!valid(c)) { if (s.startsWith('세 면')) mir.push(i + 1); else bt.push((i + 1) + '번: ' + s + '.'); } }); if (mir.length) bt.push(mir.join(', ') + '번: 세 면이 도는 방향이 거꾸로다. 거울에 비친 모양이라 접어서 나오지 않는다.');
+      return {
+        ask, fig: '<div class="one">' + netSvg(cells, sym) + '</div><p class="sub">그림이 바깥쪽에 오도록 접어요.</p>', input: 'one', optCls: 'cubes4', opts: m.opts, answer: m.answer,
+        hint: '먼저 마주 보는 짝을 찾으세요. 짝은 한 상자에 함께 보일 수 없어요.',
+        why: ['마주 보는 짝: ' + pairsText(opp) + '.'].concat(bt), whyFig: '', data: { cells, sym, kind: inv ? 'cant' : 'can', good, bads, ok: [...okSet] },
+      };
+    }
+    return null;
+  }
+  function pairsText(opp) { const s = [], done = new Set(); for (const a of range(6)) if (!done.has(a)) { done.add(a); done.add(opp[a]); s.push(FACE_NAME[a] + '–' + FACE_NAME[opp[a]]); } return s.join(', '); }
+  TYPES.net = { name: '전개도', area: '공간', levels: [1, 2, 3, 4, 5], make: netMake };
+  // ---------- 돌린 모양 ----------
+  const norm2 = c => { const mx = Math.min(...c.map(p => p[0])), my = Math.min(...c.map(p => p[1])); return c.map(p => [p[0] - mx, p[1] - my]).sort((a, b) => a[1] - b[1] || a[0] - b[0]); };
+  const key2 = c => norm2(c).map(p => p.join(',')).join(' ');
+  const turn2 = c => c.map(([x, y]) => [-y, x]), mirror2 = c => c.map(([x, y]) => [-x, y]);
+  const spins2 = c => { const o = []; for (let i = 0; i < 4; i++) { o.push(norm2(c)); c = turn2(c); } return o; };
+  const canon2 = c => spins2(c).map(key2).sort()[0];
+  function growPoly(r, n) {
+    const c = [[0, 0]], has = new Set(['0,0']);
+    while (c.length < n) { const [x, y] = pick(r, c), [dx, dy] = pick(r, [[1, 0], [-1, 0], [0, 1], [0, -1]]), k = [x + dx, y + dy]; if (!has.has(k.join())) { has.add(k.join()); c.push(k); } }
+    return norm2(c);
+  }
+  const box2 = c => [Math.max(...c.map(p => p[0])) + 1, Math.max(...c.map(p => p[1])) + 1];
+  // 칸 덩어리를 각도만큼 돌려 그린다
+  function polySvg(c, deg, col, S, size) {
+    c = norm2(c); const [w, h] = box2(c), R = Math.hypot(w, h), s = size || Math.min(22, (S - 12) / Math.max(w, h, deg % 90 ? R * .93 : 0)), has = new Set(c.map(String));
+    let b = '<g transform="translate(' + S / 2 + ' ' + S / 2 + ') rotate(' + deg + ') translate(' + f1(-w * s / 2) + ' ' + f1(-h * s / 2) + ')">';
+    for (const [x, y] of c) b += '<rect x="' + f1(x * s) + '" y="' + f1(y * s) + '" width="' + f1(s + .3) + '" height="' + f1(s + .3) + '" style="fill:' + col + '"/>';
+    let e = '', g = '';
+    for (const [x, y] of c) {
+      for (const [dx, dy, p] of [[0, -1, [0, 0, 1, 0]], [1, 0, [1, 0, 1, 1]], [0, 1, [0, 1, 1, 1]], [-1, 0, [0, 0, 0, 1]]]) {
+        const l = 'M' + f1((x + p[0]) * s) + ' ' + f1((y + p[1]) * s) + 'L' + f1((x + p[2]) * s) + ' ' + f1((y + p[3]) * s);
+        if (!has.has([x + dx, y + dy].join())) e += l; else g += l;
+      }
+    }
+    return svg(S, S, b + '<path d="' + g + '" style="stroke:' + PANEL + ';stroke-width:1;opacity:.55"/><path d="' + e + '" style="stroke:' + INK + ';stroke-width:2;stroke-linecap:round"/></g>', 'poly');
+  }
+  function nudge2(r, c) { // 칸 하나를 다른 자리로 옮긴 비슷한 모양
+    for (let t = 0; t < 40; t++) {
+      const d = c.filter((_, i) => i !== t % c.length), has = new Set(d.map(String));
+      if (!linked2(d)) continue;
+      const spots = []; for (const [x, y] of d) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = [x + dx, y + dy]; if (!has.has(k.join()) && k.join() !== c[t % c.length].join()) spots.push(k); }
+      const e = norm2(d.concat([pick(r, spots)]));
+      if (canon2(e) !== canon2(c) && canon2(e) !== canon2(mirror2(c))) return e;
+    }
+    return null;
+  }
+  function linked2(c) { const has = new Set(c.map(String)), st = [c[0]], seen = new Set([String(c[0])]); while (st.length) { const [x, y] = st.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + ',' + (y + dy); if (has.has(k) && !seen.has(k)) { seen.add(k); st.push([x + dx, y + dy]); } } } return seen.size === c.length; }
+
+  // 입체: 정육면체를 이어 붙인 막대 모양
+  const ROT3 = (() => { const o = [], ax = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]; for (const a of ax) for (const b of ax) { const c = V.cross(a, b); if (c.some(v => v)) o.push([a, b, c]); } return o; })();
+  const apply3 = (m, p) => [0, 1, 2].map(i => m[0][i] * p[0] + m[1][i] * p[1] + m[2][i] * p[2]);
+  const norm3 = c => { const m = [0, 1, 2].map(i => Math.min(...c.map(p => p[i]))); return c.map(p => p.map((v, i) => v - m[i])).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]); };
+  const key3 = c => norm3(c).map(p => p.join(',')).join(' ');
+  const canon3 = c => ROT3.map(m => key3(c.map(p => apply3(m, p)))).sort()[0];
+  const mirror3 = c => c.map(([x, y, z]) => [-x, y, z]);
+  // 그리기 순서(뒤→앞)만으로 그리되, 정육면체마다 얼마나 보이는지는 삼각형 격자로 따로 셈한다
+  const P3 = (p, s) => [(p[0] - p[2]) * s * .866, (p[0] + p[2]) * s * .5 - p[1] * s]; // 화면 좌표
+  function visible3(c) { // 정육면체마다 보이는 삼각형 수(0~6)와 보이는 면
+    const tri = new Map();
+    const order = c.map((p, i) => [p, i]).sort((a, b) => (a[0][0] + a[0][1] + a[0][2]) - (b[0][0] + b[0][1] + b[0][2]));
+    for (const [[x, y, z], i] of order) {
+      const faces = { T: [[x, y + 1, z], [1, 0, 0], [0, 0, 1]], L: [[x, y, z + 1], [1, 0, 0], [0, 1, 0]], R: [[x + 1, y, z], [0, 0, 1], [0, 1, 0]] };
+      for (const f in faces) {
+        const [o, a, b] = faces[f], q = k => { const e = P3(k, 1); return [e[0], e[1]]; }, add = (p, d, m) => p.map((v, j) => v + d[j] * m);
+        // 화면에서 짧은 대각선으로 나누면 단위 정삼각형 둘이 된다
+        const A = q(o), B = q(add(o, a, 1)), C = q(add(add(o, a, 1), b, 1)), D = q(add(o, b, 1)), len = (m, n) => Math.hypot(m[0] - n[0], m[1] - n[1]);
+        const ts = len(A, C) < len(B, D) ? [[A, B, C], [A, C, D]] : [[A, B, D], [B, C, D]];
+        for (const t of ts) { const cx = (t[0][0] + t[1][0] + t[2][0]) / 3, cy = (t[0][1] + t[1][1] + t[2][1]) / 3; tri.set(cx.toFixed(2) + ',' + cy.toFixed(2), i + f); }
+      }
+    }
+    const n = c.map(() => ({ T: 0, L: 0, R: 0 })); for (const v of tri.values()) n[parseInt(v)][v.slice(-1)]++;
+    return { n, sig: [...tri.entries()].map(([k, v]) => k + v.slice(-1)).sort().join('|') };
+  }
+  function cubesSvg(c, S, opt) {
+    opt = opt || {}; c = c.map(p => p.slice());
+    const pts = []; for (const p of c) for (const dx of [0, 1]) for (const dy of [0, 1]) for (const dz of [0, 1]) pts.push(P3([p[0] + dx, p[1] + dy, p[2] + dz], 1));
+    const x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0])), y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
+    const s = Math.min((S - 8) / (x1 - x0), ((opt.h || S) - 8) / (y1 - y0), opt.max || 24), ox = S / 2 - (x0 + x1) / 2 * s, oy = (opt.h || S) / 2 - (y0 + y1) / 2 * s;
+    const has = new Set(c.map(String)), T = opt.tone || ['#f6d79b', '#dfae62', '#bd8640'];
+    let b = '';
+    if (opt.floor) { const [w, d] = opt.floor; for (let x = 0; x < w; x++) for (let z = 0; z < d; z++) b += quad([[x, 0, z], [x + 1, 0, z], [x + 1, 0, z + 1], [x, 0, z + 1]], 'var(--floor)', LINE); }
+    function quad(q, fill, st) { return '<polygon points="' + q.map(p => { const e = P3(p, s); return f1(ox + e[0]) + ',' + f1(oy + e[1]); }).join(' ') + '" style="fill:' + fill + ';stroke:' + (st || '#3b3327') + ';stroke-width:1.1;stroke-linejoin:round"/>'; }
+    for (const [x, y, z] of c.slice().sort((a, b2) => (a[0] + a[1] + a[2]) - (b2[0] + b2[1] + b2[2]))) {
+      if (!has.has([x, y + 1, z].join())) b += quad([[x, y + 1, z], [x + 1, y + 1, z], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]], T[0]);
+      if (!has.has([x, y, z + 1].join())) b += quad([[x, y, z + 1], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]], T[1]);
+      if (!has.has([x + 1, y, z].join())) b += quad([[x + 1, y, z], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x + 1, y + 1, z]], T[2]);
+    }
+    return svg(S, opt.h || S, b, 'solid');
+  }
+  function growArm(r, bends) { // 꺾인 막대: 세 방향을 모두 쓴다
+    for (let t = 0; t < 60; t++) {
+      const ax = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], c = [[0, 0, 0]]; let last = -1; const used = new Set();
+      for (let b = 0; b <= bends; b++) {
+        const a = pick(r, [0, 1, 2].filter(i => i !== last)), sg = r() < .5 ? 1 : -1, len = rr(r, b === 0 || b === bends ? 1 : 2, 2) + (b === 0 ? 1 : 0); last = a; used.add(a);
+        for (let i = 0; i < len; i++) { const p = c[c.length - 1]; c.push(p.map((v, j) => v + ax[a][j] * sg)); }
+      }
+      const s = new Set(c.map(String));
+      if (s.size !== c.length || used.size < 3 || c.length > 9) continue;
+      // 막대끼리 옆으로 붙지 않게 (길이 하나로 이어지게)
+      let touch = 0; for (const p of c) for (const d of ax) if (s.has(p.map((v, j) => v + d[j]).join())) touch++;
+      if (touch !== c.length - 1) continue;
+      if (canon3(c) === canon3(mirror3(c))) continue;
+      return norm3(c);
+    }
+    return null;
+  }
+  function views3(r, c) { // 모든 칸이 잘 보이는 방향만
+    return shuffle(r, ROT3.map(m => norm3(c.map(p => apply3(m, p))))).filter(p => { const v = visible3(p).n; return v.every(k => k.T + k.L + k.R >= 3); });
+  }
+  function rotateMake(level, r) {
+    const col = pick(r, ['var(--t1)', 'var(--t2)', 'var(--t3)', 'var(--t4)']);
+    for (let t = 0; t < 300; t++) {
+      if (level === 5 || (level === 4 && r() < 0.4)) { // 입체 돌리기
+        const base = growArm(r, level === 5 ? 3 : 2); if (!base) continue;
+        const va = views3(r, base), vb = views3(r, mirror3(base)); if (va.length < 2 || vb.length < 3) continue;
+        const show = va[0], good = va[1], bads = vb.slice(0, 3);
+        const sig = [show, good].concat(bads).map(p => visible3(p).sig); if (new Set(sig).size < 5) continue;
+        const d = p => cubesSvg(p, 104), m = mix(r, d(good), bads.map(d));
+        return {
+          ask: '위의 입체를 돌려서 본 것은 어느 것일까요?', fig: '<div class="one">' + cubesSvg(show, 150, { max: 30 }) + '</div>', input: 'one', optCls: 'four', opts: m.opts, answer: m.answer,
+          hint: '한쪽 끝에서 걸어간다고 생각하고, 꺾이는 방향을 차례로 견주어 보세요.', why: ['정답만 방향을 바꿔 놓은 같은 입체다.', '나머지 셋은 거울에 비친 모양이라 아무리 돌려도 겹치지 않는다.'], whyFig: '', data: { kind: 3, base: show, good, bads },
+        };
+      }
+      const n = [0, 5, 5, 6, 7][level], c = growPoly(r, n), mir = norm2(mirror2(c)), [w, h] = box2(c);
+      if (canon2(c) === canon2(mir) || new Set(spins2(c).map(key2)).size < 4 || Math.max(w, h) > 4) continue;
+      const ang = level <= 2 ? [90, 180, 270] : range(23).map(i => (i + 1) * 15).filter(a => a % 180);
+      const inv = level === 4 || (level === 3 && r() < .5); // 뒤집힌 하나 찾기
+      let gd, bd, gs, bs; // gs, bs: 보기로 낸 모양 (확인용)
+      const at = shuffle(r, ang), zero = level <= 2 ? shuffle(r, [0, 90, 180, 270]) : at.slice(5);
+      if (inv) { gs = mir; bs = [c, c, c]; gd = polySvg(mir, zero[0] || 30, col, 100); bd = [0, 1, 2].map(i => polySvg(c, at[i], col, 100)); }
+      else {
+        const near = level === 1 ? [nudge2(r, c), nudge2(r, c)] : level === 2 ? [nudge2(r, c)] : [];
+        if (near.some(v => !v)) continue;
+        const list = near.concat(range(3 - near.length).map(() => mir));
+        gs = c; bs = list; gd = polySvg(c, at[0], col, 100); bd = list.map((p, i) => polySvg(p, zero[i], col, 100));
+      }
+      if (new Set([gd].concat(bd)).size < 4) continue;
+      const m = mix(r, gd, bd);
+      return {
+        ask: inv ? '셋은 위의 모양을 돌린 것이에요. 뒤집힌 하나는 어느 것일까요?' : '위의 모양을 돌리기만 해서 만들 수 있는 것은?', fig: '<div class="one">' + polySvg(c, 0, col, 130, Math.min(30, 112 / Math.max(w, h))) + '</div>', input: 'one', optCls: 'four', opts: m.opts, answer: m.answer,
+        hint: '튀어나온 칸 하나를 정하고, 거기서 시계 방향으로 돌 때 무엇이 나오는지 견주어 보세요.',
+        why: inv ? ['정답은 거울에 비친 모양이라 돌려서는 겹치지 않는다.', '나머지 셋은 돌리면 위의 모양과 똑같다.'] : ['정답은 돌리면 위의 모양과 똑같이 겹친다.', level === 1 ? '나머지는 칸 자리가 다르거나 뒤집힌 모양이다.' : level === 2 ? '나머지는 뒤집힌 모양이거나 칸 하나의 자리가 다르다.' : '나머지는 거울에 비친 모양이라 돌려서는 겹치지 않는다.'],
+        whyFig: '<div class="pairfig">' + polySvg(c, 0, col, 90) + '<i>돌린 모양</i>' + polySvg(mir, 0, 'var(--t0)', 90) + '<i>뒤집힌 모양</i></div>', data: { kind: 2, c, mir, inv, gs, bs, gd, bd },
+      };
+    }
+    return null;
+  }
+  TYPES.rotate = { name: '돌린 모양', area: '공간', levels: [1, 2, 3, 4, 5], make: rotateMake };
+  // ---------- 조각 맞추기 ----------
+  function cutRect(r, w, h, p, lo, hi) { // w×h를 이어진 조각 p개로 나눈다
+    for (let t = 0; t < 80; t++) {
+      const g = Array(w * h).fill(-1), seeds = shuffle(r, range(w * h)).slice(0, p), size = Array(p).fill(1); seeds.forEach((s, i) => { g[s] = i; });
+      let left = w * h - p, guard = 0;
+      while (left && guard++ < 400) {
+        const i = ri(r, p); if (size[i] >= hi) continue;
+        const fr = []; for (let k = 0; k < w * h; k++) if (g[k] === i) { const x = k % w, y = Math.floor(k / w); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + dx, b = y + dy; if (a >= 0 && b >= 0 && a < w && b < h && g[b * w + a] < 0) fr.push(b * w + a); } }
+        if (!fr.length) continue; g[pick(r, fr)] = i; size[i]++; left--;
+      }
+      if (!left && size.every(s => s >= lo)) return g;
+    }
+    return null;
+  }
+  function tiles(w, h, list) { // 조각들(돌리기만)로 w×h를 꽉 채우는 방법 하나, 없으면 null
+    const g = Array(w * h).fill(-1), used = Array(list.length).fill(false), sp = list.map(c => { const s = new Map(); for (const v of spins2(c)) s.set(key2(v), v); return [...s.values()]; });
+    if (sum(list.map(c => c.length)) !== w * h) return null;
+    const rec = () => {
+      const k = g.indexOf(-1); if (k < 0) return true; const x = k % w, y = Math.floor(k / w);
+      for (let i = 0; i < list.length; i++) if (!used[i]) for (const v of sp[i]) { // 맨 앞 빈칸에 조각의 맨 윗줄 첫 칸을 맞춘다
+        const [ox, oy] = v[0], cs = v.map(p => [p[0] - ox + x, p[1] - oy + y]);
+        if (cs.every(([a, b]) => a >= 0 && b >= 0 && a < w && b < h && g[b * w + a] < 0)) { used[i] = true; cs.forEach(([a, b]) => { g[b * w + a] = i; }); if (rec()) return true; cs.forEach(([a, b]) => { g[b * w + a] = -1; }); used[i] = false; }
+      }
+      return false;
+    };
+    return rec() ? g.slice() : null;
+  }
+  const TINT = ['var(--t1)', 'var(--t2)', 'var(--t3)', 'var(--t4)', 'var(--t5)', 'var(--t6)'];
+  function boardSvg(w, h, g, S) {
+    const s = Math.min(30, S / w); let b = '';
+    if (!g) { b = '<rect x="2" y="2" width="' + w * s + '" height="' + h * s + '" style="fill:var(--paper);stroke:' + INK + ';stroke-width:2"/>'; for (let i = 1; i < w; i++) b += '<path d="M' + f1(2 + i * s) + ' 2V' + f1(2 + h * s) + '" style="stroke:var(--paper-line)"/>'; for (let i = 1; i < h; i++) b += '<path d="M2 ' + f1(2 + i * s) + 'H' + f1(2 + w * s) + '" style="stroke:var(--paper-line)"/>'; }
+    else {
+      g.forEach((v, k) => { b += '<rect x="' + f1(2 + (k % w) * s) + '" y="' + f1(2 + Math.floor(k / w) * s) + '" width="' + f1(s + .3) + '" height="' + f1(s + .3) + '" style="fill:' + TINT[v % 6] + '"/>'; });
+      let e = ''; g.forEach((v, k) => { const x = k % w, y = Math.floor(k / w); if (x + 1 < w && g[k + 1] !== v) e += 'M' + f1(2 + (x + 1) * s) + ' ' + f1(2 + y * s) + 'v' + f1(s); if (y + 1 < h && g[k + w] !== v) e += 'M' + f1(2 + x * s) + ' ' + f1(2 + (y + 1) * s) + 'h' + f1(s); });
+      b += '<path d="' + e + '" style="stroke:' + INK + ';stroke-width:2"/><rect x="2" y="2" width="' + w * s + '" height="' + h * s + '" style="fill:none;stroke:' + INK + ';stroke-width:2"/>';
+    }
+    return svg(w * s + 4, h * s + 4, b, 'board');
+  }
+  const combos = (n, k) => { const o = [], rec = (i, c) => { if (c.length === k) { o.push(c.slice()); return; } for (let j = i; j < n; j++) { c.push(j); rec(j + 1, c); c.pop(); } }; rec(0, []); return o; };
+  const PIECE_PLAN = { 1: [3, 3, 2, 4, 4, 5], 2: [4, 3, 3, 5, 3, 5], 3: [4, 4, 3, 5, 4, 7], 4: [5, 4, 4, 6, 4, 6], 5: [5, 5, 4, 7, 5, 8] }; // 가로, 세로, 쓸 조각 수, 보기 수, 조각 칸 수 최소·최대
+  function piecesMake(level, r) {
+    const [w, h, p, total, lo, hi] = PIECE_PLAN[level];
+    for (let t = 0; t < 200; t++) {
+      const g = cutRect(r, w, h, p, lo, hi); if (!g) continue;
+      const good = range(p).map(i => norm2(range(w * h).filter(k => g[k] === i).map(k => [k % w, Math.floor(k / w)])));
+      if (good.some(c => { const [a, b] = box2(c); return a * b === c.length && level > 1; }) || new Set(good.map(canon2)).size < p) continue;
+      const seen = new Set(good.map(canon2)), extra = [];
+      for (let i = 0; i < 80 && extra.length < total - p; i++) { const c = r() < .6 ? nudge2(r, pick(r, good)) : growPoly(r, rr(r, lo, Math.min(hi, 6))); if (!c) continue; const k = canon2(c), [a, b] = box2(c); if (seen.has(k) || Math.max(a, b) > 4) continue; seen.add(k); extra.push(c); }
+      if (extra.length < total - p) continue;
+      const all = shuffle(r, good.map((c, i) => ({ c, ok: true })).concat(extra.map(c => ({ c, ok: false }))));
+      const sets = combos(total, p).filter(s => tiles(w, h, s.map(i => all[i].c)));
+      if (sets.length !== 1) continue;
+      const shown = all.map(o => ({ ok: o.ok, c: pick(r, spins2(o.c)) })), answer = sets[0];
+      if (answer.some(i => !shown[i].ok)) continue;
+      const fill = tiles(w, h, answer.map(i => shown[i].c)), biggest = Math.max(...shown.map(o => Math.max(...box2(o.c))));
+      return {
+        ask: '조각 ' + COUNT_KO[p] + ' 개를 골라 이 네모를 빈틈없이 채우세요.', fig: '<div class="one">' + boardSvg(w, h, null, 150) + '</div><p class="sub">조각은 돌릴 수 있지만 뒤집을 수는 없어요.</p>',
+        input: 'multi', need: p, optCls: 'pieces', opts: shown.map(o => polySvg(o.c, 0, 'var(--t2)', 90, Math.min(20, 80 / biggest))), answer,
+        hint: '네모는 모두 ' + w * h + '칸이에요. 칸 수를 더해 ' + J(String(w * h), '이', '가') + ' 되는 조각부터 찾아보세요.', why: ['고른 조각의 칸 수는 ' + answer.map(i => shown[i].c.length).join(' + ') + ' = ' + w * h + '. 그림처럼 놓으면 딱 맞는다.', '다른 조합은 칸 수가 맞아도 빈틈이 생긴다.'],
+        whyFig: '<div class="one">' + boardSvg(w, h, fill, 150) + '</div>', data: { w, h, p, shown: shown.map(o => o.c), answer },
+      };
+    }
+    return null;
+  }
+  TYPES.pieces = { name: '조각 맞추기', area: '공간', levels: [1, 2, 3, 4, 5], make: piecesMake };
+  // ---------- 다른 하나 ----------
+  // 그림 = { o: 바깥 도형 변 수, of: 바깥 칠, i: 안 도형 변 수(-1 없음), if: 안 칠, d: 점 수 }
+  const SIDES = [3, 4, 5, 6, 0], SIDE_NAME = { 0: '동그라미', 3: '세모', 4: '네모', 5: '오각형', 6: '육각형' };
+  const FILL3 = ['fill:' + PANEL, 'fill:url(#tlStripe)', 'fill:' + INK];
+  function figSvg(f, S) {
+    S = S || 100; const c = S / 2, ink = ';stroke:' + INK + ';stroke-width:2.2;stroke-linejoin:round';
+    let b = '';
+    const dots = f.d || 0, cy = dots || f.slot ? c - 8 : c, R = dots || f.slot ? 32 : 38;
+    b += nShape(f.o, c, cy, R, FILL3[f.of || 0] + ink);
+    if (f.i !== undefined && f.i >= 0) b += nShape(f.i, c, cy + (f.o === 3 ? 6 : 0), f.o === 3 ? 10.5 : 14.5, FILL3[f.if || 0] + ink + (f.of === 2 ? ';stroke:' + PANEL : ''));
+    for (let k = 0; k < dots; k++) b += '<circle cx="' + f1(c + (k - (dots - 1) / 2) * 12) + '" cy="' + (S - 9) + '" r="4.2" style="fill:' + INK + '"/>';
+    return svg(S, S, b, 'fig');
+  }
+  // 하나만 따로 떨어지게 하는 성질이 또 있는지 보는 목록
+  const ODD_ATTR = [
+    f => f.o, f => f.i, f => f.of, f => f.if, f => f.d, f => f.d % 2, f => f.o === f.i, f => f.of === f.if, f => f.o - f.i, f => f.o === f.d, f => f.i === f.d, f => f.o + f.d, f => f.o - f.d, f => f.i + f.d, f => f.i - f.d,
+    f => f.o % 2, f => f.i % 2, f => f.o === 0, f => f.i === 0, f => f.of === 0, f => f.if === 0, f => f.of === 2, f => f.if === 2, f => f.o > f.i, f => f.o + f.i, f => f.of + f.if, f => (f.of > 0) === (f.if > 0), f => f.o > f.d, f => f.d > 3, f => f.o + f.i + f.d,
+    f => f.d === 0, f => (f.o + f.i) % 2, f => (f.o + f.d) % 2, f => (f.i + f.d) % 2, f => Math.max(f.o, f.i), f => Math.min(f.o, f.i), f => f.o * f.d, f => [f.o, f.i].sort().join(),
+    f => (f.of === 1) === (f.d % 2 === 1), // 「빗금이면 점이 홀수」 규칙도 다른 문제에 나오니 여기서도 따진다
+  ];
+  const isolated = figs => { // 한 그림만 값이 다르고 나머지는 모두 같은 성질이 짚는 그림들
+    const out = new Set();
+    for (const a of ODD_ATTR) { const v = figs.map(a), m = new Map(); v.forEach(x => m.set(x, (m.get(x) || 0) + 1)); if (m.size === 2) for (const [x, c] of m) if (c === 1) out.add(v.indexOf(x)); }
+    // 겉으로 보이는 성질(모양, 칠, 점) 하나에서 혼자뿐인 그림이 딱 하나여도 그 그림을 답으로 고를 수 있다
+    for (const k of ['o', 'i', 'of', 'if', 'd']) { const v = figs.map(f => f[k]), lone = range(figs.length).filter(i => v.indexOf(v[i]) === v.lastIndexOf(v[i])); if (lone.length === 1) out.add(lone[0]); }
+    return [...out];
+  };
+  const ODD_RULES = {
+    same:  { lv: [1], ok: f => f.o === f.i, mk: (r, good) => { const o = pick(r, [0, 3, 4, 5, 6]); return { o, i: good ? o : pick(r, [0, 3, 4, 5, 6].filter(x => x !== o)), of: ri(r, 2), if: pick(r, [0, 2]), d: 0 }; }, why: '다섯은 바깥 도형과 안쪽 도형의 모양이 같다. 정답만 다르다.', hint: '바깥 도형과 안쪽 도형을 함께 보세요.' },
+    fillo: { lv: [1], ok: f => f.of !== f.if, mk: (r, good) => { const of = pick(r, [0, 2]); return { o: pick(r, SIDES), i: pick(r, SIDES), of, if: good ? 2 - of : of, d: 0 }; }, why: '다섯은 바깥과 안쪽의 칠이 서로 반대다. 정답만 둘 다 같다.', hint: '칠한 곳과 빈 곳을 견주어 보세요.' },
+    even:  { lv: [2, 3], ok: f => f.d % 2 === 0, mk: (r, good) => ({ o: pick(r, SIDES), i: pick(r, SIDES), of: ri(r, 2), if: pick(r, [0, 2]), d: good ? pick(r, [2, 4]) : pick(r, [1, 3, 5]) }), why: '다섯은 점의 수가 짝수다. 정답만 홀수다.', hint: '아래 점의 수에 무슨 공통점이 있을까요?' },
+    sided: { lv: [2, 3], ok: f => f.o === f.d, mk: (r, good) => { const o = pick(r, [3, 4, 5, 6]); return { o, i: pick(r, SIDES), of: ri(r, 2), if: pick(r, [0, 2]), d: good ? o : pick(r, [2, 3, 4, 5, 6].filter(x => x !== o)) }; }, why: '다섯은 바깥 도형의 변의 수와 점의 수가 같다. 정답만 다르다.', hint: '바깥 도형의 변을 세어 보세요.' },
+    ins:   { lv: [3, 4], ok: f => f.i === f.d, mk: (r, good) => { const i = pick(r, [3, 4, 5, 6]); return { o: pick(r, SIDES), i, of: ri(r, 2), if: pick(r, [0, 2]), d: good ? i : pick(r, [2, 3, 4, 5, 6].filter(x => x !== i)) }; }, why: '다섯은 안쪽 도형의 변의 수와 점의 수가 같다. 정답만 다르다.', hint: '안쪽 도형의 변과 점을 세어 보세요.' },
+    less:  { lv: [4, 5], ok: f => f.i === f.o - 1, mk: (r, good) => { const o = pick(r, [4, 5, 6]); return { o, i: good ? o - 1 : pick(r, [3, 4, 5, 6].filter(x => x !== o - 1)), of: ri(r, 2), if: pick(r, [0, 2]), d: ri(r, 5) }; }, why: '다섯은 안쪽 도형의 변이 바깥보다 하나 적다. 정답만 그렇지 않다.', hint: '바깥과 안쪽 도형의 변의 수를 나란히 적어 보세요.' },
+    seven: { lv: [5], ok: f => f.o + f.d === 7, mk: (r, good) => { const o = pick(r, [3, 4, 5, 6]); return { o, i: pick(r, SIDES), of: ri(r, 2), if: pick(r, [0, 2]), d: good ? 7 - o : pick(r, [1, 2, 3, 4, 5].filter(x => x !== 7 - o)) }; }, why: '다섯은 바깥 도형의 변과 점을 더하면 7이다. 정답만 다르다.', hint: '바깥 도형의 변과 점을 더해 보세요.' },
+    diff2: { lv: [5], ok: f => f.o + f.i === 9, mk: (r, good) => { const o = pick(r, [3, 4, 5, 6]); return { o, i: good ? 9 - o : pick(r, [3, 4, 5, 6].filter(x => x !== 9 - o)), of: ri(r, 2), if: pick(r, [0, 2]), d: ri(r, 5) }; }, why: '다섯은 바깥과 안쪽 도형의 변을 더하면 9다. 정답만 다르다.', hint: '두 도형의 변의 수를 더해 보세요.' },
+    filln: { lv: [4], ok: f => (f.of === 1) === (f.d % 2 === 1), mk: (r, good) => { const of = ri(r, 2), odd = (of === 1) === good; return { o: pick(r, SIDES), i: pick(r, SIDES), of, if: pick(r, [0, 2]), d: odd ? pick(r, [1, 3, 5]) : pick(r, [2, 4]) }; }, why: '다섯은 빗금이 있으면 점이 홀수, 없으면 짝수다. 정답만 거꾸로다.', hint: '바깥 도형의 빗금과 점의 수를 함께 보세요.' },
+  };
+  function oddMake(level, r) {
+    const names = Object.keys(ODD_RULES).filter(k => ODD_RULES[k].lv.includes(level));
+    for (let t = 0; t < 4000; t++) {
+      const R = ODD_RULES[pick(r, names)], at = ri(r, 6), figs = range(6).map(i => R.mk(r, i !== at));
+      if (new Set(figs.map(f => JSON.stringify(f))).size < 6) continue;
+      const iso = isolated(figs); if (iso.length > 1 || (iso.length === 1 && iso[0] !== at)) continue;
+      if (figs.filter(R.ok).length !== 5 || R.ok(figs[at])) continue;
+      const vals = k => new Set(figs.map(f => f[k])).size; if (vals('o') < 3) continue;
+      if (R === ODD_RULES.even && new Set(figs.filter((_, i) => i !== at).map(f => f.d)).size < 2) continue; // 다섯의 점이 모두 같으면 짝수 규칙이 아니라 '같은 수'로 보인다
+      if (level >= 3 && ['o', 'i', 'of', 'if', 'd'].some(k => { const v = figs.map(f => f[k]), lone = range(6).filter(i => v.indexOf(v[i]) === v.lastIndexOf(v[i])); return lone.length === 1; })) continue; // 겉모습 하나만 보고 맞힐 수 있으면 싱겁다
+      return { ask: '여섯 가운데 하나만 규칙이 다르게 그려졌어요. 어느 것일까요?', fig: '', input: 'one', optCls: 'six', opts: figs.map(f => figSvg(f)), answer: [at], hint: R.hint, why: [R.why], whyFig: '', data: { figs, at } };
+    }
+    return null;
+  }
+  TYPES.odd = { name: '다른 하나', area: '도형', levels: [1, 2, 3, 4, 5], make: oddMake };
+  // ---------- 짝 규칙 (A → B 이면 C → ?) ----------
+  // 그림 = { o 바깥, of 칠, i 안쪽, if 칠, p 점 자리(0 위,1 오른쪽,2 아래,3 왼쪽), n 점 수 }
+  function anaSvg(f, S) {
+    S = S || 100; const c = S / 2, ink = ';stroke:' + INK + ';stroke-width:2.2;stroke-linejoin:round';
+    let b = nShape(f.o, c, c, 27, FILL3[f.of] + ink) + nShape(f.i, c, c + (f.o === 3 ? 4 : 0), f.o === 3 ? 9.5 : 12.5, FILL3[f.if] + ink + (f.of === 2 ? ';stroke:' + PANEL : ''));
+    for (let k = 0; k < f.n; k++) { const off = (k - (f.n - 1) / 2) * 12, [x, y] = [[c + off, 9], [S - 9, c + off], [c + off, S - 9], [9, c + off]][f.p]; b += '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="4.6" style="fill:' + COL[0] + '"/>'; }
+    return svg(S, S, b, 'fig');
+  }
+  const ANA = { // 자리마다 하나씩만 쓴다
+    shape: [[null, f => f], ['바깥과 안쪽 도형이 자리를 바꾼다', f => ({ ...f, o: f.i, i: f.o })], ['바깥 도형의 변이 하나 는다', f => f.o >= 3 && f.o < 6 ? { ...f, o: f.o + 1 } : null], ['안쪽 도형의 변이 하나 는다', f => f.i >= 3 && f.i < 6 ? { ...f, i: f.i + 1 } : null], ['바깥 도형의 변이 하나 준다', f => f.o > 3 ? { ...f, o: f.o - 1 } : null], ['안쪽 도형이 바깥과 같은 모양이 된다', f => ({ ...f, i: f.o })]],
+    fill: [[null, f => f], ['바깥과 안쪽의 칠이 바뀐다', f => ({ ...f, of: f.if, if: f.of })], ['바깥의 칠이 빈 것은 검게, 검은 것은 비게 된다', f => f.of === 1 ? null : { ...f, of: 2 - f.of }], ['안쪽의 칠이 빈 것은 검게, 검은 것은 비게 된다', f => f.if === 1 ? null : { ...f, if: 2 - f.if }], ['칠이 모두 거꾸로 된다', f => f.of === 1 || f.if === 1 ? null : { ...f, of: 2 - f.of, if: 2 - f.if }]],
+    pos: [[null, f => f], ['점이 시계 방향으로 한 칸 돈다', f => ({ ...f, p: (f.p + 1) % 4 })], ['점이 맞은편으로 간다', f => ({ ...f, p: (f.p + 2) % 4 })], ['점이 시계 반대 방향으로 한 칸 돈다', f => ({ ...f, p: (f.p + 3) % 4 })]],
+    num: [[null, f => f], ['점이 하나 는다', f => f.n < 4 ? { ...f, n: f.n + 1 } : null], ['점이 하나 준다', f => f.n > 1 ? { ...f, n: f.n - 1 } : null], ['점이 두 배가 된다', f => f.n <= 2 ? { ...f, n: f.n * 2 } : null]],
+  };
+  const ANA_SLOT = ['shape', 'fill', 'pos', 'num'], akey = f => [f.o, f.of, f.i, f.if, f.p, f.n].join();
+  const anaApply = (prog, f) => { for (let s = 0; s < 4 && f; s++) f = ANA[ANA_SLOT[s]][prog[s]][1](f); return f; };
+  const ANA_ALL = []; for (let a = 0; a < 6; a++) for (let b = 0; b < 5; b++) for (let c = 0; c < 4; c++) for (let d = 0; d < 4; d++) ANA_ALL.push([a, b, c, d]);
+  function anaMake(level, r) {
+    const nOp = [0, 1, 2, 2, 3, 4][level];
+    for (let t = 0; t < 3000; t++) {
+      const rnd = () => ({ o: pick(r, [3, 4, 5, 6, 0]), of: ri(r, 3), i: pick(r, [3, 4, 5, 6, 0]), if: ri(r, 3), p: ri(r, 4), n: level <= 1 ? 1 : rr(r, 1, 3) });
+      const slots = shuffle(r, range(4)).slice(0, nOp), prog = [0, 0, 0, 0]; slots.forEach(s => { prog[s] = 1 + ri(r, ANA[ANA_SLOT[s]].length - 1); });
+      if (level === 1 && prog[3]) continue;
+      const A = rnd(), B = anaApply(prog, A), C = rnd(), D = C && anaApply(prog, C);
+      if (!B || !D || A.o === A.i || C.o === C.i || A.of === A.if || C.of === C.if || akey(A) === akey(C)) continue;
+      if (slots.some(s => { const one = [0, 0, 0, 0]; one[s] = prog[s]; const x = anaApply(one, A), y = anaApply(one, C); return !x || !y || akey(x) === akey(A) || akey(y) === akey(C); })) continue; // 바뀐 게 눈에 보여야 한다
+      // A→B를 설명하는 모든 규칙이 C에서 같은 답을 내는지
+      const outs = new Set(); let bad = false;
+      for (const p of ANA_ALL) { const x = anaApply(p, A); if (x && akey(x) === akey(B)) { const y = anaApply(p, C); if (!y) { bad = true; break; } outs.add(akey(y)); } }
+      if (bad || outs.size !== 1) continue;
+      // 틀린 보기: 바뀐 것 하나를 빠뜨리거나 다르게 바꾼 것
+      const seen = new Set([akey(D)]), bads = [];
+      // 바뀐 성질을 'B와 같은 값이 된다'로 읽어도 그럴듯하다 (점이 아래로 간다, 바깥이 네모가 된다). 그렇게 읽은 그림은 틀린 보기로 내지 않는다
+      const moved = ['o', 'of', 'i', 'if', 'p', 'n'].filter(k => A[k] !== B[k]);
+      for (let m = 1; m < 1 << moved.length; m++) { const x = { ...D }; moved.forEach((k, j) => { if (m >> j & 1) x[k] = B[k]; }); seen.add(akey(x)); }
+      const add = f => { if (f && !seen.has(akey(f))) { seen.add(akey(f)); bads.push(f); } };
+      const tries = []; for (const s of slots) { const q = prog.slice(); q[s] = 0; tries.push(q); const q2 = prog.slice(); q2[s] = 1 + ri(r, ANA[ANA_SLOT[s]].length - 1); tries.push(q2); }
+      for (let i = 0; i < 12; i++) { const q = prog.slice(), s = ri(r, 4); q[s] = ri(r, ANA[ANA_SLOT[s]].length); tries.push(q); }
+      for (const q of tries.slice(0, slots.length * 2).concat(shuffle(r, tries.slice(slots.length * 2)))) { if (bads.length === 3) break; add(anaApply(q, C)); }
+      if (bads.length < 3) continue;
+      const m = mix(r, anaSvg(D), bads.map(f => anaSvg(f))), ar = '<b class="ar">→</b>';
+      return {
+        ask: '왼쪽 그림이 오른쪽 그림으로 바뀌었어요. 아래도 똑같이 바꾸면?', fig: '<div class="ana">' + anaSvg(A) + ar + anaSvg(B) + '<hr>' + anaSvg(C) + ar + '<span class="qbox">?</span></div>', input: 'one', optCls: 'four', opts: m.opts, answer: m.answer,
+        hint: '도형의 모양, 칠, 점의 자리, 점의 수를 하나씩 따로 보세요.', why: slots.slice().sort().map(s => ANA[ANA_SLOT[s]][prog[s]][0] + '.'), whyFig: '<div class="ana">' + anaSvg(C) + ar + anaSvg(D) + '</div>', data: { A, B, C, D, prog, bads },
+      };
+    }
+    return null;
+  }
+  TYPES.analogy = { name: '짝 규칙', area: '도형', levels: [1, 2, 3, 4, 5], make: anaMake };
+
+  // ---------- 도형 잇기 (움직이는 그림) ----------
+  // 물체마다 걸음 규칙: 늘 같은 걸음 / 두 걸음 번갈아 / 걸음이 하나씩 커짐
+  const RING = range(8).map(i => { const a = -Math.PI / 2 + i * Math.PI / 4; return [50 + 34 * Math.cos(a), 50 + 34 * Math.sin(a)]; });
+  function frameSvg(st, objs) {
+    let b = '<circle cx="50" cy="50" r="34" style="fill:none;stroke:' + LINE + ';stroke-width:2"/>'; for (const [x, y] of RING) b += '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="2.4" style="fill:' + LINE + '"/>';
+    objs.forEach((o, k) => {
+      const v = st[k];
+      if (o.kind === 'hand') { const [x, y] = [50 + 22 * Math.sin(v * Math.PI / 4), 50 - 22 * Math.cos(v * Math.PI / 4)]; const a = v * 45; b += '<line x1="50" y1="50" x2="' + f1(x) + '" y2="' + f1(y) + '" style="stroke:' + INK + ';stroke-width:4;stroke-linecap:round"/><polygon points="-6,4 6,4 0,-7" transform="translate(' + f1(x) + ' ' + f1(y) + ') rotate(' + a + ')" style="fill:' + INK + '"/><circle cx="50" cy="50" r="4" style="fill:' + INK + '"/>'; }
+      else { const [x, y] = RING[v], st2 = 'stroke:' + INK + ';stroke-width:1.6;fill:' + (o.kind === 'dot' ? COL[0] : COL[1]); b += o.kind === 'dot' ? nShape(0, x, y, 9.5, st2) : nShape(4, x, y, 10, st2); }
+    });
+    return svg(100, 100, b, 'fig');
+  }
+  const stepOf = d => { // 걸음 세 개를 설명하는 규칙이 내는 다음 걸음들
+    const o = new Set(), m = v => ((v % 8) + 8) % 8, [a, b, c] = d;
+    if (a === b && b === c) o.add(a);
+    if (a === c && a !== b) o.add(b);
+    if (m(b - a) === m(c - b) && a !== b) o.add(m(c + (b - a)));
+    return [...o];
+  };
+  function framesMake(level, r) {
+    const n = level <= 1 ? 1 : level <= 3 ? 2 : 3;
+    for (let t = 0; t < 600; t++) {
+      const kinds = shuffle(r, ['dot', 'box', 'hand']).slice(0, n), objs = kinds.map((kind, k) => {
+        const hard = level === 2 ? 0 : level === 3 ? (k === 0 ? 1 : 0) : level === 4 ? (k === 0 ? 1 : 0) : (k < 2 ? 1 : 0);
+        const s = pick(r, [1, 2, 3, 5, 6, 7]);
+        let d; if (!hard) d = [s, s, s, s]; else if (r() < .5) { const u = pick(r, [1, 2, 3, 6, 7].filter(x => x !== s)); d = [s, u, s, u]; } else { const g = pick(r, [1, 7]); d = [0, 1, 2, 3].map(i => (g * (i + 1)) % 8); } // 1, 2, 3, 4칸으로 커지는 걸음
+        return { kind, d, start: ri(r, 8) };
+      });
+      const pos = range(5).map(f => objs.map(o => (o.start + sum(o.d.slice(0, f))) % 8));
+      if (objs.some(o => o.d.some(x => x === 0))) continue;
+      const ring = objs.map((o, k) => k).filter(k => objs[k].kind !== 'hand');
+      if (ring.length > 1 && pos.some(p => p[ring[0]] === p[ring[1]])) continue; // 둘이 겹치면 안 보인다
+      const next = objs.map(o => stepOf(o.d.slice(0, 3))); if (next.some((v, k) => v.length !== 1 || v[0] !== objs[k].d[3])) continue;
+      const good = pos[4], seen = new Set([good.join()]), bads = [];
+      for (let i = 0; i < 60 && bads.length < 3; i++) { const q = good.slice(), k = n === 1 ? 0 : i < 3 ? i % n : ri(r, n); q[k] = (q[k] + pick(r, [1, 2, 4, 6, 7])) % 8; if (n > 1 && i >= 3 && r() < .4) { const j = ri(r, n); q[j] = (q[j] + pick(r, [1, 7])) % 8; } if (ring.length > 1 && q[ring[0]] === q[ring[1]]) continue; if (!seen.has(q.join())) { seen.add(q.join()); bads.push(q); } }
+      if (bads.length < 3) continue;
+      const draw = p => frameSvg(p, objs), m = mix(r, draw(good), bads.map(draw)), NM = { dot: '빨간 동그라미', box: '파란 네모', hand: '화살표' };
+      const say = v => v <= 4 ? '시계 방향 ' + v + '칸' : '시계 반대 방향 ' + (8 - v) + '칸';
+      const why = objs.map(o => { const d = o.d; return J(NM[o.kind], '은', '는') + (d[0] === d[1] ? ' 매번 ' + say(d[0]) + '씩 간다.' : d[0] === d[2] ? ' ' + (d[0] <= 4 === d[1] <= 4 ? (d[0] <= 4 ? '시계 방향으로 ' : '시계 반대 방향으로 ') + (d[0] <= 4 ? d[0] + '칸과 ' + d[1] : (8 - d[0]) + '칸과 ' + (8 - d[1])) + '칸을' : J(say(d[0]), '과', '와') + ' ' + J(say(d[1]), '을', '를')) + ' 번갈아 간다.' : ' ' + d.slice(0, 4).map(v => v <= 4 ? v : 8 - v).join(', ') + '칸으로 걸음이 하나씩 커진다 (' + (d[0] === 1 ? '시계 방향' : '시계 반대 방향') + ').'); });
+      return {
+        ask: '그림이 규칙대로 바뀌고 있어요. 다음 그림은 무엇일까요?', fig: '<div class="frames">' + pos.slice(0, 4).map(draw).join('') + '<span class="qbox">?</span></div>', input: 'one', optCls: 'four', opts: m.opts, answer: m.answer,
+        hint: n === 1 ? '한 번에 몇 칸씩 가는지 세어 보세요.' : '물체를 하나만 골라 몇 칸씩 가는지 세고, 그다음 물체를 보세요.', why, whyFig: '<div class="frames">' + pos.map(draw).join('') + '</div>', data: { objs, pos, bads },
+      };
+    }
+    return null;
+  }
+  TYPES.frames = { name: '도형 잇기', area: '도형', levels: [1, 2, 3, 4, 5], make: framesMake };
+  // 도형 표 만들기 (「도형 규칙 찾기」와 같은 코드)
+  const PQ = (function () {
+    const SHAPES_A = ['circle', 'triangle', 'square', 'pentagon', 'hexagon', 'star', 'cross', 'diamond'];
+    const SIDES = ['triangle', 'square', 'pentagon', 'hexagon'];
+    const SHAPES_B = ['triangle', 'arrow', 'semi'];
+    const ATTRS = ['shape', 'count', 'size', 'fill', 'rot', 'lines'];
+    const NAME = { shape: '모양', count: '개수', size: '크기', fill: '무늬', rot: '방향', lines: '선' };
+    const SHAPE_KO = { circle: '원', triangle: '세모', square: '네모', pentagon: '오각형', hexagon: '육각형', star: '별', cross: '십자', diamond: '마름모', arrow: '화살표', semi: '반원' };
+    const FILL_KO = ['빈칸', '빗금', '검정'], SIZE_KO = ['작게', '중간', '크게'];
+    const LEVEL_OF_Q = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5];
+
+    // ---------- 규칙 검사 (보기마다 모든 성질에 대해 어떤 규칙이든 하나는 맞는지) ----------
+    function ordv(attr, v) {
+      if (attr === 'shape') { const i = SIDES.indexOf(v); return i < 0 ? null : i; }
+      if (attr === 'count' || attr === 'size' || attr === 'fill' || attr === 'rot') return v;
+      return null;
+    }
+    const rowsOf = g => [g[0], g[1], g[2]];
+    const colsOf = g => [0, 1, 2].map(c => [g[0][c], g[1][c], g[2][c]]);
+    const allEq = l => l[0] === l[1] && l[1] === l[2];
+    function isConst(lines) { return lines.every(allEq); }
+    function isDist(lines) {
+      const key = l => l.map(String).sort().join('|');
+      return lines.every(l => new Set(l).size === 3) && lines.every(l => key(l) === key(lines[0]));
+    }
+    function isProg(attr, lines) {
+      let d0 = null;
+      for (const l of lines) {
+        const o = l.map(v => ordv(attr, v));
+        if (o.some(x => x === null)) return false;
+        let d1 = o[1] - o[0], d2 = o[2] - o[1];
+        if (attr === 'rot') { d1 = (d1 + 4) % 4; d2 = (d2 + 4) % 4; if (d1 === 2) return false; }
+        if (d1 === 0 || d1 !== d2) return false;
+        if (d0 === null) d0 = d1; else if (d0 !== d1) return false;
+      }
+      return true;
+    }
+    const isOr = lines => lines.every(l => (l[0] | l[1]) === l[2]);
+    const isXor = lines => lines.every(l => (l[0] ^ l[1]) === l[2]);
+    function attrOK(attr, g) {
+      const R = rowsOf(g), C = colsOf(g);
+      if (g.flat().every(v => v === g[0][0])) return true;
+      if (isConst(R) || isConst(C) || isDist(R) || isDist(C)) return true;
+      if (ordv(attr, g[0][0]) !== null && (isProg(attr, R) || isProg(attr, C))) return true;
+      if (attr === 'lines' && (isOr(R) || isOr(C) || isXor(R) || isXor(C))) return true;
+      return false;
+    }
+    function validWith(cells, opt) {
+      const full = cells.slice(0, 8).concat([opt]);
+      return ATTRS.every(a => {
+        const g = [0, 1, 2].map(r => [0, 1, 2].map(c => full[r * 3 + c][a]));
+        return attrOK(a, g);
+      });
+    }
+    const keyOf = c => ATTRS.map(a => c[a]).join(',');
+
+    // ---------- 만들기 ----------
+    function make(level, rnd) {
+      const ri = n => Math.floor(rnd() * n);
+      const pick = a => a[ri(a.length)];
+      const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = ri(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      for (let attempt = 0; attempt < 200; attempt++) {
+        const lineMode = level === 4 ? 'or' : level === 5 ? 'xor' : null;
+        const mode = (!lineMode && level >= 2 && rnd() < 0.35) ? 'B' : 'A';
+        const nVar = { 1: 1, 2: 2, 3: 3, 4: 1, 5: 2 }[level];
+        const domain = {
+          shape: mode === 'B' ? SHAPES_B : SHAPES_A,
+          count: lineMode ? [1] : [1, 2, 3, 4],
+          size: lineMode ? [1] : [0, 1, 2],
+          fill: [0, 1, 2],
+          rot: mode === 'B' ? [0, 1, 2, 3] : [0],
+          lines: [0],
+        };
+        let varying;
+        if (lineMode) varying = shuffle(['shape', 'fill']).slice(0, nVar).concat(['lines']);
+        else if (mode === 'B') varying = ['rot'].concat(shuffle(['count', 'size', 'fill']).slice(0, nVar - 1));
+        else varying = shuffle(['shape', 'count', 'size', 'fill']).slice(0, nVar);
+        const TYPES = {
+          shape: mode === 'B' ? ['dist', 'row'] : ['dist', 'row', 'prog'],
+          count: ['prog', 'dist', 'row'], size: ['prog', 'dist', 'row'], fill: ['dist', 'row', 'prog'],
+          rot: ['prog', 'dist'], lines: [lineMode],
+        };
+        const rules = {}, grid = {};
+        for (const a of ATTRS) {
+          const type = varying.includes(a) ? pick(TYPES[a]) : 'global';
+          const g = [[], [], []];
+          const dom = domain[a];
+          let info = {};
+          if (type === 'global') {
+            let v = pick(dom);
+            if (a === 'count' && !lineMode) v = pick([1, 2, 3]);
+            for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) g[r][c] = v;
+          } else if (type === 'row') {
+            const vals = shuffle(dom).slice(0, 3);
+            for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) g[r][c] = vals[r];
+          } else if (type === 'dist') {
+            const vals = shuffle(dom).slice(0, 3), k = 1 + ri(2);
+            for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) g[r][c] = vals[(c + k * r) % 3];
+          } else if (type === 'prog') {
+            let d;
+            if (a === 'rot') d = pick([1, 3]); else d = pick([1, -1]);
+            info.d = d;
+            for (let r = 0; r < 3; r++) {
+              let s;
+              if (a === 'count') s = d > 0 ? 1 + ri(2) : 3 + ri(2);
+              else if (a === 'size' || a === 'fill') s = d > 0 ? 0 : 2;
+              else if (a === 'shape') s = d > 0 ? ri(2) : 2 + ri(2);
+              else s = ri(4);
+              for (let c = 0; c < 3; c++) {
+                let v = s + d * c;
+                if (a === 'rot') v = ((v % 4) + 4) % 4;
+                g[r][c] = a === 'shape' ? SIDES[v] : v;
+              }
+            }
+          } else { // or / xor
+            const sub = () => { let m = 0; const n = 2 + ri(2); while (bits(m) < n) m |= 1 << ri(8); return m; };
+            let overlapRows = 0;
+            for (let r = 0; r < 3; r++) {
+              let A, B, C;
+              for (;;) {
+                A = sub(); B = sub();
+                if (A === B) continue;
+                C = type === 'or' ? (A | B) : (A ^ B);
+                if (C === A || C === B || C === 0) continue;
+                break;
+              }
+              if (A & B) overlapRows++;
+              g[r] = [A, B, C];
+            }
+            if (type === 'xor' && overlapRows < 2) { g.bad = true; }
+            if (type === 'or' && overlapRows < 1) { g.bad = true; }
+          }
+          rules[a] = { type, info };
+          grid[a] = g;
+        }
+        if (ATTRS.some(a => grid[a].bad)) continue;
+        const cells = [];
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+          const cell = {}; ATTRS.forEach(a => { cell[a] = grid[a][r][c]; }); cells.push(cell);
+        }
+        const answer = cells[8];
+        if (!validWith(cells, answer)) continue;
+        // 같은 표 안에 똑같은 칸이 셋 이상이면 단조로우니 다시
+        const keys = cells.map(keyOf);
+        if (new Set(keys).size < (level === 1 ? 3 : 5)) continue;
+        // 보기: 답에서 성질 하나만 바꾼 것들
+        const changeable = lineMode ? ['lines', 'shape', 'fill'] : (mode === 'B' ? ['rot', 'shape', 'count', 'size', 'fill'] : ['shape', 'count', 'size', 'fill']);
+        const byAttr = {};
+        for (const a of changeable) {
+          const cands = [];
+          if (a === 'lines') { for (let b = 0; b < 8; b++) { const v = answer.lines ^ (1 << b); if (v) cands.push(v); } }
+          else {
+            const dom2 = a === 'count' ? [1, 2, 3, 4] : a === 'size' ? [0, 1, 2] : domain[a];
+            dom2.forEach(v => { if (v !== answer[a]) cands.push(v); });
+          }
+          byAttr[a] = shuffle(cands).map(v => Object.assign({}, answer, { [a]: v }));
+        }
+        // 바뀌는 성질 먼저, 돌아가며 하나씩
+        const order = shuffle(changeable.filter(a => varying.includes(a))).concat(shuffle(changeable.filter(a => !varying.includes(a))));
+        const opts = [answer], seen = new Set([keyOf(answer)]);
+        let guard = 0;
+        while (opts.length < 6 && guard++ < 100) {
+          let added = false;
+          for (const a of order) {
+            if (opts.length >= 6) break;
+            while (byAttr[a].length) {
+              const o = byAttr[a].shift();
+              const k = keyOf(o);
+              if (seen.has(k) || validWith(cells, o)) continue;
+              seen.add(k); opts.push(o); added = true; break;
+            }
+          }
+          if (!added) break;
+        }
+        if (opts.length < 6) continue;
+        const options = shuffle(opts);
+        const validCount = options.filter(o => validWith(cells, o)).length;
+        if (validCount !== 1) continue;
+        return { level, mode, lineMode, cells, answer, options, answerIndex: options.indexOf(answer), rules, varying };
+      }
+      return null;
+    }
+    function bits(m) { let n = 0; while (m) { n += m & 1; m >>= 1; } return n; }
+
+    function explain(p) {
+      const out = [];
+      for (const a of p.varying) {
+        const r = p.rules[a];
+        const n = NAME[a];
+        if (r.type === 'row') out.push(n + ': 가로줄 안에서는 같고, 줄마다 다르다.');
+        else if (r.type === 'dist') out.push(n + ': 가로줄마다 세 가지가 한 번씩 나온다.');
+        else if (r.type === 'prog') {
+          if (a === 'rot') out.push('방향: 오른쪽 칸으로 갈 때마다 ' + (r.info.d === 1 ? '시계 방향' : '시계 반대 방향') + '으로 90°씩 돈다.');
+          else if (a === 'shape') out.push('모양: 오른쪽 칸으로 갈 때마다 변이 하나씩 ' + (r.info.d > 0 ? '는다.' : '준다.'));
+          else if (a === 'fill') out.push('무늬: 오른쪽으로 갈수록 ' + (r.info.d > 0 ? '빈칸 → 빗금 → 검정.' : '검정 → 빗금 → 빈칸.'));
+          else out.push(n + ': 오른쪽 칸으로 갈 때마다 ' + (a === 'count' ? (r.info.d > 0 ? '하나씩 는다.' : '하나씩 준다.') : (r.info.d > 0 ? '한 단계씩 커진다.' : '한 단계씩 작아진다.')));
+        } else if (r.type === 'or') out.push('선: 셋째 칸 = 첫째 칸과 둘째 칸의 선을 겹친 것.');
+        else if (r.type === 'xor') out.push('선: 셋째 칸 = 앞 두 칸 중 한쪽에만 있는 선. 둘 다 있는 선은 지운다.');
+      }
+      return out;
+    }
+
+    // ---------- 그리기 (SVG 문자열) ----------
+    const R_OF = [10, 15, 20];
+    const POS = { 1: [[50, 50]], 2: [[29, 50], [71, 50]], 3: [[50, 28], [28, 71], [72, 71]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]] };
+    function polyPts(n, r, cx, cy, rot0) {
+      const p = [];
+      for (let i = 0; i < n; i++) { const a = rot0 + i * 2 * Math.PI / n; p.push((cx + r * Math.cos(a)).toFixed(2) + ',' + (cy + r * Math.sin(a)).toFixed(2)); }
+      return p.join(' ');
+    }
+    function shapeSvg(shape, cx, cy, R, rot, style) {
+      const UP = -Math.PI / 2;
+      const tf = rot ? ' transform="rotate(' + rot * 90 + ' ' + cx + ' ' + cy + ')"' : '';
+      let el;
+      switch (shape) {
+        case 'circle': el = '<circle cx="' + cx + '" cy="' + cy + '" r="' + (R * 0.95).toFixed(2) + '"'; break;
+        case 'square': { const h = R * 0.82; el = '<rect x="' + (cx - h).toFixed(2) + '" y="' + (cy - h).toFixed(2) + '" width="' + (2 * h).toFixed(2) + '" height="' + (2 * h).toFixed(2) + '"'; break; }
+        case 'triangle': el = '<polygon points="' + polyPts(3, R * 1.08, cx, cy + R * 0.14, UP) + '"'; break;
+        case 'pentagon': el = '<polygon points="' + polyPts(5, R, cx, cy + R * 0.05, UP) + '"'; break;
+        case 'hexagon': el = '<polygon points="' + polyPts(6, R, cx, cy, 0) + '"'; break;
+        case 'diamond': { const w = R * 0.78, h = R * 1.05; el = '<polygon points="' + [[cx, cy - h], [cx + w, cy], [cx, cy + h], [cx - w, cy]].map(q => q[0].toFixed(2) + ',' + q[1].toFixed(2)).join(' ') + '"'; break; }
+        case 'star': {
+          const p = [];
+          for (let i = 0; i < 10; i++) { const r = i % 2 ? R * 0.45 : R * 1.05, a = UP + i * Math.PI / 5; p.push((cx + r * Math.cos(a)).toFixed(2) + ',' + (cy + 0.06 * R + r * Math.sin(a)).toFixed(2)); }
+          el = '<polygon points="' + p.join(' ') + '"'; break;
+        }
+        case 'cross': {
+          const a = R * 0.32, b = R * 0.92;
+          const pts = [[-a, -b], [a, -b], [a, -a], [b, -a], [b, a], [a, a], [a, b], [-a, b], [-a, a], [-b, a], [-b, -a], [-a, -a]];
+          el = '<polygon points="' + pts.map(q => (cx + q[0]).toFixed(2) + ',' + (cy + q[1]).toFixed(2)).join(' ') + '"'; break;
+        }
+        case 'arrow': {
+          const pts = [[0, -1], [0.75, -0.1], [0.3, -0.1], [0.3, 0.95], [-0.3, 0.95], [-0.3, -0.1], [-0.75, -0.1]];
+          el = '<polygon points="' + pts.map(q => (cx + q[0] * R).toFixed(2) + ',' + (cy + q[1] * R).toFixed(2)).join(' ') + '"'; break;
+        }
+        case 'semi': {
+          const r = R * 1.0, y = cy + r * 0.42;
+          el = '<path d="M' + (cx - r).toFixed(2) + ' ' + y.toFixed(2) + 'A' + r.toFixed(2) + ' ' + r.toFixed(2) + ' 0 0 1 ' + (cx + r).toFixed(2) + ' ' + y.toFixed(2) + 'Z"'; break;
+        }
+        default: el = '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '"';
+      }
+      return el + tf + ' style="' + style + '"/>';
+    }
+    const SEG = [[14, 14, 86, 14], [14, 86, 86, 86], [14, 14, 14, 86], [86, 14, 86, 86], [14, 50, 86, 50], [50, 14, 50, 86], [14, 14, 86, 86], [86, 14, 14, 86]];
+    function cellSvg(c) {
+      let s = '<svg viewBox="0 0 100 100" aria-hidden="true">';
+      for (let b = 0; b < 8; b++) if (c.lines & (1 << b)) { const q = SEG[b]; s += '<line x1="' + q[0] + '" y1="' + q[1] + '" x2="' + q[2] + '" y2="' + q[3] + '" style="stroke:var(--muted)" stroke-width="3.2" stroke-linecap="round"/>'; }
+      const fill = c.fill === 0 ? 'var(--panel)' : c.fill === 1 ? 'url(#tlStripe)' : 'var(--ink)';
+      const style = 'fill:' + fill + ';stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round';
+      const R = R_OF[c.size];
+      for (const [x, y] of POS[c.count]) s += shapeSvg(c.shape, x, y, R, c.rot, style);
+      return s + '</svg>';
+    }
+    return { make, validWith, explain, cellSvg, keyOf, LEVEL_OF_Q, ATTRS, SHAPE_KO, FILL_KO, SIZE_KO };
+  })();
+
+  // ---------- 도형 표 ----------
+  function matrixMake(level, r) {
+    const p = PQ.make(level, r); if (!p) return null;
+    const cells = p.cells.slice(0, 8).map(c => '<div>' + PQ.cellSvg(c) + '</div>').join('');
+    return {
+      ask: '빈칸에 들어갈 그림은 무엇일까요?', fig: '<div class="mx">' + cells + '<div class="q">?</div></div>', input: 'one', optCls: 'six', opts: p.options.map(o => PQ.cellSvg(o)), answer: [p.answerIndex],
+      hint: level >= 4 ? '가로줄마다 앞의 두 칸을 겹쳐 보고 셋째 칸과 견주어 보세요.' : '가로줄 하나만 보고, 칸마다 무엇이 바뀌는지 찾아보세요.', why: PQ.explain(p), whyFig: '', data: { p },
+    };
+  }
+  TYPES.matrix = { name: '도형 표', area: '도형', levels: [1, 2, 3, 4, 5], make: matrixMake };
+  // ---------- 참말 거짓말 ----------
+  const say1 = (who, t) => '<li><b>' + who + '</b><span>“' + t + '”</span></li>';
+  function liarMake(level, r) {
+    for (let t = 0; t < 800; t++) {
+      if (level <= 2) { // 누가 했을까: 참말을 한 사람 수를 알고 범인을 찾는다
+        const n = level === 1 ? 3 : 4, who = shuffle(r, NAMES).slice(0, n), truths = level === 1 ? 1 : pick(r, [1, 2, 3]);
+        const deed = pick(r, [['마지막 쿠키를 먹은 사람', '먹었'], ['창문을 열어 둔 사람', '열어 뒀'], ['화분을 옮긴 사람', '옮겼'], ['칠판에 그림을 그린 사람', '그렸'], ['책을 숨긴 사람', '숨겼']]);
+        const st = range(n).map(i => { const k = r(); if (k < .35) return { f: c => c !== i, s: '나는 안 ' + deed[1] + '어.' }; const j = pick(r, range(n).filter(x => x !== i)); if (k < .7) return { f: c => c === j, s: J(who[j], '이', '가') + ' ' + deed[1] + '어.' }; return { f: c => c !== j, s: J(who[j], '은', '는') + ' 안 ' + deed[1] + '어.' }; });
+        const cnt = range(n).map(c => st.filter(x => x.f(c)).length), hit = range(n).filter(c => cnt[c] === truths);
+        if (hit.length !== 1 || new Set(st.map(x => x.s)).size < n || st.filter(x => x.s.startsWith('나는')).length > 2) continue;
+        if (new Set(range(n).map(c => st.map(x => x.f(c)).join())).size < n) continue;
+        const ans = hit[0];
+        return {
+          ask: deed[0] + '은 누구일까요?', fig: '<ul class="says">' + st.map((x, i) => say1(who[i], x.s)).join('') + '</ul><p class="sub">딱 한 명이 했고, 참말을 한 사람은 ' + (truths === 1 ? '<b>한 명뿐</b>' : '<b>' + COUNT_KO[truths] + ' 명</b>') + '이에요.</p>',
+          input: 'one', optCls: 'names n' + n, opts: who.slice(), answer: [ans], hint: '한 사람씩 “이 사람이 했다면?” 하고 놓아 보고, 참말이 몇 개인지 세어 보세요.',
+          why: range(n).map(c => J(who[c], '이', '가') + ' 했다면 참말은 ' + (cnt[c] ? cnt[c] + '명(' + range(n).filter(i => st[i].f(c)).map(i => who[i]).join(', ') + ')' : '0명') + (c === ans ? ' → 맞는다.' : ' → 안 맞는다.')), whyFig: '', data: { kind: 'deed', table: range(n).map(c => st.map(x => x.f(c))), truths, ans },
+        };
+      }
+      // 참말쟁이와 거짓말쟁이
+      const n = level === 5 ? 4 : 3, who = shuffle(r, NAMES).slice(0, n), others = i => range(n).filter(x => x !== i);
+      const mk = i => {
+        const k = ri(r, level === 3 ? 4 : 7), [a, b] = shuffle(r, others(i));
+        if (k === 0) return { f: v => !v[a], s: J(who[a], '은', '는') + ' 거짓말쟁이야.' };
+        if (k === 1) return { f: v => v[a] === v[b], s: J(who[a], '과', '와') + ' ' + J(who[b], '은', '는') + ' 같은 편이야.', same: 1 };
+        if (k === 2) return { f: v => !v[a] && !v[b], s: J(who[a], '과', '와') + ' ' + J(who[b], '은', '는') + ' 둘 다 거짓말쟁이야.' };
+        if (k === 3) { const c = rr(r, 1, n - 1); return { f: v => v.filter(x => !x).length === c, s: '우리 ' + (n === 3 ? '셋' : '넷') + ' 가운데 거짓말쟁이는 ' + COUNT_KO[c] + ' 명이야.' }; }
+        if (k === 4) return { f: v => v[a] !== v[b], s: J(who[a], '과', '와') + ' ' + who[b] + ' 가운데 딱 한 명만 거짓말쟁이야.' };
+        if (k === 5) return { f: v => v[i] === v[a], s: '나와 ' + J(who[a], '은', '는') + ' 같은 편이야.', same: 1 };
+        return { f: v => !v[a] || !v[b], s: J(who[a], '이나', '나') + ' ' + who[b] + ' 가운데 적어도 한 명은 거짓말쟁이야.' };
+      };
+      const st = range(n).map(mk), sols = [];
+      for (let m = 0; m < 1 << n; m++) { const v = range(n).map(i => !!(m >> i & 1)); if (v.every((x, i) => x === st[i].f(v))) sols.push(v); }
+      if (sols.length !== 1) continue;
+      const v = sols[0], liars = range(n).filter(i => !v[i]); if (!liars.length || liars.length === n) continue;
+      if (new Set(st.map(x => x.s)).size < n) continue;
+      // 까닭: 한 사람을 골라 반대로 놓으면 왜 안 되는지 본다
+      let lead = null;
+      for (const i of range(n)) { // i의 정체를 반대로 놓았을 때, 이어지는 추리가 짧게 끝나는 사람을 찾는다
+        const w = Array(n).fill(null), log = []; w[i] = !v[i];
+        let clash = false, go = true, by = -1;
+        while (go && !clash) {
+          go = false;
+          for (const j of range(n)) if (w[j] !== null) {
+            const fr = range(n).filter(x => w[x] === null), fits = []; for (let m = 0; m < 1 << fr.length; m++) { const q = w.slice(); fr.forEach((x, y) => { q[x] = !!(m >> y & 1); }); if (st[j].f(q) === q[j]) fits.push(q); }
+            if (!fits.length) { clash = true; by = j; break; }
+            for (const x of fr) if (fits.every(q => q[x] === fits[0][x])) { w[x] = fits[0][x]; log.push(J(who[x], '은', '는') + ' ' + (w[x] ? '참말쟁이' : '거짓말쟁이')); go = true; }
+            if (go) break;
+          }
+        }
+        if (clash && (!lead || log.length < lead.log.length)) lead = { i, log, by };
+      }
+      if (!lead) continue;
+      const why = [];
+      why.push(J(who[lead.i], '이', '가') + ' ' + (v[lead.i] ? '거짓말쟁이' : '참말쟁이') + '라고 하자. ' + (lead.log.length ? '그러면 ' + lead.log.join('고, ') + '다. 그런데 ' : '그러면 ') + J(who[lead.by], '이', '가') + ' 한 말이 ' + '이와 어긋난다.' + ' 그래서 ' + J(who[lead.i], '은', '는') + ' ' + (v[lead.i] ? '참말쟁이' : '거짓말쟁이') + '다.');
+      why.push('참말쟁이: ' + range(n).filter(i => v[i]).map(i => who[i]).join(', ') + ' / 거짓말쟁이: ' + liars.map(i => who[i]).join(', ') + '. 이렇게 놓아야만 모든 말이 들어맞는다.');
+      return {
+        ask: '참말쟁이는 늘 참말만, 거짓말쟁이는 늘 거짓말만 해요. 거짓말쟁이를 모두 고르세요.', fig: '<ul class="says">' + st.map((x, i) => say1(who[i], x.s)).join('') + '</ul>' + (st.some(x => x.same) ? '<p class="sub">같은 편: 둘 다 참말쟁이거나 둘 다 거짓말쟁이.</p>' : ''),
+        input: 'multi', need: 0, optCls: 'names n' + n, opts: who.slice(), answer: liars, hint: '한 사람을 참말쟁이로 놓고 따라가 보세요. 말이 어긋나면 그 사람은 거짓말쟁이예요.', why, whyFig: '', data: { kind: 'liar', n, st, v },
+      };
+    }
+    return null;
+  }
+  TYPES.liar = { name: '참말 거짓말', area: '논리', levels: [1, 2, 3, 4, 5], make: liarMake };
+
+  // ---------- 줄 세우기 ----------
+  const perms = n => { const o = [], rec = (a, l) => { if (!l.length) { o.push(a); return; } l.forEach((x, i) => rec(a.concat(x), l.slice(0, i).concat(l.slice(i + 1)))); }; rec([], range(n)); return o; };
+  const PERMS = {};
+  function orderMake(level, r) {
+    const n = [0, 3, 4, 5, 5, 6][level], P = PERMS[n] || (PERMS[n] = perms(n).map(p => { const at = []; p.forEach((x, i) => { at[x] = i; }); return at; })); // at[사람] = 자리
+    for (let t = 0; t < 400; t++) {
+      const who = shuffle(r, NAMES).slice(0, n), at = pick(r, P), by = []; at.forEach((p, x) => { by[p] = x; });
+      const all = [];
+      for (const a of range(n)) for (const b of range(n)) if (a !== b) {
+        const d = at[b] - at[a];
+        if (d > 0) all.push({ w: 3, f: q => q[a] < q[b], s: J(who[a], '은', '는') + ' ' + who[b] + '보다 앞에 있다.' });
+        if (d === 1 && n > 3) all.push({ w: 2, f: q => q[b] - q[a] === 1, s: J(who[b], '은', '는') + ' ' + who[a] + ' 바로 뒤에 있다.' });
+        if (d > 1) all.push({ w: 3, f: q => Math.abs(q[a] - q[b]) === d, s: J(who[a], '과', '와') + ' ' + who[b] + ' 사이에는 ' + COUNT_KO[d - 1] + ' 명이 있다.' });
+        if (n > 3 && Math.abs(d) > 1 && a < b) all.push({ w: 2, f: q => Math.abs(q[a] - q[b]) !== 1, s: J(who[a], '과', '와') + ' ' + J(who[b], '은', '는') + ' 붙어 있지 않다.' });
+      }
+      for (const a of range(n)) {
+        if (at[a] > 0 && at[a] < n - 1) all.push({ w: 2, f: q => q[a] > 0 && q[a] < n - 1, s: J(who[a], '은', '는') + ' 맨 앞도 맨 뒤도 아니다.' });
+        if (at[a] > 0) all.push({ w: 2, f: q => q[a] > 0, s: J(who[a], '은', '는') + ' 맨 앞이 아니다.' });
+        if (at[a] < n - 1) all.push({ w: 2, f: q => q[a] < n - 1, s: J(who[a], '은', '는') + ' 맨 뒤가 아니다.' });
+        if (level <= 2 && (at[a] === 0 || at[a] === n - 1)) all.push({ w: 1, f: q => q[a] === at[a], s: J(who[a], '은', '는') + ' 맨 ' + (at[a] ? '뒤' : '앞') + '에 있다.' });
+        for (const b of range(n)) if (b > a && n > 3) for (const e of [0, n - 1]) if (at[a] === e || at[b] === e) all.push({ w: 1.5, f: q => q[a] === e || q[b] === e, s: '맨 ' + (e ? '뒤' : '앞') + '는 '.replace('는', e ? '는' : '은') + J(who[a], '이거나', '거나') + ' ' + Jda(who[b]) + '.' });
+        for (const b of range(n)) for (const c of range(n)) if (n > 4 && b < c && a !== b && a !== c && (at[a] - at[b]) * (at[a] - at[c]) < 0) all.push({ w: .6, f: q => (q[a] - q[b]) * (q[a] - q[c]) < 0, s: J(who[a], '은', '는') + ' ' + J(who[b], '과', '와') + ' ' + who[c] + ' 사이 어딘가에 있다.' });
+      }
+      let left = P, clues = []; const pool = all.slice();
+      while (left.length > 1 && pool.length && clues.length < 8) {
+        let tot = sum(pool.map(c => c.w)), k = r() * tot, i = 0; while ((k -= pool[i].w) > 0 && i < pool.length - 1) i++;
+        const c = pool.splice(i, 1)[0], next = left.filter(c.f); if (next.length === left.length) continue;
+        if (level >= 3 && next.length < left.length / 6 && clues.length === 0) continue; left = next; clues.push(c);
+      }
+      if (left.length !== 1) continue;
+      for (let i = clues.length - 1; i >= 0; i--) { const rest = clues.filter((_, j) => j !== i); if (P.filter(q => rest.every(c => c.f(q))).length === 1) clues = rest; } // 없어도 되는 단서는 뺀다
+      const want = [0, 2, 3, 4, 4, 5][level]; if (clues.length < Math.min(want, 3) || clues.length > want + 1 || (level >= 3 && clues.length < want - 1)) continue;
+      clues = shuffle(r, clues);
+      const q = level <= 1 ? ri(r, n) : pick(r, range(n)), ans = by[q], where = q === 0 ? '맨 앞' : q === n - 1 ? '맨 뒤' : '앞에서 ' + NTH_KO[q];
+      const line = (full) => '<div class="line"><i>앞</i>' + range(n).map(i => '<span class="' + (i === q ? 'q' : '') + '">' + (full ? who[by[i]] : i === q ? '?' : '') + '</span>').join('') + '<i>뒤</i></div>';
+      // 풀이: 자리를 가장 많이 줄이는 단서부터 써서 몇 줄만 남긴 뒤, 남은 줄이 어느 단서와 어긋나는지 보인다
+      let L = P; const use = [], rest = range(clues.length), name = q => { const o = []; q.forEach((p, x) => { o[p] = who[x]; }); return o.join(' '); };
+      while (rest.length && (L.length > 4 || !use.length)) { let bi = -1, bn = 1e9; for (const i of rest) { const m = L.filter(clues[i].f).length; if (m < bn) { bn = m; bi = i; } } L = L.filter(clues[bi].f); use.push(bi); rest.splice(rest.indexOf(bi), 1); }
+      use.sort((x, y) => x - y); const why = ['단서 ' + use.map(i => i + 1).join(', ') + (L.length === 1 ? '만으로 줄이 하나로 정해진다.' : '에 맞는 줄은 ' + L.length + '가지다.')];
+      if (L.length > 1) for (const q of shuffle(r, L)) { const no = clues.findIndex(c => !c.f(q)); why.push(name(q) + (no < 0 ? ': 단서에 모두 맞는다.' : ': 단서 ' + (no + 1) + '에 어긋난다.')); }
+      return {
+        ask: J(where + '에 선 사람', '은', '는') + ' 누구일까요?', fig: line(false) + '<ol class="clues">' + clues.map(c => '<li>' + c.s + '</li>').join('') + '</ol>', input: 'one', optCls: 'names n' + n, opts: who.slice(), answer: [ans],
+        hint: '자리가 바로 정해지거나, 놓을 곳이 몇 군데 안 되는 사람부터 놓아 보세요.', why, whyFig: line(true), data: { n, at, clues, q, ans },
+      };
+    }
+    return null;
+  }
+  TYPES.order = { name: '줄 세우기', area: '논리', levels: [1, 2, 3, 4, 5], make: orderMake };
+
+  // ---------- 반드시 맞는 말 ----------
+  // 카드의 성질 셋(넷). 있을 수 있는 카드 묶음을 모두 따져, 언제나 맞는 말이 하나뿐인 것만 낸다.
+  const PROP = [
+    { adj: '빨간', not: '빨갛지 않은', pred: '빨갛다' }, { adj: '별이 있는', not: '별이 없는', pred: '별이 있다' }, { adj: '둥근', not: '둥글지 않은', pred: '둥글다' }, { adj: '테두리가 있는', not: '테두리가 없는', pred: '테두리가 있다' },
+  ];
+  // 카드 종류 하나 = 성질의 비트. 있는 카드 종류들의 모음 = 비트 m. 문장마다 "있으면 안 되는 종류" 또는 "있어야 하는 종류"만 보면 된다.
+  const kindMask = (k, f) => range(1 << k).reduce((m, c) => f(c) ? m | (1 << c) : m, 0);
+  const ST = {
+    all: { bad: 1, g: (a, b) => c => (c >> a & 1) && !(c >> b & 1), s: (a, b) => PROP[a].adj + ' 카드는 모두 ' + PROP[b].pred + '.' },
+    some: { bad: 0, g: (a, b) => c => (c >> a & 1) && (c >> b & 1), s: (a, b) => PROP[a].adj + ' 카드 가운데 ' + PROP[b].adj + ' 것이 있다.' },
+    no: { bad: 1, g: (a, b) => c => (c >> a & 1) && (c >> b & 1), s: (a, b) => PROP[a].adj + ' 카드 가운데 ' + PROP[b].adj + ' 것은 없다.' },
+    not: { bad: 0, g: (a, b) => c => (c >> a & 1) && !(c >> b & 1), s: (a, b) => PROP[a].adj + ' 카드 가운데 ' + PROP[b].not + ' 것이 있다.' },
+  };
+  const stTest = (k, [q, a, b]) => { const m = kindMask(k, ST[q].g(a, b)); return ST[q].bad ? S => !(S & m) : S => !!(S & m); };
+  const MODELS = {}; // 성질마다 가진 카드가 적어도 한 장 있는 모든 모음
+  function models(k) {
+    if (MODELS[k]) return MODELS[k];
+    const o = [], need = range(k).map(a => kindMask(k, c => c >> a & 1)), full = Math.pow(2, 1 << k);
+    for (let m = 1; m < full; m++) if (need.every(x => m & x)) o.push(m);
+    return (MODELS[k] = o);
+  }
+  const bitsOf = m => range(16).filter(c => m >> c & 1);
+  function cardSvg(c, i) {
+    const rd = c >> 2 & 1 ? 24 : 4, x = 3, w = 48, h = 48;
+    return svg(54, 54, '<rect x="' + x + '" y="3" width="' + w + '" height="' + h + '" rx="' + rd + '" style="fill:' + (c & 1 ? 'var(--c1)' : 'var(--paper)') + ';stroke:' + INK + ';stroke-width:' + (c >> 3 & 1 ? 5 : 1.5) + '"/>' + (c >> 1 & 1 ? star(27, 27, 11, 'fill:' + (c & 1 ? '#fff' : INK)) : ''), 'card1');
+  }
+  const SET_PLAN = { // [종류, 성질, 성질]: 성질은 안에서 쓰는 번호, 글로 쓸 때 섞은 성질로 바꾼다
+    1: [[['all', 0, 1], ['all', 1, 2]]],
+    2: [[['all', 0, 1], ['some', 2, 0]], [['all', 0, 1], ['no', 1, 2]]],
+    3: [[['all', 0, 1], ['not', 2, 1]], [['some', 0, 1], ['all', 1, 2]], [['all', 0, 1], ['no', 2, 1]]],
+    4: [[['no', 0, 1], ['some', 2, 0]], [['all', 0, 1], ['all', 0, 2]], [['all', 0, 1], ['not', 2, 1]], [['no', 0, 1], ['all', 2, 1]]],
+    5: [[['all', 0, 1], ['all', 1, 2], ['some', 3, 0]], [['all', 0, 1], ['no', 1, 2], ['some', 3, 0]], [['all', 0, 1], ['no', 2, 1], ['all', 3, 2]], [['some', 0, 1], ['all', 1, 2], ['no', 2, 3]]],
+  };
+  // 왜 반드시 맞는지: 카드 한 장을 집어 단서를 차례로 잇는다
+  function setsProof(k, clues, good, ids) {
+    const P = (x, yes, end) => { const w = ids[x], t = yes ? [['빨갛고', '빨갛다'], ['별이 있고', '별이 있다'], ['둥글고', '둥글다'], ['테두리가 있고', '테두리가 있다']] : [['빨갛지 않고', '빨갛지 않다'], ['별이 없고', '별이 없다'], ['둥글지 않고', '둥글지 않다'], ['테두리가 없고', '테두리가 없다']]; return t[w][end ? 1 : 0]; };
+    const chase = (st, goal) => { // st: [[성질, 참/거짓]…]에서 시작해 goal이 모두 나올 때까지. 쓰인 걸음만 남긴다
+      const got = new Map(st.map(([x, v]) => [x, { v, from: null }])); let go = true;
+      while (go) { go = false; clues.forEach(([q, a, b], i) => { const put = (x, v, f) => { if (!got.has(x)) { got.set(x, { v, from: f, by: i }); go = true; } }; const h = (x, v) => got.has(x) && got.get(x).v === v; if (q === 'all') { if (h(a, true)) put(b, true, a); if (h(b, false)) put(a, false, b); } if (q === 'no') { if (h(a, true)) put(b, false, a); if (h(b, true)) put(a, false, b); } }); }
+      if (!goal.every(([x, v]) => got.has(x) && got.get(x).v === v)) return null;
+      const need = new Set(), add = x => { if (need.has(x)) return; need.add(x); const g = got.get(x); if (g.from !== null) add(g.from); }; goal.forEach(([x]) => add(x));
+      const steps = [...got].filter(([x, g]) => need.has(x) && g.from !== null).map(([x, g]) => ({ x, v: g.v, by: g.by })); return steps;
+    };
+    const tell = steps => steps.map((s, i) => '단서 ' + (s.by + 1) + '에 따라 ' + P(s.x, s.v, i === steps.length - 1)).join(', ') + '.';
+    const [q, x, y] = good, end = ' 그래서 정답은 반드시 맞는다.';
+    if (q === 'all' || q === 'no') { const want = q === 'all'; let s = chase([[x, true]], [[y, want]]), from = x; if (!s && q === 'no') { s = chase([[y, true]], [[x, false]]); from = y; } return s ? PROP[ids[from]].adj + ' 카드를 아무거나 한 장 집자. 그 카드는 ' + tell(s) + end : null; }
+    const goal = [[x, true], [y, q === 'some']], outs = [];
+    clues.forEach(([c, a, b], i) => { if (c === 'some' || c === 'not') { const s = chase([[a, true], [b, c === 'some']], goal); if (s) outs.push({ n: s.length, t: '단서 ' + (i + 1) + '에 나온 카드는 ' + P(a, true) + ' ' + P(b, c === 'some', true) + '. 그 카드는 ' + tell(s) + end }); } });
+    for (let a = 0; a < k; a++) { const s = chase([[a, true]], goal); if (s) outs.push({ n: s.length + .5, t: PROP[ids[a]].adj + ' 카드는 적어도 한 장 있다. 그 카드는 ' + tell(s) + end }); }
+    outs.sort((a, b) => a.n - b.n); return outs.length && outs[0].n >= 1 ? outs[0].t : null;
+  }
+  function setsMake(level, r) {
+    const k = level === 5 ? 4 : 3, M = models(k);
+    for (let t = 0; t < 300; t++) {
+      const ids = shuffle(r, range(4)).slice(0, k), kinds = pick(r, SET_PLAN[level]), tests = kinds.map(s => stTest(k, s));
+      const ms = M.filter(S => tests.every(f => f(S))); if (!ms.length) continue;
+      const sym = q => q === 'some' || q === 'no', same = s => kinds.some(g => g[0] === s[0] && ((g[1] === s[1] && g[2] === s[2]) || (sym(s[0]) && g[1] === s[2] && g[2] === s[1])));
+      const must = [], may = [];
+      for (const q in ST) for (const x of range(k)) for (const y of range(k)) {
+        if (x === y || (sym(q) && x > y) || same([q, x, y])) continue;
+        const f = stTest(k, [q, x, y]); let yes = false, no = false; for (const S of ms) { if (f(S)) yes = true; else no = true; if (yes && no) break; }
+        if (yes && !no) must.push([q, x, y]); else if (yes && no) may.push([q, x, y]);
+      }
+      // 단서를 하나라도 빼면 나오지 않는 결론만 답으로 쓴다 (단서 하나로 나오면 싱겁다)
+      const deep = must.filter(s => { const f = stTest(k, s); return tests.every((_, i) => { const rest = tests.filter((_, j) => j !== i); return M.some(S => !f(S) && rest.every(g => g(S))); }); });
+      if (!deep.length || may.length < 3) continue;
+      const good = pick(r, deep), near = s => s.slice(1).filter(v => v === good[1] || v === good[2]).length;
+      const bads = shuffle(r, may).sort((p, q) => near(q) - near(p)).slice(0, 3);
+      const nm = ([q, x, y]) => ST[q].s(ids[x], ids[y]), big = c0 => range(k).reduce((s, x) => s | ((c0 >> x & 1) << ids[x]), 0);
+      const m = mix(r, nm(good), bads.map(nm)); if (new Set(m.opts).size < 4) continue;
+      // 틀린 말마다, 단서는 모두 맞는데 그 말은 틀리는 카드 모음을 그림으로 보인다
+      const size = S => bitsOf(S).length, ex = bads.map(s => { const f = stTest(k, s); let best = null, bn = 99; for (const S of ms) if (!f(S)) { const n = size(S); if (n < bn) { bn = n; best = S; if (n <= 1) break; } } return { no: m.opts.indexOf(nm(s)) + 1, S: bitsOf(best).map(big) }; }).sort((p, q) => p.no - q.no);
+      const used = range(4).filter(x => ids.includes(x)), show = shuffle(r, kinds), proof = setsProof(k, show, good, ids); if (!proof) continue;
+      return {
+        ask: '다음이 모두 맞을 때, 반드시 맞는 말은 무엇일까요?', fig: '<ol class="clues">' + show.map(s => '<li>' + nm(s) + '</li>').join('') + '</ol><p class="sub">' + used.map(x => PROP[x].adj + ' 카드').join(', ') + '는 저마다 적어도 한 장씩 있어요.</p>', input: 'one', optCls: 'lines', opts: m.opts, answer: m.answer,
+        hint: '“그럴 수도 있다”와 “반드시 그렇다”는 달라요. 아닌 경우를 하나라도 그릴 수 있으면 답이 아니에요.',
+        why: [proof, '나머지는 아닐 수도 있다. 카드가 아래처럼만 있으면 단서는 모두 맞는데 그 말은 틀린다.'],
+        whyFig: '<div class="ex">' + ex.map(e => '<div><b>' + e.no + '번이 틀리는 예</b><span>' + e.S.map(cardSvg).join('') + '</span></div>').join('') + '</div>', data: { k, kinds, good, bads, ids, exS: ex },
+      };
+    }
+    return null;
+  }
+  TYPES.sets = { name: '반드시 맞는 말', area: '논리', levels: [1, 2, 3, 4, 5], make: setsMake };
+  // ---------- 기호 기계 ----------
+  const TOK = [0, 3, 4, 9]; // 동그라미, 세모, 네모, 별
+  const tokSvg = (k, on, x, y, R) => { const st = 'fill:' + (on ? COL[[0, 2, 1, 3][TOK.indexOf(k)]] : PANEL) + ';stroke:' + INK + ';stroke-width:1.8;stroke-linejoin:round'; return k === 9 ? star(x, y, R, st) : nShape(k, x, y, R, st); };
+  const rowSvg = (a, cls) => svg(a.length * 26 + 6, 32, '<rect x="1" y="1" width="' + (a.length * 26 + 4) + '" height="30" rx="8" style="fill:var(--paper);stroke:' + LINE + '"/>' + a.map(([k, on], i) => tokSvg(k, on, 16 + i * 26, 16, 10)).join(''), cls || 'row4');
+  const OPS = {
+    rev: ['차례를 거꾸로 뒤집는다', a => a.slice().reverse()], left: ['맨 앞을 맨 뒤로 보낸다', a => a.slice(1).concat([a[0]])], right: ['맨 뒤를 맨 앞으로 보낸다', a => [a[3]].concat(a.slice(0, 3))],
+    s12: ['앞의 둘을 맞바꾼다', a => [a[1], a[0], a[2], a[3]]], s34: ['뒤의 둘을 맞바꾼다', a => [a[0], a[1], a[3], a[2]]], s14: ['양 끝을 맞바꾼다', a => [a[3], a[1], a[2], a[0]]], s23: ['가운데 둘을 맞바꾼다', a => [a[0], a[2], a[1], a[3]]],
+    inv: ['칠한 것은 비우고 빈 것은 칠한다', a => a.map(([k, o]) => [k, !o])], i1: ['맨 앞의 칠만 바꾼다', a => [[a[0][0], !a[0][1]]].concat(a.slice(1))], i4: ['맨 뒤의 칠만 바꾼다', a => a.slice(0, 3).concat([[a[3][0], !a[3][1]]])],
+  };
+  const OPK = Object.keys(OPS), rkey = a => a.map(([k, o]) => k + (o ? 'x' : 'o')).join(' '), run = (ops, a) => ops.reduce((x, o) => OPS[o][1](x), a);
+  function machineMake(level, r) {
+    const L = ['가', '나', '다'], nOp = level === 1 ? 1 : level <= 4 ? 2 : 3, pool = level <= 1 ? ['rev', 'left', 'right', 's14', 'inv'] : OPK;
+    for (let t = 0; t < 800; t++) {
+      const ops = shuffle(r, pool).slice(0, nOp), rnd = same => { const ks = shuffle(r, TOK); if (!same && r() < .4) ks[3] = ks[0]; return shuffle(r, ks).map(k => [k, r() < .5]); };
+      // 보기: 기계를 어떻게 지났는지 (기계 번호 목록)
+      const plan = level <= 1 ? [[0], [0]] : level === 2 ? [[0], [1]] : level === 3 ? [[0], [1], [1]] : level === 4 ? [[0, 1], [0]] : [[0, 1], [1, 2], [0]];
+      const ask = level <= 1 ? [0] : level === 2 ? pick(r, [[0, 1], [1, 0]]) : level === 3 ? pick(r, [[0, 1], [1, 0], [0, 1, 0]]) : level === 4 ? pick(r, [[1], [1, 0]]) : pick(r, [[2, 0], [2, 1], [0, 2]]);
+      const ex = plan.map(p => { const a = rnd(true); return { p, a, b: run(p.map(i => ops[i]), a) }; });
+      if (ex.some(e => rkey(e.a) === rkey(e.b))) continue;
+      const q = rnd(false), good = run(ask.map(i => ops[i]), q); if (rkey(good) === rkey(q)) continue;
+      // 보기를 설명하는 기계 조합을 모두 대 보고, 답이 하나로 모이는지 본다
+      const outs = new Set(), recs = [], rec = c => { if (c.length === nOp) { if (ex.every(e => rkey(run(e.p.map(i => c[i]), e.a)) === rkey(e.b))) { outs.add(rkey(run(ask.map(i => c[i]), q))); recs.push(c); } return; } for (const o of pool) rec(c.concat(o)); };
+      rec([]); if (outs.size !== 1) continue;
+      const seen = new Set([rkey(good), rkey(q)]), bads = [], add = x => { if (!seen.has(rkey(x))) { seen.add(rkey(x)); bads.push(x); } };
+      if (ask.length > 1) { add(run(ask.slice().reverse().map(i => ops[i]), q)); add(run([ops[ask[0]]], q)); add(run([ops[ask[ask.length - 1]]], q)); }
+      for (const o of shuffle(r, OPK)) { if (bads.length >= 3) break; add(OPS[o][1](r() < .5 ? good : q)); }
+      const m = mix(r, rowSvg(good), bads.slice(0, 3).map(b => rowSvg(b))); if (m.opts.length < 4) continue;
+      const box = p => p.map(i => '<b class="mc m' + i + '">' + L[i] + '</b>').join('<i>→</i>'), fl = (a, p, b) => '<div class="flow">' + a + '<i>→</i>' + box(p) + '<i>→</i>' + b + '</div>';
+      let x = q; const steps = ask.map(i => { x = OPS[ops[i]][1](x); return '<i>→</i><b class="mc m' + i + '">' + L[i] + '</b><i>→</i>' + rowSvg(x); }).join('');
+      return {
+        ask: '상자를 지나면 그림이 바뀌어요. 마지막 줄의 ?는 무엇일까요?', fig: '<div class="flows">' + ex.map(e => fl(rowSvg(e.a), e.p, rowSvg(e.b))).join('') + '<hr>' + fl(rowSvg(q), ask, '<span class="qbox w">?</span>') + '</div>',
+        input: 'one', optCls: 'rows', opts: m.opts, answer: m.answer, hint: level >= 4 ? '혼자 쓰인 상자부터 알아낸 다음, 둘을 지난 줄에서 나머지를 알아내세요.' : '자리와 칠 가운데 무엇이 바뀌었는지 따로 보세요.',
+        why: [...new Set(ask.concat(plan.flat()))].sort().map(i => L[i] + ' 상자: ' + OPS[ops[i]][0] + '.'), whyFig: '<div class="flow wrapf">' + rowSvg(q) + steps + '</div>', data: { ops, plan, ask, ex, q, good, bads, pool, recs },
+      };
+    }
+    return null;
+  }
+  TYPES.machine = { name: '기호 기계', area: '논리', levels: [1, 2, 3, 4, 5], make: machineMake };
+  // ---------- 쌓기나무 ----------
+  const heap = H => { const c = []; H.forEach((row, z) => row.forEach((h, x) => { for (let y = 0; y < h; y++) c.push([x, y, z]); })); return c; };
+  // 기둥마다 맨 윗면이 조금이라도 보이는가 (아니면 몇 개인지 알 수 없다)
+  function clearHeap(H) { const c = heap(H), v = visible3(c).n; return c.every(([x, y, z], i) => y !== H[z][x] - 1 || v[i].T > 0); }
+  function silhouette(cols, hMax, S) { // 앞·옆에서 본 모양
+    const s = Math.min(18, S / Math.max(cols.length, hMax)); let b = ''; const W = cols.length * s, HH = hMax * s;
+    cols.forEach((h, i) => { for (let y = 0; y < h; y++) b += '<rect x="' + f1(2 + i * s) + '" y="' + f1(2 + HH - (y + 1) * s) + '" width="' + s + '" height="' + s + '" style="fill:#dfae62;stroke:#3b3327;stroke-width:1.2"/>'; });
+    return svg(W + 4, HH + 4, b + '<path d="M0 ' + (HH + 2.6) + 'H' + (W + 4) + '" style="stroke:' + INK + ';stroke-width:1.6"/>', 'sil');
+  }
+  function topSvg(H, ans) { const s = 30, w = H[0].length, d = H.length; let b = ''; H.forEach((row, z) => row.forEach((h, x) => { b += '<rect x="' + (2 + x * s) + '" y="' + (2 + z * s) + '" width="' + s + '" height="' + s + '" style="fill:' + (h ? '#f6d79b' : 'var(--floor)') + ';stroke:#3b3327"/>' + (h ? '<text x="' + (2 + (x + .5) * s) + '" y="' + (2 + (z + .5) * s) + '" font-size="15" font-weight="700" text-anchor="middle" dominant-baseline="central" style="fill:#3b3327">' + h + '</text>' : ''); })); return svg(w * s + 4, d * s + 4, b, 'topv'); }
+  function cubesMake(level, r) {
+    const [w, d, hm] = { 1: [3, 2, 2], 2: [3, 3, 3], 3: [3, 3, 3], 4: [4, 3, 4], 5: [4, 4, 4] }[level];
+    for (let t = 0; t < 2000; t++) {
+      // 뒤쪽 모서리가 높은 자연스러운 무더기를 만들고 조금 흔든다
+      const H = range(d).map(z => range(w).map(x => Math.max(0, Math.min(hm, Math.round(hm - (x + z) * hm / (w + d - 1) + (r() - .5) * (level === 1 ? 1.6 : 2.6))))));
+      const tot = sum(H.flat()), top = Math.max(...H.flat()); if (top < Math.min(hm, level === 1 ? 2 : 3) || tot < [0, 5, 9, 9, 16, 22][level] || tot > [0, 10, 18, 18, 28, 40][level] || !clearHeap(H)) continue;
+      if (H[0].every((_, x) => !H[d - 1][x]) || H.every(row => !row[w - 1]) || H.some(row => row.every(h => !h))) continue; // 빈 줄이 없게
+      if (new Set(H.flat()).size < 3 && level > 1) continue;
+      const view = level === 3 || (level === 5 && r() < .35), fig = '<div class="one">' + cubesSvg(heap(H), 210, { h: 170, max: 30, floor: [w, d] }) + '</div>';
+      if (view) { // 앞(왼쪽 화살표 쪽)에서 본 모양: z가 큰 쪽에서 본다 → 왼쪽부터 x
+        const side = r() < .5, cols = side ? range(d).map(i => Math.max(...H[d - 1 - i])) : range(w).map(x => Math.max(...H.map(row => row[x]))); // 오른쪽에서 보면 왼쪽부터 z가 큰 것
+        const seen = new Set([cols.join()]), bads = [];
+        for (let i = 0; i < 60 && bads.length < 3; i++) { const c = i === 0 ? cols.slice().reverse() : cols.slice(); if (i) { const k = ri(r, c.length); c[k] = Math.max(1, Math.min(hm, c[k] + (r() < .5 ? 1 : -1))); if (i > 6) { const j = ri(r, c.length); c[j] = Math.max(1, Math.min(hm, c[j] + (r() < .5 ? 1 : -1))); } } if (!seen.has(c.join())) { seen.add(c.join()); bads.push(c); } }
+        if (bads.length < 3 || new Set(cols).size < 2) continue;
+        const dr = c => silhouette(c, hm, 72), m = mix(r, dr(cols), bads.map(dr)), S = 210, hh = 178;
+        const mark = '<div class="one look">' + cubesSvg(heap(H), 210, { h: 170, max: 30, floor: [w, d] }) + '<b class="' + (side ? 'rt' : 'lt') + '">' + (side ? '옆 ↖' : '앞 ↗') + '</b></div>';
+        return { ask: (side ? '오른쪽 옆' : '앞') + '에서 보면 어떤 모양일까요?', fig: mark, input: 'one', optCls: 'four', opts: m.opts, answer: m.answer, hint: '한 줄로 선 기둥들 가운데 가장 높은 것만 보여요.', why: ['보는 쪽에서 왼쪽부터 가장 높은 기둥이 ' + cols.join(', ') + '층이다.'], whyFig: '<div class="one">' + topSvg(H) + '</div><p class="sub">위에서 본 모습과 층수 (아래쪽이 앞, 오른쪽이 옆)</p>', data: { H, kind: side ? 'side' : 'front', cols, bads } };
+      }
+      const fillQ = level >= 4 && r() < .4, box = w * d * top, ans = fillQ ? box - tot : tot;
+      if (fillQ && ans < 4) continue;
+      const bads = shuffle(r, [1, -1, 2, -2, 3, -3].map(x => ans + x).filter(x => x > 0)).slice(0, 4), m = mix(r, String(ans), bads.map(String));
+      const layers = range(top).map(y => H.flat().filter(h => h > y).length);
+      return {
+        ask: fillQ ? '빈틈없는 상자 모양(' + w + '×' + d + '×' + top + ')을 만들려면 몇 개가 더 있어야 할까요?' : '쌓은 나무는 모두 몇 개일까요?', fig: fig + '<p class="sub">아래가 빈 곳은 없고, 뒤에 완전히 숨은 기둥도 없어요.</p>', input: 'one', optCls: 'nums', opts: m.opts, answer: m.answer,
+        hint: '자리마다 몇 층인지 세어 더하면 빠뜨리지 않아요.', why: ['층마다 세면 ' + layers.map((v, i) => (i + 1) + '층 ' + v + '개').join(', ') + ', 모두 ' + tot + '개.'].concat(fillQ ? ['꽉 찬 상자는 ' + w + ' × ' + d + ' × ' + top + ' = ' + box + '개이므로 ' + box + ' − ' + tot + ' = ' + ans + '개가 더 있어야 한다.'] : []),
+        whyFig: '<div class="one">' + topSvg(H) + '</div><p class="sub">위에서 본 모습과 층수</p>', data: { H, kind: fillQ ? 'fill' : 'count', ans },
+      };
+    }
+    return null;
+  }
+  TYPES.cubes = { name: '쌓기나무', area: '공간', levels: [1, 2, 3, 4, 5], make: cubesMake };
+
+  // ---------- 네모 세기 ----------
+  // 격자 선을 조금 지운 그림에서 크고 작은 네모를 센다
+  function lineGrid(w, h, del) { // del: 지운 선 'h,x,y' / 'v,x,y'
+    const has = k => !del.has(k), found = [];
+    for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) for (let a = 1; x + a <= w; a++) for (let b = 1; y + b <= h; b++) {
+      let ok = true; for (let i = 0; i < a && ok; i++) ok = has('h,' + (x + i) + ',' + y) && has('h,' + (x + i) + ',' + (y + b)); for (let j = 0; j < b && ok; j++) ok = has('v,' + x + ',' + (y + j)) && has('v,' + (x + a) + ',' + (y + j));
+      if (ok) found.push([x, y, a, b]);
+    }
+    return found;
+  }
+  function gridSvg(w, h, del, hi) {
+    const s = Math.min(46, 190 / w, 150 / h); let b = '';
+    if (hi) b += '<rect x="' + f1(4 + hi[0] * s) + '" y="' + f1(4 + hi[1] * s) + '" width="' + f1(hi[2] * s) + '" height="' + f1(hi[3] * s) + '" style="fill:' + ACC + ';opacity:.35"/>';
+    for (let y = 0; y <= h; y++) for (let x = 0; x < w; x++) if (!del.has('h,' + x + ',' + y)) b += '<path d="M' + f1(4 + x * s) + ' ' + f1(4 + y * s) + 'h' + f1(s) + '"/>';
+    for (let x = 0; x <= w; x++) for (let y = 0; y < h; y++) if (!del.has('v,' + x + ',' + y)) b += '<path d="M' + f1(4 + x * s) + ' ' + f1(4 + y * s) + 'v' + f1(s) + '"/>';
+    return svg(w * s + 8, h * s + 8, '<g style="stroke:' + INK + ';stroke-width:2.6;stroke-linecap:round;fill:none">' + b + '</g>', 'lines');
+  }
+  function triSvg(k, m, hi) { // 꼭짓점에서 내린 선 k개, 가로줄 m개
+    const W = 220, H = 160, ax = 110, ay = 8, by = 152, x = i => 8 + i * (W - 16) / (k + 1), at = (i, y) => ax + (x(i) - ax) * (y - ay) / (by - ay), ys = range(m + 1).map(j => by - (by - ay) * .28 * j * (m > 1 ? .85 : 1));
+    let b = ''; if (hi) b += '<polygon points="' + [[ax, ay], [at(hi[0], ys[hi[2]]), ys[hi[2]]], [at(hi[1], ys[hi[2]]), ys[hi[2]]]].map(p => p.map(f1).join(',')).join(' ') + '" style="fill:' + ACC + ';opacity:.35;stroke:none"/>';
+    for (let i = 0; i <= k + 1; i++) b += '<path d="M' + ax + ' ' + ay + 'L' + f1(x(i)) + ' ' + by + '"/>'; for (const y of ys) b += '<path d="M' + f1(at(0, y)) + ' ' + f1(y) + 'H' + f1(at(k + 1, y)) + '"/>';
+    return svg(W, H, '<g style="stroke:' + INK + ';stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;fill:none">' + b + '</g>', 'lines');
+  }
+  function countMake(level, r) {
+    for (let t = 0; t < 300; t++) {
+      if ((level === 2 || level === 4) && r() < .4) {
+        const k = level === 2 ? rr(r, 2, 3) : rr(r, 2, 4), m = level === 2 ? 0 : rr(r, 1, 2), per = (k + 2) * (k + 1) / 2, ans = per * (m + 1);
+        const bads = shuffle(r, [ans - 1, ans + 1, ans + 2, ans - 2, per === ans ? ans + 3 : per, ans + k]).filter((v, i, a) => v > 0 && v !== ans && a.indexOf(v) === i).slice(0, 4), q = mix(r, String(ans), bads.map(String));
+        return { ask: '크고 작은 세모는 모두 몇 개일까요?', fig: '<div class="one">' + triSvg(k, m) + '</div>', input: 'one', optCls: 'nums', opts: q.opts, answer: q.answer, hint: '바닥 변 하나를 정하고, 그 위에서 두 점을 고르는 방법을 세어 보세요.', why: ['맨 위 꼭짓점에서 내려온 선이 ' + (k + 2) + '개다. 두 선을 고르면 세모가 하나씩 생겨, 바닥 변마다 ' + per + '개다.'].concat(m ? ['가로로 그은 변이 ' + (m + 1) + '개이니 ' + per + ' × ' + (m + 1) + ' = ' + ans + '개.'] : []), whyFig: '<div class="one">' + triSvg(k, m, [0, 1, 0]) + triSvg(k, m, [0, Math.min(2, k + 1), m]) + '</div>', data: { kind: 'tri', k, m, ans } };
+      }
+      const sq = level === 1 || level === 3 ? r() < .6 : level === 5 ? r() < .3 : false;
+      const [w, h] = level === 1 ? pick(r, [[2, 2], [3, 2]]) : level === 2 ? pick(r, [[4, 1], [3, 2], [2, 2]]) : level === 3 ? [3, 3] : level === 4 ? pick(r, [[3, 2], [4, 2], [3, 3]]) : pick(r, [[4, 3], [3, 3], [4, 4]]);
+      const del = new Set(), nd = [0, 0, 0, rr(r, 1, 3), rr(r, 1, 3), rr(r, 3, 5)][level], inner = [];
+      for (let y = 1; y < h; y++) for (let x = 0; x < w; x++) inner.push('h,' + x + ',' + y); for (let x = 1; x < w; x++) for (let y = 0; y < h; y++) inner.push('v,' + x + ',' + y);
+      shuffle(r, inner).slice(0, nd).forEach(k => del.add(k));
+      if (nd) { // 끊겨서 덜렁거리는 선이 없게
+        let bad = false; for (let x = 1; x < w; x++) for (let y = 1; y < h; y++) { const n = ['h,' + (x - 1) + ',' + y, 'h,' + x + ',' + y, 'v,' + x + ',' + (y - 1), 'v,' + x + ',' + y].filter(k => !del.has(k)).length; if (n === 1) bad = true; } if (bad) continue;
+      }
+      let f = lineGrid(w, h, del); if (sq) f = f.filter(q => q[2] === q[3]);
+      const ans = f.length; if (ans < 4 || ans > 24) continue;
+      const by = {}; f.forEach(q => { const n = q[2] * q[3]; by[n] = (by[n] || 0) + 1; }); if (Object.keys(by).length < 2) continue;
+      const bads = shuffle(r, [ans - 1, ans + 1, ans - 2, ans + 2, by[1] || ans + 3, ans + 3]).filter((v, i, a) => v > 0 && v !== ans && a.indexOf(v) === i).slice(0, 4); if (bads.length < 4) continue;
+      const m = mix(r, String(ans), bads.map(String)), big = f.filter(q => q[2] * q[3] > 1);
+      return {
+        ask: sq ? '크고 작은 정사각형은 모두 몇 개일까요?' : '크고 작은 네모(직사각형)는 모두 몇 개일까요?', fig: '<div class="one">' + gridSvg(w, h, del) + '</div>' + (sq ? '' : '<p class="sub">정사각형도 네모로 셉니다.</p>'), input: 'one', optCls: 'nums', opts: m.opts, answer: m.answer, hint: '한 칸짜리, 두 칸짜리, 세 칸짜리… 크기별로 나눠 세어 보세요.',
+        why: ['크기별로 세면 ' + Object.keys(by).map(Number).sort((a, b) => a - b).map(n => n + '칸짜리 ' + by[n] + '개').join(', ') + '.', '모두 더하면 ' + ans + '개.'], whyFig: '<div class="one small">' + [f.find(q => q[2] * q[3] === 1), big[0], big[big.length - 1]].filter(Boolean).map(q => gridSvg(w, h, del, q)).join('') + '</div>', data: { kind: sq ? 'sq' : 'rect', w, h, del: [...del], ans },
+      };
+    }
+    return null;
+  }
+  TYPES.count = { name: '네모 세기', area: '도형', levels: [1, 2, 3, 4, 5], make: countMake };
+  // ---------- 셈 이야기 ----------
+  // 이야기마다 { lv, mk(r, level) → { q, a, u(단위), near(흔한 실수), why, hint, all(답을 모두 찾는 확인 셈) } }
+  const DAY = ['일', '월', '화', '수', '목', '금', '토'];
+  const STORIES = {
+    legs: { lv: [2, 3], mk: r => { const a = rr(r, 3, 9), b = rr(r, 3, 9), n = a + b, L = 2 * a + 4 * b, [x, y] = pick(r, [['닭', '토끼'], ['오리', '강아지'], ['참새', '고양이']]); return { q: '마당에 ' + J(x, '과', '와') + ' ' + J(y, '이', '가') + ' 모두 ' + n + '마리 있다. 다리를 세니 ' + L + '개다. ' + J(y, '은', '는') + ' 몇 마리일까?', a: b, u: '마리', near: [a, n, Math.round(L / 4)], hint: '모두 다리가 둘이라고 하면 다리는 몇 개일까요?', why: ['모두 ' + x + '라면 다리는 '.replace('라면', finalOf(x) ? '이라면' : '라면') + 2 * n + '개다. 실제로는 ' + (L - 2 * n) + '개 더 많다.', '한 마리를 ' + Jro(y) + ' 바꿀 때마다 다리가 2개 느니, ' + y + '는 '.replace('는', finalOf(y) ? '은' : '는') + (L - 2 * n) + ' ÷ 2 = ' + b + '마리.'], all: () => range(n + 1).filter(k => 2 * (n - k) + 4 * k === L) }; } },
+    cut: { lv: [1], mk: r => { const n = rr(r, 4, 9), m = rr(r, 2, 6); return { q: '통나무 하나를 ' + n + '토막으로 자른다. 한 번 자르는 데 ' + m + '분이 걸리고 쉬지 않는다. 모두 몇 분 걸릴까?', a: (n - 1) * m, u: '분', near: [n * m, (n + 1) * m, (n - 1) * m + 1], hint: '두 토막을 만들려면 몇 번 잘라야 할까요?', why: [n + '토막을 만들려면 ' + (n - 1) + '번만 자르면 된다.', (n - 1) + ' × ' + m + ' = ' + (n - 1) * m + '분.'], all: () => [(n - 1) * m] }; } },
+    stair: { lv: [1, 2], mk: r => { const a = rr(r, 3, 5), b = rr(r, 7, 12), s = rr(r, 3, 8) * (a - 1); return { q: '1층에서 ' + a + '층까지 걸어 올라가는 데 ' + s + '초 걸린다. 같은 빠르기로 1층에서 ' + b + '층까지는 몇 초 걸릴까?', a: s / (a - 1) * (b - 1), u: '초', near: [Math.round(s / a * b), s / (a - 1) * b, s / (a - 1) * (b - 2)], hint: '1층에서 ' + a + '층까지는 몇 층을 올라간 것일까요?', why: ['1층에서 ' + a + '층까지는 ' + (a - 1) + '층을 오른다. 한 층에 ' + s / (a - 1) + '초.', b + '층까지는 ' + (b - 1) + '층이니 ' + (b - 1) + ' × ' + s / (a - 1) + ' = ' + s / (a - 1) * (b - 1) + '초.'], all: () => [s / (a - 1) * (b - 1)] }; } },
+    snail: { lv: [2, 3], mk: r => { const u = rr(r, 3, 6), d = rr(r, 1, u - 2), days = rr(r, 4, 9), H = u + (u - d) * (days - 1) - ri(r, u - d); const sim = () => { let h = 0, k = 0; for (;;) { k++; h += u; if (h >= H) return k; h -= d; } }; return { q: '달팽이가 ' + H + 'm 깊이의 우물 바닥에 있다. 낮에 ' + u + 'm 올라가고 밤에 ' + d + 'm 미끄러진다. 며칠째 낮에 우물을 나올까?', a: sim(), u: '일째', near: [Math.ceil(H / (u - d)), Math.ceil(H / u), sim() + 1], hint: '마지막 날에는 밤에 미끄러지지 않아요.', why: ['하루에 ' + (u - d) + 'm씩 오르는 셈이지만, 마지막 낮에는 ' + u + 'm를 한 번에 오른다.', (sim() - 1) + '일이 지나면 ' + (u - d) * (sim() - 1) + 'm, 다음 날 낮에 ' + u + 'm를 올라 우물을 나온다.'], all: () => [sim()] }; } },
+    shake: { lv: [1, 2], mk: r => { const n = rr(r, 4, 9); return { q: n + '명이 모여 서로 한 번씩 악수했다. 악수는 모두 몇 번일까?', a: n * (n - 1) / 2, u: '번', near: [n * (n - 1), n * n / 2 | 0, n * (n + 1) / 2], hint: '한 사람이 악수하는 횟수부터 세어 보세요.', why: ['한 사람이 ' + (n - 1) + '번씩 악수해 ' + n + ' × ' + (n - 1) + ' = ' + n * (n - 1) + '번 같지만, 한 악수를 두 사람이 센 것이다.', '반으로 나누면 ' + n * (n - 1) / 2 + '번.'], all: () => { let c = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) c++; return [c]; } }; } },
+    week: { lv: [1, 2], str: true, mk: (r, lv) => { const d = ri(r, 7), n = lv === 1 ? rr(r, 15, 60) : rr(r, 70, 400), a = (d + n) % 7; return { q: '오늘은 ' + DAY[d] + '요일이다. ' + n + '일 뒤는 무슨 요일일까?', a: DAY[a] + '요일', near: shuffle(r, range(7).filter(x => x !== a)).map(x => DAY[x] + '요일'), hint: '7일마다 같은 요일이 돌아와요.', why: [n + '을 '.replace('을', finalOf(String(n)) ? '을' : '를') + '7로 나누면 나머지가 ' + n % 7 + '이다.'.replace('이다', finalOf(String(n % 7)) ? '이다' : '다'), n % 7 ? DAY[d] + '요일에서 ' + n % 7 + '일 뒤는 ' + DAY[a] + '요일.' : '딱 나누어떨어지니 같은 요일이다.'], all: () => { let x = d; for (let i = 0; i < n; i++) x = (x + 1) % 7; return [DAY[x] + '요일']; } }; } },
+    diff: { lv: [2, 3], mk: r => { const b = rr(r, 1, 9) * 50, g = rr(r, 4, 20) * 100, t = g + 2 * b, [x, y] = pick(r, [['공책', '지우개'], ['컵', '뚜껑'], ['모자', '배지']]); return { q: J(x, '과', '와') + ' ' + J(y, '은', '는') + ' 합쳐서 ' + t + '원이다. ' + J(x, '이', '가') + ' ' + y + '보다 ' + g + '원 비싸다. ' + J(y, '은', '는') + ' 얼마일까?', a: b, u: '원', near: [t - g, 2 * b + 50, b + 50, b + 100], hint: '답을 넣어 보고 두 값의 차이가 맞는지 확인해 보세요.', why: ['합에서 차이를 빼면 ' + t + ' − ' + g + ' = ' + 2 * b + '원, 이것은 ' + y + ' 두 개 값이다.', y + ' 하나는 ' + b + '원, ' + x + '은 '.replace('은', finalOf(x) ? '은' : '는') + (g + b) + '원.'], all: () => range(t + 1).filter(k => k + (k + g) === t) }; } },
+    half: { lv: [3, 4], mk: r => { const left = rr(r, 2, 6), k = 3, seq = [left]; let x = left; for (let i = 0; i < k; i++) { x = (x + 1) * 2; seq.unshift(x); } return { q: '사탕을 날마다 남은 것의 절반보다 하나 더 먹었다. 사흘 뒤 ' + left + '개가 남았다. 처음에 몇 개였을까?', a: x, u: '개', near: [left * 8, left * 8 + 3, x - 2, x + 2], hint: '마지막 날부터 거꾸로 되돌려 보세요.', why: ['거꾸로 가면 하루마다 1을 더하고 2를 곱한다.', seq.slice().reverse().join(' → ') + '. 처음에는 ' + x + '개.'], all: () => range(400).filter(s => { let v = s; for (let i = 0; i < k; i++) { if (v % 2) return false; v = v / 2 - 1; } return v === left; }) }; } },
+    age: { lv: [3, 4], mk: r => { const c = rr(r, 6, 14), y = rr(r, 4, 14), m = pick(r, [2, 3]), p = m * (c + y) - y; return { ok: p - c >= 20 && p - c <= 45, q: '올해 아이는 ' + c + '살, 엄마는 ' + p + '살이다. 엄마 나이가 아이 나이의 ' + m + '배가 되는 것은 몇 년 뒤일까?', a: y, u: '년 뒤', near: [y + 1, y - 1, y + 2, Math.abs(p - m * c - y) || y + 4], hint: '두 사람의 나이 차이는 늘 같아요.', why: ['나이 차이는 늘 ' + (p - c) + '살이다. ' + m + '배가 되는 해에는 아이 나이가 ' + (m === 2 ? '그 차이와 같다.' : '그 차이의 절반이다.'), '그때 아이는 ' + (c + y) + '살이니 ' + y + '년 뒤.'], all: () => range(100).filter(k => p + k === m * (c + k)) }; } },
+    meet: { lv: [3], mk: r => { const [a, b] = pick(r, [[4, 6], [6, 8], [6, 9], [8, 12], [10, 15], [9, 12], [4, 10], [12, 18]]); const g = (p, q) => q ? g(q, p % q) : p, l = a * b / g(a, b), [x, y] = shuffle(r, NAMES); return { q: J(x, '은', '는') + ' ' + a + '일마다, ' + J(y, '은', '는') + ' ' + b + '일마다 도서관에 간다. 오늘 둘이 만났다면, 며칠 뒤에 다시 만날까?', a: l, u: '일 뒤', near: [a * b, a + b, l + a, l + b], hint: a + '의 배수와 ' + b + '의 배수를 나란히 적어 보세요.', why: [J(x, '은', '는') + ' ' + range(3).map(i => a * (i + 1)).join(', ') + '… 일 뒤에, ' + J(y, '은', '는') + ' ' + range(3).map(i => b * (i + 1)).join(', ') + '… 일 뒤에 간다.', '처음으로 겹치는 날은 ' + l + '일 뒤다.'], all: () => [range(500).slice(1).find(k => k % a === 0 && k % b === 0)] }; } },
+    work: { lv: [4, 5], mk: r => { const [a, b, t] = pick(r, [[3, 6, 2], [4, 12, 3], [6, 12, 4], [10, 15, 6], [12, 6, 4], [20, 30, 12], [5, 20, 4], [9, 18, 6], [24, 8, 6]]), [x, y] = shuffle(r, NAMES); return { q: '방을 혼자 치우면 ' + J(x, '은', '는') + ' ' + a + '시간, ' + J(y, '은', '는') + ' ' + b + '시간 걸린다. 둘이 함께 치우면 몇 시간 걸릴까?', a: t, u: '시간', near: [(a + b) / 2, Math.abs(a - b), t + 1, t - 1], hint: '한 시간에 방의 몇 분의 몇을 치우는지 생각해 보세요.', why: ['한 시간에 ' + J(x, '은', '는') + ' ' + a + '분의 1, ' + J(y, '은', '는') + ' ' + b + '분의 1을 치운다.', '함께면 한 시간에 ' + t + '분의 1이니 ' + t + '시간.'], all: () => range(200).filter(k => Math.abs(k / a + k / b - 1) < 1e-9) }; } },
+    machine5: { lv: [2, 3], mk: r => { const n = rr(r, 3, 9), m = pick(r, [20, 50, 60, 100]); return { q: '기계 ' + n + '대가 ' + n + '분 동안 인형 ' + n + '개를 만든다. 기계 ' + m + '대가 인형 ' + m + '개를 만드는 데 몇 분 걸릴까?', a: n, u: '분', near: [m, 1, n * 2, Math.round(m / n)], hint: '기계 한 대가 인형 하나를 만드는 시간을 생각해 보세요.', why: ['기계 한 대가 인형 하나를 만드는 데 ' + n + '분이 걸린다.', '기계가 ' + m + '대면 동시에 하나씩 만들어 역시 ' + n + '분이다.'], all: () => [n] }; } },
+    double: { lv: [2], mk: r => { const n = rr(r, 12, 40), k = pick(r, [1, 2]); return { q: '연못의 연잎이 날마다 두 배로 는다. ' + n + '일째에 연못이 꽉 찼다. ' + (k === 1 ? '절반' : '4분의 1') + '이 찬 날은 며칠째일까?', a: n - k, u: '일째', near: [Math.round(n / 2), Math.round(n / 4), n - k - 1, n - 3], hint: '꽉 찬 날의 하루 전을 생각해 보세요.', why: ['날마다 두 배가 되니, 하루 전에는 늘 절반이다.', n + '일째에 꽉 찼으면 ' + (n - 1) + '일째에 절반' + (k === 2 ? ', ' + (n - 2) + '일째에 4분의 1' : '') + '이다.'], all: () => range(n + 1).filter(d => Math.pow(2, n - d) === Math.pow(2, k)) }; } },
+    avg: { lv: [3, 4], mk: r => { const n = rr(r, 3, 5), m = rr(r, 70, 85), g = rr(r, 1, 4), x = m + g * (n + 1); return { ok: x <= 100, q: '시험 ' + COUNT_KO[n] + ' 번의 평균이 ' + m + '점이다. 다음 시험에서 몇 점을 받으면 평균이 ' + (m + g) + '점이 될까?', a: x, u: '점', near: [m + g, m + 2 * g, x - 2, x + 2, m + g * n], hint: '평균 말고 점수의 합으로 생각해 보세요.', why: ['지금까지의 합은 ' + m + ' × ' + n + ' = ' + m * n + '점, 바라는 합은 ' + (m + g) + ' × ' + (n + 1) + ' = ' + (m + g) * (n + 1) + '점.', '차이인 ' + x + '점을 받으면 된다.'], all: () => range(101).filter(s => (m * n + s) === (m + g) * (n + 1)) }; } },
+    bell: { lv: [2, 3], mk: r => { const a = rr(r, 3, 6), b = rr(r, 8, 12), g = rr(r, 1, 4), s = g * (a - 1); return { q: '괘종시계가 ' + a + '번 치는 데 첫 소리부터 마지막 소리까지 ' + s + '초 걸린다. ' + b + '번 치는 데는 몇 초 걸릴까?', a: g * (b - 1), u: '초', near: [g * b, Math.round(s / a * b), g * (b - 1) + g, g * (b - 2)], hint: '소리와 소리 사이가 몇 군데인지 세어 보세요.', why: [a + '번 치면 사이는 ' + (a - 1) + '군데, 한 군데에 ' + g + '초다.', b + '번이면 사이가 ' + (b - 1) + '군데라 ' + g * (b - 1) + '초.'], all: () => [g * (b - 1)] }; } },
+    walk: { lv: [4, 5], mk: r => { const [a, b] = shuffle(r, [30, 40, 50, 60]), t = rr(r, 4, 12), D = (a + b) * t, [x, y] = shuffle(r, NAMES), dog = rr(r, 8, 15) * 10; return { q: D + 'm 떨어진 ' + J(x, '과', '와') + ' ' + J(y, '이', '가') + ' 마주 보고 걷는다. ' + J(x, '은', '는') + ' 1분에 ' + a + 'm, ' + J(y, '은', '는') + ' ' + b + 'm를 간다. 그동안 강아지는 1분에 ' + dog + 'm로 둘 사이를 쉬지 않고 오간다. 둘이 만날 때까지 강아지가 달린 거리는?', a: dog * t, u: 'm', near: [D, dog * (t - 1), dog * (t + 1), D / 2, dog * t * 2], hint: '강아지가 몇 번 오가는지는 세지 않아도 돼요. 얼마 동안 달리는지만 보세요.', why: ['둘은 1분에 ' + (a + b) + 'm씩 가까워져 ' + t + '분 뒤에 만난다.', '강아지도 ' + t + '분을 달리니 ' + dog + ' × ' + t + ' = ' + dog * t + 'm.'], all: () => [dog * (D / (a + b))] }; } },
+    mixed: { lv: [5], mk: r => { const c = rr(r, 2, 5), [x, y, z] = pick(r, [['빨간색', '파란색', '노란색'], ['흰색', '검은색', '회색']]); const n = rr(r, 6, 12); return { q: '깜깜한 서랍에 ' + x + ', ' + y + ', ' + z + ' 양말이 ' + n + '짝씩 있다. 같은 색으로 ' + c + '켤레를 만들려면 적어도 몇 짝을 꺼내야 반드시 될까? (켤레끼리는 색이 달라도 된다. 한 켤레는 두 짝)', a: 2 * c + 2, u: '짝', near: [2 * c, 2 * c + 1, 3 * c + 1, 4 * c, 2 * c + 3], hint: '가장 운이 나쁠 때, 짝 없이 남는 양말은 몇 짝일까요?', why: ['색이 셋이라, 짝을 못 찾고 남는 양말은 많아야 3짝이다.', (2 * c + 1) + '짝이면 남는 3짝을 빼고 ' + (c - 1) + '켤레뿐일 수 있다. 한 짝 더해 ' + (2 * c + 2) + '짝이면 반드시 ' + c + '켤레가 된다.'], all: () => { for (let k = 1; k < 60; k++) { let ok = true; for (let a = 0; a <= k && ok; a++) for (let b = 0; a + b <= k && ok; b++) if (a <= n && b <= n && k - a - b <= n && (a >> 1) + (b >> 1) + (k - a - b >> 1) < c) ok = false; if (ok) return [k]; } return []; } }; } },
+    tank: { lv: [4, 5], mk: r => { const [a, b, t] = pick(r, [[3, 6, 6], [4, 6, 12], [4, 12, 6], [5, 20, 20 / 3], [6, 9, 18], [6, 10, 15], [10, 15, 30], [8, 12, 24], [6, 12, 12], [10, 30, 15]].filter(x => Number.isInteger(x[2]))); return { q: '물통을 채우는 데 수도꼭지로 ' + a + '분, 꽉 찬 물이 바닥 구멍으로 다 새는 데 ' + b + '분 걸린다. 구멍을 막지 않고 틀면 몇 분 만에 찰까?', a: t, u: '분', near: [b - a, a + b, t - a, t + a, Math.round(t / 2)], hint: '1분에 얼마나 차고 얼마나 새는지 견주어 보세요.', why: ['1분에 ' + a + '분의 1이 차고 ' + b + '분의 1이 샌다.', '남는 것은 1분에 ' + t + '분의 1이니 ' + t + '분 걸린다.'], all: () => range(400).filter(k => Math.abs(k / a - k / b - 1) < 1e-9) }; } },
+    digits: { lv: [4, 5], mk: r => { const a = rr(r, 2, 9), b = rr(r, 1, a - 1), n = 10 * a + b, d = n - (10 * b + a); return { q: '두 자리 수가 있다. 두 숫자를 더하면 ' + (a + b) + '이고, 자리를 바꾼 수보다 ' + d + '만큼 크다. 이 수는?', a: n, u: '', near: [10 * b + a, n - 9, n + 9, n - 1, n + 11].filter(v => v > 9 && v < 100), hint: '자리를 바꾼 수와의 차이는 늘 9의 배수예요.', why: ['자리를 바꾼 수와의 차이는 두 숫자 차이의 9배다. ' + d + ' ÷ 9 = ' + (a - b) + '.', '더해서 ' + (a + b) + ', 빼서 ' + (a - b) + '이 되는 두 숫자는 '.replace('이 되는', finalOf(String(a - b)) ? '이 되는' : '가 되는') + J(String(a), '과', '와') + ' ' + b + ', 답은 ' + n + '.'], all: () => range(100).filter(v => v > 9 && (v / 10 | 0) + v % 10 === a + b && v - ((v % 10) * 10 + (v / 10 | 0)) === d) }; } },
+    plants: { lv: [1], mk: r => { const n = rr(r, 5, 12), g = rr(r, 2, 8), L = (n - 1) * g; return { q: '곧은 길 ' + L + 'm에 처음부터 끝까지 ' + g + 'm마다 나무를 심는다. 양 끝에도 심으면 나무는 몇 그루일까?', a: n, u: '그루', near: [n - 1, n + 1, L, n + 2], hint: '나무 사이의 수와 나무의 수는 달라요.', why: ['나무 사이는 ' + L + ' ÷ ' + g + ' = ' + (n - 1) + '군데다.', '양 끝에 심으니 하나 더해 ' + n + '그루.'], all: () => [range(L + 1).filter(x => x % g === 0).length] }; } },
+  };
+  function storyMake(level, r) {
+    const ks = Object.keys(STORIES).filter(k => STORIES[k].lv.includes(level));
+    for (let t = 0; t < 400; t++) {
+      const key = pick(r, ks), s = STORIES[key].mk(r, level); if (s.ok === false) continue;
+      const sol = s.all(); if (sol.length !== 1 || sol[0] !== s.a) continue;
+      const u = s.u || ''; let bads = [...new Set(s.near)].filter(v => v !== s.a && (typeof v === 'string' || (Number.isInteger(v) && v > 0)));
+      const lim = key === 'digits' ? [10, 99] : key === 'avg' ? [1, 100] : [1, 1e9]; bads = bads.filter(v => typeof v === 'string' || (v >= lim[0] && v <= lim[1]));
+      if (typeof s.a === 'number') for (const d of shuffle(r, [1, 2, 3, 4, 5]).map(d => d * Math.max(1, Math.round(s.a / 12)))) for (const v of [s.a + d, s.a - d]) if (v >= lim[0] && v <= lim[1] && !bads.includes(v)) bads.push(v);
+      bads = bads.slice(0, 4); if (bads.length < 4) continue;
+      const m = mix(r, s.a + u, bads.map(v => v + u));
+      return { ask: '', fig: '<p class="story">' + s.q + '</p>', input: 'one', optCls: 'nums' + (Math.max(...m.opts.map(o => o.length)) > 5 ? ' wide' : ''), opts: m.opts, answer: m.answer, hint: s.hint, why: s.why, whyFig: '', data: { key, a: s.a, sol } };
+    }
+    return null;
+  }
+  TYPES.story = { name: '셈 이야기', area: '수', levels: [1, 2, 3, 4, 5], make: storyMake };
+
+  // ---------- 묶음 만들기 ----------
+  const AREAS = ['도형', '공간', '수', '논리'];
+  const ORDER = ['matrix', 'frames', 'analogy', 'odd', 'count', 'fold', 'net', 'rotate', 'pieces', 'cubes', 'series', 'scale', 'story', 'liar', 'order', 'sets', 'machine'];
+  function make(type, level, rnd) {
+    const T = TYPES[type];
+    for (let i = 0; i < 4; i++) { const p = T.make(level, rnd); if (p) return Object.assign({ type, level }, p); }
+    return null;
+  }
+  // 다섯 문제: 갈래가 고루 섞이게 네 갈래에서 하나씩, 하나는 아무 데서나
+  function pickTypes(rnd, n) {
+    const out = [], by = AREAS.map(a => shuffle(rnd, ORDER.filter(t => TYPES[t].area === a)));
+    while (out.length < n) { for (const i of shuffle(rnd, range(AREAS.length))) { if (out.length < n && by[i].length) out.push(by[i].shift()); } }
+    return out;
+  }
+  return { TYPES, ORDER, AREAS, make, pickTypes, util: { PQ, J, Jro, Jda, seriesFits, stepOf, foldRun, unfold, foldNet, visible3, canon2, canon3, mirror2, mirror3, spins2, key2, tiles, combos, isolated, heap, clearHeap, lineGrid, ST, PROP, models, stTest, bitsOf, OPS, rkey, run, V, NETS, norm2, apply3, ROT3, key3, anaApply, ANA_ALL, akey, dot, bags, PERMS, perms } };
+})();
+if (typeof module !== 'undefined') module.exports = TL;
+</script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id), TIER = ['씨앗', '싹', '줄기', '나무', '숲'], MIN = [3, 4, 5, 6, 7], KEY = 'stdg:think-ladder:save';
+  const { J } = TL.util, AREA_OF = t => TL.TYPES[t].area, pad = n => String(n).padStart(2, '0'), mmss = s => Math.floor(s / 60) + ':' + pad(Math.floor(s % 60));
+  const say = s => (s >= 60 ? Math.floor(s / 60) + '분 ' : '') + Math.floor(s % 60) + '초';
+
+  // ---------- 저장 ----------
+  const blank = () => ({ tier: 0, guests: 0, stat: {}, last: [], wrong: [], daily: null, streak: 0, level: null, type: '' });
+  let D = blank();
+  try { D = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* 저장이 막힌 브라우저 */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { /* 저장이 막힌 브라우저 */ } };
+  const newSeed = () => Math.random().toString(36).slice(2, 8);
+  const build = it => it.p || (it.p = TL.make(it.t, it.l, STDG.rng('tl|' + it.s)));
+
+  // ---------- 처음 화면 그림 ----------
+  const leaf = (x, y, n, a, c) => '<path transform="translate(' + x + ' ' + y + ') rotate(' + a + ')" d="M0 0C' + n * .2 + ' ' + -n * .42 + ' ' + n * .75 + ' ' + -n * .42 + ' ' + n + ' 0C' + n * .75 + ' ' + n * .2 + ' ' + n * .25 + ' ' + n * .24 + ' 0 0Z" style="fill:var(--' + (c || 'leaf') + ')"/>';
+  const mirrored = h => '<g transform="translate(350 0) scale(-1 1)">' + h + '</g>';
+  function tree(x, y, k, c) {
+    const q = v => Math.round(v * k * 10) / 10, dot = (a, b, r) => '<circle cx="' + q(a) + '" cy="' + q(b) + '" r="' + q(r) + '"/>';
+    return '<g transform="translate(' + x + ' ' + y + ')"><path d="M' + q(-5) + ' 0L' + q(-3) + ' ' + q(-40) + 'H' + q(3) + 'L' + q(5) + ' 0Z" style="fill:var(--trunk)"/><g style="fill:var(--' + (c || 'leaf') + ')">' + dot(0, -62, 24) + dot(-19, -46, 18) + dot(19, -46, 18) + dot(0, -42, 18) + '</g></g>';
+  }
+  const GUEST = [ // 숲 시험을 넘을 때마다 하나씩 찾아온다
+    ['꽃', () => [[60, 118, '--c8'], [96, 128, '--c4'], [282, 122, '--c8'], [312, 130, '--c4']].map(([x, y, c]) => '<path d="M' + x + ' ' + y + 'v11" style="stroke:var(--leaf2);stroke-width:2"/>' + [0, 72, 144, 216, 288].map(a => '<circle cx="' + (x + 4 * Math.cos(a * Math.PI / 180)).toFixed(1) + '" cy="' + (y + 4 * Math.sin(a * Math.PI / 180)).toFixed(1) + '" r="3" style="fill:var(' + c + ')"/>').join('') + '<circle cx="' + x + '" cy="' + y + '" r="2.2" fill="#fff"/>').join('')],
+    ['새', () => [[92, 26, 1], [118, 38, .8], [70, 42, .7]].map(([x, y, k]) => '<path d="M' + (x - 10 * k) + ' ' + (y - 3 * k) + 'q' + 5 * k + ' ' + -6 * k + ' ' + 10 * k + ' ' + 3 * k + 'q' + 5 * k + ' ' + -9 * k + ' ' + 10 * k + ' ' + -3 * k + '" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round"/>').join('')],
+    ['버섯', () => [[140, 132, 1], [152, 135, .7], [226, 133, .9]].map(([x, y, k]) => '<rect x="' + (x - 3 * k) + '" y="' + (y - 7 * k) + '" width="' + 6 * k + '" height="' + 9 * k + '" rx="' + 2 * k + '" fill="#f3e6cf"/><path d="M' + (x - 9 * k) + ' ' + (y - 6 * k) + 'a' + 9 * k + ' ' + 8 * k + ' 0 0 1 ' + 18 * k + ' 0Z" style="fill:var(--c1)"/><circle cx="' + (x - 3 * k) + '" cy="' + (y - 9.5 * k) + '" r="' + 1.5 * k + '" fill="#fff"/><circle cx="' + (x + 3.5 * k) + '" cy="' + (y - 8.5 * k) + '" r="' + 1.2 * k + '" fill="#fff"/>').join('')],
+    ['나비', () => [[190, 112, '--c5'], [252, 100, '--c6']].map(([x, y, c]) => '<g style="fill:var(' + c + ')"><ellipse cx="' + (x - 4) + '" cy="' + (y - 2) + '" rx="4.5" ry="5.5" transform="rotate(-24 ' + (x - 4) + ' ' + (y - 2) + ')"/><ellipse cx="' + (x + 4) + '" cy="' + (y - 2) + '" rx="4.5" ry="5.5" transform="rotate(24 ' + (x + 4) + ' ' + (y - 2) + ')"/></g><path d="M' + x + ' ' + (y - 6) + 'v9" style="stroke:var(--ink);stroke-width:1.6;stroke-linecap:round"/>').join('')],
+    ['무지개', () => [['--c1', 0], ['--c4', 4], ['--c3', 8], ['--c2', 12]].map(([c, d]) => '<path d="M' + (110 + d) + ' 96a' + (66 - d) + ' ' + (66 - d) + ' 0 0 1 ' + (132 - 2 * d) + ' 0" style="fill:none;stroke:var(' + c + ');stroke-width:4;opacity:.45"/>').join('')],
+  ];
+  let skyNo = 0;
+  function scene(t, guests) {
+    const sky = 'tlSky' + ++skyNo, has = k => guests > k, ground = (y, up) => '<path d="M0 ' + y + 'Q176 ' + up + ' 351 ' + y + 'V150H0Z" style="fill:var(--soil)"/><path d="M0 ' + y + 'Q176 ' + up + ' 351 ' + y + '" style="fill:none;stroke:var(--leaf);stroke-width:5"/>';
+    let b = '<defs><linearGradient id="' + sky + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient></defs><rect width="351" height="150" fill="url(#' + sky + ')"/><circle cx="306" cy="32" r="15" style="fill:var(--sun)"/>';
+    if (t >= 4 && has(4)) b += GUEST[4][1]();
+    b += '<path d="M0 104Q90 78 180 100T351 92V150H0Z" style="fill:var(--leaf);opacity:.28"/>';
+    if (t === 0) b += ground(100, 88) + '<g style="fill:var(--soil2)"><circle cx="70" cy="122" r="3"/><circle cx="120" cy="136" r="2.4"/><circle cx="256" cy="126" r="3"/><circle cx="300" cy="138" r="2.4"/></g><path d="M170 115q-3-6 3-10" style="fill:none;stroke:#d9efbd;stroke-width:4;stroke-linecap:round"/><ellipse cx="175" cy="123" rx="14" ry="9.5" style="fill:#f4dfb0;stroke:var(--soil2);stroke-width:2"/>';
+    if (t === 1) b += ground(106, 94) + '<path d="M175 101q-3 12-12 18m12-18q2 14 12 22m-12-22v28" style="fill:none;stroke:#f4dfb0;stroke-width:2;stroke-linecap:round"/><path d="M175 100C174 88 176 78 175 66" style="fill:none;stroke:var(--leaf2);stroke-width:4;stroke-linecap:round"/>' + leaf(175, 68, 30, -28) + mirrored(leaf(175, 68, 30, -28, 'leaf2'));
+    if (t === 2) b += ground(118, 106) + '<path d="M175 113C171 90 180 60 175 30" style="fill:none;stroke:var(--leaf2);stroke-width:5;stroke-linecap:round"/>' + leaf(174, 94, 36, -18) + leaf(176, 70, 34, -26) + leaf(176, 48, 28, -36) + mirrored(leaf(176, 82, 36, -20, 'leaf2') + leaf(175, 58, 32, -28, 'leaf2')) + leaf(175, 32, 22, -72) + leaf(175, 34, 20, -108, 'leaf2');
+    if (t === 3) b += '<path d="M0 126Q176 112 351 126V150H0Z" style="fill:var(--leaf)"/>' + tree(175, 124, 1.28, 'leaf2') + '<g style="fill:var(--c1)"><circle cx="160" cy="50" r="4"/><circle cx="188" cy="42" r="4"/><circle cx="196" cy="68" r="4"/><circle cx="166" cy="72" r="4"/></g>';
+    if (t >= 4) b += [[48, 114, .8], [312, 112, .86], [236, 112, .84], [118, 112, .82]].map(a => tree(...a, 'leaf2')).join('') + '<path d="M0 122Q176 106 351 122V150H0Z" style="fill:var(--leaf);filter:brightness(.92)"/>' + [[82, 126, 1.02], [272, 126, 1.08], [176, 128, 1.2]].map(a => tree(...a)).join('') + [0, 1, 2, 3].filter(has).map(k => GUEST[k][1]()).join('');
+    return '<svg viewBox="0 0 351 150" role="img" aria-label="' + TIER[Math.min(t, 4)] + '">' + b + '</svg>';
+  }
+
+  // ---------- 화면 바꾸기 ----------
+  let view = 'home';
+  function show(v) { view = v; for (const k of ['home', 'setup', 'play', 'result', 'record']) $(k).hidden = k !== v; $('topBtn').textContent = v === 'home' ? '기록' : '처음'; window.scrollTo(0, 0); }
+  const item = (id, b, small, main) => '<button class="go' + (main ? ' main' : '') + '" data-go="' + id + '"><span><b>' + b + '</b><small>' + small + '</small></span></button>';
+  function home(grown) {
+    clearInterval(tick); S = null;
+    const t = D.tier, right = D.last.filter(x => x).length, ready = D.last.length >= 7 && right >= 7, today = STDG.todaySeed(), dd = D.daily && D.daily.d === today ? D.daily : null;
+    $('scene').innerHTML = scene(t, D.guests); $('scene').className = 'scene' + (grown ? ' pop' : '');
+    $('steps').innerHTML = TIER.map((n, i) => '<span class="' + (i < t || (i === 4 && D.guests) ? 'done' : '') + (i === t ? ' now' : '') + '">' + n + '</span>').join('');
+    const exam = t < 4 ? ['승급 시험: ' + TIER[t] + ' → ' + TIER[t + 1], '다섯 문제 · ' + MIN[t] + '분 · 네 개 이상 맞히면 올라가요'] : ['숲 시험', '다섯 문제 · 7분 · ' + (D.guests < GUEST.length ? '네 개 맞히면 숲에 손님이 와요' : '더 빨리 풀어 보세요')];
+    $('menu').innerHTML = item('exam', exam[0], ready ? '요즘 연습 ' + D.last.length + '문제 가운데 ' + right + '개를 맞혔어요. 올라갈 때예요' : exam[1], true)
+      + item('setup', '연습', '시간제한 없이 · 힌트와 풀이를 보면서')
+      + item('daily', '오늘의 다섯 문제', dd ? '오늘은 ' + dd.ok + '개 · ' + say(dd.s) + (D.streak > 1 ? ' · ' + D.streak + '일째 이어 푸는 중' : '') : '누구나 같은 문제 · 쉬운 것부터 어려운 것까지')
+      + item('friend', '친구와 같은 문제', '번호를 맞추면 같은 다섯 문제가 나와요')
+      + (D.wrong.length ? item('wrong', '틀린 문제 다시 풀기', D.wrong.length + '개가 남아 있어요') : '');
+    show('home');
+  }
+
+  // ---------- 고르는 화면 ----------
+  let lvPick = 0;
+  function setup(kind) {
+    const friend = kind === 'friend'; lvPick = friend || D.level === null ? Math.min(D.tier, 4) : D.level;
+    const types = '<select id="typeSel" aria-label="문제 유형"><option value="">고루 섞어서</option>' + TL.AREAS.map(a => '<optgroup label="' + a + '"><option value="@' + a + '">' + a + ' 문제만</option>' + TL.ORDER.filter(t => AREA_OF(t) === a).map(t => '<option value="' + t + '">' + TL.TYPES[t].name + '</option>').join('') + '</optgroup>').join('') + '</select>';
+    $('setup').innerHTML = '<div class="panel"><h2>' + (friend ? '친구와 같은 문제' : '연습') + '</h2><p class="lab">단계</p><div class="seg full" id="lvSeg">' + TIER.map((n, i) => '<button data-lv="' + i + '">' + n + '</button>').join('') + '</div>'
+      + (friend ? '<p class="lab">번호 네 자리</p><div class="codeRow"><input class="code" id="code" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="번호 네 자리"><button class="btn" id="roll">다른 번호</button></div><p class="sub left">단계와 번호가 같으면 문제도 순서도 같습니다. 번호를 친구에게 알려 주고, 누가 더 많이 더 빨리 맞히는지 견주어 보세요. 힌트는 없습니다.</p>'
+        : '<p class="lab">문제 유형</p>' + types + '<p class="sub left">열 문제가 나옵니다. 틀려도 깎이는 것은 없고, 풀이를 바로 볼 수 있습니다.</p>')
+      + '<div class="controls"><button class="btn primary big" id="goBtn">시작</button></div></div>';
+    const paint = () => $('lvSeg').querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === lvPick)); paint();
+    $('lvSeg').onclick = e => { const b = e.target.closest('button'); if (b) { lvPick = +b.dataset.lv; paint(); } };
+    if (friend) {
+      const roll = () => { $('code').value = String(1000 + Math.floor(Math.random() * 9000)); }; roll(); $('roll').onclick = roll;
+      $('code').oninput = () => { $('code').value = $('code').value.replace(/\D/g, ''); };
+    } else $('typeSel').value = D.type || '';
+    $('goBtn').onclick = () => {
+      if (friend) { const c = $('code').value; if (!/^\d{4}$/.test(c)) { STDG.toast('번호는 숫자 네 자리예요'); return; } start('friend', { level: lvPick, code: c }); } else { D.level = lvPick; D.type = $('typeSel').value; save(); start('practice', { level: lvPick, type: D.type }); }
+    };
+    show('setup');
+  }
+
+  // ---------- 풀기 ----------
+  let S = null, tick = 0;
+  function plan(mode, o) {
+    if (mode === 'exam') { const s = newSeed(), L = Math.min(D.tier, 4) + 1; return TL.pickTypes(STDG.rng('types' + s), 5).map((t, i) => ({ t, l: L, s: s + i })); }
+    if (mode === 'daily') { const s = 'day' + STDG.todaySeed(); return TL.pickTypes(STDG.rng(s), 5).map((t, i) => ({ t, l: i + 1, s: s + '|' + i })); }
+    if (mode === 'friend') { const s = 'f' + o.level + o.code; return TL.pickTypes(STDG.rng(s), 5).map((t, i) => ({ t, l: o.level + 1, s: s + '|' + i })); }
+    if (mode === 'wrong') return D.wrong.slice(0, 10).map(w => ({ t: w.t, l: w.l, s: w.s }));
+    const s = newSeed(), r = STDG.rng('p' + s), T = o.type; let ts;
+    if (!T) ts = TL.pickTypes(r, 10); else if (T[0] === '@') { const a = TL.ORDER.filter(t => AREA_OF(t) === T.slice(1)), k = Math.floor(r() * a.length); ts = Array.from({ length: 10 }, (_, i) => a[(i + k) % a.length]); } else ts = Array(10).fill(T);
+    return ts.map((t, i) => ({ t, l: o.level + 1, s: s + i }));
+  }
+  function start(mode, o) {
+    const items = plan(mode, o || {}); if (!items.length) { home(); return; }
+    S = { mode, o: o || {}, items, i: 0, log: [], sec: 0, limit: mode === 'exam' ? MIN[Math.min(D.tier, 4)] * 60 : 0, run: false };
+    STDG.start(); show('play'); ask();
+    clearInterval(tick); let prev = performance.now();
+    tick = setInterval(() => { const now = performance.now(), dt = (now - prev) / 1000; prev = now; if (!S || !S.run || document.hidden) return; S.sec += Math.min(dt, 1.5); clock(); if (S.limit && S.sec >= S.limit) timeUp(); }, 250);
+  }
+  const helper = () => S.mode === 'practice' || S.mode === 'wrong'; // 시간 없이, 힌트를 보며 푸는 곳
+  function clock() {
+    const el = $('time'); if (helper()) { el.textContent = ''; return; }
+    const left = S.limit ? Math.max(0, S.limit - S.sec) : S.sec; el.textContent = mmss(S.limit ? Math.ceil(left) : left); el.classList.toggle('low', !!S.limit && left <= 30);
+  }
+  function pips() { $('pips').innerHTML = S.items.map((_, k) => '<i class="' + (S.log[k] ? (S.log[k].ok ? 'ok' : 'no') : k === S.i ? 'cur' : '') + '"></i>').join(''); }
+  function draw(p) {
+    $('ask').textContent = p.ask; $('ask').hidden = !p.ask; $('fig').innerHTML = p.fig; $('fig').hidden = !p.fig;
+    $('opts').className = 'opts ' + p.optCls + ' k' + p.opts.length; $('opts').innerHTML = p.opts.map((o, i) => '<button data-i="' + i + '" aria-label="보기 ' + (i + 1) + (/</.test(o) ? '' : ' ' + o) + '"><i>' + (i + 1) + '</i>' + o + '</button>').join('');
+    $('tip').hidden = true; $('why').hidden = true;
+  }
+  function ask() {
+    const it = S.items[S.i], p = build(it); S.p = p; S.sel = []; S.hint = false; S.done = false; S.from = S.sec; S.run = true;
+    $('chip').textContent = TL.TYPES[p.type].name + (S.mode === 'daily' || S.mode === 'wrong' ? ' · ' + TIER[p.level - 1] : ''); pips(); clock(); draw(p); bar(); window.scrollTo(0, 0);
+  }
+  function bar() {
+    const b = [], need = S.p.input === 'multi' && S.p.need;
+    if (!S.done) {
+      if (helper()) b.push(['hint', '힌트', S.hint]);
+      b.push(['give', '모르겠어요'], ['ok', need ? '확인 (' + S.sel.length + '/' + need + ')' : '확인', need ? S.sel.length !== need : !S.sel.length, 1]);
+    } else {
+      if (S.mode === 'practice') b.push(['more', '비슷한 문제 더']);
+      b.push(['next', S.i + 1 < S.items.length ? '다음 문제' : '결과 보기', false, 1]);
+    }
+    $('bar').innerHTML = b.map(([k, t, off, pri]) => '<button class="btn' + (pri ? ' primary' : '') + '" data-act="' + k + '"' + (off ? ' disabled' : '') + '>' + t + '</button>').join('');
+  }
+  function choose(i) {
+    if (!S || S.done || i < 0 || i >= S.p.opts.length) return;
+    if (S.p.input === 'multi') { if (S.sel.includes(i)) S.sel = S.sel.filter(x => x !== i); else { S.sel.push(i); if (S.p.need && S.sel.length > S.p.need) S.sel.shift(); } } else if (S.sel[0] === i) { submit(); return; } else S.sel = [i];
+    $('opts').querySelectorAll('button').forEach((b, k) => { b.classList.toggle('sel', S.sel.includes(k)); b.setAttribute('aria-pressed', S.sel.includes(k)); }); bar();
+  }
+  const same = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+  function whyHtml(p, ok, none) {
+    const word = /^(names|nums)/.test(p.optCls), ans = word ? p.answer.map(i => p.opts[i]).join(', ') : p.optCls === 'faces' ? '' : p.answer.map(i => i + 1).join(', ') + '번';
+    return '<h3>' + (ok ? '맞았어요' : (none ? '풀이' : '아쉬워요') + (ans ? ' · 정답 ' + ans : '')) + '</h3>' + p.why.map(w => '<p>' + w + '</p>').join('') + (p.whyFig ? '<div class="wf">' + p.whyFig + '</div>' : '');
+  }
+  function mark(p, sel) { $('opts').classList.add('locked'); $('opts').querySelectorAll('button').forEach((b, k) => { b.classList.remove('sel'); if (p.answer.includes(k)) b.classList.add('right'); else if (sel.includes(k)) b.classList.add('wrong'); }); }
+  function settle(none) {
+    const p = S.p, it = S.items[S.i], ok = !none && same(S.sel, p.answer), sec = S.sec - S.from; S.done = true; S.run = false;
+    S.log[S.i] = { ok, sel: S.sel.slice(), sec, hint: S.hint, none };
+    const st = D.stat[p.type] || (D.stat[p.type] = [0, 0]); st[1]++; if (ok && !S.hint) st[0]++;
+    if (S.mode === 'practice' && p.level === D.tier + 1) D.last = D.last.concat(ok && !S.hint ? 1 : 0).slice(-10);
+    const at = D.wrong.findIndex(w => w.s === it.s && w.t === it.t);
+    if (ok && at >= 0) D.wrong.splice(at, 1); if (!ok && at < 0) D.wrong = D.wrong.concat({ t: it.t, l: it.l, s: it.s }).slice(-30); save();
+    mark(p, S.sel); $('tip').hidden = true;
+    const w = $('why'); w.className = 'why' + (ok ? '' : ' no'); w.innerHTML = whyHtml(p, ok, none); w.hidden = false; pips(); bar();
+    const q = w.getBoundingClientRect(), vh = window.innerHeight - 74; if (q.bottom > vh) window.scrollBy({ top: Math.min(q.bottom - vh, q.top - 130), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const nx = S.items[S.i + 1]; if (nx && !nx.p) setTimeout(() => build(nx), 60); // 다음 문제를 미리 만든다
+  }
+  const submit = () => { if (S && !S.done && S.sel.length && !(S.p.need && S.sel.length !== S.p.need)) settle(false); };
+  function timeUp() { S.run = false; for (let k = 0; k < S.items.length; k++) if (!S.log[k]) S.log[k] = { ok: false, sel: [], sec: k === S.i ? S.sec - S.from : 0, late: true }; result(true); }
+  const acts = {
+    hint() { S.hint = true; $('tip').textContent = S.p.hint; $('tip').hidden = false; bar(); $('tip').scrollIntoView({ block: 'nearest' }); },
+    give() { S.sel = []; settle(true); }, ok: submit,
+    next() { if (S.i + 1 < S.items.length) { S.i++; ask(); } else result(false); },
+    more() { const it = S.items[S.i]; S.items.splice(S.i + 1, 0, { t: it.t, l: it.l, s: newSeed() }); S.i++; ask(); },
+    back() { S.review = false; show('result'); },
+  };
+
+  // ---------- 결과 ----------
+  function shareText(ok) {
+    const sq = S.log.map(x => x.ok ? '🟩' : '🟥').join(''), d = STDG.todaySeed().split('-');
+    return (S.mode === 'daily' ? '생각 사다리 · 오늘의 다섯 문제 · ' + +d[1] + '월 ' + +d[2] + '일' : '생각 사다리 · ' + TIER[S.o.level] + ' 단계 ' + S.o.code + '번') + '\n' + sq + ' ' + ok + '개 · ' + say(S.sec) + (S.mode === 'friend' ? '\n단계와 번호를 똑같이 넣으면 같은 문제가 나와요.' : '');
+  }
+  function result(late) {
+    clearInterval(tick); S.run = false;
+    const ok = S.log.filter(x => x.ok).length, n = S.items.length, win = S.mode === 'exam' ? ok >= 4 : ok >= Math.ceil(n * .7), t0 = D.tier; let head, text, btn, grown = false;
+    if (S.mode === 'exam' && win) {
+      grown = true;
+      if (t0 < 4) { D.tier++; D.level = null; D.last = []; head = J(TIER[D.tier], '이', '가') + ' 되었어요'; text = TIER[t0] + ' 단계를 넘었습니다.'; } else { const g = GUEST[D.guests]; if (g) { D.guests++; head = '숲에 ' + J(g[0], '이', '가') + ' 찾아왔어요'; } else head = '숲 시험을 또 넘었어요'; text = '가장 어려운 다섯 문제였습니다.'; }
+      btn = [['home', '처음으로', 1], ['setup', '연습하기']];
+    } else if (S.mode === 'exam') { head = late ? '시간이 다 됐어요' : '조금 모자라요'; text = '네 개를 맞히면 올라갑니다. 다시 보면 문제가 새로 나옵니다.'; btn = [['exam', '다시 보기', 1], ['setup', '연습하기']]; } else if (S.mode === 'daily') {
+      const today = STDG.todaySeed();
+      if (!D.daily || D.daily.d !== today) {
+        const y = new Date(); y.setDate(y.getDate() - 1); const yd = y.getFullYear() + '-' + pad(y.getMonth() + 1) + '-' + pad(y.getDate());
+        D.streak = D.daily && D.daily.d === yd ? D.streak + 1 : 1; D.daily = { d: today, ok, s: Math.round(S.sec) }; text = (D.streak > 1 ? D.streak + '일째 이어 풀었어요. ' : '') + '내일 새 문제가 나옵니다.';
+      } else text = '오늘 첫 기록은 ' + D.daily.ok + '개, ' + say(D.daily.s) + '입니다.';
+      head = '오늘의 다섯 문제'; btn = [['copy', '결과 복사', 1], ['home', '처음으로']];
+    } else if (S.mode === 'friend') { head = TIER[S.o.level] + ' 단계 ' + S.o.code + '번'; text = '친구도 같은 단계와 번호로 풀면 바로 견줄 수 있어요.'; btn = [['copy', '결과 복사', 1], ['friend', '다른 번호']]; } else if (S.mode === 'wrong') {
+      head = ok + '개를 다시 맞혔어요'; text = D.wrong.length ? '아직 ' + D.wrong.length + '개가 남아 있습니다.' : '틀린 문제를 모두 풀었습니다.'; btn = D.wrong.length ? [['wrong', '더 풀기', 1], ['home', '처음으로']] : [['home', '처음으로', 1]];
+    } else {
+      const h = S.log.filter(x => x.hint).length, ready = D.last.length >= 7 && D.last.filter(x => x).length >= 7 && S.o.level === D.tier;
+      head = '연습 ' + n + '문제'; text = (h ? '힌트를 본 문제 ' + h + '개. ' : '') + (ready ? '이만하면 시험을 봐도 좋겠어요.' : ok < n ? '틀린 문제는 처음 화면에서 다시 풀 수 있어요.' : '모두 맞혔어요.'); btn = [ready ? ['exam', '시험 보기', 1] : ['again', '한 번 더', 1], ['home', '처음으로']];
+    }
+    save(); STDG.finish({ win, score: ok }); STDG.best(D.tier * 10 + D.guests, 'high');
+    const share = S.mode === 'daily' || S.mode === 'friend';
+    $('result').innerHTML = (grown ? '<div class="scene pop">' + scene(D.tier, D.guests) + '</div>' : '') + '<div class="panel result"><h2>' + head + '</h2><p class="big">' + ok + ' / ' + n + '</p>' + (n <= 10 ? '<p class="sq" aria-hidden="true">' + S.log.map(x => x.ok ? '🟩' : '🟥').join('') + '</p>' : '') + (helper() ? '' : '<p class="sub">걸린 시간 ' + say(S.sec) + (S.limit ? ' (제한 ' + S.limit / 60 + '분)' : '') + '</p>') + '<p>' + text + '</p>'
+      + (share ? '<textarea class="share" id="shareBox" rows="3" readonly aria-label="복사할 결과">' + shareText(ok) + '</textarea>' : '') + '<div class="controls">' + btn.map(([k, t, pri]) => '<button class="btn' + (pri ? ' primary' : '') + '" data-go="' + k + '">' + t + '</button>').join('') + '</div>'
+      + '<div class="review">' + S.items.map((it, k) => '<button data-see="' + k + '">' + (S.log[k].ok ? '<b class="g">○</b>' : '<b class="b">✕</b>') + '<span>' + (k + 1) + '. ' + TL.TYPES[it.t].name + '</span><em>' + (S.log[k].late ? '시간 끝' : say(S.log[k].sec)) + ' · 풀이</em></button>').join('') + '</div></div>';
+    show('result');
+  }
+  function review(k) {
+    const p = build(S.items[k]), L = S.log[k]; show('play'); S.review = true; S.done = true; S.i = k; $('chip').textContent = (k + 1) + '. ' + TL.TYPES[p.type].name; $('time').textContent = ''; pips(); draw(p); mark(p, L.sel);
+    $('why').className = 'why' + (L.ok ? '' : ' no'); $('why').innerHTML = whyHtml(p, L.ok, !L.sel.length); $('why').hidden = false; $('bar').innerHTML = '<button class="btn primary" data-act="back">결과로</button>';
+  }
+  async function copy() {
+    const box = $('shareBox'); let done = false;
+    try { await navigator.clipboard.writeText(box.value); done = true; } catch (e) { box.focus(); box.select(); try { done = document.execCommand('copy'); } catch (e2) { /* 막힌 브라우저 */ } }
+    STDG.toast(done ? '복사했어요' : '글을 길게 눌러 복사해 주세요');
+  }
+
+  // ---------- 기록 ----------
+  function record() {
+    clearInterval(tick); S = null;
+    const g = STDG.stats(), add = (a, s) => [a[0] + s[0], a[1] + s[1]], of = t => D.stat[t] || [0, 0], tot = TL.ORDER.map(of).reduce(add, [0, 0]);
+    const row = (n, s, c) => '<div class="' + (c || '') + '"><span>' + n + '</span><i><u style="width:' + (s[1] ? Math.round(s[0] / s[1] * 100) : 0) + '%"></u></i><em>' + (s[1] ? s[0] + ' / ' + s[1] : '-') + '</em></div>';
+    $('record').innerHTML = '<div class="hud"><div class="stat"><b>' + TIER[Math.min(D.tier, 4)] + '</b><span>단계</span></div><div class="stat"><b>' + tot[1] + '</b><span>푼 문제</span></div><div class="stat"><b>' + g.days.length + '일</b><span>들른 날</span></div></div><div class="panel"><h2>유형마다 맞힌 문제</h2><div class="bars">'
+      + TL.AREAS.map(a => { const ts = TL.ORDER.filter(t => AREA_OF(t) === a); return row(a, ts.map(of).reduce(add, [0, 0]), 'area') + ts.map(t => row(TL.TYPES[t].name, of(t))).join(''); }).join('') + '</div><p class="sub left">힌트를 본 문제는 맞힌 수에 넣지 않습니다. 기록은 이 브라우저에만 남습니다.</p></div><div class="controls"><button class="btn" data-go="wipe">기록 지우기</button></div>';
+    show('record');
+  }
+  const go = {
+    exam: () => start('exam'), setup: () => setup('practice'), daily: () => start('daily'), friend: () => setup('friend'), wrong: () => start('wrong'), home: () => home(), copy, again: () => start('practice', S.o),
+    wipe: () => STDG.overlay('기록을 지울까요?', '단계와 유형별 기록, 틀린 문제가 모두 지워집니다.', [{ label: '지우기', onClick: () => { D = blank(); save(); home(); } }, { label: '그만두기', primary: true }]),
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.go) go[b.dataset.go](); else if (b.dataset.act) acts[b.dataset.act](); else if (b.dataset.see) review(+b.dataset.see); else if (b.dataset.i && view === 'play' && S && !S.review) choose(+b.dataset.i);
+  });
+  $('topBtn').onclick = () => {
+    if (view === 'home') { record(); return; }
+    if (view === 'play' && S && !S.review && !helper()) { S.run = false; STDG.overlay('그만둘까요?', '지금까지 푼 것은 사라집니다.', [{ label: '그만두기', onClick: () => home() }, { label: '계속 풀기', primary: true, onClick: () => { if (S && !S.done) S.run = true; } }]); } else home();
+  };
+  document.addEventListener('keydown', e => {
+    if (view !== 'play' || !S || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.overlay.show')) return;
+    if (S.review) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); acts.back(); } return; }
+    if (/^[1-9]$/.test(e.key) && !S.done) { const i = +e.key - 1; if (S.p.input === 'multi' || S.sel[0] !== i) choose(i); } else if (e.key === 'Enter') { e.preventDefault(); if (S.done) acts.next(); else submit(); } else if (e.key === 'h' && helper() && !S.done) acts.hint();
+  });
+  STDG.init('think-ladder'); home();
+  window.TLUI = { state: () => S, data: () => D, start, set: d => { Object.assign(D, d); save(); home(); } }; // 확인용
+})();
+</script>
+</body>
+</html>

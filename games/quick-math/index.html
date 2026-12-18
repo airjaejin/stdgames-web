@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>암산 1분 · STDGames</title>
+<meta name="claude:search" content="암산 1분: 손 빠르기 게임. 규칙: 1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .timebar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; max-width: 420px; margin: 0 auto 12px; }
+  .timebar i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; }
+  .timebar.low i { background: var(--bad); }
+  .problem {
+    max-width: 420px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 14px 10px 10px; text-align: center; position: relative;
+  }
+  .expr { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .5px; min-height: 57px; white-space: nowrap; }
+  .answer {
+    display: inline-block; min-width: 110px; margin-top: 4px; padding: 2px 14px; border-bottom: 3px solid var(--accent);
+    font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; min-height: 51px;
+  }
+  .answer.good { color: var(--good); border-color: var(--good); }
+  .answer.bad { color: var(--bad); border-color: var(--bad); }
+  .fb { min-height: 24px; font-size: 15px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .fb.tip { color: var(--muted); font-weight: 400; font-size: 14px; }
+  .fb.good { color: var(--good); } .fb.bad { color: var(--bad); }
+  .lvl { position: absolute; right: 10px; top: 6px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 420px; margin: 12px auto 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .pad button {
+    height: 58px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow);
+    font-size: 26px; font-weight: 700; cursor: pointer; touch-action: manipulation;
+  }
+  .pad button.small { font-size: 16px; color: var(--muted); }
+  .pad button:active, .pad button.hit { background: var(--line); }
+  .pad.off button { opacity: .45; }
+  .startbox { position: absolute; left: 0; right: 0; bottom: 30px; text-align: center; }
+  .startbox[hidden] { display: none; }
+  .startbox .btn { min-width: 140px; min-height: 52px; font-size: 18px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>암산 1분</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다.</p>
+  <div class="hud">
+    <div class="stat"><b id="time">60.0</b><span>남은 초</span></div>
+    <div class="stat"><b id="score">0</b><span>점수</span></div>
+    <div class="stat"><b id="streak">0</b><span>연속</span></div>
+    <div class="stat"><b id="best">-</b><span>최고</span></div>
+  </div>
+  <div class="timebar" id="timebar"><i id="timefill"></i></div>
+  <div class="problem">
+    <span class="lvl" id="lvl"></span>
+    <div class="expr" id="expr">준비</div>
+    <div class="answer" id="answer">&nbsp;</div>
+    <div class="fb" id="fb"></div>
+    <div class="startbox" id="startbox"><button class="btn primary" id="startBtn">시작</button></div>
+  </div>
+  <div class="pad off" id="pad">
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+    <button data-k="del" class="small">지움</button><button data-k="0">0</button><button data-k="skip" class="small">넘김</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>시작을 누르면 60초가 흐른다. 아래 숫자판으로 답을 누른다. 키보드 숫자도 된다(Backspace 지움, Enter 넘김).</li>
+      <li>답의 자릿수만큼 누르면 바로 채점한다. 틀리면 바로 다음 문제로 가고, 아래 줄에 앞 문제의 정답을 보여 준다.</li>
+      <li>연속으로 맞히면 문제가 어려워진다(덧셈·뺄셈 → 곱셈·나눗셈 → 두 자리 곱셈). 틀리거나 넘기면 연속이 끊겨 다시 쉬워진다.</li>
+      <li>한 문제에 1점, 연속 6번째부터 2점, 11번째부터 3점… 최대 5점까지 오른다.</li>
+      <li>나눗셈은 언제나 나누어떨어지고, 뺄셈 답은 0 이상이다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+const QM = (function () {
+  const MAXLV = 7;
+  function level(streak) { return Math.min(MAXLV, Math.floor(streak / 3)); }
+  function points(streak) { return 1 + Math.min(4, Math.floor((streak - 1) / 5)); } // streak: 이번 답을 포함한 연속
+  function gen(lv, rnd) {
+    const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+    const pick = a => a[Math.floor(rnd() * a.length)];
+    const add = (lo, hi) => { const a = ri(lo, hi), b = ri(lo, hi); return { a, b, op: '+', ans: a + b }; };
+    const sub = (lo, hi) => { let a = ri(lo, hi), b = ri(lo, hi); if (b > a) [a, b] = [b, a]; return { a, b, op: '−', ans: a - b }; };
+    const mul = (a1, a2, b1, b2) => { let a = ri(a1, a2), b = ri(b1, b2); if (rnd() < .5) [a, b] = [b, a]; return { a, b, op: '×', ans: a * b }; };
+    const div = (q1, q2, d1, d2) => { const q = ri(q1, q2), d = ri(d1, d2); return { a: q * d, b: d, op: '÷', ans: q }; };
+    switch (lv) {
+      case 0: return pick([() => add(1, 9), () => sub(1, 12)])();
+      case 1: return pick([() => add(3, 19), () => sub(5, 20)])();
+      case 2: return pick([() => add(10, 49), () => sub(10, 60), () => mul(2, 5, 2, 9)])();
+      case 3: return pick([() => add(15, 89), () => sub(20, 99), () => mul(2, 9, 3, 9), () => div(2, 9, 2, 9)])();
+      case 4: return pick([() => add(50, 199), () => sub(40, 199), () => mul(3, 12, 4, 12), () => div(3, 12, 3, 9)])();
+      case 5: return pick([() => add(100, 499), () => sub(100, 499), () => mul(11, 25, 2, 9), () => div(6, 15, 4, 12)])();
+      case 6: return pick([() => sub(150, 999), () => mul(12, 39, 3, 9), () => mul(11, 19, 11, 15), () => div(11, 25, 3, 9)])();
+      default: return pick([() => add(250, 999), () => mul(21, 59, 4, 9), () => mul(12, 25, 12, 19), () => div(12, 40, 6, 15)])();
+    }
+  }
+  return { gen, level, points, MAXLV };
+})();
+if (typeof module !== 'undefined') module.exports = QM;
+</script>
+<script>
+'use strict';
+STDG.init('quick-math');
+const DUR = 60000;
+const $ = id => document.getElementById(id);
+const exprEl = $('expr'), ansEl = $('answer'), fbEl = $('fb'), padEl = $('pad');
+let st = null; // {t0, score, streak, correct, wrong, cur, input, lock, end}
+let rafId = 0, rnd = STDG.rng((Math.random() * 4294967296) >>> 0);
+let lastKey = '';
+
+function showBest() { const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b; }
+function setHud() {
+  $('score').textContent = st ? st.score : 0;
+  $('streak').textContent = st ? st.streak : 0;
+}
+function idle() {
+  cancelAnimationFrame(rafId);
+  st = null;
+  exprEl.textContent = '준비';
+  ansEl.textContent = ' '; ansEl.className = 'answer';
+  fbEl.textContent = '시작을 누르고 답을 숫자판으로 누른다'; fbEl.className = 'fb tip';
+  $('lvl').textContent = '';
+  $('time').textContent = shownTime = '60.0'; $('timefill').style.transform = 'scaleX(1)'; $('timebar').classList.remove('low');
+  $('startbox').hidden = false; padEl.classList.add('off');
+  setHud(); showBest();
+}
+function start() {
+  STDG.hideOverlay();
+  STDG.start();
+  rnd = STDG.rng((Math.random() * 4294967296) >>> 0);
+  ansEl.style.visibility = '';
+  st = { t0: performance.now(), score: 0, streak: 0, correct: 0, wrong: 0, cur: null, input: '', lock: false, end: false, key: '' };
+  $('startbox').hidden = true; padEl.classList.remove('off');
+  fbEl.textContent = ''; fbEl.className = 'fb';
+  next(); setHud(); tick();
+}
+function next() {
+  let p;
+  do { p = QM.gen(QM.level(st.streak), rnd); } while (p.a + p.op + p.b === st.key);
+  st.key = p.a + p.op + p.b;
+  st.cur = p; st.input = ''; st.lock = false;
+  exprEl.textContent = p.a + ' ' + p.op + ' ' + p.b + ' =';
+  ansEl.textContent = ' '; ansEl.className = 'answer';
+  $('lvl').textContent = '단계 ' + (QM.level(st.streak) + 1);
+}
+function judge(skip) {
+  const ok = !skip && Number(st.input) === st.cur.ans;
+  st.lock = true;
+  if (ok) {
+    st.streak++; st.correct++;
+    const pts = QM.points(st.streak);
+    st.score += pts;
+    ansEl.className = 'answer good';
+    fbEl.className = 'fb good'; fbEl.textContent = '✓ 맞음 +' + pts + (st.streak >= 3 ? ' · ' + st.streak + '연속' : '');
+    setHud();
+    setTimeout(() => { if (st && !st.end) next(); }, 140);
+  } else {
+    st.streak = 0; st.wrong++;
+    ansEl.className = 'answer bad';
+    ansEl.innerHTML = skip ? '&ndash;' : '<s>' + st.input + '</s>';
+    // 오래 멈추지 않는다: 0.2초 뒤 다음 문제, 앞 문제의 정답은 아래 줄에 남긴다
+    const c = st.cur, eq = c.a + ' ' + c.op + ' ' + c.b + ' = ' + c.ans;
+    fbEl.className = 'fb bad'; fbEl.textContent = (skip ? '넘김 · ' : '✗ ' + st.input + ([1, 1, 0, 1, 0, 0, 1, 1, 1, 0][+st.input.slice(-1)] ? '이' : '가') + ' 아니라 ') + eq;
+    setHud();
+    setTimeout(() => { if (st && !st.end) next(); }, 200);
+  }
+}
+function press(k) {
+  if (!st || st.end || st.lock) return;
+  if (k === 'del') { st.input = st.input.slice(0, -1); ansEl.textContent = st.input || ' '; return; }
+  if (k === 'skip') { judge(true); return; }
+  if (st.input.length >= 6) return;
+  st.input += k;
+  ansEl.textContent = st.input;
+  if (st.input.length >= String(st.cur.ans).length) judge(false);
+}
+let shownTime = '';
+function tick() {
+  if (!st) return;
+  const left = Math.max(0, DUR - (performance.now() - st.t0));
+  const tt = (left / 1000).toFixed(1); if (tt !== shownTime) { shownTime = tt; $('time').textContent = tt; }
+  $('timefill').style.transform = 'scaleX(' + (left / DUR) + ')';
+  $('timebar').classList.toggle('low', left < 10000);
+  if (left <= 0) { finish(); return; }
+  rafId = requestAnimationFrame(tick);
+}
+function finish() {
+  st.end = true; padEl.classList.add('off');
+  exprEl.textContent = '끝!'; ansEl.textContent = ' '; ansEl.className = 'answer'; fbEl.textContent = ''; ansEl.style.visibility = 'hidden';
+  STDG.finish({ win: st.score > 0, score: st.score });
+  const isBest = st.score > 0 && STDG.best(st.score, 'high');
+  showBest();
+  const total = st.correct + st.wrong;
+  STDG.overlay(isBest ? '새 최고 기록!' : '시간 끝',
+    '점수 ' + st.score + '점\n맞힘 ' + st.correct + ' / ' + total + '문제' + (total ? ' (' + Math.round(st.correct / total * 100) + '%)' : ''),
+    [{ label: '다시', primary: true, onClick: start }, { label: '닫기', onClick: () => { $('startbox').hidden = false; } }]);
+}
+
+padEl.addEventListener('pointerdown', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  e.preventDefault();
+  b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 90);
+  press(b.dataset.k);
+});
+document.addEventListener('keydown', e => {
+  if (/^[0-9]$/.test(e.key)) { press(e.key); e.preventDefault(); }
+  else if (e.key === 'Backspace') { press('del'); e.preventDefault(); }
+  else if (e.key === 'Enter') { if (!st || st.end) { if (!document.querySelector('.overlay.show')) start(); } else press('skip'); e.preventDefault(); }
+});
+$('startBtn').onclick = start;
+$('newBtn').onclick = () => { if (st && !st.end) idle(); start(); };
+idle();
+</script>
+</body>
+</html>

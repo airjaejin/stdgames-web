@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도형 규칙 찾기 · STDGames</title>
+<meta name="claude:search" content="도형 규칙 찾기: 생각하는 퍼즐. 규칙: 3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  /* 한 칸 크기: 375×667 폰에서 표, 보기 여섯, 다음 단추가 한 화면에 들게 높이에 맞춘다 */
+  :root { --c: clamp(56px, calc((100vh - 262px) / 5.3), 92px); }
+  @supports (height: 100svh) { :root { --c: clamp(56px, calc((100svh - 262px) / 5.3), 92px); } }
+  .hud { margin: 0 0 8px; gap: 6px; }
+  .hud .stat { padding: 1px 10px; min-width: 64px; }
+  .hud .stat b { font-size: 17px; line-height: 1.25; }
+  .hud .stat span { display: block; line-height: 1.3; }
+  .mx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; width: calc(var(--c) * 3 + 4px); max-width: 100%; margin: 0 auto;
+        background: var(--panel); border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; }
+  .mx > div { aspect-ratio: 1 / 1; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+  .mx > div:nth-child(3n) { border-right: 0; }
+  .mx > div:nth-child(n+7) { border-bottom: 0; }
+  .mx svg, .opts svg { width: 100%; height: 100%; display: block; }
+  .mx .q { font-size: calc(var(--c) * 0.5); font-weight: 800; color: var(--accent); background: var(--bg); }
+  .mx .q.filled { background: var(--panel); }
+  .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: calc(var(--c) * 3.3 + 12px); max-width: 100%; margin: 8px auto 0; touch-action: manipulation; }
+  .opts button { position: relative; aspect-ratio: 1 / 1; padding: 4px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); box-shadow: var(--shadow); cursor: pointer; }
+  .opts button i { position: absolute; left: 5px; top: 1px; font-style: normal; font-size: 13px; line-height: 1.3; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .opts button.right i, .opts button.wrong i { font-weight: 700; color: var(--ink); }
+  .opts button.right::after, .opts button.wrong::after { position: absolute; right: 5px; top: 1px; font-size: 14px; font-weight: 800; line-height: 1.3; }
+  .opts button.right::after { content: '✓'; color: var(--good); }
+  .opts button.wrong::after { content: '✗'; color: var(--bad); }
+  .opts button.right { border-color: var(--good); box-shadow: 0 0 0 3px var(--good); }
+  .opts button.wrong { border-color: var(--bad); box-shadow: 0 0 0 3px var(--bad); }
+  .opts.locked button:not(.right):not(.wrong) { opacity: .5; }
+  .explain { max-width: 420px; margin: 8px auto 0; text-align: center; font-size: 14px; }
+  .explain .row { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; flex-wrap: wrap; }
+  .explain .row .btn { min-height: 40px; padding: 0 14px; }
+  #verdict { word-break: keep-all; }
+  #why { word-break: keep-all; }
+  .explain .hintline { color: var(--ink); margin: 4px 0 0; }
+  .explain b.good { color: var(--good); } .explain b.bad { color: var(--bad); }
+  .explain ul { text-align: left; margin: 6px 0 0; padding-left: 20px; color: var(--muted); }
+  /* 어두운 화면에서도 도형 칸은 밝은 종이로 둔다: '검정' 무늬가 정말 검게 보이도록 */
+  @media (prefers-color-scheme: dark) {
+    .mx, .opts button, .defs { --panel: #f1f0ec; --ink: #1f2328; --muted: #5d6269; --line: #cfcdc6; --bg: #e2e0da; --accent: #2f6fde; color: #1f2328; }
+    .opts.locked button:not(.right):not(.wrong) { opacity: .4; }
+  }
+  .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" focusable="false"><defs>
+  <pattern id="pqStripe" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">
+    <rect width="5" height="5" style="fill:var(--panel)"/><line x1="1.2" y1="0" x2="1.2" y2="5" style="stroke:var(--ink)" stroke-width="2.2"/>
+  </pattern>
+</defs></svg>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>도형 규칙 찾기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다.</p>
+  <div class="hud">
+    <div class="stat"><b id="qn">1/10</b><span>문제</span></div>
+    <div class="stat"><b id="score">0</b><span>맞힘</span></div>
+    <div class="stat"><b id="best">-</b><span>최고</span></div>
+    <div class="stat"><b id="lvnum">1</b><span id="lvtag">쉬움</span></div>
+  </div>
+  <div class="mx" id="mx"></div>
+  <div class="opts" id="opts"></div>
+  <div class="explain">
+    <div class="row"><span id="verdict"></span><button class="btn" id="hintBtn">힌트</button><button class="btn primary" id="nextBtn" hidden>다음 문제</button></div>
+    <div id="why"></div>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>재미로 푸는 도형 퍼즐이다. 지능이나 능력을 재는 검사가 아니다.</li>
+      <li>표의 가로줄(또는 세로줄)마다 같은 규칙이 숨어 있다. 오른쪽 아래 빈칸에 들어갈 도형을 아래 여섯 개 중에서 고른다. 답은 하나뿐이다.</li>
+      <li>바뀌는 것: 모양, 개수, 크기, 무늬(빈칸·빗금·검정), 방향, 배경 선.</li>
+      <li>규칙의 종류: 그대로 / 하나씩 늘거나 줄기(개수, 변의 수) / 한 단계씩 커지거나 작아지기 / 90°씩 돌기 / 세 가지가 줄마다 한 번씩 / 앞 두 칸의 선 겹치기 / 앞 두 칸 중 한쪽에만 있는 선만 남기기.</li>
+      <li>한 판 10문제, 뒤로 갈수록 바뀌는 것이 많아진다. 한 문제에 한 번만 고를 수 있다. 고르면 규칙 풀이를 보여 준다.</li>
+      <li><b>힌트</b>는 공짜다. 한 번 누르면 무엇이 바뀌는지, 한 번 더 누르면 그 규칙 하나를 알려 준다.</li>
+      <li>키보드: 1~6으로 고르기, H로 힌트, Enter로 다음 문제.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+const PQ = (function () {
+  const SHAPES_A = ['circle', 'triangle', 'square', 'pentagon', 'hexagon', 'star', 'cross', 'diamond'];
+  const SIDES = ['triangle', 'square', 'pentagon', 'hexagon'];
+  const SHAPES_B = ['triangle', 'arrow', 'semi'];
+  const ATTRS = ['shape', 'count', 'size', 'fill', 'rot', 'lines'];
+  const NAME = { shape: '모양', count: '개수', size: '크기', fill: '무늬', rot: '방향', lines: '선' };
+  const SHAPE_KO = { circle: '원', triangle: '세모', square: '네모', pentagon: '오각형', hexagon: '육각형', star: '별', cross: '십자', diamond: '마름모', arrow: '화살표', semi: '반원' };
+  const FILL_KO = ['빈칸', '빗금', '검정'], SIZE_KO = ['작게', '중간', '크게'];
+  const LEVEL_OF_Q = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5];
+
+  // ---------- 규칙 검사 (보기마다 모든 성질에 대해 어떤 규칙이든 하나는 맞는지) ----------
+  function ordv(attr, v) {
+    if (attr === 'shape') { const i = SIDES.indexOf(v); return i < 0 ? null : i; }
+    if (attr === 'count' || attr === 'size' || attr === 'fill' || attr === 'rot') return v;
+    return null;
+  }
+  const rowsOf = g => [g[0], g[1], g[2]];
+  const colsOf = g => [0, 1, 2].map(c => [g[0][c], g[1][c], g[2][c]]);
+  const allEq = l => l[0] === l[1] && l[1] === l[2];
+  function isConst(lines) { return lines.every(allEq); }
+  function isDist(lines) {
+    const key = l => l.map(String).sort().join('|');
+    return lines.every(l => new Set(l).size === 3) && lines.every(l => key(l) === key(lines[0]));
+  }
+  function isProg(attr, lines) {
+    let d0 = null;
+    for (const l of lines) {
+      const o = l.map(v => ordv(attr, v));
+      if (o.some(x => x === null)) return false;
+      let d1 = o[1] - o[0], d2 = o[2] - o[1];
+      if (attr === 'rot') { d1 = (d1 + 4) % 4; d2 = (d2 + 4) % 4; if (d1 === 2) return false; }
+      if (d1 === 0 || d1 !== d2) return false;
+      if (d0 === null) d0 = d1; else if (d0 !== d1) return false;
+    }
+    return true;
+  }
+  const isOr = lines => lines.every(l => (l[0] | l[1]) === l[2]);
+  const isXor = lines => lines.every(l => (l[0] ^ l[1]) === l[2]);
+  function attrOK(attr, g) {
+    const R = rowsOf(g), C = colsOf(g);
+    if (g.flat().every(v => v === g[0][0])) return true;
+    if (isConst(R) || isConst(C) || isDist(R) || isDist(C)) return true;
+    if (ordv(attr, g[0][0]) !== null && (isProg(attr, R) || isProg(attr, C))) return true;
+    if (attr === 'lines' && (isOr(R) || isOr(C) || isXor(R) || isXor(C))) return true;
+    return false;
+  }
+  function validWith(cells, opt) {
+    const full = cells.slice(0, 8).concat([opt]);
+    return ATTRS.every(a => {
+      const g = [0, 1, 2].map(r => [0, 1, 2].map(c => full[r * 3 + c][a]));
+      return attrOK(a, g);
+    });
+  }
+  const keyOf = c => ATTRS.map(a => c[a]).join(',');
+
+  // ---------- 만들기 ----------
+  function make(level, rnd) {
+    const ri = n => Math.floor(rnd() * n);
+    const pick = a => a[ri(a.length)];
+    const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = ri(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const lineMode = level === 4 ? 'or' : level === 5 ? 'xor' : null;
+      const mode = (!lineMode && level >= 2 && rnd() < 0.35) ? 'B' : 'A';
+      const nVar = { 1: 1, 2: 2, 3: 3, 4: 1, 5: 2 }[level];
+      const domain = {
+        shape: mode === 'B' ? SHAPES_B : SHAPES_A,
+        count: lineMode ? [1] : [1, 2, 3, 4],
+        size: lineMode ? [1] : [0, 1, 2],
+        fill: [0, 1, 2],
+        rot: mode === 'B' ? [0, 1, 2, 3] : [0],
+        lines: [0],
+      };
+      let varying;
+      if (lineMode) varying = shuffle(['shape', 'fill']).slice(0, nVar).concat(['lines']);
+      else if (mode === 'B') varying = ['rot'].concat(shuffle(['count', 'size', 'fill']).slice(0, nVar - 1));
+      else varying = shuffle(['shape', 'count', 'size', 'fill']).slice(0, nVar);
+      const TYPES = {
+        shape: mode === 'B' ? ['dist', 'row'] : ['dist', 'row', 'prog'],
+        count: ['prog', 'dist', 'row'], size: ['prog', 'dist', 'row'], fill: ['dist', 'row', 'prog'],
+        rot: ['prog', 'dist'], lines: [lineMode],
+      };
+      const rules = {}, grid = {};
+      for (const a of ATTRS) {
+        const type = varying.includes(a) ? pick(TYPES[a]) : 'global';
+        const g = [[], [], []];
+        const dom = domain[a];
+        let info = {};
+        if (type === 'global') {
+          let v = pick(dom);
+          if (a === 'count' && !lineMode) v = pick([1, 2, 3]);
+          for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) g[r][c] = v;
+        } else if (type === 'row') {
+          const vals = shuffle(dom).slice(0, 3);
+          for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) g[r][c] = vals[r];
+        } else if (type === 'dist') {
+          const vals = shuffle(dom).slice(0, 3), k = 1 + ri(2);
+          for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) g[r][c] = vals[(c + k * r) % 3];
+        } else if (type === 'prog') {
+          let d;
+          if (a === 'rot') d = pick([1, 3]); else d = pick([1, -1]);
+          info.d = d;
+          for (let r = 0; r < 3; r++) {
+            let s;
+            if (a === 'count') s = d > 0 ? 1 + ri(2) : 3 + ri(2);
+            else if (a === 'size' || a === 'fill') s = d > 0 ? 0 : 2;
+            else if (a === 'shape') s = d > 0 ? ri(2) : 2 + ri(2);
+            else s = ri(4);
+            for (let c = 0; c < 3; c++) {
+              let v = s + d * c;
+              if (a === 'rot') v = ((v % 4) + 4) % 4;
+              g[r][c] = a === 'shape' ? SIDES[v] : v;
+            }
+          }
+        } else { // or / xor
+          const sub = () => { let m = 0; const n = 2 + ri(2); while (bits(m) < n) m |= 1 << ri(8); return m; };
+          let overlapRows = 0;
+          for (let r = 0; r < 3; r++) {
+            let A, B, C;
+            for (;;) {
+              A = sub(); B = sub();
+              if (A === B) continue;
+              C = type === 'or' ? (A | B) : (A ^ B);
+              if (C === A || C === B || C === 0) continue;
+              break;
+            }
+            if (A & B) overlapRows++;
+            g[r] = [A, B, C];
+          }
+          if (type === 'xor' && overlapRows < 2) { g.bad = true; }
+          if (type === 'or' && overlapRows < 1) { g.bad = true; }
+        }
+        rules[a] = { type, info };
+        grid[a] = g;
+      }
+      if (ATTRS.some(a => grid[a].bad)) continue;
+      const cells = [];
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+        const cell = {}; ATTRS.forEach(a => { cell[a] = grid[a][r][c]; }); cells.push(cell);
+      }
+      const answer = cells[8];
+      if (!validWith(cells, answer)) continue;
+      // 같은 표 안에 똑같은 칸이 셋 이상이면 단조로우니 다시
+      const keys = cells.map(keyOf);
+      if (new Set(keys).size < (level === 1 ? 3 : 5)) continue;
+      // 보기: 답에서 성질 하나만 바꾼 것들
+      const changeable = lineMode ? ['lines', 'shape', 'fill'] : (mode === 'B' ? ['rot', 'shape', 'count', 'size', 'fill'] : ['shape', 'count', 'size', 'fill']);
+      const byAttr = {};
+      for (const a of changeable) {
+        const cands = [];
+        if (a === 'lines') { for (let b = 0; b < 8; b++) { const v = answer.lines ^ (1 << b); if (v) cands.push(v); } }
+        else {
+          const dom2 = a === 'count' ? [1, 2, 3, 4] : a === 'size' ? [0, 1, 2] : domain[a];
+          dom2.forEach(v => { if (v !== answer[a]) cands.push(v); });
+        }
+        byAttr[a] = shuffle(cands).map(v => Object.assign({}, answer, { [a]: v }));
+      }
+      // 바뀌는 성질 먼저, 돌아가며 하나씩
+      const order = shuffle(changeable.filter(a => varying.includes(a))).concat(shuffle(changeable.filter(a => !varying.includes(a))));
+      const opts = [answer], seen = new Set([keyOf(answer)]);
+      let guard = 0;
+      while (opts.length < 6 && guard++ < 100) {
+        let added = false;
+        for (const a of order) {
+          if (opts.length >= 6) break;
+          while (byAttr[a].length) {
+            const o = byAttr[a].shift();
+            const k = keyOf(o);
+            if (seen.has(k) || validWith(cells, o)) continue;
+            seen.add(k); opts.push(o); added = true; break;
+          }
+        }
+        if (!added) break;
+      }
+      if (opts.length < 6) continue;
+      const options = shuffle(opts);
+      const validCount = options.filter(o => validWith(cells, o)).length;
+      if (validCount !== 1) continue;
+      return { level, mode, lineMode, cells, answer, options, answerIndex: options.indexOf(answer), rules, varying };
+    }
+    return null;
+  }
+  function bits(m) { let n = 0; while (m) { n += m & 1; m >>= 1; } return n; }
+
+  function explain(p) {
+    const out = [];
+    for (const a of p.varying) {
+      const r = p.rules[a];
+      const n = NAME[a];
+      if (r.type === 'row') out.push(n + ': 가로줄 안에서는 같고, 줄마다 다르다.');
+      else if (r.type === 'dist') out.push(n + ': 가로줄마다 세 가지가 한 번씩 나온다.');
+      else if (r.type === 'prog') {
+        if (a === 'rot') out.push('방향: 오른쪽 칸으로 갈 때마다 ' + (r.info.d === 1 ? '시계 방향' : '시계 반대 방향') + '으로 90°씩 돈다.');
+        else if (a === 'shape') out.push('모양: 오른쪽 칸으로 갈 때마다 변이 하나씩 ' + (r.info.d > 0 ? '는다.' : '준다.'));
+        else if (a === 'fill') out.push('무늬: 오른쪽으로 갈수록 ' + (r.info.d > 0 ? '빈칸 → 빗금 → 검정.' : '검정 → 빗금 → 빈칸.'));
+        else if (a === 'count') out.push('개수: 오른쪽 칸으로 갈 때마다 하나씩 ' + (r.info.d > 0 ? '는다.' : '준다.'));
+        else out.push('크기: 오른쪽 칸으로 갈 때마다 한 단계씩 ' + (r.info.d > 0 ? '커진다.' : '작아진다.'));
+      } else if (r.type === 'or') out.push('선: 셋째 칸 = 첫째 칸과 둘째 칸의 선을 겹친 것.');
+      else if (r.type === 'xor') out.push('선: 셋째 칸 = 앞 두 칸 중 한쪽에만 있는 선. 둘 다 있는 선은 지운다.');
+    }
+    return out;
+  }
+
+  // ---------- 그리기 (SVG 문자열) ----------
+  const R_OF = [10, 15, 20];
+  const POS = { 1: [[50, 50]], 2: [[29, 50], [71, 50]], 3: [[50, 28], [28, 71], [72, 71]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]] };
+  function polyPts(n, r, cx, cy, rot0) {
+    const p = [];
+    for (let i = 0; i < n; i++) { const a = rot0 + i * 2 * Math.PI / n; p.push((cx + r * Math.cos(a)).toFixed(2) + ',' + (cy + r * Math.sin(a)).toFixed(2)); }
+    return p.join(' ');
+  }
+  function shapeSvg(shape, cx, cy, R, rot, style) {
+    const UP = -Math.PI / 2;
+    const tf = rot ? ' transform="rotate(' + rot * 90 + ' ' + cx + ' ' + cy + ')"' : '';
+    let el;
+    switch (shape) {
+      case 'circle': el = '<circle cx="' + cx + '" cy="' + cy + '" r="' + (R * 0.95).toFixed(2) + '"'; break;
+      case 'square': { const h = R * 0.82; el = '<rect x="' + (cx - h).toFixed(2) + '" y="' + (cy - h).toFixed(2) + '" width="' + (2 * h).toFixed(2) + '" height="' + (2 * h).toFixed(2) + '"'; break; }
+      case 'triangle': el = '<polygon points="' + polyPts(3, R * 1.08, cx, cy + R * 0.14, UP) + '"'; break;
+      case 'pentagon': el = '<polygon points="' + polyPts(5, R, cx, cy + R * 0.05, UP) + '"'; break;
+      case 'hexagon': el = '<polygon points="' + polyPts(6, R, cx, cy, 0) + '"'; break;
+      case 'diamond': { const w = R * 0.78, h = R * 1.05; el = '<polygon points="' + [[cx, cy - h], [cx + w, cy], [cx, cy + h], [cx - w, cy]].map(q => q[0].toFixed(2) + ',' + q[1].toFixed(2)).join(' ') + '"'; break; }
+      case 'star': {
+        const p = [];
+        for (let i = 0; i < 10; i++) { const r = i % 2 ? R * 0.45 : R * 1.05, a = UP + i * Math.PI / 5; p.push((cx + r * Math.cos(a)).toFixed(2) + ',' + (cy + 0.06 * R + r * Math.sin(a)).toFixed(2)); }
+        el = '<polygon points="' + p.join(' ') + '"'; break;
+      }
+      case 'cross': {
+        const a = R * 0.32, b = R * 0.92;
+        const pts = [[-a, -b], [a, -b], [a, -a], [b, -a], [b, a], [a, a], [a, b], [-a, b], [-a, a], [-b, a], [-b, -a], [-a, -a]];
+        el = '<polygon points="' + pts.map(q => (cx + q[0]).toFixed(2) + ',' + (cy + q[1]).toFixed(2)).join(' ') + '"'; break;
+      }
+      case 'arrow': {
+        const pts = [[0, -1], [0.75, -0.1], [0.3, -0.1], [0.3, 0.95], [-0.3, 0.95], [-0.3, -0.1], [-0.75, -0.1]];
+        el = '<polygon points="' + pts.map(q => (cx + q[0] * R).toFixed(2) + ',' + (cy + q[1] * R).toFixed(2)).join(' ') + '"'; break;
+      }
+      case 'semi': {
+        const r = R * 1.0, y = cy + r * 0.42;
+        el = '<path d="M' + (cx - r).toFixed(2) + ' ' + y.toFixed(2) + 'A' + r.toFixed(2) + ' ' + r.toFixed(2) + ' 0 0 1 ' + (cx + r).toFixed(2) + ' ' + y.toFixed(2) + 'Z"'; break;
+      }
+      default: el = '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '"';
+    }
+    return el + tf + ' style="' + style + '"/>';
+  }
+  const SEG = [[14, 14, 86, 14], [14, 86, 86, 86], [14, 14, 14, 86], [86, 14, 86, 86], [14, 50, 86, 50], [50, 14, 50, 86], [14, 14, 86, 86], [86, 14, 14, 86]];
+  function cellSvg(c) {
+    let s = '<svg viewBox="0 0 100 100" aria-hidden="true">';
+    for (let b = 0; b < 8; b++) if (c.lines & (1 << b)) { const q = SEG[b]; s += '<line x1="' + q[0] + '" y1="' + q[1] + '" x2="' + q[2] + '" y2="' + q[3] + '" style="stroke:var(--muted)" stroke-width="3.2" stroke-linecap="round"/>'; }
+    const fill = c.fill === 0 ? 'var(--panel)' : c.fill === 1 ? 'url(#pqStripe)' : 'var(--ink)';
+    const style = 'fill:' + fill + ';stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round';
+    const R = R_OF[c.size];
+    for (const [x, y] of POS[c.count]) s += shapeSvg(c.shape, x, y, R, c.rot, style);
+    return s + '</svg>';
+  }
+  return { make, validWith, explain, cellSvg, keyOf, LEVEL_OF_Q, ATTRS, SHAPE_KO, FILL_KO, SIZE_KO };
+})();
+if (typeof module !== 'undefined') module.exports = PQ;
+</script>
+<script>
+'use strict';
+STDG.init('pattern-iq');
+const $ = id => document.getElementById(id);
+const QN = 10;
+let qi = 0, score = 0, puzzle = null, answered = false, rnd = Math.random, hintStep = 0;
+const NAME_KO = { shape: '모양', count: '개수', size: '크기', fill: '무늬', rot: '방향', lines: '선' };
+// 받침이 있는 낱말 뒤에는 a, 없으면 b
+function jo(w, a, b) { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); }
+const LV_NAME = ['', '쉬움', '보통', '어려움', '선 겹치기', '선 남기기'];
+
+function showBest() { const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b + '/' + QN; }
+function newGame() {
+  STDG.hideOverlay(); STDG.start();
+  rnd = STDG.rng((Math.random() * 4294967296) >>> 0);
+  qi = 0; score = 0; showBest(); load();
+}
+function load() {
+  const lv = PQ.LEVEL_OF_Q[qi];
+  puzzle = PQ.make(lv, rnd) || PQ.make(Math.min(lv, 3), rnd);
+  answered = false;
+  $('qn').textContent = (qi + 1) + '/' + QN; $('score').textContent = score;
+  $('lvnum').textContent = '단계 ' + lv; $('lvtag').textContent = LV_NAME[lv];
+  hintStep = 0;
+  const mx = $('mx'); mx.innerHTML = '';
+  puzzle.cells.forEach((c, i) => {
+    const d = document.createElement('div');
+    if (i === 8) { d.className = 'q'; d.textContent = '?'; d.id = 'qcell'; } else d.innerHTML = PQ.cellSvg(c);
+    mx.appendChild(d);
+  });
+  const op = $('opts'); op.innerHTML = ''; op.classList.remove('locked');
+  puzzle.options.forEach((o, i) => {
+    const b = document.createElement('button');
+    b.innerHTML = '<i>' + (i + 1) + '</i>' + PQ.cellSvg(o);
+    b.setAttribute('aria-label', '보기 ' + (i + 1));
+    b.onclick = () => choose(i);
+    op.appendChild(b);
+  });
+  $('verdict').innerHTML = '<span style="color:var(--muted)">빈칸에 맞는 보기를 누른다.</span>';
+  $('why').innerHTML = '';
+  $('nextBtn').hidden = true; $('hintBtn').hidden = false;
+}
+function choose(i) {
+  if (answered) return;
+  answered = true;
+  const ok = i === puzzle.answerIndex;
+  if (ok) score++;
+  $('score').textContent = score;
+  const btns = $('opts').children;
+  btns[puzzle.answerIndex].classList.add('right');
+  if (!ok) btns[i].classList.add('wrong');
+  $('opts').classList.add('locked');
+  const q = $('qcell'); q.className = 'q filled'; q.innerHTML = PQ.cellSvg(puzzle.answer);
+  const lines = PQ.explain(puzzle);
+  // 보기는 정답과 성질 하나만 다르다. 틀리면 무엇이 달랐는지 한 문장으로
+  const diff = PQ.ATTRS.filter(a => puzzle.options[i][a] !== puzzle.answer[a]).map(a => NAME_KO[a]);
+  $('verdict').innerHTML = ok ? '<b class="good">✓ 맞았다!</b>' : '<b class="bad">✗ 아쉽다.</b> 정답은 ' + (puzzle.answerIndex + 1) + '번';
+  $('why').innerHTML = (ok ? '' : '<p class="hintline">고른 ' + (i + 1) + '번은 정답과 ' + jo(diff.join('·') || '모양', '이', '가') + ' 다르다.</p>') +
+    '<ul>' + lines.map(t => '<li>' + t + '</li>').join('') + '<li>나머지는 표 전체에서 그대로다.</li></ul>';
+  $('hintBtn').hidden = true;
+  $('nextBtn').hidden = false;
+  $('nextBtn').textContent = qi + 1 < QN ? '다음 문제' : '결과 보기';
+}
+function hint() {
+  if (answered || !puzzle) return;
+  const vary = puzzle.varying.map(a => NAME_KO[a]), lines = PQ.explain(puzzle);
+  let t;
+  if (hintStep === 0) t = '힌트: 표에서 바뀌는 것은 ' + jo(vary.join('·'), '이다', '다') + '. 나머지는 모든 칸이 같다.';
+  else t = '힌트: ' + lines[Math.min(hintStep - 1, lines.length - 1)];
+  if (hintStep < lines.length) hintStep++;
+  $('why').innerHTML = '<p class="hintline">' + t + '</p>';
+}
+function next() {
+  qi++;
+  if (qi >= QN) { finish(); return; }
+  load();
+  window.scrollTo(0, 0);
+}
+function finish() {
+  STDG.finish({ win: score >= 7, score });
+  const isBest = score > 0 && STDG.best(score, 'high');
+  showBest();
+  $('nextBtn').hidden = true;
+  const word = score === 10 ? '모두 맞혔다!' : score >= 7 ? '규칙을 잘 찾았다.' : score >= 4 ? '감을 잡았다.' : '다음엔 가로줄 하나씩 천천히 보자.';
+  STDG.overlay(isBest ? '새 최고 기록!' : '10문제 끝', score + ' / ' + QN + ' 맞힘\n' + word,
+    [{ label: '다시', primary: true, onClick: newGame }, { label: '닫기' }]);
+}
+document.addEventListener('keydown', e => {
+  if (document.querySelector('.overlay.show')) return;
+  if (/^[1-6]$/.test(e.key) && !answered) choose(Number(e.key) - 1);
+  else if ((e.key === 'h' || e.key === 'H') && !answered) hint();
+  else if ((e.key === 'Enter' || e.key === ' ') && answered && !$('nextBtn').hidden) { e.preventDefault(); next(); }
+});
+$('nextBtn').onclick = next;
+$('hintBtn').onclick = hint;
+$('newBtn').onclick = newGame;
+newGame();
+</script>
+</body>
+</html>

@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>홀짝 봉우리 카드 · STDGames</title>
+<meta name="claude:search" content="홀짝 봉우리 카드: 생각하는 퍼즐. 규칙: 바닥 카드와 하나 차이 나고 색이 다른 카드를 걷는다. 연속마다 한 번은 같은 색도 된다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .bar { display: flex; justify-content: center; gap: 8px; margin: 0 0 8px; flex-wrap: wrap; }
+  .seg button { padding: 6px 12px; font-size: 14px; }
+  .tog { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 14px; cursor: pointer; }
+  .tog[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); }
+  .wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 15px; }
+  #board { position: relative; z-index: 0; width: 100%; max-width: 480px; margin: 0 auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .cd {
+    position: absolute; left: 0; top: 0; border-radius: 6px; background: #fffdf8; border: 1px solid #cfc9bd; color: #23262b;
+    box-shadow: 0 1px 2px rgba(0,0,0,.14); transition: transform .22s cubic-bezier(.2,.8,.25,1.1), opacity .2s, box-shadow .15s, filter .15s;
+    cursor: pointer; overflow: hidden;
+  }
+  .cd .tl { position: absolute; left: 3px; top: 2px; font-weight: 800; line-height: 1.05; text-align: center; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+  .cd .tl small { display: block; font-size: 1em; }
+  .cd .mid { position: absolute; right: 3px; bottom: 1px; font-size: 1.3em; line-height: 1; opacity: .9; }
+  .cd.red { color: #c8352b; }
+  .cd.back { background: repeating-linear-gradient(45deg, #2e5aa8 0 5px, #3a6cc4 5px 10px); border-color: #24498a; }
+  .cd.back > * { display: none; }
+  .cd.covered { filter: brightness(.86) saturate(.8); cursor: default; }
+  .cd.ok { box-shadow: 0 0 0 2px var(--accent), 0 3px 8px rgba(0,0,0,.2); }
+  .cd.okw { box-shadow: 0 0 0 2px var(--warn), 0 3px 8px rgba(0,0,0,.2); }
+  .cd.gone { opacity: 0; pointer-events: none; }
+  .cd.shake { animation: shake .28s; }
+  @keyframes shake { 0%,100% { margin-left: 0 } 25% { margin-left: -5px } 75% { margin-left: 5px } }
+  .slot { position: absolute; border: 2px dashed var(--line); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; text-align: center; line-height: 1.2; word-break: keep-all; }
+  .lbl { position: absolute; font-size: 13px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+  .info { text-align: center; min-height: 22px; font-size: 14px; font-weight: 600; margin: 6px 0 0; }
+  .info .w { color: var(--warn); }
+  .pop { position: absolute; pointer-events: none; font-weight: 800; color: var(--good); font-size: 16px; animation: up .7s forwards; z-index: 999; text-shadow: 0 1px 0 var(--panel); }
+  @keyframes up { from { opacity: 1; transform: translate(-50%, 0) } to { opacity: 0; transform: translate(-50%, -30px) } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>홀짝 봉우리 카드</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">바닥 카드와 하나 차이 나고 색이 다른 카드를 걷는다. 연속마다 한 번은 같은 색도 된다.</p>
+  <div class="bar">
+    <div class="seg" id="modeSeg"><button data-m="random">아무 판</button><button data-m="daily">오늘의 판</button></div>
+    <button class="tog" id="hintTog" aria-pressed="true">걷을 카드 표시</button>
+  </div>
+  <div class="hud">
+    <div class="stat"><b id="left">28</b><span>남은 카드</span></div>
+    <div class="stat"><b id="stockN">23</b><span>더미</span></div>
+    <div class="stat"><b id="score">0</b><span>점수</span></div>
+    <div class="stat"><b id="best">-</b><span>최고</span></div>
+  </div>
+  <div id="board"></div>
+  <p class="info" id="info"></p>
+  <div class="controls">
+    <button class="btn primary" id="againBtn">새 판</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>카드 28장이 봉우리 세 개로 깔리고, 아래 가운데에 <b>바닥 카드</b> 한 장과 <b>더미</b> 23장이 있습니다. 봉우리 카드를 모두 걷으면 이깁니다.</li>
+      <li>위에 아무 카드도 겹쳐 있지 않은 카드만 걷을 수 있습니다. 걷은 카드는 새 바닥 카드가 됩니다.</li>
+      <li><b>걷는 조건</b>: 숫자가 바닥 카드와 <b>하나 차이</b>(K와 A도 이어짐)이고, <b>색이 달라야</b> 합니다(빨강 ♥♦ ↔ 검정 ♠♣). 숫자가 하나 차이면 홀짝은 늘 바뀌므로, 이 놀이에서 지켜야 할 것은 색입니다.</li>
+      <li><b>같은 색 한 번</b>: 더미를 넘기기 전까지 이어 걷는 동안(한 연속) <b>한 번은</b> 같은 색 카드도 걷을 수 있습니다. 쓰면 위쪽 글이 "같은 색 썼음"으로 바뀌고, 더미를 넘기면 다시 생깁니다. 이 한 번이 없으면 거의 풀리지 않아서(시험 300판 중 1판) 넣었습니다.</li>
+      <li>걷을 수 없으면 더미를 눌러 새 바닥 카드를 넘깁니다. 더미가 떨어지고 걷을 카드도 없으면 끝납니다.</li>
+      <li><b>점수</b>: 더미를 넘기지 않고 이어 걷으면 1, 2, 3…점씩 늘어납니다. 봉우리 꼭대기를 걷으면 +10, 다 걷으면 +20에 남은 더미 한 장마다 +5.</li>
+      <li>"아무 판"과 "오늘의 판" 모두, 더미 순서를 다 아는 셈 치면 풀리는 판만 나눠 줍니다(컴퓨터가 미리 풀어 봄). 그래도 더미 순서를 모르니 늘 이길 수 있는 것은 아닙니다. 오늘의 판은 누구에게나 같다.</li>
+      <li>파란 테두리는 지금 걷을 수 있는 카드, 주황 테두리는 '같은 색 한 번'을 써야 걷을 수 있는 카드입니다. 표시를 끄면 더 어렵습니다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 홀짝 봉우리 카드: 배치, 규칙, 풀이기 (화면과 떨어져 Node에서도 돈다)
+ * 카드 번호 0~51: 무늬 = 번호/13 (0 ♠, 1 ♥, 2 ♦, 3 ♣), 숫자 = 번호%13 + 1 */
+var Peaks = (function () {
+  // 봉우리 28칸: 0~2 꼭대기, 3~8 둘째 줄, 9~17 셋째 줄, 18~27 맨 아래 줄. COV[i] = i를 덮는 두 칸
+  var COV = [], ROW = [], XPOS = [];
+  for (var p = 0; p < 3; p++) { COV[p] = [3 + 2 * p, 4 + 2 * p]; ROW[p] = 0; XPOS[p] = 3 * p + 1.5; }
+  for (var k = 0; k < 6; k++) { var pp = k >> 1, l = k & 1; COV[3 + k] = [9 + 3 * pp + l, 10 + 3 * pp + l]; ROW[3 + k] = 1; XPOS[3 + k] = 3 * pp + l + 1; }
+  for (var j = 0; j < 9; j++) { COV[9 + j] = [18 + j, 19 + j]; ROW[9 + j] = 2; XPOS[9 + j] = j + 0.5; }
+  for (j = 0; j < 10; j++) { COV[18 + j] = []; ROW[18 + j] = 3; XPOS[18 + j] = j; }
+  var FULL = (1 << 28) - 1, WILD = 1;
+  function rank(c) { return c % 13 + 1; }
+  function suit(c) { return (c / 13) | 0; }
+  function red(c) { var s = suit(c); return s === 1 || s === 2; }
+  function adj(a, t) { var d = Math.abs(rank(a) - rank(t)); return d === 1 || d === 12; }
+  // 0: 못 걷음, 1: 걷음, 2: 같은 색 한 번을 써야 걷음
+  function fit(a, t) { if (!adj(a, t)) return 0; return red(a) !== red(t) ? 1 : 2; }
+  function free(mask, i) { var c = COV[i]; for (var k = 0; k < c.length; k++) if (!(mask & (1 << c[k]))) return false; return true; }
+  function deal(rng) {
+    var d = []; for (var i = 0; i < 52; i++) d.push(i);
+    for (i = 51; i > 0; i--) { var k2 = Math.floor(rng() * (i + 1)); var t = d[i]; d[i] = d[k2]; d[k2] = t; }
+    return { tab: d.slice(0, 28), stock: d.slice(28) }; // stock[0]이 처음 바닥 카드
+  }
+  // 더미 순서까지 다 안다고 칠 때 풀리는가. 돌려주는 값 {ok, timeout, nodes}
+  function solve(dl, limit) {
+    var tab = dl.tab, stock = dl.stock, seen = new Set(), nodes = 0, out = false;
+    function rec(mask, sp, top, w) {
+      if (mask === FULL) return true;
+      if (++nodes > limit) { out = true; return false; }
+      var key = ((mask * 32 + sp) * 64 + top) * 2 + w;
+      if (seen.has(key)) return false; seen.add(key);
+      for (var i = 0; i < 28; i++) {
+        if (mask & (1 << i) || !free(mask, i)) continue;
+        var f = fit(tab[i], top);
+        if (f === 1) { if (rec(mask | (1 << i), sp, tab[i], w)) return true; }
+        else if (f === 2 && w > 0) { if (rec(mask | (1 << i), sp, tab[i], w - 1)) return true; }
+        if (out) return false;
+      }
+      if (sp < stock.length && rec(mask, sp + 1, stock[sp], WILD)) return true;
+      return false;
+    }
+    var ok = rec(0, 1, stock[0], WILD);
+    return { ok: ok, timeout: !ok && out, nodes: nodes };
+  }
+  /* 같은 풀이를 되부름 없이 손수 쌓은 더미로 돈다. 위 rec와 같은 차례로 칸을 보고 같은 수를 세므로 답(ok, timeout, nodes)이 같다.
+   * 조금씩 나눠 돌릴 수 있어(run(걸음 수)) 화면이 멈추지 않는다. 본 자리는 Set 대신 고정 크기 해시 표에 적는다(빠르다). */
+  var HB = 19, HCAP = 1 << HB, HM = HCAP - 1, H = null, stamp = 0; // H[3h] 표 번호, H[3h+1] mask, H[3h+2] 나머지
+  function table() {
+    if (!H) H = new Int32Array(HCAP * 3);
+    if (++stamp > 0x7ffffff0) { stamp = 1; H.fill(0); }
+    return stamp;
+  }
+  var COVM = COV.map(function (c) { var m = 0; for (var k = 0; k < c.length; k++) m |= 1 << c[k]; return m; });
+  function Solver(dl, limit) {
+    var tab = dl.tab, stock = dl.stock, SL = stock.length, nodes = 0, result = null, my = 0, depth = 0, used = 0;
+    // 바닥 카드마다 걷을 수 있는 칸(FIT1)과 같은 색 한 번을 써야 하는 칸(FIT2)을 비트로 미리 적는다
+    var FIT1 = new Int32Array(52), FIT2 = new Int32Array(52);
+    for (var t = 0; t < 52; t++) for (var j = 0; j < 28; j++) { var ff = fit(tab[j], t); if (ff === 1) FIT1[t] |= 1 << j; else if (ff === 2) FIT2[t] |= 1 << j; }
+    var fM = new Int32Array(64), fS = new Int32Array(64), fT = new Int32Array(64), fW = new Int32Array(64), fI = new Int32Array(64), fD = new Int32Array(64);
+    // 돌려주는 값: 0 이미 본 자리, 1 다 걷음, 2 한도 넘음, 3 새 자리를 쌓음
+    function enter(mask, sp, top, w) {
+      if (mask === FULL) { result = { ok: true, timeout: false, nodes: nodes }; return 1; }
+      if (++nodes > limit) { result = { ok: false, timeout: true, nodes: nodes }; return 2; }
+      var lo = (sp * 64 + top) * 2 + w, h = ((Math.imul(mask, 0x9E3779B1) ^ Math.imul(lo + 1, 0x85EBCA77)) >>> (32 - HB));
+      while (H[h * 3] === my) { if (H[h * 3 + 1] === mask && H[h * 3 + 2] === lo) return 0; h = (h + 1) & HM; }
+      if (++used > HCAP * 0.9) { result = { ok: false, timeout: true, nodes: nodes }; return 2; } // 일어나지 않음 (한도가 표보다 작다)
+      H[h * 3] = my; H[h * 3 + 1] = mask; H[h * 3 + 2] = lo;
+      fM[depth] = mask; fS[depth] = sp; fT[depth] = top; fW[depth] = w; fI[depth] = 0; fD[depth] = 0; depth++;
+      return 3;
+    }
+    function reset() { my = table(); nodes = 0; depth = 0; used = 0; result = null; enter(0, 1, stock[0], WILD); }
+    reset();
+    return {
+      run: function (steps) {
+        if (my !== stamp && !result) reset(); // 다른 풀이가 표를 썼으면 처음부터 (답은 같다)
+        while (!result && steps-- > 0) {
+          if (!depth) { result = { ok: false, timeout: false, nodes: nodes }; break; }
+          var F = depth - 1, mask = fM[F], top = fT[F], w = fW[F], r = -1;
+          // rec와 같이 i가 작은 칸부터. 걷을 수 없는 칸은 rec에서도 아무 일 없이 지나가므로 건너뛰어도 같다
+          var cand = (FIT1[top] | (w > 0 ? FIT2[top] : 0)) & ~mask & ~((1 << fI[F]) - 1);
+          while (cand) {
+            var b = cand & -cand, i = 31 - Math.clz32(b); cand ^= b;
+            if ((mask & COVM[i]) !== COVM[i]) continue;
+            fI[F] = i + 1;
+            r = enter(mask | b, fS[F], tab[i], FIT1[top] & b ? w : w - 1);
+            break;
+          }
+          if (r >= 0) continue;
+          fI[F] = 28;
+          if (!fD[F]) { fD[F] = 1; if (fS[F] < SL) { enter(mask, fS[F] + 1, stock[fS[F]], WILD); continue; } }
+          depth--;
+        }
+        return result;
+      },
+      nodes: function () { return nodes; },
+    };
+  }
+  function solveFast(dl, limit) { var sv = Solver(dl, limit), r; while (!(r = sv.run(1e9))); return r; }
+  // 풀리는 판 고르기: seed로 차례로 섞어 보며, 시간 안에 풀리는 판을 찾는다. 못 찾으면 마지막 판.
+  function solvableDeal(seed, rngFn, budgetMs) {
+    var t0 = Date.now(), dl = null, tries = 0;
+    for (var n = 0; n < 60; n++) {
+      tries++;
+      dl = deal(rngFn(seed + ':' + n));
+      var r = solveFast(dl, 250000);
+      if (r.ok) return { deal: dl, tries: tries, solvable: true };
+      if (Date.now() - t0 > budgetMs) break;
+    }
+    return { deal: dl, tries: tries, solvable: false };
+  }
+  /* solvableDeal(seed, rngFn, 시간 한도 없음)과 같은 판을 조금씩 찾는다. step(ms)는 그 시간만큼 일하고,
+   * 끝나면 {deal, tries, solvable, n}을 돌려준다 (n = 쓴 섞기 번호, 다음에 바로 다시 만들 수 있다). */
+  function search(seed, rngFn) {
+    var n = 0, dl = null, sv = null, done = null;
+    return {
+      step: function (ms) {
+        var t0 = Date.now();
+        while (!done) {
+          if (!sv) { dl = deal(rngFn(seed + ':' + n)); sv = Solver(dl, 250000); }
+          var r = sv.run(2048);
+          if (r) {
+            if (r.ok) done = { deal: dl, tries: n + 1, solvable: true, n: n };
+            else if (++n >= 60) done = { deal: dl, tries: n, solvable: false, n: n - 1 };
+            sv = null;
+          }
+          if (Date.now() - t0 >= ms) break;
+        }
+        return done;
+      },
+      seed: seed,
+    };
+  }
+  return { COV: COV, ROW: ROW, XPOS: XPOS, WILD: WILD, rank: rank, suit: suit, red: red, fit: fit, free: free, deal: deal, solve: solve, Solver: Solver, solveFast: solveFast, solvableDeal: solvableDeal, search: search };
+})();
+if (typeof module !== 'undefined') module.exports = Peaks;
+</script>
+<script>
+'use strict';
+(function () {
+  STDG.init('parity-peaks');
+  var $ = function (id) { return document.getElementById(id); };
+  var board = $('board');
+  var LS = 'stdg:parity-peaks:';
+  function lsGet(k, d) { try { var v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} }
+  var opt = Object.assign({ mode: 'random', hint: true }, lsGet('opt', {}) || {});
+  var RN = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], SU = ['♠', '♥', '♦', '♣'];
+  var g = null, els = [], stockEl, foundEl, slotEl, stockLbl, W = 35, H = 49, ended = false;
+
+  function mark() {
+    Array.prototype.forEach.call($('modeSeg').children, function (b) { b.classList.toggle('on', b.dataset.m === opt.mode); });
+    $('hintTog').setAttribute('aria-pressed', opt.hint ? 'true' : 'false');
+    $('hintTog').textContent = opt.hint ? '✓ 걷을 카드 표시' : '걷을 카드 표시 끔';
+  }
+  $('modeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; opt.mode = b.dataset.m; lsSet('opt', opt); mark(); newGame(); });
+  $('hintTog').addEventListener('click', function () { opt.hint = !opt.hint; lsSet('opt', opt); mark(); if (g) render(); });
+  mark();
+
+  function cardEl(c) {
+    var el = document.createElement('div');
+    el.className = 'cd' + (Peaks.red(c) ? ' red' : '');
+    el.innerHTML = '<div class="tl">' + RN[Peaks.rank(c)] + '<small>' + SU[Peaks.suit(c)] + '</small></div><div class="mid">' + SU[Peaks.suit(c)] + '</div>';
+    return el;
+  }
+  function layout() {
+    var bw = Math.min(board.clientWidth || 351, 480);
+    W = Math.floor(bw / 10.2); H = Math.round(W * 1.45);
+    var fs = Math.max(13, Math.round(W * 0.38));
+    // 덮인 카드도 왼쪽 위 숫자와 무늬(두 줄)가 다 보이게 줄 간격을 잡는다
+    var gap = (bw - W * 10) / 9; g.step = W + gap; g.rowH = Math.max(Math.round(H * 0.52), Math.round(fs * 2.3));
+    var topH = g.rowH * 3 + H;
+    g.baseY = topH + 22;
+    board.style.height = (g.baseY + H + 22) + 'px';
+    els.forEach(function (el, i) {
+      el.style.width = W + 'px'; el.style.height = H + 'px'; el.style.fontSize = fs + 'px';
+      el.style.transform = 'translate(' + Math.round(Peaks.XPOS[i] * g.step) + 'px,' + (Peaks.ROW[i] * g.rowH) + 'px)';
+      el.style.zIndex = 10 + Peaks.ROW[i];
+    });
+    var cx = bw / 2;
+    g.stockX = Math.round(cx - W - 14); g.foundX = Math.round(cx + 14);
+    stockEl.style.width = W + 'px'; stockEl.style.height = H + 'px';
+    stockEl.style.transform = 'translate(' + g.stockX + 'px,' + g.baseY + 'px)';
+    slotEl.style.width = W + 'px'; slotEl.style.height = H + 'px'; slotEl.style.transform = 'translate(' + g.stockX + 'px,' + g.baseY + 'px)';
+    stockLbl.style.left = g.stockX + 'px'; stockLbl.style.width = W + 'px'; stockLbl.style.top = (g.baseY + H + 2) + 'px';
+    foundEl && placeFound(foundEl);
+    g.fs = fs;
+  }
+  function placeFound(el) {
+    el.style.width = W + 'px'; el.style.height = H + 'px'; el.style.fontSize = g.fs + 'px';
+    el.style.transform = 'translate(' + g.foundX + 'px,' + g.baseY + 'px)';
+  }
+  /* 풀리는 판 찾기: 화면이 멈추지 않게 조금씩(한 번에 12ms) 나눠 찾는다. 오늘의 판도 아무 판도 시간 한도 없이 찾으므로
+   * 늘 풀리는 판을 받고, 오늘의 판은 기기 빠르기와 상관없이 모두에게 같다. 아무 판은 다음 판을 미리 찾아 둔다. */
+  var job = null, jobFg = false, pre = null, pumpT = 0;
+  function randSeed() { return 'pp:' + Date.now() + ':' + Math.random(); }
+  function pump() {
+    pumpT = 0; if (!job) return;
+    var r = job.step(jobFg ? 12 : 6);
+    if (r) { var j = job; job = null; if (jobFg) startDeal(r, j.seed); else pre = r; return; }
+    pumpT = setTimeout(pump, jobFg ? 0 : 30);
+  }
+  function startJob(seed, fg) { job = Peaks.search(seed, STDG.rng); job.seed = seed; jobFg = fg; clearTimeout(pumpT); pumpT = setTimeout(pump, 0); }
+  function prefetch() { if (!job && !pre) startJob(randSeed(), false); }
+  function newGame() {
+    ended = false; STDG.hideOverlay();
+    if (opt.mode === 'daily') {
+      var day = STDG.todaySeed(), seed = 'parity-peaks:' + day, c = lsGet('daily', null);
+      if (c && c.d === day && c.n >= 0) { startDeal({ deal: Peaks.deal(STDG.rng(seed + ':' + c.n)), solvable: !!c.ok }, seed); return; }
+      if (job && job.seed === seed) { jobFg = true; } else startJob(seed, true);
+    } else {
+      if (pre) { var r = pre; pre = null; startDeal(r, ''); return; }
+      if (job && job.seed.indexOf('pp:') === 0) { jobFg = true; clearTimeout(pumpT); pumpT = setTimeout(pump, 0); } else startJob(randSeed(), true);
+    }
+    // 찾는 동안
+    g = null; board.innerHTML = '<div class="wait">판을 고르는 중…</div>';
+    if (!board.style.height) board.style.height = '230px';
+    $('info').textContent = '';
+  }
+  function startDeal(r, seed) {
+    if (seed.indexOf('parity-peaks:') === 0 && r.n !== undefined) lsSet('daily', { d: seed.slice(13), n: r.n, ok: r.solvable });
+    g = { tab: r.deal.tab, stock: r.deal.stock, sp: 1, top: r.deal.stock[0], mask: 0, wild: Peaks.WILD, streak: 0, score: 0, solvable: r.solvable, moves: 0 };
+    board.innerHTML = ''; els = [];
+    slotEl = document.createElement('div'); slotEl.className = 'slot'; slotEl.textContent = '더미 끝'; board.appendChild(slotEl);
+    g.tab.forEach(function (c, i) {
+      var el = cardEl(c); el.dataset.i = i;
+      el.addEventListener('pointerdown', function (e) { e.preventDefault(); tapCard(i); });
+      board.appendChild(el); els.push(el);
+    });
+    stockEl = document.createElement('div'); stockEl.className = 'cd back'; stockEl.style.zIndex = 5;
+    stockEl.addEventListener('pointerdown', function (e) { e.preventDefault(); draw(); });
+    board.appendChild(stockEl);
+    stockLbl = document.createElement('div'); stockLbl.className = 'lbl'; board.appendChild(stockLbl);
+    foundEl = cardEl(g.top); foundEl.style.zIndex = 30; board.appendChild(foundEl);
+    layout();
+    STDG.start(); render();
+    setTimeout(prefetch, 400);
+  }
+  function left() { var n = 0; for (var i = 0; i < 28; i++) if (!(g.mask & (1 << i))) n++; return n; }
+  function playableAny() {
+    for (var i = 0; i < 28; i++) {
+      if (g.mask & (1 << i) || !Peaks.free(g.mask, i)) continue;
+      var f = Peaks.fit(g.tab[i], g.top); if (f === 1 || (f === 2 && g.wild > 0)) return true;
+    }
+    return false;
+  }
+  function render() {
+    for (var i = 0; i < 28; i++) {
+      var el = els[i], gone = !!(g.mask & (1 << i)), fr = !gone && Peaks.free(g.mask, i);
+      el.classList.toggle('gone', gone);
+      el.classList.toggle('covered', !gone && !fr);
+      var f = fr ? Peaks.fit(g.tab[i], g.top) : 0;
+      el.classList.toggle('ok', !!opt.hint && !ended && f === 1);
+      el.classList.toggle('okw', !!opt.hint && !ended && f === 2 && g.wild > 0);
+    }
+    var sl = g.stock.length - g.sp;
+    stockEl.style.display = sl > 0 ? '' : 'none';
+    stockLbl.textContent = sl > 0 ? sl + '장' : '';
+    $('left').textContent = left(); $('stockN').textContent = sl; $('score').textContent = g.score;
+    var b = STDG.stats().best; $('best').textContent = b === null ? '-' : b;
+    var info = $('info');
+    if (ended) info.textContent = '';
+    else info.innerHTML = (g.streak ? '연속 ' + g.streak + ' · ' : '') + (g.wild > 0 ? '같은 색 한 번 남음' : '<span class="w">같은 색 썼음 (더미를 넘기면 다시 생김)</span>');
+  }
+  function pop(x, y, t) {
+    var p = document.createElement('div'); p.className = 'pop'; p.textContent = t;
+    p.style.left = x + 'px'; p.style.top = y + 'px'; board.appendChild(p);
+    setTimeout(function () { p.remove(); }, 750);
+  }
+  function tapCard(i) {
+    if (!g || ended || g.mask & (1 << i)) return;
+    var el = els[i];
+    if (!Peaks.free(g.mask, i)) { shake(el); STDG.toast('위에 겹친 카드를 먼저 걷어야 합니다'); return; }
+    var c = g.tab[i], f = Peaks.fit(c, g.top);
+    if (f === 0) { shake(el); STDG.toast('숫자가 바닥 카드와 하나 차이 나야 합니다'); return; }
+    if (f === 2 && g.wild <= 0) { shake(el); STDG.toast('색이 같습니다. 같은 색 한 번은 이미 썼습니다'); return; }
+    if (f === 2) { g.wild--; STDG.toast('같은 색 한 번을 썼습니다'); }
+    g.mask |= 1 << i; g.top = c; g.streak++; g.moves++;
+    var gain = g.streak; if (Peaks.ROW[i] === 0) gain += 10;
+    g.score += gain;
+    // 카드를 바닥으로 옮긴다
+    var old = foundEl; foundEl = el; el.classList.remove('ok', 'okw', 'covered', 'shake'); el.style.zIndex = 40 + g.moves; placeFound(el);
+    els[i] = cardEl(c); els[i].className += ' gone'; // 자리 채우기용(보이지 않음)
+    setTimeout(function () { if (old && old.parentNode && old !== foundEl) old.remove(); }, 260);
+    pop(g.foundX + W / 2, g.baseY - 8, '+' + gain);
+    if (!left()) { win(); return; }
+    render(); checkStuck();
+  }
+  function draw() {
+    if (!g || ended || g.sp >= g.stock.length) return;
+    var c = g.stock[g.sp++]; g.top = c; g.streak = 0; g.wild = Peaks.WILD;
+    var el = cardEl(c); el.style.zIndex = 40 + (++g.moves); board.appendChild(el);
+    el.style.width = W + 'px'; el.style.height = H + 'px'; el.style.fontSize = g.fs + 'px';
+    el.style.transform = 'translate(' + g.stockX + 'px,' + g.baseY + 'px)';
+    var old = foundEl; foundEl = el;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { placeFound(el); }); });
+    setTimeout(function () { if (old && old.parentNode) old.remove(); }, 260);
+    render(); checkStuck();
+  }
+  function shake(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+  function checkStuck() {
+    if (g.sp < g.stock.length || playableAny()) return;
+    ended = true;
+    STDG.finish({ win: false, score: g.score });
+    var nb = STDG.best(g.score, 'high'); render();
+    setTimeout(function () {
+      STDG.overlay('더 걷을 카드가 없습니다', '남은 카드 ' + left() + '장 · 점수 ' + g.score + (nb ? '\n새 최고 점수!' : ''), [{ label: '판 보기' }, { label: '새 판', primary: true, onClick: newGame }]);
+    }, 400);
+  }
+  function win() {
+    ended = true;
+    var rest = g.stock.length - g.sp, bonus = 20 + rest * 5;
+    g.score += bonus;
+    STDG.finish({ win: true, score: g.score });
+    var nb = STDG.best(g.score, 'high'); render();
+    setTimeout(function () {
+      STDG.overlay('봉우리를 모두 걷었습니다', '점수 ' + g.score + ' (마무리 +' + bonus + ', 남은 더미 ' + rest + '장)' + (nb ? '\n새 최고 점수!' : ''), [{ label: '판 보기' }, { label: opt.mode === 'daily' ? '다시' : '다음', primary: true, onClick: newGame }]);
+    }, 450);
+  }
+  window.addEventListener('resize', function () { if (g) { layout(); } });
+  $('newBtn').onclick = newGame; $('againBtn').onclick = newGame;
+  window.__pp = { get g() { return g; }, tap: tapCard, draw: draw };
+  newGame();
+})();
+</script>
+</body>
+</html>

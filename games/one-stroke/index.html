@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한붓그리기 · STDGames</title>
+<meta name="claude:search" content="한붓그리기: 생각하는 퍼즐. 규칙: 모든 선을 한 번씩만 지나도록 손을 떼지 않고 그린다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  /* 네 칸이 375px 한 줄에 들도록: 숫자가 늘어도 줄이 바뀌어 판이 밀리지 않게 */
+  .hud { flex-wrap: nowrap; gap: 6px; margin: 4px 0 8px; }
+  .controls { margin: 8px 0; }
+  .hud .stat { min-width: 0; flex: 1 1 0; max-width: 96px; padding: 2px 4px; white-space: nowrap; }
+  .lvbar { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 0 0 6px; }
+  .lvbar .btn { min-width: 48px; padding: 0 10px; }
+  .lvbar b { min-width: 76px; text-align: center; font-size: 17px; }
+  #cv { border-radius: 8px; }
+  .msg { text-align: center; color: var(--muted); font-size: 13px; min-height: 20px; margin-top: 6px; word-break: keep-all; }
+  .msg.hint { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>한붓그리기</h1>
+  <button class="icon-btn" id="newBtn">처음부터</button>
+</div>
+<div class="wrap">
+  <p class="rule">모든 선을 한 번씩만 지나도록 손을 떼지 않고 그린다.</p>
+  <div class="lvbar">
+    <button class="btn" id="prevBtn" aria-label="앞 단계">◀</button>
+    <b id="lvName">1단계</b>
+    <button class="btn" id="nextBtn" aria-label="다음 단계">▶</button>
+  </div>
+  <div class="hud">
+    <div class="stat"><b id="drawn">0/0</b><span>그린 선</span></div>
+    <div class="stat"><b id="tries">0</b><span>다시 그림</span></div>
+    <div class="stat"><b id="time">0:00</b><span>시간</span></div>
+    <div class="stat"><b id="best">-</b><span>이 단계 최고</span></div>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="msg" id="msg"></div>
+  <div class="controls">
+    <button class="btn" id="hintBtn">힌트</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>점에 손가락(마우스)을 대고 선을 따라 이웃 점으로 끌어 갑니다. 지나간 선은 색이 바뀝니다.</li>
+      <li>모든 선을 한 번씩만 지나면 성공입니다. 이미 지난 선은 다시 지날 수 없습니다.</li>
+      <li>화살표가 있는 선은 화살표 방향으로만 지날 수 있습니다.</li>
+      <li>방금 온 선을 따라 되돌아가면 그 선이 지워집니다(한 칸 되돌리기).</li>
+      <li>손을 떼면 그 시도는 끝나고 처음부터 다시 그립니다. '다시 그림' 수가 하나 늘어납니다.</li>
+      <li>막히면 <b>힌트</b>를 누른다. 처음에는 시작할 점과 그 까닭을, 다시 누를 때마다 그릴 차례를 번호로 세 선씩 더 보여 준다.</li>
+      <li>30단계가 있고, 깬 단계까지와 단계마다 가장 빠른 시간이 이 브라우저에 남습니다. 깬 단계 다음 단계까지 고를 수 있습니다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+var CORE = (function () {
+  var LEVELS = 30;
+  function spec(L) {
+    var cols = L <= 4 ? 3 : L <= 10 ? 4 : L <= 18 ? 4 : L <= 24 ? 5 : 5;
+    var rows = L <= 4 ? 3 : L <= 10 ? 4 : L <= 18 ? 5 : L <= 24 ? 5 : 6;
+    var edges = Math.round(5 + L * 0.95 + (L > 20 ? (L - 20) * 0.4 : 0));
+    var arrows = (L >= 6 && L % 3 === 0) ? 1 + Math.floor(L / 9) : 0;
+    return { cols: cols, rows: rows, edges: edges, arrows: arrows, diag: L <= 2 ? 0 : 0.28, circuit: L >= 3 && L % 4 === 2 };
+  }
+  // 단계마다 같은 판이 나오도록 씨앗 고정 난수(rng)를 받는다
+  function level(L, rngFn) {
+    var sp = spec(L), rnd = rngFn('one-stroke-' + L);
+    var C = sp.cols, R = sp.rows, V = C * R;
+    for (var attempt = 0; attempt < 2000; attempt++) {
+      var used = {}, diagUsed = {}, deg = new Int16Array(V), walk = [];
+      var cur = (rnd() * V) | 0; walk.push(cur);
+      var trail = [];
+      var ok = true;
+      for (var step = 0; step < sp.edges || (sp.circuit && cur !== walk[0] && step < sp.edges + 8); step++) {
+        var r = (cur / C) | 0, c = cur % C, opts = [];
+        for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          var y = r + dr, x = c + dc;
+          if (y < 0 || x < 0 || y >= R || x >= C) continue;
+          var w = y * C + x, key = Math.min(cur, w) + '-' + Math.max(cur, w);
+          if (used[key]) continue;
+          var diag = dr && dc;
+          if (diag) {
+            var cell = Math.min(r, y) * C + Math.min(c, x);
+            if (diagUsed[cell]) continue;
+            if (rnd() > sp.diag) continue;
+          }
+          // 이미 지난 점으로 가는 길을 조금 더 좋아한다 (갈림길이 생기게)
+          var wgt = deg[w] > 0 ? 2.2 : 1;
+          opts.push({ w: w, key: key, diag: diag, cell: diag ? Math.min(r, y) * C + Math.min(c, x) : -1, wgt: wgt });
+        }
+        if (!opts.length) { ok = false; break; }
+        var tot = 0; opts.forEach(function (o) { tot += o.wgt; });
+        var x2 = rnd() * tot, k = 0;
+        while (k < opts.length - 1 && x2 >= opts[k].wgt) { x2 -= opts[k].wgt; k++; }
+        var o = opts[k];
+        used[o.key] = 1; if (o.diag) diagUsed[o.cell] = 1;
+        deg[cur]++; deg[o.w]++;
+        trail.push([cur, o.w]);
+        cur = o.w; walk.push(cur);
+      }
+      if (!ok || (sp.circuit && cur !== walk[0])) continue;
+      // 갈림길(차수 3 이상)이 충분해야 재미있다
+      var branch = 0; for (var i = 0; i < V; i++) if (deg[i] >= 3) branch++;
+      if (branch < Math.min(1 + Math.floor(L / 4), 6)) continue;
+      // 선 하나만 있는 막다른 점이 너무 많지 않게
+      var ends = 0; for (var i = 0; i < V; i++) if (deg[i] === 1) ends++;
+      if (ends > 2) continue;
+      // 점 좌표 (조금 흔든다)
+      var pts = [];
+      for (var i = 0; i < V; i++) pts.push([(i % C) + 0.5 + (rnd() - 0.5) * 0.28, ((i / C) | 0) + 0.5 + (rnd() - 0.5) * 0.28]);
+      // 선 순서를 섞고, 화살표 선을 고른다
+      var edges = trail.map(function (t) { return { a: t[0], b: t[1], dir: 0 }; });
+      var idx = edges.map(function (e, i) { return i; });
+      for (var i = idx.length - 1; i > 0; i--) { var j = (rnd() * (i + 1)) | 0, t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+      for (var q = 0; q < sp.arrows && q < idx.length; q++) edges[idx[q]].dir = 1; // a→b 방향으로만
+      var shuffled = idx.map(function (i) { return edges[i]; });
+      // 화살표가 없는 선은 방향을 무작위로 뒤집어 보관 (답이 드러나지 않게)
+      shuffled.forEach(function (e) { if (!e.dir && rnd() < 0.5) { var t = e.a; e.a = e.b; e.b = t; } });
+      return { L: L, cols: C, rows: R, pts: pts, edges: shuffled, start: walk[0], walk: walk };
+    }
+    return null;
+  }
+  // 점 순서 seq가 모든 선을 한 번씩 지나는 바른 길인가
+  function checkPath(lv, seq) {
+    var usedE = new Uint8Array(lv.edges.length);
+    for (var i = 1; i < seq.length; i++) {
+      var e = findEdge(lv, seq[i - 1], seq[i], usedE);
+      if (e < 0) return false;
+      usedE[e] = 1;
+    }
+    return seq.length - 1 === lv.edges.length;
+  }
+  // u→v로 갈 수 있는 아직 안 쓴 선 번호 (없으면 -1)
+  function findEdge(lv, u, v, usedE) {
+    for (var k = 0; k < lv.edges.length; k++) {
+      if (usedE[k]) continue;
+      var e = lv.edges[k];
+      if (e.a === u && e.b === v) return k;
+      if (!e.dir && e.a === v && e.b === u) return k;
+    }
+    return -1;
+  }
+  function oddVerts(lv) {
+    var d = {}; lv.edges.forEach(function (e) { d[e.a] = (d[e.a] || 0) + 1; d[e.b] = (d[e.b] || 0) + 1; });
+    return Object.keys(d).filter(function (k) { return d[k] % 2; }).map(Number);
+  }
+  return { LEVELS: LEVELS, spec: spec, level: level, checkPath: checkPath, findEdge: findEdge, oddVerts: oddVerts };
+})();
+if (typeof module !== 'undefined') module.exports = CORE;
+</script>
+<script>
+'use strict';
+STDG.init('one-stroke');
+const PROG_KEY = 'stdg:one-stroke:cleared', BEST_KEY = 'stdg:one-stroke:bestTime', CUR_KEY = 'stdg:one-stroke:level';
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), area = document.getElementById('area'), msgEl = document.getElementById('msg');
+let LV = null, path = [], usedE = null, usedOrder = [], drawing = false, tries = 0, time = 0, done = false, hint = 0;
+let drawId = -1, colors = {}, W = 0, H = 0, sp = 0, timerId = 0, lastTick = 0, lastPt = null, started = false;
+
+function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+function fmt(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  ['--panel', '--ink', '--muted', '--line', '--accent', '--bad', '--good', '--warn'].forEach(k => colors[k.slice(2)] = cs.getPropertyValue(k).trim());
+}
+function cleared() { return lsGet(PROG_KEY) || 0; }
+function bests() { return lsGet(BEST_KEY) || {}; }
+
+// 만드는 데 오래 걸리는 단계(폰에서 1초 넘게)는 같은 씨앗으로 미리 만든 판을 쓴다. 시험이 CORE.level 결과와 같은지 본다
+const PRE = {"30":{"L":30,"cols":5,"rows":6,"pts":[[0.6351787475962192,0.6136347042489797],[1.3750876031350345,0.5846032178960741],[2.445778740448877,0.481737877484411],[3.509269350823015,0.4179343975521624],[4.453760429136455,0.4788378891441971],[0.6063861746434123,1.3717796823289246],[1.549496022714302,1.3711006441060454],[2.471695231376216,1.547621138803661],[3.608233274715021,1.4488348609115929],[4.613459452055395,1.5010630956664681],[0.4249137600325048,2.5925545029807835],[1.5098944903630764,2.492358990656212],[2.3714169953390956,2.6343485217820852],[3.556384525578469,2.3938292459584773],[4.616733857421204,2.4527271449938417],[0.3774436269979924,3.397012110510841],[1.4148790867161005,3.4188999842852352],[2.557797261374071,3.510515676625073],[3.410031140819192,3.5826219083368778],[4.4715103100799025,3.4562792508676647],[0.48869846580550075,4.5461778793204575],[1.3632837535906583,4.491467488966882],[2.629536543348804,4.3766146483179185],[3.430145968599245,4.510621338412165],[4.543095611222088,4.614127058368176],[0.5048933055251836,5.562577863661573],[1.3680435252841563,5.523121058968827],[2.3665791039634496,5.396051374822855],[3.5030584587249907,5.5222091043461115],[4.452204113136977,5.621935758283362]],"edges":[{"a":19,"b":24,"dir":1},{"a":6,"b":11,"dir":1},{"a":24,"b":23,"dir":1},{"a":13,"b":8,"dir":1},{"a":22,"b":18,"dir":0},{"a":2,"b":1,"dir":0},{"a":18,"b":13,"dir":0},{"a":5,"b":6,"dir":0},{"a":6,"b":7,"dir":0},{"a":7,"b":2,"dir":0},{"a":11,"b":10,"dir":0},{"a":21,"b":22,"dir":0},{"a":5,"b":0,"dir":0},{"a":10,"b":15,"dir":0},{"a":22,"b":23,"dir":0},{"a":18,"b":19,"dir":0},{"a":1,"b":0,"dir":0},{"a":8,"b":7,"dir":0},{"a":11,"b":12,"dir":0},{"a":6,"b":1,"dir":0},{"a":8,"b":2,"dir":0},{"a":16,"b":15,"dir":0},{"a":16,"b":21,"dir":0},{"a":14,"b":13,"dir":0},{"a":8,"b":9,"dir":0},{"a":16,"b":17,"dir":0},{"a":8,"b":3,"dir":0},{"a":12,"b":8,"dir":0},{"a":7,"b":1,"dir":0},{"a":23,"b":18,"dir":0},{"a":7,"b":12,"dir":0},{"a":16,"b":11,"dir":0},{"a":3,"b":2,"dir":0},{"a":14,"b":9,"dir":0},{"a":13,"b":12,"dir":0},{"a":11,"b":17,"dir":0},{"a":7,"b":11,"dir":0},{"a":27,"b":22,"dir":0},{"a":23,"b":27,"dir":0}],"start":15,"walk":[15,16,11,17,16,21,22,23,27,22,18,19,24,23,18,13,8,3,2,8,9,14,13,12,7,2,1,6,7,1,0,5,6,11,7,8,12,11,10,15]}};
+function loadLevel(L) {
+  L = Math.max(1, Math.min(CORE.LEVELS, L));
+  LV = PRE[L] ? JSON.parse(JSON.stringify(PRE[L])) : CORE.level(L, STDG.rng);
+  lsSet(CUR_KEY, L);
+  path = []; usedE = new Uint8Array(LV.edges.length); usedOrder = []; drawing = false;
+  tries = 0; time = 0; done = false; hint = 0; started = false; msgEl.className = 'msg';
+  const arrows = LV.edges.some(e => e.dir);
+  msgEl.textContent = '선 ' + LV.edges.length + '개' + (arrows ? ' · 화살표 선은 한쪽으로만' : '');
+  syncUI(); resize();
+}
+function startTimer() {
+  clearInterval(timerId); lastTick = Date.now();
+  timerId = setInterval(() => {
+    const now = Date.now();
+    if (LV && started && !done && !document.hidden) { time += (now - lastTick) / 1000; document.getElementById('time').textContent = fmt(time); }
+    lastTick = now;
+  }, 1000);
+}
+document.addEventListener('visibilitychange', () => { lastTick = Date.now(); });
+function syncUI() {
+  const L = LV.L, cl = cleared();
+  document.getElementById('lvName').textContent = L + '단계' + (L <= cl ? ' ✓' : '');
+  document.getElementById('prevBtn').disabled = L <= 1;
+  document.getElementById('nextBtn').disabled = L >= CORE.LEVELS || L > cl;
+  document.getElementById('drawn').textContent = usedOrder.length + '/' + LV.edges.length;
+  document.getElementById('tries').textContent = tries;
+  document.getElementById('time').textContent = fmt(time);
+  const b = bests()[L];
+  document.getElementById('best').textContent = b ? fmt(b) : '-';
+}
+
+let BOX = null, ox = 0, oy = 0;
+function resize() {
+  if (!LV) return;
+  // 쓰는 점만 감싸는 상자에 맞춰 가운데 놓는다
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  LV.edges.forEach(e => [e.a, e.b].forEach(i => { const [x, y] = LV.pts[i]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }));
+  const bw = x1 - x0 + 0.9, bh = y1 - y0 + 0.9;
+  W = Math.floor(Math.min(area.clientWidth, 520));
+  // 판 아래 두 줄 글과 힌트 단추까지 한 화면에 들게
+  const top = area.getBoundingClientRect().top + (window.scrollY || 0);
+  const maxH = Math.max(240, Math.min(window.innerHeight * 0.6, window.innerHeight - top - 104));
+  sp = Math.min(W / bw, maxH / bh, W / 2.6);
+  H = Math.round(bh * sp);
+  ox = (W - (x1 - x0) * sp) / 2 - x0 * sp; oy = (H - (y1 - y0) * sp) / 2 - y0 * sp;
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+function P(i) { return [ox + LV.pts[i][0] * sp, oy + LV.pts[i][1] * sp]; }
+function arrowHead(x1, y1, x2, y2, col, sz) {
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, a = Math.atan2(y2 - y1, x2 - x1);
+  ctx.fillStyle = col; ctx.beginPath();
+  ctx.moveTo(mx + Math.cos(a) * sz, my + Math.sin(a) * sz);
+  ctx.lineTo(mx + Math.cos(a + 2.5) * sz, my + Math.sin(a + 2.5) * sz);
+  ctx.lineTo(mx + Math.cos(a - 2.5) * sz, my + Math.sin(a - 2.5) * sz);
+  ctx.closePath(); ctx.fill();
+}
+function draw() {
+  if (!LV || !W) return;
+  const C = colors;
+  ctx.globalAlpha = 1; ctx.fillStyle = C.panel; ctx.fillRect(0, 0, W, H);
+  const lw = Math.max(5, sp * 0.09);
+  ctx.lineCap = 'round';
+  LV.edges.forEach((e, k) => {
+    const [x1, y1] = P(e.a), [x2, y2] = P(e.b);
+    ctx.strokeStyle = usedE[k] ? (done ? C.good : C.accent) : C.line; ctx.lineWidth = usedE[k] ? lw * 1.25 : lw;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    if (e.dir) arrowHead(x1, y1, x2, y2, usedE[k] ? '#fff' : C.ink, Math.max(9, sp * 0.15));
+  });
+  const deg = {}; LV.edges.forEach(e => { deg[e.a] = (deg[e.a] || 0) + 1; deg[e.b] = (deg[e.b] || 0) + 1; });
+  // 힌트 2단계부터: 풀이 길의 앞 선들에 차례 번호
+  const shown = hint >= 2 ? Math.min(LV.walk.length - 1, (hint - 1) * 3) : 0;
+  for (let t = 0; t < shown; t++) {
+    const [x1, y1] = P(LV.walk[t]), [x2, y2] = P(LV.walk[t + 1]);
+    ctx.save(); ctx.strokeStyle = C.warn; ctx.lineWidth = Math.max(3, lw * 0.5); ctx.setLineDash([8, 6]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
+  }
+  const odd = hint ? new Set(CORE.oddVerts(LV)) : null;
+  const R = Math.max(7, sp * 0.11);
+  Object.keys(deg).map(Number).forEach(i => {
+    const [x, y] = P(i);
+    if (hint && (hint >= 2 ? i === LV.walk[0] : odd.size ? odd.has(i) : i === LV.start)) {
+      ctx.strokeStyle = C.warn; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, R * 2.1, 0, 7); ctx.stroke();
+    }
+    ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
+  });
+  if (path.length) {
+    const [x, y] = P(path[path.length - 1]);
+    ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(x, y, R * 1.6, 0, 7); ctx.fill();
+    const [sx, sy] = P(path[0]);
+    ctx.strokeStyle = C.accent; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, R * 2, 0, 7); ctx.stroke();
+  }
+  for (let t = 0; t < shown; t++) {
+    const [x1, y1] = P(LV.walk[t]), [x2, y2] = P(LV.walk[t + 1]), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, br = 11;
+    ctx.fillStyle = C.warn; ctx.beginPath(); ctx.arc(mx, my, br, 0, 7); ctx.fill();
+    ctx.fillStyle = '#1f2328'; ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t + 1, mx, my + 1);
+  }
+  if (drawing && lastPt && path.length) {
+    const [x, y] = P(path[path.length - 1]);
+    ctx.strokeStyle = C.accent; ctx.globalAlpha = 0.35; ctx.lineWidth = lw * 0.6;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lastPt[0], lastPt[1]); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+}
+function local(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
+function vertexNear(x, y, rad) {
+  let best = -1, bd = rad;
+  for (let i = 0; i < LV.pts.length; i++) {
+    const [px, py] = P(i), d = Math.hypot(px - x, py - y);
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+function hasDeg(i) { return LV.edges.some(e => e.a === i || e.b === i); }
+function step(x, y) {
+  const cur = path[path.length - 1], v = vertexNear(x, y, sp * 0.3);
+  if (v < 0 || v === cur) return;
+  // 되돌아가기
+  if (path.length >= 2 && v === path[path.length - 2]) {
+    const k = usedOrder.pop(); usedE[k] = 0; path.pop(); return;
+  }
+  const k = CORE.findEdge(LV, cur, v, usedE);
+  if (k < 0) return;
+  usedE[k] = 1; usedOrder.push(k); path.push(v);
+}
+cv.addEventListener('pointerdown', e => {
+  if (!LV || done) return;
+  e.preventDefault();
+  try { cv.setPointerCapture(e.pointerId); } catch (_) { }
+  const [x, y] = local(e), v = vertexNear(x, y, sp * 0.42);
+  if (v < 0 || !hasDeg(v)) { STDG.toast('점에서 시작하세요'); return; }
+  if (!started) { started = true; STDG.start(); }
+  drawing = true; drawId = e.pointerId; path = [v]; usedE.fill(0); usedOrder = []; lastPt = [x, y];
+  syncUI(); draw();
+});
+cv.addEventListener('pointermove', e => {
+  if (!drawing || e.pointerId !== drawId) return;
+  // 빠르게 그을 때 브라우저가 묶어 보낸 점들도 하나하나 따라가야 모퉁이를 건너뛰지 않는다
+  const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
+  for (const ev of evs.length ? evs : [e]) {
+    const [x, y] = local(ev), [lx, ly] = lastPt, d = Math.hypot(x - lx, y - ly), n = Math.max(1, Math.ceil(d / (sp * 0.12)));
+    for (let t = 1; t <= n; t++) step(lx + (x - lx) * t / n, ly + (y - ly) * t / n);
+    lastPt = [x, y];
+  }
+  syncUI(); draw();
+  if (usedOrder.length === LV.edges.length) finishDraw();
+});
+function finishDraw() {
+  drawing = false; lastPt = null;
+  if (CORE.checkPath(LV, path)) { win(); return; }
+  if (path.length > 1) {
+    tries++;
+    msgEl.textContent = usedOrder.length + '/' + LV.edges.length + '개에서 멈췄어요. 다시 그려 보세요.';
+  }
+  path = []; usedE.fill(0); usedOrder = [];
+  syncUI(); draw();
+}
+cv.addEventListener('pointerup', e => { if (drawing && e.pointerId === drawId) finishDraw(); });
+cv.addEventListener('pointercancel', e => { if (drawing && e.pointerId === drawId) finishDraw(); });
+function win() {
+  done = true;
+  const L = LV.L, t = Math.max(1, Math.floor(time)), b = bests(), prev = b[L], isBest = !prev || t < prev;
+  if (isBest) { b[L] = t; lsSet(BEST_KEY, b); }
+  if (L > cleared()) lsSet(PROG_KEY, L);
+  STDG.finish({ win: true, score: L });
+  STDG.best(cleared(), 'high');
+  syncUI(); draw();
+  const last = L >= CORE.LEVELS;
+  msgEl.textContent = '성공!';
+  STDG.overlay(last ? '30단계를 모두 깼어요!' : L + '단계 성공!', fmt(t) + ' · 다시 그림 ' + tries + '번' + (prev && !isBest ? '\n최고 기록 ' + fmt(prev) : isBest && prev ? '\n새 최고 기록' : ''),
+    last ? [{ label: '다시', primary: true, onClick: () => loadLevel(L) }, { label: '닫기' }]
+      : [{ label: '다음', primary: true, onClick: () => loadLevel(L + 1) }, { label: '다시', onClick: () => loadLevel(L) }]);
+}
+document.getElementById('prevBtn').onclick = () => loadLevel(LV.L - 1);
+document.getElementById('nextBtn').onclick = () => { if (LV.L <= cleared()) loadLevel(LV.L + 1); };
+document.getElementById('newBtn').onclick = () => loadLevel(LV.L);
+function giveHint() {
+  if (!LV || done) return;
+  hint = Math.min(hint + 1, 1 + Math.ceil((LV.walk.length - 1) / 3));
+  msgEl.className = 'msg hint';
+  if (hint === 1) msgEl.textContent = CORE.oddVerts(LV).length ? '선이 홀수 개 붙은 점이 둘이다. 그중 하나(노란 원)에서 시작해야 다른 하나에서 끝난다.' : '모든 점에 선이 짝수 개라 어디서 시작해도 되고, 시작한 점으로 돌아와 끝난다.';
+  else msgEl.textContent = '노란 원에서 번호 차례로 그린다. 남은 선을 둘로 나누는 선은 되도록 나중에 지난다.';
+  draw();
+}
+document.getElementById('hintBtn').onclick = giveHint;
+window.addEventListener('resize', resize);
+if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); draw(); });
+readColors(); startTimer();
+loadLevel(Math.min(lsGet(CUR_KEY) || 1, cleared() + 1));
+</script>
+</body>
+</html>

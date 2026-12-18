@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>합 가로세로 · STDGames</title>
+<meta name="claude:search" content="합 가로세로: 생각하는 퍼즐. 규칙: 칸에 1~9를 넣어 줄마다 주어진 합을 맞춘다. 한 줄에 같은 수는 없다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .rule { margin-bottom: 6px; }
+  /* 크기 고르기와 시간·빈칸을 한 줄에 둔다 (375px 폰에서 판과 숫자 단추가 한 화면에 들게) */
+  .bar { display: flex; justify-content: center; align-items: stretch; gap: 6px; margin: 0 0 8px; }
+  .bar .seg button { padding: 6px 9px; }
+  .bar .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1px 8px; min-width: 62px; text-align: center; box-shadow: var(--shadow); }
+  .bar .stat b { display: block; font-size: 17px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  .bar .stat span { display: block; font-size: 13px; line-height: 1.3; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #cv { border-radius: 8px; }
+  /* 숫자 1~9와 지우기, 한 줄에 열 개 */
+  .pad { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; max-width: 520px; margin: 4px auto 0; }
+  .pad button {
+    min-height: 48px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel);
+    box-shadow: var(--shadow); cursor: pointer; font-size: 21px; font-weight: 700; padding: 0; touch-action: manipulation;
+    font-variant-numeric: tabular-nums;
+  }
+  .pad button.erase { font-size: 18px; color: var(--muted); }
+  .pad.memo button { color: var(--accent); }
+  .pad button:active { background: var(--line); }
+  .controls { margin: 8px 0; }
+  .btn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .msg { text-align: center; color: var(--muted); font-size: 13px; height: 40px; overflow: hidden; margin-top: 4px; line-height: 1.45; white-space: pre-line; word-break: keep-all; }
+  .msg.bad { color: var(--bad); font-weight: 600; }
+  .msg.tip { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>합 가로세로</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">칸에 1~9를 넣어 줄마다 주어진 합을 맞춘다. 한 줄에 같은 수는 없다.</p>
+  <div class="bar">
+    <div class="seg" id="sizeSeg" aria-label="판 크기">
+      <button data-n="6">6×6</button>
+      <button data-n="8">8×8</button>
+      <button data-n="10">10×10</button>
+    </div>
+    <div class="stat"><b id="time">0:00</b><span id="best">최고 -</span></div>
+    <div class="stat"><b id="left">0</b><span>빈칸</span></div>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="msg" id="msg"></div>
+  <div class="pad" id="pad"></div>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="memoBtn">메모 끔</button>
+    <button class="btn" id="hintBtn">힌트</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>흰 칸마다 1부터 9 가운데 하나를 넣습니다.</li>
+      <li>검은 칸의 숫자는 합입니다. 사선 오른쪽 위 숫자는 그 오른쪽으로 이어진 흰 칸들의 합, 왼쪽 아래 숫자는 그 아래로 이어진 흰 칸들의 합입니다.</li>
+      <li>한 줄(가로로 이어진 칸, 세로로 이어진 칸) 안에는 같은 수를 두 번 쓸 수 없습니다.</li>
+      <li>칸을 누른 뒤 아래 숫자를 누릅니다. ⌫는 지우기입니다. <b>메모</b>를 켜면 작은 후보 숫자를 적었다 지울 수 있습니다.</li>
+      <li><b>힌트</b>는 틀린 칸이 있으면 먼저 알려 주고, 없으면 다음에 채울 수 있는 칸과 그 까닭을 보여 줍니다.</li>
+      <li>칸을 고르면 아래에 그 칸이 속한 두 줄의 칸 수와 합, 그리고 가능한 숫자 조합이 보입니다.</li>
+      <li>한 줄에 같은 수가 있으면 빨간색, 줄을 다 채웠는데 합이 틀리거나 합을 넘으면 합 숫자가 빨갛게 됩니다. 맞게 다 채운 줄의 합은 흐려집니다.</li>
+      <li>모든 판은 컴퓨터가 풀어 보아 답이 하나뿐인 것만 냅니다. 최고 기록(가장 빠른 시간)은 크기마다 따로 남습니다.</li>
+      <li>키보드: 화살표로 이동, 1~9 입력, 0·Backspace로 지우기, M으로 메모, H로 힌트, Ctrl+Z로 되돌리기.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+var CORE = (function () {
+  function shuffle(a, rnd) { for (var i = a.length - 1; i > 0; i--) { var j = (rnd() * (i + 1)) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var POP = new Uint8Array(512), SUMM = new Uint8Array(512);
+  for (var m = 1; m < 512; m++) { POP[m] = POP[m >> 1] + (m & 1); var s = 0; for (var d = 0; d < 9; d++) if (m & (1 << d)) s += d + 1; SUMM[m] = s; }
+  var COMBOS = {}; // key len*64+sum -> [mask]
+  for (var m = 1; m < 512; m++) { var k = POP[m] * 64 + SUMM[m]; (COMBOS[k] = COMBOS[k] || []).push(m); }
+  // 칸: 0 검은 칸, 1 흰 칸. 테두리(0행, 0열)는 검은 칸
+  function runsOf(N, wh) {
+    var runs = [], runH = new Int16Array(N * N).fill(-1), runV = new Int16Array(N * N).fill(-1);
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+      var i = r * N + c;
+      if (!wh[i]) continue;
+      if (c === 0 || !wh[i - 1]) { var cells = []; for (var x = c; x < N && wh[r * N + x]; x++) cells.push(r * N + x); runs.push({ dir: 0, head: i - 1, cells: cells }); cells.forEach(function (j) { runH[j] = runs.length - 1; }); }
+      if (r === 0 || !wh[i - N]) { var cells2 = []; for (var y = r; y < N && wh[y * N + c]; y++) cells2.push(y * N + c); runs.push({ dir: 1, head: i - N, cells: cells2 }); cells2.forEach(function (j) { runV[j] = runs.length - 1; }); }
+    }
+    return { runs: runs, runH: runH, runV: runV };
+  }
+  function patternOK(N, wh, maxRun) {
+    var cnt = 0, first = -1;
+    for (var i = 0; i < N * N; i++) if (wh[i]) { cnt++; if (first < 0) first = i; }
+    if (!cnt) return false;
+    var R = runsOf(N, wh);
+    for (var k = 0; k < R.runs.length; k++) { var L = R.runs[k].cells.length; if (L < 2 || L > maxRun) return false; }
+    var seen = new Uint8Array(N * N), st = [first], n = 0; seen[first] = 1;
+    while (st.length) { var i = st.pop(); n++; var r = (i / N) | 0, c = i % N;
+      [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].forEach(function (p) { if (p[0] >= 0 && p[0] < N && p[1] >= 0 && p[1] < N) { var j = p[0] * N + p[1]; if (wh[j] && !seen[j]) { seen[j] = 1; st.push(j); } } }); }
+    return n === cnt;
+  }
+  // 무늬 만들기: 안쪽을 모두 흰 칸으로 두고, 검은 칸을 무작위로 늘린다
+  function pattern(N, rnd, blackFrac, maxRun) {
+    for (var tries = 0; tries < 200; tries++) {
+      var wh = new Uint8Array(N * N);
+      for (var r = 1; r < N; r++) for (var c = 1; c < N; c++) wh[r * N + c] = 1;
+      var inner = (N - 1) * (N - 1), target = Math.round(inner * blackFrac), placed = 0;
+      var order = []; for (var r = 1; r < N; r++) for (var c = 1; c < N; c++) order.push(r * N + c);
+      shuffle(order, rnd);
+      // 1칸 줄이 생기지 않게 점 대칭으로 짝지어 칠하고, 규칙에 맞으면 남긴다
+      for (var t = 0; t < order.length && placed < target; t++) {
+        var i = order[t], r0 = (i / N) | 0, c0 = i % N, j = (N - r0) * N + (N - c0);
+        if (!wh[i]) continue;
+        wh[i] = 0; if (j !== i && wh[j]) wh[j] = 0; else j = -1;
+        if (localOK(N, wh, i, maxRun) && (j < 0 || localOK(N, wh, j, maxRun)) && connected(N, wh)) placed += j < 0 ? 1 : 2;
+        else { wh[i] = 1; if (j >= 0) wh[j] = 1; }
+      }
+      // 너무 긴 줄 고치기를 포함해 전체 확인
+      if (patternOK(N, wh, maxRun)) return wh;
+      // 긴 줄을 자르는 시도
+      for (var fix = 0; fix < 60 && !patternOK(N, wh, maxRun); fix++) {
+        var R = runsOf(N, wh), long = R.runs.filter(function (q) { return q.cells.length > maxRun; });
+        if (!long.length) break;
+        var q = long[(rnd() * long.length) | 0], cell = q.cells[(rnd() * q.cells.length) | 0];
+        wh[cell] = 0;
+        if (!(localOK(N, wh, cell, 99) && connected(N, wh))) wh[cell] = 1;
+      }
+      if (patternOK(N, wh, maxRun)) return wh;
+    }
+    return null;
+  }
+  // i 주변 줄에 1칸 줄이 없는지
+  function localOK(N, wh, i, maxRun) {
+    var r = (i / N) | 0, c = i % N, nb = [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]];
+    for (var k = 0; k < 4; k++) {
+      var y = nb[k][0], x = nb[k][1];
+      if (y < 1 || y >= N || x < 1 || x >= N || !wh[y * N + x]) continue;
+      // 가로 길이
+      var a = x, b = x; while (a - 1 >= 1 && wh[y * N + a - 1]) a--; while (b + 1 < N && wh[y * N + b + 1]) b++;
+      if (b - a + 1 < 2) return false;
+      a = y; b = y; while (a - 1 >= 1 && wh[(a - 1) * N + x]) a--; while (b + 1 < N && wh[(b + 1) * N + x]) b++;
+      if (b - a + 1 < 2) return false;
+    }
+    return true;
+  }
+  function connected(N, wh) {
+    var cnt = 0, first = -1;
+    for (var i = 0; i < N * N; i++) if (wh[i]) { cnt++; if (first < 0) first = i; }
+    if (!cnt) return false;
+    var seen = new Uint8Array(N * N), st = [first], n = 0; seen[first] = 1;
+    while (st.length) { var i = st.pop(); n++;
+      var nb = [i - N, i + N, (i % N) ? i - 1 : -1, (i % N < N - 1) ? i + 1 : -1];
+      for (var k = 0; k < 4; k++) { var j = nb[k]; if (j >= 0 && j < N * N && wh[j] && !seen[j]) { seen[j] = 1; st.push(j); } } }
+    return n === cnt;
+  }
+  // 무늬를 숫자로 채운다 (줄 안에서 겹치지 않게)
+  function fill(N, wh, R, rnd) {
+    var cells = []; for (var i = 0; i < N * N; i++) if (wh[i]) cells.push(i);
+    var val = new Uint8Array(N * N), used = new Int32Array(R.runs.length), steps = 0;
+    function rec() {
+      if (++steps > 20000) return false;
+      var best = -1, bm = 0, bc = 10;
+      for (var t = 0; t < cells.length; t++) { var i = cells[t]; if (val[i]) continue;
+        var f = ~(used[R.runH[i]] | used[R.runV[i]]) & 511; if (POP[f] < bc) { bc = POP[f]; best = i; bm = f; if (bc <= 1) break; } }
+      if (best < 0) return true;
+      if (!bc) return false;
+      var ds = []; for (var d = 0; d < 9; d++) if (bm & (1 << d)) ds.push(d);
+      shuffle(ds, rnd);
+      for (var k = 0; k < ds.length; k++) { var bit = 1 << ds[k];
+        val[best] = ds[k] + 1; used[R.runH[best]] |= bit; used[R.runV[best]] |= bit;
+        if (rec()) return true;
+        val[best] = 0; used[R.runH[best]] ^= bit; used[R.runV[best]] ^= bit; }
+      return false;
+    }
+    return rec() ? val : null;
+  }
+  // 풀이: runs와 sums로 해답 수를 limit까지 센다
+  function solve(N, wh, R, sums, limit, out) {
+    var cells = []; for (var i = 0; i < N * N; i++) if (wh[i]) cells.push(i);
+    var val = new Uint8Array(N * N), used = new Int32Array(R.runs.length), cnt = 0, nodes = 0;
+    var combos = R.runs.map(function (q, k) { return COMBOS[q.cells.length * 64 + sums[k]] || []; });
+    var NR = R.runs.length, placedN = new Int32Array(NR), lens = new Int32Array(NR);
+    var runH = R.runH, runV = R.runV;
+    for (var k0 = 0; k0 < NR; k0++) lens[k0] = R.runs[k0].cells.length;
+    function allowed(k) { // 이 줄의 빈 칸에 올 수 있는 수
+      var u = used[k], a = 0, cs = combos[k];
+      for (var t = 0; t < cs.length; t++) if ((cs[t] & u) === u) a |= cs[t];
+      return a & ~u;
+    }
+    // 줄마다 올 수 있는 수를 들고 다니며, 수를 놓은 두 줄만 다시 센다 (모두 다시 세던 것과 같은 결과, 더 빠름)
+    var al = new Int32Array(NR);
+    for (var k1 = 0; k1 < NR; k1++) al[k1] = allowed(k1);
+    function rec() {
+      if (++nodes > 300000) { cnt = limit; return true; }
+      var best = -1, bm = 0, bc = 10;
+      for (var k = 0; k < NR; k++) if (!al[k] && placedN[k] < lens[k]) return false;
+      for (var t = 0; t < cells.length; t++) { var i = cells[t]; if (val[i]) continue;
+        var f = al[runH[i]] & al[runV[i]]; var p = POP[f]; if (p < bc) { bc = p; best = i; bm = f; if (p === 0) return false; } }
+      if (best < 0) { cnt++; if (out && cnt === 1) for (var j = 0; j < N * N; j++) out[j] = val[j]; if (out && cnt === 2) out.second = Array.from(val); return cnt >= limit; }
+      var h = runH[best], v = runV[best], oh = al[h], ov = al[v];
+      for (var d = 0; d < 9; d++) { var bit = 1 << d; if (!(bm & bit)) continue;
+        val[best] = d + 1; used[h] |= bit; used[v] |= bit; placedN[h]++; placedN[v]++;
+        al[h] = allowed(h); al[v] = allowed(v);
+        if (rec()) return true;
+        val[best] = 0; used[h] ^= bit; used[v] ^= bit; placedN[h]--; placedN[v]--; al[h] = oh; al[v] = ov; }
+      return false;
+    }
+    rec();
+    return { count: cnt, nodes: nodes };
+  }
+  var SPEC = { 6: { black: 0.22, maxRun: 5 }, 8: { black: 0.3, maxRun: 6 }, 10: { black: 0.36, maxRun: 6 } };
+  function sumsOf(R, val) { return R.runs.map(function (q) { var s = 0; q.cells.forEach(function (j) { s += val[j]; }); return s; }); }
+  function attempt(N, rnd, deadline) {
+    var sp = SPEC[N], wh = pattern(N, rnd, sp.black, sp.maxRun);
+    if (!wh) return null;
+    var R = runsOf(N, wh), val = fill(N, wh, R, rnd);
+    if (!val) return null;
+    // 답이 여럿이면 갈리는 칸의 수를 바꿔 합을 다시 만든다 (끝 쪽 수를 더 자주)
+    for (var it = 0; it < 120 && Date.now() < deadline; it++) {
+      var sums = sumsOf(R, val), out = new Uint8Array(N * N), res = solve(N, wh, R, sums, 2, out);
+      if (res.count === 1) return { N: N, wh: Array.from(wh), val: Array.from(val), runs: R.runs.map(function (q, k) { return { dir: q.dir, head: q.head, cells: q.cells, sum: sums[k] }; }), iters: it };
+      if (!out.second) return null;
+      var diffs = [];
+      for (var j = 0; j < N * N; j++) if (wh[j] && out[j] !== out.second[j]) diffs.push(j);
+      var c = diffs[(rnd() * diffs.length) | 0], h = R.runH[c], v = R.runV[c];
+      var usedM = 0;
+      R.runs[h].cells.concat(R.runs[v].cells).forEach(function (j) { if (j !== c) usedM |= 1 << (val[j] - 1); });
+      var opts = [];
+      for (var d = 1; d <= 9; d++) if (!(usedM & (1 << (d - 1))) && d !== val[c]) { var w = (d <= 2 || d >= 8) ? 3 : 1; for (var z = 0; z < w; z++) opts.push(d); }
+      if (!opts.length) {
+        // 이웃 칸과 맞바꾸기 대신 줄 전체를 다시 채움
+        var nv = fill(N, wh, R, rnd); if (!nv) return null; val = nv; continue;
+      }
+      val[c] = opts[(rnd() * opts.length) | 0];
+    }
+    return null;
+  }
+  function generate(N, rnd, budgetMs) {
+    var t0 = Date.now(), tries = 0;
+    do { tries++; var p = attempt(N, rnd, t0 + budgetMs); if (p) { p.tries = tries; return p; } } while (Date.now() - t0 < budgetMs);
+    return null;
+  }
+  return { generate: generate, solve: solve, runsOf: runsOf, patternOK: patternOK, COMBOS: COMBOS, POP: POP };
+})();
+if (typeof module !== 'undefined') module.exports = CORE;
+</script>
+<script>
+'use strict';
+STDG.init('sum-cross');
+const BEST_KEY = 'stdg:sum-cross:bestTime', SIZE_KEY = 'stdg:sum-cross:size';
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), area = document.getElementById('area'), padEl = document.getElementById('pad');
+let G = null, sel = -1, memo = false, hist = [], colors = {}, size = 0, timerId = 0, lastTick = 0, busy = false;
+
+function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+function fmt(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  ['--panel', '--ink', '--muted', '--line', '--accent', '--bad', '--good', '--bg'].forEach(k => colors[k.slice(2)] = cs.getPropertyValue(k).trim());
+}
+function bests() { return lsGet(BEST_KEY) || {}; }
+const msgEl = document.getElementById('msg');
+function setMsg(t, cls) { msgEl.textContent = t; msgEl.className = 'msg' + (cls ? ' ' + cls : ''); }
+
+function newGame(N) {
+  if (busy) return;
+  N = N || (G && G.N) || lsGet(SIZE_KEY) || 6;
+  lsSet(SIZE_KEY, N);
+  setMsg('판을 만드는 중…');
+  busy = true;
+  const rnd = STDG.rng((Date.now() ^ (Math.random() * 1e9)) >>> 0);
+  // 150ms씩 나눠 만든다 (폰에서 화면이 오래 멎지 않게). 800ms를 써도 못 만들면 한 번 실패, 두 번 실패하면 한 크기 작게
+  let round = 0, n = N, spent = 0;
+  function step() {
+    const t0 = performance.now();
+    const p = CORE.generate(n, rnd, 150);
+    spent += performance.now() - t0;
+    if (p) { busy = false; start(p, N); return; }
+    if (spent >= 800) { spent = 0; round++; if (round >= 2 && n > 6) { n -= 2; round = 0; } }
+    setTimeout(step, 0);
+  }
+  setTimeout(step, 20);
+}
+function start(p, want) {
+  const N = p.N, runH = new Array(N * N).fill(-1), runV = new Array(N * N).fill(-1);
+  p.runs.forEach((q, k) => q.cells.forEach(j => { if (q.dir === 0) runH[j] = k; else runV[j] = k; }));
+  G = { N, wh: p.wh, sol: p.val, runs: p.runs, runH, runV, cells: new Array(N * N).fill(0), notes: new Array(N * N).fill(0), time: 0, done: false };
+  sel = -1; hist = [];
+  lsSet(SIZE_KEY, N);
+  setMsg((N !== want ? '시간 안에 ' + want + '×' + want + ' 판을 못 만들어 ' + N + '×' + N + '로 냈다.\n' : '') + '흰 칸을 누르고 아래 숫자를 누른다. 막히면 힌트.', 'tip');
+  STDG.start();
+  syncUI(); startTimer(); resize();
+}
+function startTimer() {
+  clearInterval(timerId); lastTick = Date.now();
+  timerId = setInterval(() => {
+    const now = Date.now();
+    if (G && !G.done && !document.hidden) { G.time += (now - lastTick) / 1000; document.getElementById('time').textContent = fmt(G.time); }
+    lastTick = now;
+  }, 1000);
+}
+document.addEventListener('visibilitychange', () => { lastTick = Date.now(); });
+
+function buildPad() {
+  if (padEl.children.length) return;
+  for (let v = 1; v <= 9; v++) {
+    const b = document.createElement('button'); b.textContent = v;
+    b.addEventListener('click', () => input(v));
+    padEl.appendChild(b);
+  }
+  const e = document.createElement('button'); e.textContent = '⌫'; e.className = 'erase'; e.id = 'eraseBtn';
+  e.setAttribute('aria-label', '지우기'); e.addEventListener('click', erase);
+  padEl.appendChild(e);
+}
+function syncUI() {
+  document.querySelectorAll('#sizeSeg button').forEach(b => b.classList.toggle('on', G && +b.dataset.n === G.N));
+  const m = document.getElementById('memoBtn');
+  m.textContent = memo ? '메모 켬' : '메모 끔'; m.classList.toggle('on', memo);
+  padEl.classList.toggle('memo', memo);
+  if (!G) return;
+  document.getElementById('time').textContent = fmt(G.time);
+  let left = 0; for (let i = 0; i < G.N * G.N; i++) if (G.wh[i] && !G.cells[i]) left++;
+  document.getElementById('left').textContent = left;
+  const b = bests()[G.N];
+  document.getElementById('best').textContent = '최고 ' + (b ? fmt(b) : '-');
+  document.getElementById('undoBtn').disabled = !hist.length || G.done;
+  document.getElementById('hintBtn').disabled = G.done;
+  showCombos();
+}
+function comboText(k) {
+  const q = G.runs[k], L = q.cells.length, list = CORE.COMBOS[L * 64 + q.sum] || [];
+  const s = list.slice(0, 4).map(m => { const t = []; for (let d = 0; d < 9; d++) if (m & (1 << d)) t.push(d + 1); return t.join('+'); }).join(', ') + (list.length > 4 ? ' 외 ' + (list.length - 4) + '가지' : '');
+  return L + '칸 합 ' + q.sum + ': ' + s;
+}
+function showCombos() {
+  if (!G || G.done || sel < 0 || !G.wh[sel]) return;
+  setMsg('가로 ' + comboText(G.runH[sel]) + '\n세로 ' + comboText(G.runV[sel]));
+}
+function pushHist() { hist.push({ cells: G.cells.slice(), notes: G.notes.slice() }); if (hist.length > 300) hist.shift(); }
+function input(v) {
+  if (!G || G.done) return;
+  if (sel < 0 || !G.wh[sel]) { STDG.toast('먼저 흰 칸을 누른다'); return; }
+  pushHist();
+  if (memo) {
+    if (G.cells[sel]) { hist.pop(); STDG.toast('숫자가 있는 칸에는 메모를 못 한다'); return; }
+    G.notes[sel] ^= 1 << (v - 1);
+  } else {
+    if (G.cells[sel] === v) { hist.pop(); return; }
+    G.cells[sel] = v; G.notes[sel] = 0;
+    // 같은 줄 메모에서 지운다
+    [G.runH[sel], G.runV[sel]].forEach(k => G.runs[k].cells.forEach(j => { G.notes[j] &= ~(1 << (v - 1)); }));
+  }
+  after();
+  if (!memo && !G.done) {
+    // 틀렸으면 까닭을 한 문장으로
+    for (const k of [G.runH[sel], G.runV[sel]]) { const why = runWhy(k); if (why) { setMsg('✗ ' + why, 'bad'); break; } }
+  }
+}
+const DIR = ['가로', '세로'];
+// 수 뒤의 조사: 받침이 있으면 a, 없으면 b (1 일, 2 이, 3 삼 … 0 십)
+function hasJong(n) { return !![1, 1, 0, 1, 0, 0, 1, 1, 1, 0][n % 10]; }
+function J(n, a, b) { return n + (hasJong(n) ? a : b); }
+function runWhy(k) {
+  const q = G.runs[k]; let s = 0, full = true; const seen = {};
+  for (const j of q.cells) { const v = G.cells[j]; if (!v) { full = false; continue; } if (seen[v]) return DIR[q.dir] + ' 줄에 ' + J(v, '이', '가') + ' 두 번 있다.'; seen[v] = 1; s += v; }
+  if (s > q.sum) return DIR[q.dir] + ' 줄의 합이 ' + J(s, '으로', '로') + ' ' + J(q.sum, '을', '를') + ' 넘었다.';
+  if (full && s !== q.sum) return DIR[q.dir] + ' 줄을 다 채웠는데 합이 ' + J(s, '이라', '라') + ' ' + J(q.sum, '이', '가') + ' 아니다.';
+  return '';
+}
+// 지금 놓인 수로 본, 줄 k의 빈 칸에 올 수 있는 수 (비트 0 = 1)
+function runAllowed(k) {
+  const q = G.runs[k]; let u = 0, a = 0;
+  for (const j of q.cells) if (G.cells[j]) u |= 1 << (G.cells[j] - 1);
+  for (const m of (CORE.COMBOS[q.cells.length * 64 + q.sum] || [])) if ((m & u) === u) a |= m;
+  return { u, a: a & ~u, must: (CORE.COMBOS[q.cells.length * 64 + q.sum] || []).filter(m => (m & u) === u).reduce((x, m) => x & m, 511) & ~u };
+}
+function digits(m) { const t = []; for (let d = 0; d < 9; d++) if (m & (1 << d)) t.push(d + 1); return t; }
+function runName(k) { const q = G.runs[k]; return DIR[q.dir] + ' ' + q.cells.length + '칸 합 ' + q.sum; }
+// 힌트: 틀린 칸 → 후보가 하나뿐인 칸 → 줄에 꼭 들어갈 수가 갈 곳이 하나뿐인 칸 → 후보가 가장 적은 칸의 답
+function hint() {
+  if (!G || G.done) return;
+  const N = G.N, dup = dupCells();
+  for (let i = 0; i < N * N; i++) if (G.wh[i] && G.cells[i] && G.cells[i] !== G.sol[i]) {
+    sel = i; syncUI(); draw();
+    const why = runWhy(G.runH[i]) || runWhy(G.runV[i]);
+    setMsg('✗ 고른 칸의 ' + J(G.cells[i], '은', '는') + ' 답과 다르다. ' + (dup.has(i) || why ? why : '지우고 다시 본다.'), 'bad');
+    return;
+  }
+  const A = G.runs.map((q, k) => runAllowed(k)), cand = i => A[G.runH[i]].a & A[G.runV[i]].a;
+  let pick = -1, why = '';
+  for (let i = 0; i < N * N && pick < 0; i++) if (G.wh[i] && !G.cells[i] && CORE.POP[cand(i)] === 1) {
+    pick = i; why = runName(G.runH[i]) + (hasJong(G.runs[G.runH[i]].sum) ? '과 ' : '와 ') + runName(G.runV[i]) + '에 함께 들어갈 수 있는 수는 ' + digits(cand(i))[0] + '뿐이다.';
+  }
+  for (let k = 0; k < G.runs.length && pick < 0; k++) for (const d of digits(A[k].must)) {
+    const at = G.runs[k].cells.filter(j => !G.cells[j] && (cand(j) & (1 << (d - 1))));
+    if (at.length === 1) { pick = at[0]; why = runName(k) + ' 줄에는 ' + J(d, '이', '가') + ' 꼭 들어가는데, 갈 수 있는 칸은 여기뿐이다.'; break; }
+  }
+  if (pick < 0) {
+    let bc = 10;
+    for (let i = 0; i < N * N; i++) if (G.wh[i] && !G.cells[i]) { const c = CORE.POP[cand(i)]; if (c < bc) { bc = c; pick = i; } }
+    if (pick < 0) return;
+    why = '이 칸의 후보는 ' + digits(cand(pick)).join(', ') + (hasJong(digits(cand(pick)).at(-1)) ? '으로' : '로') + ' 가장 적다. 답은 ' + J(G.sol[pick], '이다', '다') + '.';
+  }
+  sel = pick; pushHist(); G.cells[pick] = G.sol[pick]; G.notes[pick] = 0;
+  [G.runH[pick], G.runV[pick]].forEach(k => G.runs[k].cells.forEach(j => { G.notes[j] &= ~(1 << (G.sol[pick] - 1)); }));
+  after();
+  if (!G.done) setMsg('힌트: ' + why, 'tip');
+}
+function erase() {
+  if (!G || G.done || sel < 0 || !G.wh[sel] || (!G.cells[sel] && !G.notes[sel])) return;
+  pushHist(); G.cells[sel] = 0; G.notes[sel] = 0; after();
+}
+function undo() { if (!G || G.done || !hist.length) return; const h = hist.pop(); G.cells = h.cells; G.notes = h.notes; after(); }
+// 줄 상태: 0 진행 중, 1 다 맞음, 2 틀림
+function runState(k) {
+  const q = G.runs[k]; let s = 0, full = true, seen = 0, dup = false;
+  for (const j of q.cells) { const v = G.cells[j]; if (!v) { full = false; continue; } s += v; if (seen & (1 << v)) dup = true; seen |= 1 << v; }
+  if (dup || s > q.sum || (full && s !== q.sum)) return 2;
+  return full ? 1 : 0;
+}
+function dupCells() {
+  const bad = new Set();
+  G.runs.forEach(q => { const at = {}; q.cells.forEach(j => { const v = G.cells[j]; if (!v) return; if (at[v] !== undefined) { bad.add(j); bad.add(at[v]); } else at[v] = j; }); });
+  return bad;
+}
+function after() {
+  syncUI(); draw();
+  if (G.runs.every((q, k) => runState(k) === 1)) win();
+}
+function win() {
+  G.done = true;
+  const t = Math.max(1, Math.floor(G.time)), b = bests(), prev = b[G.N], isBest = !prev || t < prev;
+  if (isBest) { b[G.N] = t; lsSet(BEST_KEY, b); }
+  STDG.finish({ win: true, score: t });
+  sel = -1; syncUI(); draw();
+  setMsg('다 맞췄다! ' + fmt(t), 'tip');
+  STDG.overlay(isBest ? '새 최고 기록!' : '다 맞췄다!', G.N + '×' + G.N + ' · ' + fmt(t) + (prev && !isBest ? '\n최고 기록 ' + fmt(prev) : ''),
+    [{ label: '다음 판', primary: true, onClick: () => newGame(G.N) }, { label: '닫기' }]);
+}
+
+function resize() {
+  // 판은 너비와 남은 높이 가운데 작은 쪽에 맞춘다. 칸은 34px 아래로 줄이지 않는다
+  const W = Math.min(area.clientWidth, 520), ctl = document.querySelector('.controls');
+  const below = ctl.getBoundingClientRect().bottom - area.getBoundingClientRect().bottom + 8;
+  const avail = window.innerHeight - (area.getBoundingClientRect().top + window.scrollY) - below;
+  size = Math.floor(Math.min(W, Math.max(avail, (G ? G.N : 6) * 34)));
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.width = size + 'px'; cv.style.height = size + 'px';
+  cv.width = Math.round(size * dpr); cv.height = Math.round(size * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+function draw() {
+  if (!size) return;
+  const C = colors;
+  ctx.globalAlpha = 1; ctx.fillStyle = C.panel; ctx.fillRect(0, 0, size, size);
+  if (!G) return;
+  const N = G.N, s = size / N, bad = dupCells();
+  const clueH = {}, clueV = {};
+  G.runs.forEach((q, k) => { (q.dir === 0 ? clueH : clueV)[q.head] = k; });
+  const selRuns = sel >= 0 && G.wh[sel] ? new Set([G.runH[sel], G.runV[sel]]) : new Set();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let i = 0; i < N * N; i++) {
+    const x = (i % N) * s, y = Math.floor(i / N) * s;
+    if (!G.wh[i]) {
+      ctx.fillStyle = C.ink; ctx.globalAlpha = 0.82; ctx.fillRect(x, y, s, s); ctx.globalAlpha = 1;
+      const h = clueH[i], v = clueV[i];
+      if (h !== undefined || v !== undefined) {
+        ctx.strokeStyle = C.panel; ctx.lineWidth = 1; ctx.globalAlpha = 0.5;
+        ctx.beginPath(); ctx.moveTo(x + 1, y + 1); ctx.lineTo(x + s - 1, y + s - 1); ctx.stroke(); ctx.globalAlpha = 1;
+        const fs = Math.max(Math.round(s * 0.32), Math.min(13, Math.round(s * 0.4)));
+        ctx.font = '700 ' + fs + 'px system-ui, sans-serif';
+        [[h, x + s * 0.7, y + s * 0.3], [v, x + s * 0.3, y + s * 0.72]].forEach(([k, tx, ty]) => {
+          if (k === undefined) return;
+          const st = runState(k), ring = st === 2 ? C.bad : selRuns.has(k) ? C.accent : null;
+          if (ring) { ctx.fillStyle = ring; ctx.beginPath(); ctx.arc(tx, ty, Math.max(s * 0.22, fs * 0.68), 0, Math.PI * 2); ctx.fill(); }
+          ctx.fillStyle = ring ? '#fff' : C.panel;
+          ctx.globalAlpha = st === 1 && !ring ? 0.4 : 1;
+          ctx.fillText(G.runs[k].sum, tx, ty + 0.5);
+          ctx.globalAlpha = 1;
+        });
+      }
+      continue;
+    }
+    if (sel >= 0) {
+      if (i === sel) { ctx.globalAlpha = 0.3; ctx.fillStyle = C.accent; ctx.fillRect(x, y, s, s); }
+      else if (selRuns.has(G.runH[i]) || selRuns.has(G.runV[i])) { ctx.globalAlpha = 0.09; ctx.fillStyle = C.accent; ctx.fillRect(x, y, s, s); }
+      ctx.globalAlpha = 1;
+    }
+    const v = G.cells[i];
+    if (v) {
+      if (bad.has(i)) { ctx.globalAlpha = 0.15; ctx.fillStyle = C.bad; ctx.fillRect(x, y, s, s); ctx.globalAlpha = 1; }
+      ctx.font = '600 ' + Math.round(s * 0.56) + 'px system-ui, sans-serif';
+      ctx.fillStyle = bad.has(i) ? C.bad : (G.done ? C.good : C.ink);
+      ctx.fillText(v, x + s / 2, y + s / 2 + s * 0.03);
+    } else if (G.notes[i]) {
+      ctx.font = '500 ' + Math.max(8, Math.round(s * 0.26)) + 'px system-ui, sans-serif';
+      ctx.fillStyle = C.accent;
+      for (let n = 0; n < 9; n++) if (G.notes[i] & (1 << n)) ctx.fillText(n + 1, x + s * (0.2 + 0.3 * (n % 3)), y + s * (0.2 + 0.3 * Math.floor(n / 3)) + 1);
+    }
+  }
+  ctx.strokeStyle = C.line; ctx.lineWidth = 1;
+  for (let k = 0; k <= N; k++) {
+    const p = Math.min(Math.max(Math.round(k * s) + 0.5, 0.5), size - 0.5);
+    ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, size); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(size, p); ctx.stroke();
+  }
+}
+cv.addEventListener('pointerdown', e => {
+  if (!G || G.done) return;
+  const r = cv.getBoundingClientRect(), N = G.N;
+  const c = Math.floor((e.clientX - r.left) / (r.width / N)), w = Math.floor((e.clientY - r.top) / (r.height / N));
+  if (c < 0 || c >= N || w < 0 || w >= N) return;
+  const i = w * N + c;
+  if (!G.wh[i]) return;
+  sel = i; syncUI(); draw(); e.preventDefault();
+});
+document.addEventListener('keydown', e => {
+  if (!G || G.done) return;
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { undo(); e.preventDefault(); return; }
+  if (e.key >= '1' && e.key <= '9') { input(+e.key); e.preventDefault(); return; }
+  if (e.key === '0' || e.key === 'Backspace' || e.key === 'Delete') { erase(); e.preventDefault(); return; }
+  if (e.key === 'm' || e.key === 'M') { memo = !memo; syncUI(); return; }
+  if (e.key === 'h' || e.key === 'H') { hint(); return; }
+  const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+  if (d) {
+    const N = G.N;
+    if (sel < 0) { sel = G.wh.findIndex(x => x); }
+    else {
+      let r = Math.floor(sel / N), c = sel % N;
+      for (;;) { r += d[0]; c += d[1]; if (r < 0 || c < 0 || r >= N || c >= N) break; if (G.wh[r * N + c]) { sel = r * N + c; break; } }
+    }
+    syncUI(); draw(); e.preventDefault();
+  }
+});
+document.getElementById('undoBtn').onclick = undo;
+document.getElementById('hintBtn').onclick = hint;
+document.getElementById('memoBtn').onclick = () => { memo = !memo; syncUI(); };
+function confirmNew(N) {
+  if (G && !G.done && hist.length) STDG.overlay('새 판을 시작할까?', '지금 판은 사라진다.', [{ label: '새 판', primary: true, onClick: () => newGame(N) }, { label: '계속하기' }]);
+  else newGame(N);
+}
+document.getElementById('newBtn').onclick = () => confirmNew();
+document.querySelectorAll('#sizeSeg button').forEach(b => b.onclick = () => { if (G && +b.dataset.n === G.N && !G.done) return; confirmNew(+b.dataset.n); });
+window.addEventListener('resize', resize);
+if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); draw(); });
+readColors(); buildPad(); resize(); syncUI(); newGame();
+</script>
+</body>
+</html>

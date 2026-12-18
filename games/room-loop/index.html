@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>방 고리 · STDGames</title>
+<meta name="claude:search" content="방 고리: 생각하는 퍼즐. 규칙: 방마다 한 번씩 들르는 고리 하나를 그린다. 숫자는 그 방에서 지나는 칸 수. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .sizes { display: flex; justify-content: center; margin: 0 0 6px; }
+  .hud { margin: 4px 0 8px; }
+  .tip { text-align: center; font-size: 14px; color: var(--muted); margin: 4px 0 0; min-height: 42px; line-height: 21px; word-break: keep-all; display: flex; align-items: center; justify-content: center; }
+  .tip.hint { color: var(--accent); font-weight: 600; }
+  .tip.bad { color: var(--bad); font-weight: 600; }
+  .controls { margin: 6px 0 8px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>방 고리</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">방마다 한 번씩 들르는 고리 하나를 그린다. 숫자는 그 방에서 지나는 칸 수.</p>
+  <div class="sizes">
+    <div class="seg" id="sizeSeg">
+      <button data-n="5">5×5</button>
+      <button data-n="6">6×6</button>
+      <button data-n="7">7×7</button>
+    </div>
+  </div>
+  <div class="hud">
+    <div class="stat"><b id="time">0:00</b><span>시간</span></div>
+    <div class="stat"><b id="rooms">0/0</b><span>들른 방</span></div>
+    <div class="stat"><b id="best">-</b><span>최고</span></div>
+    <div class="stat"><b id="solved">0</b><span>푼 판</span></div>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <p class="tip" id="tip"></p>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="clearBtn">모두 지우기</button>
+    <button class="btn" id="hintBtn">힌트</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>칸에서 이웃 칸으로 끌면 두 칸 가운데를 잇는 선이 생깁니다. 있는 선 위로 끌면 지워집니다.</li>
+      <li>칸을 짧게 누르면 × (고리가 안 지나는 칸) 표시를 하거나 지웁니다.</li>
+      <li>굵은 선으로 나뉜 것이 방입니다. 고리는 모든 방에 한 번만 들어갔다 나와야 합니다. 같은 방을 두 번 들르면 안 됩니다.</li>
+      <li>방의 숫자는 고리가 그 방에서 지나는 칸 수입니다. 숫자가 없는 방은 몇 칸이든 됩니다.</li>
+      <li>서로 다른 방에 속한 두 칸이 맞닿아 있으면, 둘 다 비워 둘 수는 없습니다 (적어도 한 칸은 고리가 지나야 합니다).</li>
+      <li>고리는 하나로 닫혀야 하고, 갈라지거나 겹치지 않습니다.</li>
+      <li>힌트는 먼저 틀린 선과 ×를 짚어 주고, 없으면 이을 선 하나를 까닭과 함께 보여 준다. 답은 하나뿐임을 컴퓨터로 확인한 판이다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script>
+'use strict';
+/*CORE-START*/
+function rlNbrs(v, n) {
+  const r = (v / n) | 0, c = v % n, o = [];
+  if (r > 0) o.push(v - n); if (r < n - 1) o.push(v + n);
+  if (c > 0) o.push(v - 1); if (c < n - 1) o.push(v + 1);
+  return o;
+}
+// 2×2 고리에서 시작해, 고리의 한 변을 옆 칸 둘로 밀어내며 키운다 (늘 단순한 고리)
+function rlLoop(n, rnd, target) {
+  const N = n * n, inC = new Uint8Array(N);
+  const r0 = (rnd() * (n - 1)) | 0, c0 = (rnd() * (n - 1)) | 0;
+  const a = r0 * n + c0;
+  let cyc = [a, a + 1, a + 1 + n, a + n];
+  cyc.forEach(v => { inC[v] = 1; });
+  let fails = 0;
+  while (cyc.length < target && fails < 400) {
+    const L = cyc.length, i = (rnd() * L) | 0;
+    const p = cyc[i], q = cyc[(i + 1) % L];
+    const pr = (p / n) | 0, pc = p % n, qr = (q / n) | 0, qc = q % n;
+    const dirs = pr === qr ? [[-1, 0], [1, 0]] : [[0, -1], [0, 1]];
+    const [dr, dc] = dirs[(rnd() * 2) | 0];
+    const r1 = pr + dr, c1 = pc + dc, r2 = qr + dr, c2 = qc + dc;
+    if (r1 < 0 || r1 >= n || c1 < 0 || c1 >= n || r2 < 0 || r2 >= n || c2 < 0 || c2 >= n) { fails++; continue; }
+    const x = r1 * n + c1, y = r2 * n + c2;
+    if (inC[x] || inC[y]) { fails++; continue; }
+    inC[x] = inC[y] = 1;
+    cyc.splice(i + 1, 0, x, y);
+    fails = 0;
+  }
+  return cyc;
+}
+// 고리를 2~5칸씩 잘라 방을 만들고, 빈 칸 덩어리는 붙어 있는 방 하나에 통째로 넣는다
+function rlBuild(n, rnd) {
+  const N = n * n;
+  const frac = 0.58 + rnd() * 0.22;
+  const cyc = rlLoop(n, rnd, Math.round(N * frac));
+  const L = cyc.length;
+  const off = (rnd() * L) | 0;
+  const order = cyc.slice(off).concat(cyc.slice(0, off));
+  const room = new Int16Array(N).fill(-1), segLen = [];
+  let at = 0, id = 0;
+  while (at < L) {
+    const R = L - at;
+    let len;
+    if (R <= 5) len = R;
+    else len = 2 + ((rnd() * (Math.min(5, R - 2) - 1)) | 0);
+    for (let k = 0; k < len; k++) room[order[at + k]] = id;
+    segLen.push(len); at += len; id++;
+  }
+  const R = id;
+  // 빈 칸 덩어리
+  const seen = new Uint8Array(N);
+  for (let v = 0; v < N; v++) {
+    if (room[v] !== -1 || seen[v]) continue;
+    const comp = [v], adjRooms = new Set(); seen[v] = 1;
+    for (let k = 0; k < comp.length; k++) {
+      for (const w of rlNbrs(comp[k], n)) {
+        if (room[w] !== -1) adjRooms.add(room[w]);
+        else if (!seen[w]) { seen[w] = 1; comp.push(w); }
+      }
+    }
+    const opts = Array.from(adjRooms);
+    if (!opts.length) return null;
+    const g = opts[(rnd() * opts.length) | 0];
+    for (const u of comp) room[u] = g;
+  }
+  return { n, R, room: Array.from(room), num: segLen.slice(), loop: cyc };
+}
+// 풀이 수 세기. 방향 있는 고리를 세므로 고리 하나가 2번 세어진다. 답이 하나면 2.
+// 돌려주는 값: 셈(최대 limit), 시간이 넘치면 -1
+function rlCount(puz, num, limit, nodeLimit) {
+  const n = puz.n, N = n * n, room = puz.room, R = puz.R;
+  const cells = []; for (let g = 0; g < R; g++) cells.push([]);
+  for (let v = 0; v < N; v++) cells[room[v]].push(v);
+  const nb = []; for (let v = 0; v < N; v++) nb.push(rlNbrs(v, n));
+  // 0 아직, 1 들어가 있음, 2 닫힘
+  const state = new Uint8Array(R), cnt = new Int16Array(R), vis = new Uint8Array(N);
+  let S = 0;
+  for (let g = 1; g < R; g++) {
+    const a = num[g] >= 0 ? cells[g].length : 99, b = num[S] >= 0 ? cells[S].length : 99;
+    if (a < b) S = g;
+  }
+  let count = 0, nodes = 0, closedN = 0, s = -1, aborted = false;
+  const mark = new Int32Array(N); let stamp = 0;
+  const queue = new Int32Array(N);
+  function closeOk(g) {
+    if (num[g] >= 0 && cnt[g] !== num[g]) return false;
+    for (const u of cells[g]) {
+      if (vis[u]) continue;
+      for (const w of nb[u]) {
+        const rw = room[w];
+        if (rw !== g && state[rw] === 2 && !vis[w]) return false;
+      }
+    }
+    return true;
+  }
+  // 머리에서 닫히지 않은 칸으로 아직 안 들른 방 모두와 출발 칸 옆에 닿을 수 있는가
+  function reachOk(head) {
+    stamp++;
+    let qh = 0, qt = 0, needRooms = R - closedN - 1, nearS = false;
+    const roomSeen = new Uint8Array(R);
+    queue[qt++] = head; mark[head] = stamp;
+    while (qh < qt) {
+      const v = queue[qh++];
+      for (const w of nb[v]) {
+        if (w === s) nearS = true;
+        if (mark[w] === stamp || vis[w]) continue;
+        const rw = room[w];
+        if (state[rw] === 2) continue;
+        mark[w] = stamp;
+        if (state[rw] === 0 && !roomSeen[rw]) { roomSeen[rw] = 1; needRooms--; }
+        queue[qt++] = w;
+      }
+    }
+    return needRooms <= 0 && nearS;
+  }
+  function dfs(head, len) {
+    if (++nodes > nodeLimit) { aborted = true; return; }
+    const rh = room[head];
+    for (const w of nb[head]) {
+      if (count >= limit || aborted) return;
+      if (w === s) {
+        if (len >= 4 && rh !== S && closedN === R - 1) {
+          state[rh] = 2;
+          if (closeOk(rh)) count++;
+          state[rh] = 1;
+        }
+        continue;
+      }
+      if (vis[w]) continue;
+      const rw = room[w];
+      if (rw === rh) {
+        if (num[rw] >= 0 && cnt[rw] >= num[rw]) continue;
+        vis[w] = 1; cnt[rw]++;
+        if (reachOk(w)) dfs(w, len + 1);
+        vis[w] = 0; cnt[rw]--;
+      } else {
+        if (state[rw] !== 0) continue;
+        if (num[rw] === 0) continue;
+        state[rh] = 2;
+        if (closeOk(rh)) {
+          closedN++;
+          state[rw] = 1; vis[w] = 1; cnt[rw]++;
+          if (reachOk(w)) dfs(w, len + 1);
+          state[rw] = 0; vis[w] = 0; cnt[rw]--;
+          closedN--;
+        }
+        state[rh] = 1;
+      }
+    }
+  }
+  for (const st of cells[S]) {
+    s = st;
+    state[S] = 1; cnt[S] = 1; vis[st] = 1;
+    dfs(st, 1);
+    state[S] = 0; cnt[S] = 0; vis[st] = 0;
+    if (count >= limit || aborted) break;
+  }
+  return aborted ? -1 : count;
+}
+// 규칙으로 판정. edges: Set of 'a,b' (a<b)
+function rlCheck(puz, edges) {
+  const n = puz.n, N = n * n, room = puz.room, R = puz.R;
+  const deg = new Int8Array(N), adj = [];
+  for (let v = 0; v < N; v++) adj.push([]);
+  for (const k of edges) {
+    const [a, b] = k.split(',').map(Number);
+    deg[a]++; deg[b]++; adj[a].push(b); adj[b].push(a);
+  }
+  const cnt = new Int16Array(R), cross = new Int16Array(R);
+  for (let v = 0; v < N; v++) if (deg[v] > 0) cnt[room[v]]++;
+  for (const k of edges) {
+    const [a, b] = k.split(',').map(Number);
+    if (room[a] !== room[b]) { cross[room[a]]++; cross[room[b]]++; }
+  }
+  const res = { deg, cnt, cross, closed: false, win: false, reason: '' };
+  let used = 0, start = -1, okDeg = true;
+  for (let v = 0; v < N; v++) { if (deg[v]) { used++; start = v; } if (deg[v] !== 0 && deg[v] !== 2) okDeg = false; }
+  if (!used || !okDeg) return res;
+  // 하나의 고리인가
+  let prev = -1, cur = start, steps = 0;
+  do { const nx = adj[cur][0] === prev ? adj[cur][1] : adj[cur][0]; prev = cur; cur = nx; steps++; } while (cur !== start && steps <= N);
+  if (steps !== used) { res.reason = '고리가 하나가 아니에요'; return res; }
+  res.closed = true;
+  for (let g = 0; g < R; g++) {
+    if (!cnt[g]) { res.reason = '들르지 않은 방이 있어요'; return res; }
+    if (cross[g] !== 2) { res.reason = '같은 방을 두 번 들르면 안 돼요'; return res; }
+    if (puz.show[g] && cnt[g] !== puz.num[g]) { res.reason = '방 숫자와 지나는 칸 수가 달라요'; return res; }
+  }
+  for (let v = 0; v < N; v++) {
+    if (deg[v]) continue;
+    for (const w of rlNbrs(v, n)) if (!deg[w] && room[w] !== room[v]) { res.reason = '다른 방끼리 맞닿은 빈 칸이 있어요'; return res; }
+  }
+  res.win = true;
+  return res;
+}
+// 답이 하나인 판을 만든다. 숫자를 가능한 만큼 숨긴다
+function rlMake(n, rnd, budgetMs) {
+  const t0 = Date.now();
+  const nodeLimit = n <= 5 ? 200000 : n === 6 ? 300000 : 400000;
+  while (Date.now() - t0 < budgetMs) {
+    const p = rlBuild(n, rnd);
+    if (!p || p.R < 3) continue;
+    const num = p.num.slice();
+    const c = rlCount(p, num, 3, nodeLimit);
+    if (c !== 2) continue;
+    // 숫자 숨기기
+    const order = []; for (let g = 0; g < p.R; g++) order.push(g);
+    for (let i = order.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [order[i], order[j]] = [order[j], order[i]]; }
+    const maxHide = Math.floor(p.R * 0.4);
+    let hidden = 0;
+    for (const g of order) {
+      if (hidden >= maxHide || Date.now() - t0 > budgetMs) break;
+      const keep = num[g]; num[g] = -1;
+      if (rlCount(p, num, 3, nodeLimit) === 2) hidden++;
+      else num[g] = keep;
+    }
+    p.show = num.map(x => x >= 0);
+    p.unique = true;
+    return p;
+  }
+  return null;
+}
+/*CORE-END*/
+
+STDG.init('room-loop');
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const ls = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 막힘 */ } },
+};
+let size = +(ls.get('stdg:room-loop:size') || 6);
+let puz, edges, xs, history, done, cell, dpr, colors, t0, timerId, drag = null, check;
+
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  const g = k => cs.getPropertyValue(k).trim();
+  colors = { ink: g('--ink'), line: g('--line'), panel: g('--panel'), bg: g('--bg'), muted: g('--muted'),
+    bad: g('--bad'), good: g('--good'), loop: g('--c2'), accent: g('--warn') };
+}
+const bestKey = () => 'stdg:room-loop:best:' + size;
+const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+function showBest() { const b = ls.get(bestKey()); $('best').textContent = b === null ? '-' : fmt(+b); }
+const ekey = (a, b) => a < b ? a + ',' + b : b + ',' + a;
+
+function newGame() {
+  let p = rlMake(size, Math.random, 1300);
+  if (!p) p = rlMake(Math.max(5, size - 1), Math.random, 1500) || rlMake(5, Math.random, 6000);
+  puz = p;
+  edges = new Set(); xs = new Set(); history = []; done = false;
+  check = rlCheck(puz, edges);
+  STDG.start();
+  document.querySelectorAll('#sizeSeg button').forEach(b => b.classList.toggle('on', +b.dataset.n === size));
+  showBest();
+  t0 = Date.now(); clearInterval(timerId); timerId = setInterval(tick, 500); tick();
+  hintNow = null; check = rlCheck(puz, edges); tipDefault();
+  resize(); update(false);
+}
+function elapsed() { return Math.floor((Date.now() - t0) / 1000); }
+function tick() { if (!done) $('time').textContent = fmt(elapsed()); }
+
+function resize() {
+  const W = Math.min($('area').clientWidth || 340, 520);
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  // 아래 알림 줄과 단추까지 한 화면에 들도록 남은 높이도 본다
+  const top = $('area').getBoundingClientRect().top + window.scrollY;
+  const H = Math.max(240, window.innerHeight - top - 104);
+  cell = Math.floor((Math.min(W, H) - 8) / puz.n);
+  const px = cell * puz.n + 8;
+  cv.style.width = px + 'px'; cv.style.height = px + 'px';
+  cv.width = Math.round(px * dpr); cv.height = Math.round(px * dpr);
+  draw();
+}
+
+function draw() {
+  const n = puz.n, s = cell, room = puz.room, P = 4;
+  ctx.setTransform(dpr, 0, 0, dpr, P * dpr, P * dpr);
+  ctx.fillStyle = colors.bg; ctx.fillRect(-P, -P, s * n + 2 * P, s * n + 2 * P);
+  ctx.fillStyle = colors.panel; ctx.fillRect(0, 0, s * n, s * n);
+  // 방마다 아주 옅은 바탕 (번갈아)
+  for (let v = 0; v < n * n; v++) {
+    if (room[v] % 2) { ctx.fillStyle = colors.line; ctx.globalAlpha = 0.35; ctx.fillRect((v % n) * s, ((v / n) | 0) * s, s, s); ctx.globalAlpha = 1; }
+  }
+  ctx.strokeStyle = colors.line; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.beginPath();
+  for (let i = 1; i < n; i++) {
+    ctx.moveTo(i * s, 0); ctx.lineTo(i * s, s * n);
+    ctx.moveTo(0, i * s); ctx.lineTo(s * n, i * s);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = colors.ink; ctx.lineWidth = Math.max(2.5, s * 0.06); ctx.lineCap = 'round'; ctx.beginPath();
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    const v = r * n + c;
+    if (c < n - 1 && room[v] !== room[v + 1]) { ctx.moveTo((c + 1) * s, r * s); ctx.lineTo((c + 1) * s, (r + 1) * s); }
+    if (r < n - 1 && room[v] !== room[v + n]) { ctx.moveTo(c * s, (r + 1) * s); ctx.lineTo((c + 1) * s, (r + 1) * s); }
+  }
+  ctx.stroke();
+  ctx.strokeRect(0, 0, s * n, s * n);
+  // 숫자: 방의 맨 앞 칸 왼쪽 위
+  ctx.font = '700 ' + Math.round(s * 0.28) + 'px system-ui, sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  const firstCell = new Array(puz.R).fill(-1);
+  for (let v = 0; v < n * n; v++) if (firstCell[room[v]] < 0) firstCell[room[v]] = v;
+  for (let g = 0; g < puz.R; g++) {
+    if (!puz.show[g]) continue;
+    const v = firstCell[g];
+    const over = check.cnt[g] > puz.num[g], ok = check.cnt[g] === puz.num[g] && check.cross[g] === 2;
+    ctx.fillStyle = over ? colors.bad : ok ? colors.good : colors.ink;
+    ctx.fillText(String(puz.num[g]), (v % n) * s + s * 0.1, ((v / n) | 0) * s + s * 0.07);
+  }
+  // × 표시
+  ctx.strokeStyle = colors.muted; ctx.lineWidth = Math.max(1.5, s * 0.05);
+  for (const v of xs) {
+    const x = (v % n + 0.5) * s, y = (((v / n) | 0) + 0.5) * s, d = s * 0.12;
+    ctx.beginPath(); ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d); ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d); ctx.stroke();
+  }
+  // 고리
+  ctx.strokeStyle = done ? colors.good : colors.loop; ctx.lineWidth = s * 0.16; ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (const k of edges) {
+    const [a, b] = k.split(',').map(Number);
+    ctx.moveTo((a % n + 0.5) * s, (((a / n) | 0) + 0.5) * s);
+    ctx.lineTo((b % n + 0.5) * s, (((b / n) | 0) + 0.5) * s);
+  }
+  ctx.stroke();
+  // 갈림 (3갈래 이상) 표시
+  ctx.fillStyle = colors.bad;
+  for (let v = 0; v < n * n; v++) if (check.deg[v] > 2) {
+    ctx.beginPath(); ctx.arc((v % n + 0.5) * s, (((v / n) | 0) + 0.5) * s, s * 0.14, 0, Math.PI * 2); ctx.fill();
+  }
+  // 힌트
+  if (hintNow && hintNow.key === stateKey()) {
+    const col = hintNow.bad ? colors.bad : colors.accent;
+    ctx.strokeStyle = col; ctx.lineWidth = Math.max(3, s * 0.08);
+    for (const v of hintNow.cells || []) ctx.strokeRect((v % n) * s + 3, ((v / n) | 0) * s + 3, s - 6, s - 6);
+    if (hintNow.edge) {
+      const [a, b] = hintNow.edge;
+      ctx.setLineDash([s * 0.1, s * 0.08]); ctx.lineWidth = s * 0.12; ctx.lineCap = 'butt'; ctx.globalAlpha = 0.9;
+      ctx.beginPath(); ctx.moveTo((a % n + 0.5) * s, (((a / n) | 0) + 0.5) * s); ctx.lineTo((b % n + 0.5) * s, (((b / n) | 0) + 0.5) * s); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.lineCap = 'round';
+    }
+  }
+}
+
+// 힌트: 답(만들 때의 고리, 하나뿐임을 확인함)과 견준다. 틀린 선·× 먼저, 없으면 이을 선 하나와 까닭.
+let hintNow = null;
+function stateKey() { return [...edges].sort().join(' ') + '|' + [...xs].sort().join(' '); }
+function solEdges() {
+  const L = puz.loop, out = new Set();
+  for (let i = 0; i < L.length; i++) out.add(ekey(L[i], L[(i + 1) % L.length]));
+  return out;
+}
+function computeHint() {
+  const n = puz.n, room = puz.room, sol = solEdges(), onLoop = new Set(puz.loop);
+  for (const k of edges) if (!sol.has(k)) { const [a, b] = k.split(',').map(Number); return { bad: true, edge: [a, b], text: '빨간 점선으로 짚은 선은 답에 없다. 이 판은 답이 하나뿐이라 이 선이 있으면 풀 수 없다.' }; }
+  for (const v of xs) if (onLoop.has(v)) return { bad: true, cells: [v], text: '빨간 테두리 칸에는 고리가 지나야 한다. ×를 지운다.' };
+  const deg = new Int8Array(n * n); for (const k of edges) { const [a, b] = k.split(',').map(Number); deg[a]++; deg[b]++; }
+  const missing = [...sol].filter(k => !edges.has(k)).map(k => k.split(',').map(Number));
+  if (!missing.length) return null;
+  const size = new Array(puz.R).fill(0); for (let v = 0; v < n * n; v++) size[room[v]]++;
+  const free = v => !xs.has(v) && deg[v] < 2;
+  // 1) 선의 끝에서 이어갈 칸이 하나뿐인 곳
+  for (let v = 0; v < n * n; v++) if (deg[v] === 1) {
+    const opts = rlNbrs(v, n).filter(w => free(w) && !edges.has(ekey(v, w)));
+    if (opts.length === 1 && sol.has(ekey(v, opts[0]))) return { edge: [v, opts[0]], text: '선의 끝 칸에서 이어 갈 수 있는 이웃이 하나뿐이다. 그쪽으로 잇는다.' };
+  }
+  // 2) 숫자가 방 칸 수와 같아 모든 칸을 지나는 방
+  for (const [a, b] of missing) {
+    const g = room[a];
+    if (puz.show[g] && puz.num[g] === size[g] && room[b] === g) return { edge: [a, b], cells: [], text: '이 방은 칸 수와 숫자가 둘 다 ' + size[g] + ([2, 4, 5, 9].includes(size[g] % 10) ? '라서' : '이라서') + ' 모든 칸을 지난다. 점선처럼 잇는다.' };
+  }
+  // 3) 모서리 칸: 고리가 지나면 두 이웃으로만 나간다
+  for (const [a, b] of missing) for (const v of [a, b]) {
+    if (rlNbrs(v, n).length === 2 && onLoop.has(v)) return { edge: [a, b], text: '고리는 모서리 칸도 지난다. 모서리 칸은 이웃이 둘뿐이라 두 쪽 모두 잇는다.' };
+  }
+  // 4) 선의 끝에서 이어지는 답의 선
+  for (const [a, b] of missing) if (deg[a] === 1 || deg[b] === 1) return { edge: [a, b], text: '선의 끝에서 고리는 점선 쪽으로 이어진다. 다른 쪽으로 가면 방 규칙이나 숫자가 어긋난다.' };
+  const [a, b] = missing[0];
+  return { edge: [a, b], text: '고리는 점선으로 짚은 두 칸을 잇는다.' };
+}
+function hint() {
+  if (done) return;
+  const h = computeHint(); if (!h) return;
+  hintNow = Object.assign(h, { key: stateKey() });
+  const t = $('tip'); t.textContent = h.text; t.className = 'tip ' + (h.bad ? 'bad' : 'hint');
+  draw();
+}
+
+function update(tell) {
+  check = rlCheck(puz, edges);
+  if (hintNow && hintNow.key !== stateKey()) hintNow = null;
+  if (!hintNow) tipDefault();
+  let visited = 0;
+  for (let g = 0; g < puz.R; g++) if (check.cnt[g] > 0) visited++;
+  $('rooms').textContent = visited + '/' + puz.R;
+  $('solved').textContent = STDG.stats().wins;
+  draw();
+  if (check.win && !done) win();
+  else if (tell && check.closed && check.reason) STDG.toast(check.reason);
+}
+
+function tipDefault() {
+  const t = $('tip'); t.className = 'tip';
+  t.textContent = edges.size || xs.size ? (check.closed && check.reason ? check.reason.replace(/에요$/, '다').replace(/요$/, '다') : '') : '칸에서 이웃 칸으로 끌어 선을 긋는다. 짧게 누르면 × 표시.';
+}
+function win() {
+  done = true; clearInterval(timerId);
+  const secs = elapsed(); $('time').textContent = fmt(secs);
+  STDG.finish({ win: true, score: secs });
+  const prev = ls.get(bestKey());
+  const rec = prev === null || secs < +prev;
+  if (rec) ls.set(bestKey(), secs);
+  showBest(); draw();
+  STDG.overlay('고리 완성!', `${puz.n}×${puz.n} · 방 ${puz.R}개 · ${fmt(secs)}` + (rec && prev !== null ? '\n새 기록!' : ''),
+    [{ label: '다음 판', primary: true, onClick: newGame }, { label: '닫기' }]);
+}
+
+function cellAt(e) {
+  const rect = cv.getBoundingClientRect();
+  const x = e.clientX - rect.left - 4, y = e.clientY - rect.top - 4;
+  const c = Math.floor(x / cell), r = Math.floor(y / cell);
+  if (r < 0 || c < 0 || r >= puz.n || c >= puz.n) return -1;
+  return r * puz.n + c;
+}
+cv.addEventListener('pointerdown', e => {
+  if (done) return;
+  const v = cellAt(e); if (v < 0) return;
+  cv.setPointerCapture(e.pointerId);
+  drag = { cur: v, start: v, mode: 0, moved: false, before: { edges: new Set(edges), xs: new Set(xs) } };
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const w = cellAt(e); if (w < 0 || w === drag.cur) return;
+  const n = puz.n;
+  // 칸을 건너뛰면 한 칸씩 따라간다
+  let guard = 0;
+  while (drag.cur !== w && guard++ < 20) {
+    const a = drag.cur, ar = (a / n) | 0, ac = a % n, wr = (w / n) | 0, wc = w % n;
+    const dr = wr - ar, dc = wc - ac;
+    const b = Math.abs(dr) >= Math.abs(dc) ? a + Math.sign(dr) * n : a + Math.sign(dc);
+    const k = ekey(a, b);
+    if (!drag.mode) drag.mode = edges.has(k) ? -1 : 1;
+    if (drag.mode === 1) { edges.add(k); xs.delete(a); xs.delete(b); } else edges.delete(k);
+    drag.cur = b; drag.moved = true;
+  }
+  update(false);
+});
+function up() {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.moved) {
+    const v = d.start;
+    let has = false; for (const k of edges) { const [a, b] = k.split(',').map(Number); if (a === v || b === v) { has = true; break; } }
+    if (has) STDG.toast('선이 지나는 칸이에요. 선을 지우려면 그 위로 끄세요');
+    else if (xs.has(v)) xs.delete(v); else xs.add(v);
+  }
+  const changed = d.before.edges.size !== edges.size || d.before.xs.size !== xs.size ||
+    [...edges].some(k => !d.before.edges.has(k)) || [...xs].some(k => !d.before.xs.has(k));
+  if (changed) history.push(d.before);
+  update(true);
+}
+cv.addEventListener('pointerup', up);
+cv.addEventListener('pointercancel', up);
+
+$('newBtn').onclick = newGame;
+$('hintBtn').onclick = hint;
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.overlay.show')) return;
+  if (e.key === 'h' || e.key === 'H') { e.preventDefault(); hint(); }
+  else if (e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') { e.preventDefault(); $('undoBtn').click(); }
+});
+$('undoBtn').onclick = () => { if (!done && history.length) { const h = history.pop(); edges = h.edges; xs = h.xs; update(false); } };
+$('clearBtn').onclick = () => { if (!done && (edges.size || xs.size)) { history.push({ edges: new Set(edges), xs: new Set(xs) }); edges = new Set(); xs = new Set(); update(false); } };
+$('sizeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  size = +b.dataset.n; ls.set('stdg:room-loop:size', size); newGame();
+});
+window.addEventListener('resize', () => { if (puz) resize(); });
+if (window.matchMedia) {
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  if (mq.addEventListener) mq.addEventListener('change', () => { readColors(); if (puz) draw(); });
+}
+readColors();
+newGame();
+</script>
+</body>
+</html>

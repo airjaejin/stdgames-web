@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>순서 없는 노노그램 · STDGames</title>
+<meta name="claude:search" content="순서 없는 노노그램: 생각하는 퍼즐. 규칙: 줄 끝의 수만큼 이어 칠해 그림을 찾는다. 다만 수의 순서는 알려 주지 않는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  /* 작은 폰(375×667)에서도 판과 단추가 한 화면에 들어오게 위쪽을 조인다 */
+  .topbar { padding: 6px 12px; }
+  .rule { font-size: 13px; line-height: 1.45; margin: 0 0 6px; word-break: keep-all; text-wrap: balance; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; }
+  .seg button { padding: 0 11px; min-height: 40px; font-size: 14px; white-space: nowrap; }
+  .tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-top: 8px; }
+  .tools .btn { padding: 0 4px; font-size: 14px; min-height: 44px; white-space: nowrap; touch-action: manipulation; }
+  .btn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn:focus-visible, .seg button:focus-visible, .chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dock { position: relative; margin-top: 8px; }
+  /* 힌트 카드: 단추 자리를 덮어 나온다. 판은 그대로 보인다 */
+  .hintcard {
+    position: absolute; left: 0; right: 0; top: 0; min-height: 100%; z-index: 5;
+    background: var(--panel); border: 2px solid var(--warn); border-radius: var(--radius);
+    box-shadow: 0 6px 24px rgba(0,0,0,.18); padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  }
+  .hintcard[hidden] { display: none; }
+  .hintcard p { margin: 0; font-size: 14.5px; line-height: 1.5; word-break: keep-all; }
+  .hintcard .row { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+  .hintcard .row small { margin-right: auto; color: var(--muted); font-size: 13px; }
+  .hintcard .btn { min-height: 40px; font-size: 14px; }
+  .help ul { margin: 8px 0 0; padding-left: 18px; word-break: keep-all; }
+  .help li { margin: 3px 0; }
+
+  :root { --fill: #2f3640; --cell: #ffffff; --cell2: #f3f1ec; --grid: #cfccc4; --grid2: #8d8a83; --x: #a5a29a; --pill: #e4eaf6; --pillink: #1f2f52; --hl: #fff3cf; --ok: #1f8a4c; }
+  @media (prefers-color-scheme: dark) { :root { --fill: #d7dde6; --cell: #23272c; --cell2: #1c1f23; --grid: #3c4147; --grid2: #70777f; --x: #7d848c; --pill: #2b3650; --pillink: #d5e0fb; --hl: #3d3722; --ok: #58c98a; } }
+  .btn.book { min-height: 40px; padding: 0 12px; font-size: 14px; font-weight: 500; }
+  .btn.book b { font-variant-numeric: tabular-nums; margin-left: 2px; }
+  /* 규칙을 한눈에: 수 묶음 하나가 어떤 모양이 될 수 있는지 */
+  .ex { display: flex; align-items: center; justify-content: center; gap: 7px; height: 26px; font-size: 13px; color: var(--ink); margin: 0 0 2px; white-space: nowrap; }
+  .ex[hidden] { display: none; } /* 12×12 판은 한 줄 예시를 빼서 판과 단추가 한 화면에 든다 */
+  .ex .pl { background: var(--pill); color: var(--pillink); border-radius: 8px; padding: 1px 7px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+  .ex.old .pl { background: none; color: var(--ink); padding: 1px 2px; }
+  .ex svg { display: block; }
+  .board-area { margin: 0 -8px; }
+  #bd { display: block; touch-action: none; outline: none; cursor: crosshair; -webkit-touch-callout: none; }
+  #bd text { font-family: inherit; font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; }
+  #bd .num { font-size: 14px; font-weight: 700; fill: var(--pillink); text-anchor: middle; }
+  #bd.old .num { fill: var(--ink); }
+  #bd .pill { fill: var(--pill); }
+  #bd.old .pill { fill: none; }
+  #bd .clue .ok { fill: var(--muted); opacity: .55; text-decoration: line-through; }
+  #bd .clue.met .num { fill: var(--muted); opacity: .6; text-decoration: none; }
+  #bd .clue.met .pill { opacity: .45; }
+  #bd .corner { font-size: 13px; fill: var(--muted); text-anchor: middle; font-weight: 600; }
+  #bd .f { fill: var(--fill); display: none; transform-box: fill-box; transform-origin: center; }
+  #bd .x { stroke: var(--x); stroke-width: 2; stroke-linecap: round; display: none; fill: none; }
+  #bd .d { fill: var(--x); opacity: .75; display: none; }
+  #bd .s1 .f, #bd .s2 .x, #bd .s3 .d { display: block; }
+  #bd .s1.new .f { animation: pop .12s ease-out; }
+  #bd .giv { fill: none; stroke: var(--warn); stroke-width: 2; }
+  #bd .band { fill: var(--hl); }
+  #bd .bad { fill: none; stroke: var(--bad); stroke-width: 3; }
+  #bd .badm { fill: #fff; font-size: 13px; font-weight: 800; text-anchor: middle; }
+  #bd .hl { fill: none; stroke: var(--warn); stroke-width: 3; }
+  #bd .hf { fill: var(--ok); }
+  #bd .hx { stroke: var(--ok); stroke-width: 3; stroke-linecap: round; fill: none; }
+  #bd .cur { fill: none; stroke: var(--accent); stroke-width: 3; }
+  #bd .bub rect { fill: var(--accent); }
+  #bd .bub text { fill: var(--accent-ink); font-size: 15px; font-weight: 700; text-anchor: middle; }
+  #bd .pic { transition: opacity .25s, transform .25s; }
+  #bd.done { cursor: default; }
+  #bd.done .fade { opacity: 0; transition: opacity .25s; }
+  @keyframes pop { from { transform: scale(.55); } }
+  #tools { grid-auto-flow: initial; grid-template-columns: 2.35fr 1.15fr .85fr .85fr; }
+  #tool { display: grid; grid-template-columns: 1.2fr 1fr; }
+  #tool button { padding: 0 2px; min-height: 42px; display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .ic { width: 14px; height: 14px; border-radius: 3px; display: inline-block; flex: none; }
+  .ic.f { background: currentColor; }
+  .ic.x { background: linear-gradient(45deg, transparent 43%, currentColor 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, currentColor 43% 57%, transparent 57%); }
+  .tip { font-size: 13px; color: var(--muted); text-align: center; margin: 5px 0 0; word-break: keep-all; min-height: 20px; }
+  .controls.under { margin: 4px 0 0; }
+  .controls.under[hidden] { display: none; }
+  .btn.small { min-height: 40px; font-size: 13px; font-weight: 500; padding: 0 12px; box-shadow: none; background: transparent; color: var(--muted); }
+  .donecard { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  .donecard[hidden] { display: none; }
+  .donecard div { flex: 1; min-width: 0; font-size: 14px; color: var(--muted); line-height: 1.3; }
+  .donecard div b { display: block; font-size: 17px; color: var(--ink); }
+  /* 힌트 카드는 판을 가리지 않게 위쪽 제목 자리에 나온다 */
+  .hintcard.top { position: absolute; left: 8px; right: 8px; top: 6px; max-width: 544px; margin: 0 auto; min-height: 0; z-index: 20; gap: 7px; padding: 9px 12px 10px; }
+  .hintcard.top .cap { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .hintcard.top .cap b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .hintcard.top .row { align-items: flex-end; }
+  .hintcard .strips { margin-right: auto; display: block; }
+  .bookpage { position: fixed; inset: 0; z-index: 40; background: var(--bg); overflow: auto; }
+  .bookpage[hidden] { display: none; }
+  .bookin { max-width: 560px; margin: 0 auto; padding: 0 12px 28px; }
+  .bookhead { position: sticky; top: 0; background: var(--bg); display: flex; align-items: center; justify-content: space-between; padding: 8px 0; z-index: 2; }
+  .bookhead h2 { font-size: 18px; margin: 0; }
+  .bookhead small { font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 6px; }
+  .bookin h3 { font-size: 14px; margin: 14px 0 6px; color: var(--muted); font-weight: 600; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; }
+  .tile { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 4px 4px 3px; cursor: pointer; text-align: center; font-size: 13px; line-height: 1.3; color: var(--muted); min-width: 0; touch-action: manipulation; }
+  .tile svg, .tile .q { display: block; width: 100%; aspect-ratio: 1; border-radius: 7px; }
+  .tile .q { display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; background: var(--cell2); color: var(--muted); }
+  .tile span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+  .tile.now { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .tile.ok span { color: var(--ink); }
+  .tile.ing .q { color: var(--accent); }
+  .overlay .card .pic { width: 176px; height: 176px; margin: 2px auto 10px; border-radius: 14px; overflow: hidden; }
+  .overlay .card .pic svg { display: block; width: 100%; height: 100%; }
+  @media (prefers-reduced-motion: reduce) { #bd .s1.new .f { animation: none; } #bd .pic, #bd.done .fade { transition: none; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>순서 없는 노노그램</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">줄 끝의 수만큼 이어 칠해 그림을 찾는다. 다만 수의 순서는 알려 주지 않는다.</p>
+  <div class="bar">
+    <div class="seg" id="mode" role="group" aria-label="규칙 고르기"><button data-k="s">새 규칙</button><button data-k="o">원래 규칙</button></div>
+    <button class="btn book" id="bookBtn">그림책 <b id="bookN">0/0</b></button>
+  </div>
+  <div class="ex" id="ex"></div>
+  <div class="board-area"><svg id="bd" role="img" aria-label="그림판" tabindex="0"></svg></div>
+  <div class="dock">
+    <div class="tools" id="tools">
+      <div class="seg" id="tool" role="group" aria-label="그리기 도구">
+        <button data-k="1"><i class="ic f"></i>칠하기</button><button data-k="2"><i class="ic x"></i>X표</button>
+      </div>
+      <button class="btn" id="undoBtn">되돌리기</button>
+      <button class="btn" id="checkBtn">확인</button>
+      <button class="btn" id="hintBtn">힌트</button>
+    </div>
+    <div class="donecard" id="doneCard" hidden></div>
+  </div>
+  <p class="tip" id="tip"></p>
+  <div class="controls under"><button class="btn small" id="resetBtn">처음부터 다시</button></div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>줄 끝의 수는 그 줄에서 이어 칠할 칸의 수다. 1 3이면 한 칸짜리 하나와 세 칸짜리 하나가 있고, 둘 사이는 한 칸 이상 비운다.</li>
+      <li><b>새 규칙</b>에서는 수를 작은 것부터 적는다. 실제로 어떤 순서로 놓이는지는 가로와 세로를 맞춰 보며 찾는다.</li>
+      <li>칸을 누르거나 끌어서 칠한다. 길게 누르거나 마우스 오른쪽 단추를 쓰면 X표다. X표는 빈칸이라고 적어 두는 표시다.</li>
+      <li>수를 다 맞춘 줄은 수가 흐려지고 남은 칸에 점이 찍힌다. 틀린 자리에 칠했어도 수만 맞으면 흐려진다.</li>
+      <li><b>확인</b>을 누르면 틀린 칸이 있는지 알려 준다. <b>힌트</b>는 지금 풀 수 있는 줄 하나와 그 까닭을 알려 준다.</li>
+      <li>모든 그림은 답이 하나이고, 한 줄씩만 봐도 끝까지 풀린다. 동그라미 친 칸은 처음부터 알려 준 칸이다.</li>
+      <li>키보드: 화살표, 칠하기(스페이스), X표(X), 되돌리기(Z), 확인(C), 힌트(H).</li>
+    </ul>
+  </details>
+</div>
+<div class="hintcard top" id="hint" hidden></div>
+<div class="bookpage" id="book" hidden></div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+// [이름, 바탕, 그림, 새 규칙의 시작 칸, 원래 규칙의 시작 칸]. 쉬운 것부터
+var SN_PICS = [
+["돛단배","sky","...tr.../...trr../.w.trrr./ww.trrrr/...t..../nnnnnnnn/.nnnnnn./cc.cc.cc",[],[]],
+["버섯","mint","..rrrr../.rWrrrr./rrrrWrrr/rWrrrrWr/rrrrrrrr/..sKsK../..ssss../..ssss..",[],[]],
+["하트","cream",".rr..rr./rrrrrrrr/rWrrrrrr/rrrrrrrr/.rrrrrr./..rrrr../...rr.../........",[],[]],
+["풍선","sky",".rrr..../rrrrr.b./rWrrrbbb/rWrrrbWb/rrrrrbbb/.rrr..b./..k...k./...kkk..",[],[]],
+["자동차","grey","......../..rrrr../.rCrrCr./rrrrKrrr/rrrWrryy/rrrrrrrr/.kk..kk./.kk..kk.",[],[]],
+["유령","night","..wwww../.wwwwww./.wKwwKw./.wKwwKw./.wwwwww./.wwKKww./.wwwwww./.w.ww.w.",[],[]],
+["아이스크림","mint","..mmmm../.mmmmmm./.mWmmmm./mmmmmmmm/.tttttt./..tStt../...tt.../...tt...",[],[]],
+["가방","mint","..kkkk../..k..k../oooooooo/oYooooYo/oooooooo/oSSSSSSo/oSStSSSo/oooooooo",[],[]],
+["우산","sky","...rr..b/.rryyrr./rrryyrrr/r.ryyr.r/.b.tt.../...tt.b./.t.tt.../.tttt..b",[46],[46]],
+["튤립","pink",".r.rr.r./.rrrrrr./.rrrrrr./..rrrr../...dd.../gg.dd.gg/.ggddgg./...dd...",[],[]],
+["수박","sky","...rr.../...rr.../..rrrr../..rKrr../.rrrrrr./.rrrKrr./wwwwwwww/gggggggg",[],[]],
+["사과","cream","....t.../...t.gg./.rrrrrr./rWrrrrrr/rWrrrrrr/rrrrrrrr/.rrrrrr./..rr.rr.",[],[]],
+["로켓","night","...rr.../y.wwww../..wCCw../..wCCw.y/..wwww../rrwwRwrr/rr.oo.rr/y..yy...",[8],[]],
+["집","sky","...rr.a./..rrrra./.rrrrrr./rrrrrrrr/.ssssss./.sCCstt./.sCCstt./.ssSstt.",[],[]],
+["물고기","sea","...oo.../..oooo.o/.ooowooo/oKoowooo/oooowooo/.ooowooo/..oooo.o/...oo...",[],[]],
+["병아리","sky","..yyyy../.yyyyyy./.yKyyKy./.yyOOyy./ySyyyySy/yyyyyyyy/.yyyyyy./.oo..oo.",[],[]],
+["왕관","pink","y..yy..y/yy.yy.yy/yyyyyyyy/yyyyyyyy/yRyCCyRy/yyyyyyyy/yyyyyyyy/........",[],[]],
+["모래시계","lav","tttttttt/.l....l./.lyyyyl./..lyyl../...ly.../..l.yl../.lyyyyl./tttttttt",[],[]],
+["펭귄","sky","..kkkk../.kkkkkk./.kWkkWk./.kkookk./kkwwwwkk/k.wwww.k/..wwww../..oo.oo.",[],[]],
+["찻잔","cream","..l..l../.l..l.../..l..l../bbbbbb../bbbbbbbb/bbWbbb.b/bbbbbbbb/.bbbb...",[],[]],
+["돼지","mint","m......m/mm.mm.mm/mmmmmmmm/mKmmmmKm/mmrrrrmm/mmrKKrmm/mmrrrrmm/.mmmmmm.",[],[]],
+["체리","cream","....gg../...tggg./..tt..../.t..t.../.t...t../rrr.rrr./rWr.rWr./rrr.rrr.",[5],[5]],
+["곰","cream","tt....tt/tttttttt/.tttttt./.tKttKt./.ttSStt./.tsKKst./.ttsstt./..tttt..",[],[]],
+["오리","sea",".yyy..../.yKyy.../ooyyy.../.yyy...y/..yyyyyy/.yyyyyy./.yyyyyy./..yyyy..",[31],[31]],
+["꽃게","sand","rr....rr/r......r/rr.rr.rr/.rKrrKr./rrrrrrrr/.rrrrrr./rrrrrrrr/r.r..r.r",[],[]],
+["토끼","mint",".ww...../.wM.ww../.wM.wMw./.wwwwww./wKwwwKww/wwwMMwww/.wwwwww./..www.w.",[1],[]],
+["거북이","sea","......../..dddd../.dGddGd./dddddd.g/dGddGdgg/gggggggg/.gg..gg./.gg..gg.",[],[]],
+["전구","lav","y..yy..y/..yyyy../.yyWyyy./y.yWyy.y/..yyyy../...aa.../..aaaa../...aa...",[],[]],
+["별","night","...yy.../...yy.../yyyyyyyy/.yKyyKy./..yyyy../.yyyyyy./.yy..yy./yy....yy",[34,37],[]],
+["참새","mint","..ttt.../.tKttt../oottttt./..ssSttt/..ssSttt/...sst.t/....o.o./...oo.oo",[16],[]],
+["고양이 얼굴","lav","o......o/oo....oo/oooooooo/oKooooKo/oooMMooo/wooooow./.oooooo./..oooo..",[],[]],
+["김밥","cream","..kkkk../.kwwwwk./kwGGwRwk/kwGGYRwk/kwOYYwwk/kwOOwwwk/.kwwwwk./..kkkk..",[2,14],[2,14]],
+["꽃","sky","..mmmm../.mmmmmm./mmmYYmmm/mmmYYmmm/.mmmmmm./..mmmm../...gg.../.gggg...",[],[]],
+["음표","lav","....pppp/..pppppp/..ppp..p/..p....p/..p..ppp/ppp..ppp/ppp..pp./pp......",[37],[]],
+["달","night","..yyyy../.yyyy..w/yyyy..../yyyy..w./yyyy..../yyyyy..y/.yyyyyy./..yyyy..",[9,15],[4,15]],
+["판다","mint","kk....kk/kwwwwwwk/.wwwwww./wKKwwKKw/wKKwwKKw/wwwKKwww/.wwwwww./..wwww..",[0,17],[]],
+["선물","mint",".yy..yy./y..yy..y/.yyyyyy./pppYYppp/pppYYppp/.ppYYpp./.ppYYpp./.ppYYpp.",[],[]],
+["생일 케이크","pink","..y..y..y./..b..b..b./.mmmmmmmm./mmWmmWmmWm/mmmmmmmmmm/ssssssssss/rrrrrrrrrr/ssssssssss/ssssssssss/.llllllll.",[],[]],
+["자물쇠","grey","...aaaa.../..aa..aa../..a....a../..a....a../.yyyyyyyy./.yyyKKyyy./.yyyKKyyy./.yyyyKyyy./.yyyyyyyy./.yyyyyyyy.",[],[]],
+["버스","grey","........../.yyyyyyyy./yyyyyyyyyy/yCCyCCyCCy/yCCyCCyCCy/yyyyyyyyyy/yyyyyyyyyr/yyyyyyyyyy/.kk....kk./.kk....kk.",[],[]],
+["피자","cream",".tttttttt./tttttttttt/.yyyyyyyy./.yRRyyyyy./..yyyRRy../..yyyyyy../...yRyy.../...yyyy.../....yy..../....yy....",[],[]],
+["등대","night","....rr..../y..rrrr..y/.y.rYYr.y./...rYYr.../...rrrr.../...wwww.../...rrrr.../..wwwwww../b.rrrrrr.b/bbbbbbbbbb",[10,19],[10,19]],
+["선인장","sand","....gg..../.gg.gg..../.gg.gg.gg./.gg.gg.gg./.ggggg.gg./..gggggg../....gg..../....gg..../.tttttttt./..tttttt..",[],[]],
+["눈사람","sky","...kkkk.../...kkkk.../..kkkkkk../...wKKw.../...wwow.../..rrrrrr../.wwwwwrww./.wwwKwrww./.wwwwwwww./..wwwwww..",[],[]],
+["성","sky","....r...../....rrr.../a.a.t..a.a/aaa.aa.aaa/aaaaaaaaaa/aKaaaaaaKa/aaaattaaaa/aaattttaaa/aaattttaaa/aaattttaaa",[],[]],
+["카메라","lav","...kkkk.../.kkkkkkkk./kkkkkkkkkk/kYkkLLkkkk/kkkLccLkkk/kkkLccLkkk/kkkkLLkkkk/kkkkkkkkkk/.kkkkkkkk./..........",[],[]],
+["도넛","mint","..mmmmmm../.mmWmmmmm./mmmmmYmmmm/mmmm..mmWm/mmm....mmm/mYm....mmm/mmmm..mmmm/mmmmCmmYmm/.mmmmmmmm./..mmmmmm..",[],[]],
+["컴퓨터","cream","aaaaaaaaaa/aCCCCCCYYa/aCCCCCCYYa/aCCgCCCCCa/aCgggCggCa/aggggggggg/aaaaaaaaaa/....aa..../..aaaaaa../..........",[],[]],
+["햄버거","sand","..oooooo../.oSooSooo./oooSoooSoo/oooooooooo/gg.ggg.ggg/tttttttttt/yy.yyyy.yy/oooooooooo/.oooooooo./..........",[],[]],
+["잠수함","sea","....aaa.../....a...../....a...../...yyyy.../y.yyyyyyy./yyyyyyyyyy/yyCyyCyyCy/yyyyyyyyyy/y.yyyyyyy./..........",[],[]],
+["트럭","sand","........../gggggg..../ggWggg.rr./gWWWgg.rCr/ggWggg.rCr/gggggg.rrr/aaaaaaaaaa/.kk.kk.kk./.kk.kk.kk./..........",[],[]],
+["무지개","sky","..rrrrrr../.rOOOOOOr./rOyyyyyyOr/rOyGGGGyOr/rOyGbbGyOr/rOyGbbGyOr/rOyG..GyOr/wwww..wwww/wwwwwwwwww/.ww.ww.ww.",[],[]],
+["라디오","pink",".......a../......a.../.....a..../tttttttttt/tSKSKSttYt/tKSKSKttYt/tSKSKStttt/tKSKSKtRRt/tttttttttt/.kk....kk.",[7,25],[7]],
+["세탁기","sea","llllllllll/lRlYllllll/llllllllll/lllaaaalll/llaCCWCall/llaCCCCall/llabbCball/lllaaaalll/llllllllll/.ll....ll.",[],[]],
+["사과나무","sky","...gggg.../.gggggggg./ggRggggRgg/gggggRgggg/ggRggggggg/.gggggRgg./...tttt.../....tt..../....tt..../..tttttt..",[],[]],
+["포도","cream",".....t..../..gggt..../.gggggg.../.pp.pp.pp./pppppppppp/.pp.pp.pp./..pppppp../...pp.pp../...pppp.../....pp....",[],[]],
+["텐트","sky","....r...../....rr..../...oooo.../...oooo.../..ooKooo../..oKKKoo../.ooKKKooo./.oKKKKKoo./ooKKKKKooo/gggggggggg",[4],[]],
+["나비","mint",".k......k./..k....k../ppp.kk.ppp/pYppkkppYp/ppppkkpppp/.pppkkppp./..ppkkpp../.mmmkkmmm./.mYm..mYm./..mm..mm..",[],[]],
+["무당벌레","mint","...k..k.../....kk..../...kkkk.../..rrkkrr../.rKrkkrKr./.rrrkkrrr./.rKrkkrKr./.rrrkkrrr./..rrkkrr../...rrrr...",[],[]],
+["비구름","sky","........../...www..../..wwwwww../.wwwwwwwww/wwwwwwwwww/.wwwwwwww./....yy..../.n.yyyy.n./....yy..../.n.yy...n.",[],[]],
+["딸기","mint","...g..g.../..gggggg../.rrggggrr./rrrrggrrrr/rYrrrrrYrr/rrrrYrrrrr/.rrrrrrYr./.rrYrrrrr./..rrrrrr../....rr....",[],[]],
+["파인애플","pink",".g..gg..g./..g.gg.g../...gggg.../..yyyyyy../.yyOyyOyy./.yOyyOyyy./.yyOyyOyy./.yOyyOyyy./.yyyyyyyy./..yyyyyy..",[1,8],[1,8]],
+["공룡","sand",".....ggg../.....gKgg./.....gggg./.....gg.../....ggg.../gg.gggggg./.gggggggg./..ggggggg./..gg..gg../..gg..gg..",[],[]],
+["운동화","sky","........../.bbb....../bbbbb...../bbbbWb..../bbbbbWbb../bbbbbbWbbb/bbbbbbbbbb/wwwwwwwwww/.ww.ww.ww./..........",[],[]],
+["문어","sea","...rrrr.../..rrrrrr../.rrrrrrrr./.rWkrrWkr./.rrrrrrrr./..rrrrrr../rrrrrrrrrr/r.r.rr.r.r/r.r.rr.r.r/rr..rr..rr",[],[]],
+["로봇","lav","....rr..../....aa..../..aaaaaa../..aCaaCa../..aaaaaa../....aa..../aaaaaaaaaa/a.aRaaYa.a/a.aaaaaa.a/..aa..aa..",[],[]],
+["코끼리","sand","........../..aaa...../.aaaaaaaa./aaKaLaaaaa/aaaaLaaaaa/aaaaaaaaaa/a.aaaaaaaa/a.aa...aa./a.aa...aa./..aa...aa.",[],[]],
+["고양이","lav",".k...k..../.kkkkk...k/.kYkYk..kk/.kkMkk..k./..kkk...k./..kkkk..k./.kkkkkkkk./.kkkkkkk../.kk.kkkk../.kk.kk.kk.",[],[]],
+["텔레비전","mint",".kk....kk./..kk..kk../....kk..../tttttttttt/tCCCCCCttt/tCCCCCCtYt/tCCCCCCttt/tCCCCCCtYt/tttttttttt/.tt....tt.",[1,8],[1,8]],
+["헬리콥터","sky","aaaaaaaaa./....a...../.rrrrr...r/rCCrrrr..r/CCCrrrrrrr/rrrrrrr..r/.rrrrr..../..a..a..../aaaaaaaa../..........",[14],[]],
+["비행기","sky","........../nn......../nnn......./wwwwwwwww./wNwNwNwwcc/wwwwwwwwww/.wwwwwwww./...nnn..../....nnn.../.....nn...",[],[]],
+["기타","cream",".......kk./.......tkk/......t.../.....t..../.oo.too.../oooooooo../ooKKooo.../ooKKooo.../.ooooooo../..oo.oo...",[26],[26]],
+["강아지","mint",".tt......./.ttt.....t/tKttt...tt/kttttttttt/.trrttttt./..ttSSSttt/..tttSSttt/..tttttttt/..tt...tt./..tt...tt.",[],[]],
+["부엉이","night","tt......tt/tttttttttt/tWWWttWWWt/tWkWttWkWt/tWWWooWWWt/ttttoottt./.tttttttt./.tStStStt./..tttttt../..oo..oo..",[],[]],
+["닻","sea","....nn..../...n..n.../....nn..../..nnnnnn../....nn..../....nn..../n...nn...n/nn..nn..nn/.nnnnnnnn./...nnnn...",[60],[60]],
+["야자수","sea",".ggg.ggg../gg.ggg.gg./g.ggtgg.g./..g.t.gg../.gg.tt.g../.....t..../.....tt.../......t.c./.yyyyyyy.c/yyyyyyyyyy",[42],[]],
+["해","sky","y...yy...y/yy.yyyy.yy/.yyyyyyyy./..yyyyyy../yyyKyyKyyy/yyyyyyyyyy/..yyRRyy../.yyyyyyyy./yy.yyyy.yy/y...yy...y",[0,71],[0,71]],
+["주전자","cream","...tttt.../..t....t../....rr..../...rrrr.../r.rrrrrr../rrrrrrrrrr/.rrWrrrr.r/..rWrrrr.r/..rrrrrrr./..rrrrrr..",[3],[3]],
+["열쇠","mint","..yyyy..../.yy..yy.../.yy..yy.../..yyyy..../...yy...../...yy...../...yyyy.../...yy...../...yyyyy../...yyyy...",[],[]],
+["호박","night",".....gg.../....gg..../.oooooooo./oooooooooo/ooKooooKoo/oKKKooKKKo/oooooooooo/oKooooooKo/ooKKKKKKoo/.oooooooo.",[],[]],
+["열기구","sky","...rrrr.../..rYrrYr../.rYYrrYYr./rrYrrrrYrr/rrYrrrrYrr/.rYrrrrYr./..rrYYrr../...t..t.../...tttt.../...tttt...",[],[]],
+["개구리","sea",".ggg..ggg./gWWg..gWWg/gWkggggkWg/gggggggggg/gggggggggg/gRRRRRRRRg/ggRRRRRRgg/.gggggggg./..gggggg../..........",[10],[]],
+["가위","mint","aa......aa/.aa....aa./.aaa..aaa./..aa..aa../...aaaa.../....aa..../.rrrrrrrr./rr.rrrr.rr/r..r..r..r/rrrr..rrrr",[],[]],
+["자명종","cream",".rr....rr./rr.rrrr.rr/..rrWWrr../.rrWkWWrr./.rWWkWWWr./.rWWkkkWr./.rrWWWWrr./..rrWWrr../..rrrrrr../.rr....rr.",[15,26],[]],
+["기린","cream","...t.t....../...ooo....../.ooKoo....../.oooooo...../.....oTo..../.....ooo..../.....oTo..../.....oooooo./.....oToToo./.....ooTooo./.....oo..oo./.....oo..oo.",[55],[]],
+["고래","sea",".....c.c..../....c.c.c.../......c...../..bbbbbb..../.bbbbbbbb..b/bbbbbbbbb.bb/bKbbbbbbbbbb/bbbbbbbbbbb./wwwwwwbbbb../.wwwwwwbb.../..wwwww...../............",[],[]],
+["여우","mint","oo........oo/ooo......ooo/oKoo....ooKo/oooooooooooo/oooooooooooo/ooKooooooKoo/wwKooooooKww/wwwwooooWwww/.wwwwkkwwww./..wwwwwwww../...wwwwww.../....wwww....",[],[]],
+["우주인","night","...wwwwww.../..wwwwwwww../..wCCCCCCw../..wCWCCCCw../..wCCCCCCw../..wwwwwwww../.wwwwwwwwww./ww.wwRYww.ww/ww.wwwwww.ww/...wwwwww.../...ww..ww.../..aaa..aaa..",[],[]],
+["기관차","sand","..ll......../...lll....../....l......./.kkk..nnnnnn/..k.y..rCCr./..k.y..rCCr./rrrrrrrrrrrr/rrrrrrrrrrrr/ryyrrrrrrrrr/kkkkkkkkkkkk/.kk..kk..kk./.kk..kk..kk.",[2],[2]],
+["앵무새","cream","...rrrr...../..rrrrrr..../.rrWKrrr..../kkrrrrrrr.../.k.rrrrrr.../...rryyyrr../...rryyyrrr./....rgggrrr./....rgggbrr./tttttttttttt/.....rb.bb../......b..b..",[],[]],
+["풍차","sky",".w........w./www......www/.www.rr.www./..wwwrrwww../...wwwwww.../....wkkw..../...wwwwww.../..wwwrrwww../.www.ss.www./www.ssss.www/.w..sTTs..w./....sTTs....",[1,86],[1,86]],
+["자전거","sky",".www......../wwwww......./...kkk..kkk./....r...r.../....rrrrr.../....r..rr.../.kkk.rr.kkk./k...kr.k...k/k.RRkr.k.R.k/k...k..k...k/.kkk....kkk./gggggggggggg",[1,80],[]]
+];
+'use strict';
+/* 순서 없는 노노그램: 줄 풀이, 답이 하나인지 확인, 힌트 까닭 (화면과 떨어져 Node에서도 돈다)
+ * 줄은 비트로 적는다 (0번 비트가 왼쪽이나 위쪽 끝). 그림 글자: 작은 글자 = 칠하는 칸, 큰 글자 = 빈칸이지만 다 풀면 색이 나오는 칸, 점 = 바탕 */
+var SN = (function () {
+  var T = {};
+  function runsOf(m, n) { var o = [], k = 0; for (var i = 0; i <= n; i++) { if (i < n && (m >> i) & 1) k++; else if (k) { o.push(k); k = 0; } } return o; }
+  function bits(m) { var c = 0; while (m) { m &= m - 1; c++; } return c; }
+  function sorted(a) { return a.slice().sort(function (x, y) { return x - y; }); }
+  // 길이 n인 줄의 모든 모양을 수 묶음마다 모아 둔다
+  function table(n) {
+    if (T[n]) return T[n];
+    var t = { ord: {}, shuf: {}, runs: [] };
+    for (var m = 0; m < 1 << n; m++) {
+      var r = runsOf(m, n), a = r.join(' '), b = sorted(r).join(' '); t.runs.push(r);
+      (t.ord[a] = t.ord[a] || []).push(m); (t.shuf[b] = t.shuf[b] || []).push(m);
+    }
+    return (T[n] = t);
+  }
+  // 그림 -> 퍼즐. shuf면 수를 작은 것부터 적는다
+  function puzzle(rows, shuf) {
+    var n = rows.length, R = [], C = [], x, y, sol = [];
+    for (y = 0; y < n; y++) { var m = 0; for (x = 0; x < n; x++) if (/[a-z]/.test(rows[y][x])) m |= 1 << x; sol.push(m); }
+    for (y = 0; y < n; y++) R.push(runsOf(sol[y], n));
+    for (x = 0; x < n; x++) C.push(runsOf(colMask(sol, x), n));
+    if (shuf) { R = R.map(sorted); C = C.map(sorted); }
+    return { n: n, shuf: !!shuf, R: R, C: C, sol: sol };
+  }
+  function colMask(rows, x) { var m = 0; for (var y = 0; y < rows.length; y++) if ((rows[y] >> x) & 1) m |= 1 << y; return m; }
+  function cands(p, clue, fill, empty) {
+    var l = table(p.n)[p.shuf ? 'shuf' : 'ord'][clue.join(' ')] || [], o = [];
+    for (var i = 0; i < l.length; i++) if ((l[i] & fill) === fill && !(l[i] & empty)) o.push(l[i]);
+    return o;
+  }
+  // 줄 하나에서 확실한 칸. 놓을 길이 없으면 null
+  function line(p, clue, fill, empty) {
+    var c = cands(p, clue, fill, empty), full = (1 << p.n) - 1, a = full, o = 0;
+    if (!c.length) return null;
+    for (var i = 0; i < c.length; i++) { a &= c[i]; o |= c[i]; }
+    return { fill: a, empty: full & ~o, ways: c.length, list: c };
+  }
+  // 상태: F[y] 칠한 칸, E[y] 빈칸. 줄 하나씩만 보고 갈 데까지 푼다
+  function fixpoint(p, F, E) {
+    var n = p.n, full = (1 << n) - 1, passes = 0, changed = true, x, y, r;
+    while (changed) {
+      changed = false; passes++;
+      for (y = 0; y < n; y++) { r = line(p, p.R[y], F[y], E[y]); if (!r) return { ok: false }; if (r.fill !== F[y] || r.empty !== E[y]) { F[y] = r.fill; E[y] = r.empty; changed = true; } }
+      for (x = 0; x < n; x++) {
+        var f = colMask(F, x), e = colMask(E, x); r = line(p, p.C[x], f, e); if (!r) return { ok: false };
+        if (r.fill !== f || r.empty !== e) { changed = true; for (y = 0; y < n; y++) { if ((r.fill >> y) & 1) F[y] |= 1 << x; if ((r.empty >> y) & 1) E[y] |= 1 << x; } }
+      }
+    }
+    var left = 0; for (y = 0; y < n; y++) for (x = 0; x < n; x++) if (!(((F[y] | E[y]) >> x) & 1)) left++;
+    return { ok: true, left: left, passes: passes };
+  }
+  function start(p, given) { var F = new Array(p.n).fill(0), E = new Array(p.n).fill(0); (given || []).forEach(function (q) { var y = Math.floor(q / p.n), x = q % p.n; if ((p.sol[y] >> x) & 1) F[y] |= 1 << x; else E[y] |= 1 << x; }); return { F: F, E: E }; }
+  // 답의 수를 센다 (limit까지). 줄 풀이가 막히면 한 칸을 둘로 나눠 본다
+  function count(p, given, limit) {
+    var n = p.n, c = 0;
+    (function rec(F, E) {
+      var r = fixpoint(p, F, E); if (!r.ok) return;
+      if (!r.left) { c++; return; }
+      for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (!(((F[y] | E[y]) >> x) & 1)) {
+        var F2 = F.slice(), E2 = E.slice(); F2[y] |= 1 << x; rec(F2, E2.slice()); if (c >= limit) return;
+        F2 = F.slice(); E2 = E.slice(); E2[y] |= 1 << x; rec(F2, E2); return;
+      }
+    })(start(p, given).F, start(p, given).E);
+    return c;
+  }
+  function lineSolves(p, given) { var s = start(p, given), r = fixpoint(p, s.F, s.E); return r.ok && !r.left; }
+
+  /* ---------- 힌트 ---------- */
+  var DIGIT_END = { 0: 1, 1: 1, 2: 0, 3: 1, 4: 0, 5: 0, 6: 1, 7: 1, 8: 1, 9: 0 }; // 읽을 때 받침이 있는지 (영 일 이 삼 사 오 육 칠 팔 구)
+  function J(x, a, b) { x = +x; return x + ((x === 10 ? 1 : x === 12 ? 0 : x === 11 ? 1 : DIGIT_END[x % 10]) ? a : b); }
+  function seq(clue) { return clue.join('·'); }
+  function same(a, b) { return a.length === b.length && a.every(function (x, i) { return x === b[i]; }); }
+  function met(p, clue, f) { var r = runsOf(f, p.n); if (p.shuf) r = sorted(r); return same(r, clue); }
+  // 이미 양 끝이 막힌 덩어리에 맞는 수. clue와 같은 길이의 참거짓 배열
+  function matched(p, clue, f, e) {
+    var n = p.n, out = clue.map(function () { return false; }), runs = [], s = -1, i;
+    if (met(p, clue, f)) return clue.map(function () { return true; });
+    for (i = 0; i <= n; i++) {
+      if (i < n && (f >> i) & 1) { if (s < 0) s = i; }
+      else if (s >= 0) { if ((s === 0 || (e >> (s - 1)) & 1) && (i === n || (e >> i) & 1)) runs.push([s, i - s]); s = -1; }
+    }
+    if (!runs.length) return out;
+    if (p.shuf) { runs.forEach(function (r) { for (var j = 0; j < clue.length; j++) if (!out[j] && clue[j] === r[1]) { out[j] = true; return; } }); return out; }
+    var c = cands(p, clue, f, e); if (!c.length) return out;
+    runs.forEach(function (r) { // 순서가 있을 때: 남은 모든 모양에서 같은 자리의 수여야 한다
+      var at = -1; for (var j = 0; j < c.length; j++) { var k = bits2runs(c[j], r[0], n); if (at < 0) at = k; else if (at !== k) { at = -2; break; } }
+      if (at >= 0 && clue[at] === r[1]) out[at] = true;
+    });
+    return out;
+  }
+  function bits2runs(m, pos, n) { var k = 0; for (var i = 0; i < pos; i++) if ((m >> i) & 1 && !((m >> (i + 1)) & 1)) k++; return k; }
+  // 카드에 보여 줄 모양 몇 가지: 왼쪽에 붙인 것, 오른쪽에 붙인 것, 서로 많이 다른 것
+  function samples(list, want) {
+    if (list.length <= want) return list.slice();
+    var o = [list[0]], used = {}; used[list[0]] = 1;
+    while (o.length < want) {
+      var best = -1, bi = 0;
+      for (var i = 0; i < list.length; i++) if (!used[list[i]]) { var d = 99; for (var j = 0; j < o.length; j++) d = Math.min(d, bits(list[i] ^ o[j])); if (d > best) { best = d; bi = i; } }
+      used[list[bi]] = 1; o.push(list[bi]);
+    }
+    return o;
+  }
+  // 줄 하나를 사람 말로. f, e는 지금 칠한 칸과 빈칸. 얻을 것이 없으면 null
+  function reason(p, clue, f, e) {
+    var n = p.n, full = (1 << n) - 1, r = line(p, clue, f, e); if (!r) return null;
+    var nf = r.fill & ~f, ne = r.empty & ~e, gain = bits(nf) + bits(ne); if (!gain) return null;
+    var sum = clue.reduce(function (a, b) { return a + b; }, 0), need = sum + Math.max(0, clue.length - 1), mx = clue.length ? Math.max.apply(null, clue) : 0;
+    var o = { fill: nf, empty: ne, ways: r.ways, clue: clue, show: [], cost: 0, text: '', kind: '' }, open = full & ~f & ~e, mixed = p.shuf && new Set(clue).size > 1;
+    function out(kind, cost, text, show) { o.kind = kind; o.cost = cost - Math.min(gain, 6) * 0.08; o.text = text; o.show = show || []; return o; }
+    if (!clue.length) return out('zero', 0, '수가 0이다. 이 줄은 모두 빈칸이다.');
+    if (met(p, clue, f)) return out('done', 0.2, '적힌 수만큼 다 칠했다. 남은 칸은 모두 빈칸이다.');
+    if (need === n && !f && !e) {
+      if (clue.length === 1) return out('full', 0.4, J(sum, '은', '는') + ' 이 줄의 길이와 같다. 줄 전체를 칠한다.');
+      if (r.ways === 1) return out('full', 0.6, '한 칸씩만 띄워도 딱 ' + n + '칸이다. 놓을 길이 하나뿐이다.', r.list);
+      return out('full', 1.2, '한 칸씩만 띄워도 딱 ' + n + '칸이다. 순서가 어떻든 표시한 칸은 늘 같다.', samples(r.list, 4));
+    }
+    if (bits(open) === sum - bits(f)) return out('rest', 0.8, '칠할 칸이 ' + (bits(f) ? '아직 ' : '모두 ') + (sum - bits(f)) + '칸인데, 남은 칸도 딱 ' + bits(open) + '칸이다. 모두 칠한다.');
+    // 가장 긴 덩어리가 이미 다 찼다
+    var s = -1, edge = 0; for (var i = 0; i <= n; i++) { if (i < n && (f >> i) & 1) { if (s < 0) s = i; } else if (s >= 0) { if (i - s === mx) { if (s > 0) edge |= 1 << (s - 1); if (i < n) edge |= 1 << i; } s = -1; } }
+    edge &= ~e;
+    if (edge && clue.length > 1) { o.fill = 0; o.empty = edge; return out('max', 1.3, '이 줄에서 가장 큰 수가 ' + J(mx, '이다', '다') + '. 벌써 ' + mx + '칸이 이어졌으니 그 옆은 빈칸이다.'); }
+    if (clue.length === 1) {
+      if (!f) {
+        if (nf) return out('single', 1.4, (e ? '빈칸을 피해 ' : '') + sum + '칸을 한쪽 끝에 붙여도, 다른 쪽 끝에 붙여도 겹치는 칸은 늘 칠해진다.', samples([r.list[0], r.list[r.list.length - 1]], 2));
+        return out('single', 1.5, sum + '칸이 이어져 들어갈 수 없는 좁은 자리는 빈칸이다.', samples(r.list, 3));
+      }
+      if (nf && !ne) return out('single', 1.4, '수가 하나뿐이니 칠한 칸은 한 덩어리로 이어진다. 어떻게 놓아도 표시한 칸을 지난다.', samples(r.list, 3));
+      if (ne && !nf) return out('single', 1.4, '칠한 칸에서 ' + sum + '칸 안에 닿지 않는 칸은 빈칸이다.', samples(r.list, 3));
+      return out('single', 1.5, '칠한 칸을 품은 ' + sum + '칸이다. 어떻게 놓아도 표시한 칸은 늘 같다.', samples(r.list, 3));
+    }
+    if (r.ways === 1) return out('one', 1.8, '지금 칠한 칸과 빈칸에 맞게 놓을 길은 이것 하나뿐이다.', r.list);
+    var c = 2 + Math.log2(r.ways) * 0.45;
+    if (r.ways <= 4) return out('few', c, (mixed ? '순서까지 바꿔 봐도 ' : '') + '놓을 수 있는 모양은 이 ' + r.ways + '가지뿐이다. 표시한 칸은 어느 모양에서나 같다.', r.list);
+    return out('many', c + 0.5, (mixed ? '순서까지 바꿔 가며 놓으면 모두 ' : '놓을 수 있는 모양은 모두 ') + r.ways + '가지다. 그래도 표시한 칸은 늘 같다.', samples(r.list, 4));
+  }
+  // 지금 판에서 가장 알아보기 쉬운 줄 하나
+  function hint(p, F, E) {
+    var best = null, n = p.n;
+    for (var i = 0; i < 2 * n; i++) {
+      var row = i < n, k = row ? i : i - n, r = reason(p, row ? p.R[k] : p.C[k], row ? F[k] : colMask(F, k), row ? E[k] : colMask(E, k));
+      if (r && (!best || r.cost < best.cost)) { best = r; r.row = row; r.k = k; }
+    }
+    return best;
+  }
+  return { bits: bits, runsOf: runsOf, sorted: sorted, table: table, puzzle: puzzle, colMask: colMask, cands: cands, line: line, fixpoint: fixpoint, start: start, count: count, lineSolves: lineSolves, met: met, matched: matched, samples: samples, reason: reason, hint: hint };
+})();
+if (typeof module !== 'undefined') module.exports = SN;
+</script>
+<script>
+'use strict';
+const SLUG = 'shuffled-nonogram', LS = 'stdg:' + SLUG + ':';
+STDG.init(SLUG);
+const $ = id => document.getElementById(id);
+function lsGet(k, d) { try { const v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } }
+function lsDel(k) { try { localStorage.removeItem(LS + k); } catch (e) { /* 저장이 막힌 브라우저 */ } }
+const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s) % 60).padStart(2, '0');
+const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const PAL = { k: '#2b2f36', w: '#ffffff', a: '#98a2ad', l: '#d3d9e0', r: '#e5484d', o: '#f28c28', y: '#f7c948', g: '#4fae5a', d: '#2b6e45', b: '#3b7dd8', n: '#2b4680', c: '#7cc6ee', p: '#8e5cc2', m: '#f291b5', t: '#8a5a3b', s: '#f6d7b0' };
+const BG = { sky: '#cfe6fb', night: '#2b3557', mint: '#d5f0e6', cream: '#fff3dc', pink: '#fbe0ea', lav: '#e6dcf6', grey: '#e7e9ee', sea: '#bfe3ee', sand: '#f6e9c8' };
+const PICS = SN_PICS.map((a, i) => ({ i, name: a[0], bg: BG[a[1]], rows: a[2].split('/'), gs: a[3], go: a[4], n: a[2].split('/').length }));
+const bd = $('bd'), hintEl = $('hint'), bookEl = $('book');
+let G = null, tool = 1, stroke = null, H = null, wrong = null, cur = null, hover = null, V = null;
+const marksKey = r => 'save:' + r, doneKey = r => 'done:' + r;
+
+/* ---------- 그림 ---------- */
+function picSvg(p) {
+  const n = p.n; let s = `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" aria-hidden="true"><rect width="${n}" height="${n}" fill="${p.bg}"/>`;
+  p.rows.forEach((r, y) => {
+    for (let x = 0; x < n; x++) if (r[x] !== '.') {
+      let w = 1; while (r[x + w] && r[x + w].toLowerCase() === r[x].toLowerCase()) w++;
+      s += `<rect x="${x}" y="${y}" width="${w}" height="1" fill="${PAL[r[x].toLowerCase()]}"/>`; x += w - 1;
+    }
+  });
+  return s + '</svg>';
+}
+// 줄 하나를 작은 칸으로 그린다 (규칙 보기, 힌트 카드)
+function stripSvg(n, masks, sure, size) {
+  const c = size, h = c + 3; let s = `<svg class="strips" width="${n * c + 1}" height="${masks.length * h}" aria-hidden="true">`;
+  masks.forEach((m, j) => {
+    for (let i = 0; i < n; i++) {
+      const on = (m >> i) & 1, f = sure && (sure.fill >> i) & 1, e = sure && (sure.empty >> i) & 1;
+      s += `<rect x="${i * c + .5}" y="${j * h + .5}" width="${c - 1}" height="${c - 1}" rx="2" style="fill:${on ? (f ? 'var(--ok)' : 'var(--fill)') : 'var(--cell)'};stroke:${e ? 'var(--ok)' : 'var(--grid)'}"/>`;
+      if (e) s += `<path d="M${i * c + 3.5} ${j * h + 3.5}l${c - 7} ${c - 7}m0 ${7 - c}l${7 - c} ${c - 7}" style="stroke:var(--ok);stroke-width:1.6;fill:none"/>`;
+    }
+  });
+  return s + '</svg>';
+}
+function drawEx() {
+  const a = 0b11101, b = 0b10111, el = $('ex'); el.className = 'ex' + (G.rule === 's' ? '' : ' old');
+  el.innerHTML = G.rule === 's'
+    ? `<span class="pl">1 3</span>은 ${stripSvg(5, [a], null, 13)} 이거나 ${stripSvg(5, [b], null, 13)} 이다`
+    : `<span class="pl">1 3</span>은 ${stripSvg(5, [a], null, 13)} 이다. 적힌 순서대로 놓인다`;
+}
+
+/* ---------- 판 ---------- */
+function layout() {
+  const p = G.p, n = p.n, room = Math.min(bd.parentElement.clientWidth, 560);
+  const wid = c => Math.max(1, c.length) * 13 + c.filter(v => v > 9).length * 5;
+  const lw = Math.max(34, ...p.R.map(wid)) + 8, rowsN = Math.max(1, ...p.C.map(c => c.length)), th = Math.max(34, rowsN * 16 + 8);
+  const tall = window.innerHeight - 232 - th, c = Math.max(26, Math.min(46, Math.floor((room - lw - 3) / n), Math.max(28, Math.floor(tall / n))));
+  V = { n, c, lw, th, W: lw + c * n + 3, H: th + c * n + 3 };
+}
+function build() {
+  layout(); const { n, c, lw, th, W, H: hh } = V, p = G.p; let s = '';
+  bd.setAttribute('viewBox', `0 0 ${W} ${hh}`); bd.setAttribute('width', W); bd.setAttribute('height', hh);
+  bd.setAttribute('class', (G.rule === 's' ? 'new' : 'old') + (G.done ? ' done' : ''));
+  s += '<g class="fade"><rect class="band" id="bandR" visibility="hidden"/><rect class="band" id="bandC" visibility="hidden"/></g>';
+  // 수 묶음
+  s += `<g class="fade"><text class="corner" x="${lw / 2 - 2}" y="${th / 2 - 3}">순서</text><text class="corner" x="${lw / 2 - 2}" y="${th / 2 + 12}">${G.rule === 's' ? '없음' : '있음'}</text>`;
+  for (let y = 0; y < n; y++) {
+    const a = p.R[y].length ? p.R[y] : [0], ws = a.map(v => v > 9 ? 18 : 13), tot = ws.reduce((u, v) => u + v, 0), cy = th + y * c + c / 2; let x = lw - 5 - tot;
+    s += `<g class="clue" id="r${y}"><rect class="pill" x="${x - 3}" y="${cy - 11}" width="${tot + 6}" height="22" rx="8"/>`;
+    a.forEach((v, i) => { s += `<text class="num" x="${x + ws[i] / 2}" y="${cy + 5}">${v}</text>`; x += ws[i]; }); s += '</g>';
+  }
+  for (let x = 0; x < n; x++) {
+    const a = p.C[x].length ? p.C[x] : [0], cx = lw + x * c + c / 2, h = a.length * 16; let y = th - 5 - h;
+    s += `<g class="clue" id="c${x}"><rect class="pill" x="${cx - 11}" y="${y - 2}" width="22" height="${h + 4}" rx="8"/>`;
+    a.forEach(v => { s += `<text class="num" x="${cx}" y="${y + 13}">${v}</text>`; y += 16; }); s += '</g>';
+  }
+  s += '</g>';
+  // 칸
+  s += `<rect x="${lw}" y="${th}" width="${c * n}" height="${c * n}" style="fill:var(--cell)" class="fade"/><g class="fade"><rect class="band" id="bandR2" visibility="hidden"/><rect class="band" id="bandC2" visibility="hidden"/></g>`;
+  s += '<g id="cells" class="fade">'; const r = c * .24;
+  for (let q = 0; q < n * n; q++) {
+    const x = lw + (q % n) * c, y = th + Math.floor(q / n) * c, mx = x + c / 2, my = y + c / 2;
+    s += `<g id="q${q}"><rect class="f" x="${x + 1.5}" y="${y + 1.5}" width="${c - 3}" height="${c - 3}" rx="4"/><path class="x" d="M${mx - r} ${my - r}L${mx + r} ${my + r}M${mx + r} ${my - r}L${mx - r} ${my + r}"/><circle class="d" cx="${mx}" cy="${my}" r="2.4"/></g>`;
+  }
+  s += '</g><g class="fade">'; const big = n === 10 ? 5 : 4;
+  for (let i = 0; i <= n; i++) { const b = i % big === 0 || i === n; s += `<path d="M${lw + i * c} ${th}v${c * n}M${lw} ${th + i * c}h${c * n}" style="stroke:var(${b ? '--grid2' : '--grid'});stroke-width:${b ? 1.6 : 1}"/>`; }
+  G.given.forEach(q => { s += `<circle class="giv" cx="${lw + (q % n) * c + c / 2}" cy="${th + Math.floor(q / n) * c + c / 2}" r="${c * .34}"/>`; });
+  s += '</g>';
+  // 다 풀었을 때 나오는 색 그림
+  s += `<g class="pic" id="pic" opacity="${G.done ? 1 : 0}" style="pointer-events:none;transform:${G.done ? center() : 'none'}"><svg x="${lw}" y="${th}" width="${c * n}" height="${c * n}" viewBox="0 0 ${n} ${n}">${picSvg(G.pic).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></g>`;
+  s += '<g id="over"></g>';
+  bd.innerHTML = s; V.cells = Array.from({ length: n * n }, (_, q) => $('q' + q)); V.last = new Array(n * n).fill(-1); paint();
+}
+const center = () => `translate(${-V.lw / 2}px,${-V.th / 2}px)`; // 다 풀면 그림을 가운데로
+const cellXY = q => [V.lw + (q % V.n) * V.c, V.th + Math.floor(q / V.n) * V.c];
+// 칸 상태를 비트로. 수를 다 맞춘 줄의 남은 칸은 저절로 빈칸으로 본다 (저장하지 않고 그때그때 계산)
+function bitsOf(m) {
+  const n = G.p.n, F = new Array(n).fill(0), E = new Array(n).fill(0);
+  m.forEach((v, q) => { const y = Math.floor(q / n); if (v === 1) F[y] |= 1 << (q % n); else if (v === 2) E[y] |= 1 << (q % n); });
+  const full = (1 << n) - 1, D = E.slice(), rowMet = [], colMet = [];
+  for (let y = 0; y < n; y++) { rowMet[y] = SN.met(G.p, G.p.R[y], F[y]); if (rowMet[y]) D[y] |= full & ~F[y]; }
+  for (let x = 0; x < n; x++) { colMet[x] = SN.met(G.p, G.p.C[x], SN.colMask(F, x)); if (colMet[x]) for (let y = 0; y < n; y++) if (!((F[y] >> x) & 1)) D[y] |= 1 << x; }
+  return { F, E, D, rowMet, colMet };
+}
+function shown() { const m = G.m.slice(); if (stroke) strokeCells().forEach(q => { m[q] = stroke.to; }); return m; } // 긋는 중이면 미리 보기를 겹친다
+function paint() {
+  const n = V.n, m = shown(), b = bitsOf(m);
+  for (let q = 0; q < n * n; q++) {
+    const st = m[q] || ((b.D[Math.floor(q / n)] >> (q % n)) & 1 ? 3 : 0);
+    if (st !== V.last[q]) { V.cells[q].setAttribute('class', 's' + st + (st === 1 && V.last[q] !== -1 && !calm() ? ' new' : '')); V.last[q] = st; }
+  }
+  for (let i = 0; i < n; i++) {
+    clueState($('r' + i), G.p.R[i], b.F[i], b.D[i], b.rowMet[i]);
+    clueState($('c' + i), G.p.C[i], SN.colMask(b.F, i), SN.colMask(b.D, i), b.colMet[i]);
+  }
+  over();
+}
+function clueState(el, clue, f, e, met) {
+  el.setAttribute('class', 'clue' + (met ? ' met' : '')); if (!clue.length) return;
+  const k = met ? null : SN.matched(G.p, clue, f, e), t = el.querySelectorAll('.num');
+  for (let i = 0; i < t.length; i++) t[i].classList.toggle('ok', !!(k && k[i]));
+}
+function put(id, a) { for (const k in a) $(id).setAttribute(k, a[k]); }
+function over() {
+  const { n, c, lw, th } = V, band = stroke ? stroke.x + stroke.y * n : hover; let s = '';
+  ['bandR', 'bandC', 'bandR2', 'bandC2'].forEach(id => $(id).setAttribute('visibility', band === null || G.done || H ? 'hidden' : 'visible'));
+  if (band !== null && !G.done) {
+    const x = band % n, y = Math.floor(band / n);
+    put('bandR', { x: 0, y: th + y * c, width: lw, height: c }); put('bandC', { x: lw + x * c, y: 0, width: c, height: th });
+    put('bandR2', { x: lw, y: th + y * c, width: c * n, height: c }); put('bandC2', { x: lw + x * c, y: th, width: c, height: c * n });
+  }
+  if (H) {
+    s += H.row ? `<rect class="hl" x="2" y="${th + H.k * c}" width="${lw + c * n - 1}" height="${c}" rx="6"/>` : `<rect class="hl" x="${lw + H.k * c}" y="2" width="${c}" height="${th + c * n - 1}" rx="6"/>`;
+    for (let j = 0; j < n; j++) {
+      const [x, y] = cellXY(H.row ? H.k * n + j : j * n + H.k), r = c * .26;
+      if ((H.fill >> j) & 1) s += `<rect class="hf" x="${x + 2}" y="${y + 2}" width="${c - 4}" height="${c - 4}" rx="4"/>`;
+      if ((H.empty >> j) & 1) s += `<path class="hx" d="M${x + c / 2 - r} ${y + c / 2 - r}l${2 * r} ${2 * r}m0 ${-2 * r}l${-2 * r} ${2 * r}"/>`;
+    }
+  }
+  if (wrong) wrong.forEach(q => { const [x, y] = cellXY(q); s += `<rect class="bad" x="${x + 2.5}" y="${y + 2.5}" width="${c - 5}" height="${c - 5}" rx="5"/><circle cx="${x + c - 5}" cy="${y + 6}" r="7" style="fill:var(--bad)"/><text class="badm" x="${x + c - 5}" y="${y + 10}">!</text>`; });
+  if (cur !== null && !G.done) { const [x, y] = cellXY(cur); s += `<rect class="cur" x="${x + 1.5}" y="${y + 1.5}" width="${c - 3}" height="${c - 3}" rx="5"/>`; }
+  if (stroke && stroke.to === 1 && stroke.axis) {
+    const len = runLen();
+    if (len > 1) { const bx = Math.min(Math.max(lw + stroke.x * c + c / 2, 18), V.W - 18), by = Math.max(14, th + stroke.y * c - 26); s += `<g class="bub"><rect x="${bx - 16}" y="${by - 13}" width="32" height="26" rx="13"/><text x="${bx}" y="${by + 5}">${len}</text></g>`; }
+  }
+  $('over').innerHTML = s;
+}
+
+/* ---------- 긋기 ---------- */
+function cellAt(e, clamp) {
+  const r = bd.getBoundingClientRect(), k = V.W / r.width; let x = Math.floor(((e.clientX - r.left) * k - V.lw) / V.c), y = Math.floor(((e.clientY - r.top) * k - V.th) / V.c);
+  if (clamp) { x = Math.max(0, Math.min(V.n - 1, x)); y = Math.max(0, Math.min(V.n - 1, y)); } else if (x < 0 || y < 0 || x >= V.n || y >= V.n) return null;
+  return { x, y };
+}
+function strokeCells() {
+  const o = [], n = V.n, s = stroke, a = s.axis === 'v' ? s.y0 : s.x0, b = s.axis === 'v' ? s.y : s.axis ? s.x : s.x0;
+  for (let i = Math.min(a, b); i <= Math.max(a, b); i++) { const q = s.axis === 'v' ? i * n + s.x0 : s.y0 * n + i; if (!G.fixed.has(q) && G.m[q] === s.from) o.push(q); }
+  return o;
+}
+function runLen() { // 긋는 줄에서 지금 자리를 품은 덩어리의 길이
+  const m = shown(), n = V.n, v = stroke.axis === 'v', at = i => v ? m[i * n + stroke.x0] : m[stroke.y0 * n + i]; let a = v ? stroke.y : stroke.x, b = a;
+  if (at(a) !== 1) return 0;
+  while (a > 0 && at(a - 1) === 1) a--; while (b < n - 1 && at(b + 1) === 1) b++;
+  return b - a + 1;
+}
+bd.addEventListener('contextmenu', e => e.preventDefault());
+bd.addEventListener('pointerdown', e => {
+  if (G.done || stroke) return; const p = cellAt(e, false); if (!p) return; e.preventDefault();
+  try { bd.setPointerCapture(e.pointerId); } catch (err) { /* 이미 떼어진 손가락 */ }
+  clearAll(); cur = null; const q = p.y * V.n + p.x, right = e.button === 2, from = G.fixed.has(q) ? 0 : G.m[q];
+  stroke = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y, axis: null, from, to: from ? 0 : right ? 2 : tool, t: 0 };
+  if (!right) stroke.t = setTimeout(() => {
+    if (!stroke || stroke.axis) return;
+    stroke.to = stroke.from === 2 ? 0 : stroke.from === 1 ? 2 : tool === 1 ? 2 : 1;
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) { /* 떨림이 없는 기기 */ }
+    paint();
+  }, 380);
+  paint();
+});
+bd.addEventListener('pointermove', e => {
+  if (!stroke) { if (e.pointerType === 'mouse' && !G.done) { const p = cellAt(e, false), h = p ? p.y * V.n + p.x : null; if (h !== hover) { hover = h; over(); } } return; }
+  if (e.pointerId !== stroke.id) return; const p = cellAt(e, true); if (p.x === stroke.px && p.y === stroke.py) return; stroke.px = p.x; stroke.py = p.y;
+  if (!stroke.axis && (p.x !== stroke.x0 || p.y !== stroke.y0)) { stroke.axis = Math.abs(p.x - stroke.x0) >= Math.abs(p.y - stroke.y0) ? 'h' : 'v'; clearTimeout(stroke.t); }
+  if (stroke.axis === 'h') { stroke.x = p.x; stroke.y = stroke.y0; } else if (stroke.axis === 'v') { stroke.y = p.y; stroke.x = stroke.x0; }
+  paint();
+});
+bd.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !stroke && hover !== null) { hover = null; over(); } });
+function endStroke(ok) { const s = stroke; if (!s) return; clearTimeout(s.t); const cells = strokeCells(); stroke = null; if (ok && cells.length) change(cells.map(q => [q, s.to])); else paint(); }
+bd.addEventListener('pointerup', e => { if (stroke && e.pointerId === stroke.id) endStroke(true); });
+bd.addEventListener('pointercancel', e => { if (stroke && e.pointerId === stroke.id) endStroke(false); });
+function change(list) {
+  const old = list.filter(([q, v]) => !G.fixed.has(q) && G.m[q] !== v).map(([q, v]) => [q, G.m[q], v]); if (!old.length) return paint();
+  G.started = true; G.undo.push(old); if (G.undo.length > 300) G.undo.shift(); old.forEach(([q, , v]) => { G.m[q] = v; });
+  G.strokes++; save(); paint(); sync(); tips(); if (solved()) win();
+}
+const want = q => (G.p.sol[Math.floor(q / G.p.n)] >> (q % G.p.n)) & 1;
+const solved = () => G.m.every((v, q) => (v === 1) === !!want(q));
+
+/* ---------- 힌트와 확인 ---------- */
+const mistakes = () => G.m.map((v, q) => v && (v === 1) !== !!want(q) ? q : -1).filter(q => q >= 0);
+function card(cap, text, left, buttons) {
+  hintEl.innerHTML = (cap ? `<div class="cap">${cap}</div>` : '') + `<p></p><div class="row">${left || ''}</div>`; hintEl.querySelector('p').textContent = text; const r = hintEl.querySelector('.row');
+  buttons.forEach(([label, fn, main]) => { const b = document.createElement('button'); b.className = 'btn' + (main ? ' primary' : ''); b.textContent = label; b.onclick = fn; r.appendChild(b); });
+  window.scrollTo(0, 0); hintEl.style.minHeight = Math.round(bd.getBoundingClientRect().top - 10) + 'px'; hintEl.hidden = false;
+}
+function clearAll() { const had = H || wrong || !hintEl.hidden; hintEl.hidden = true; H = null; wrong = null; if (had && V) over(); }
+function doHint() {
+  if (G.done) return; clearAll(); const bad = mistakes();
+  if (bad.length) return card('', '칠한 칸이나 X표 가운데 맞지 않는 것이 있다. 먼저 그 칸부터 찾는다.', '', [['닫기', clearAll], ['틀린 칸 보기', doCheck, true]]);
+  const b = bitsOf(G.m), h = SN.hint(G.p, b.F, b.D); if (!h) return STDG.toast('더 알려 줄 것이 없어요');
+  H = h; cur = null; hover = null; over();
+  const n = G.p.n, name = (h.row ? '가로 ' : '세로 ') + (h.k + 1) + '번째 줄', clue = h.clue.length ? h.clue.join(' ') : '0';
+  const strips = h.show.length ? stripSvg(n, h.show, { fill: h.fill, empty: h.empty }, n === 12 ? 11 : n === 10 ? 12 : 14) : '';
+  card(`${name} · 수 <b>${clue}</b>`, h.text, strips, [['닫기', clearAll], ['칸에 표시', () => {
+    const l = []; for (let j = 0; j < n; j++) { const q = h.row ? h.k * n + j : j * n + h.k; if ((h.fill >> j) & 1) l.push([q, 1]); if ((h.empty >> j) & 1) l.push([q, 2]); }
+    clearAll(); G.hints++; change(l);
+  }, true]]);
+}
+function doCheck() {
+  if (G.done) return; clearAll(); const bad = mistakes();
+  if (!bad.length) { STDG.toast(G.m.some((v, q) => v && !G.fixed.has(q)) ? '지금까지 모두 맞아요' : '아직 칠한 칸이 없어요'); return; }
+  wrong = bad; over(); card('', '틀린 칸이 ' + bad.length + '개 있다. 빨간 테두리를 친 칸이다.', '', [['닫기', clearAll], ['틀린 칸 지우기', () => { clearAll(); change(bad.map(q => [q, 0])); }, true]]);
+}
+
+/* ---------- 판 열기, 저장 ---------- */
+const doneMap = r => lsGet(doneKey(r), {}) || {}, saves = r => lsGet(marksKey(r), {}) || {};
+function open(i, rule, again) {
+  clearAll(); cur = null; hover = null; if (stroke) clearTimeout(stroke.t); stroke = null;
+  const pic = PICS[i], p = SN.puzzle(pic.rows, rule === 's'), given = rule === 's' ? pic.gs : pic.go, n = p.n, best = doneMap(rule)[pic.name], sv = saves(rule)[pic.name];
+  const m = new Array(n * n).fill(0); if (sv && sv.m && sv.m.length === n * n) [...sv.m].forEach((ch, q) => { m[q] = +ch; });
+  given.forEach(q => { m[q] = (p.sol[Math.floor(q / n)] >> (q % n)) & 1 ? 1 : 2; });
+  G = { i, pic, p, rule, given, fixed: new Set(given), m, undo: [], time: sv ? sv.t || 0 : 0, hints: 0, strokes: 0, started: false, done: best !== undefined && !again && !sv, best };
+  if (G.done) G.m = m.map((v, q) => want(q));
+  lsSet('mode', rule); lsSet('last:' + rule, pic.name); if (!G.done && !sv) STDG.start();
+  document.querySelectorAll('#mode button').forEach(b => { b.classList.toggle('on', b.dataset.k === rule); b.setAttribute('aria-pressed', b.dataset.k === rule); });
+  drawEx(); $('ex').hidden = n >= 12; build(); sync(); tips(); doneUI();
+}
+function save() { const a = saves(G.rule); if (G.m.some((v, q) => v && !G.fixed.has(q))) a[G.pic.name] = { m: G.m.join(''), t: Math.floor(G.time) }; else delete a[G.pic.name]; lsSet(marksKey(G.rule), a); }
+function nextPic(from, rule) { const d = doneMap(rule); for (let k = 1; k <= PICS.length; k++) { const j = (from + k) % PICS.length; if (d[PICS[j].name] === undefined) return j; } return (from + 1) % PICS.length; }
+function sync() {
+  $('undoBtn').disabled = !G.undo.length || G.done; $('bookN').textContent = Object.keys(doneMap(G.rule)).length + '/' + PICS.length; $('resetBtn').parentElement.hidden = G.done;
+  document.querySelectorAll('#tool button').forEach(b => { b.classList.toggle('on', +b.dataset.k === tool); b.setAttribute('aria-pressed', +b.dataset.k === tool); });
+}
+function tips() {
+  const t = $('tip'), seen = lsGet('tips', 0); let s = (G.i + 1) + '번째 그림 · ' + G.p.n + '×' + G.p.n; if (G.done) { t.textContent = s; return; }
+  if (seen < 4) s = '칸을 누르거나 끌면 칠해져요. 길게 누르면 X표가 돼요.';
+  else if (G.given.length && G.strokes < 6) s = '동그라미 친 칸은 처음부터 알려 준 칸이에요.';
+  else if (seen < 14) s = '수를 다 맞춘 줄은 흐려지고, 남은 칸에 점이 찍혀요.';
+  if (G.strokes && seen < 14) lsSet('tips', seen + 1);
+  t.textContent = s;
+}
+function doneUI() {
+  const el = $('doneCard'); $('tools').style.display = G.done ? 'none' : ''; el.hidden = !G.done; if (!G.done) return;
+  el.innerHTML = '<div><b></b><span></span></div><button class="btn">다시 풀기</button><button class="btn primary">다음 그림</button>';
+  el.querySelector('b').textContent = G.pic.name; el.querySelector('span').textContent = '가장 빠른 기록 ' + fmt(doneMap(G.rule)[G.pic.name] || G.time);
+  const [a, b] = el.querySelectorAll('button'); a.onclick = () => open(G.i, G.rule, true); b.onclick = () => open(nextPic(G.i, G.rule), G.rule);
+}
+function win() {
+  G.done = true; const t = Math.max(1, Math.floor(G.time)), d = doneMap(G.rule), old = d[G.pic.name]; d[G.pic.name] = old === undefined ? t : Math.min(old, t); lsSet(doneKey(G.rule), d);
+  const a = saves(G.rule); delete a[G.pic.name]; lsSet(marksKey(G.rule), a); STDG.finish({ win: true, score: t });
+  hover = null; cur = null; paint(); bd.classList.add('done'); $('pic').setAttribute('opacity', 1); $('pic').style.transform = center(); sync(); tips(); doneUI();
+  const me = G, total = Object.keys(d).length, lines = [G.p.n + '×' + G.p.n + ' · 걸린 시간 ' + fmt(t)];
+  if (old !== undefined) lines.push(t < old ? '새 최고 기록이에요 (지난 기록 ' + fmt(old) + ')' : '가장 빠른 기록 ' + fmt(old));
+  lines.push(total < PICS.length ? '그림책 ' + total + '/' + PICS.length : '그림책을 모두 채웠어요');
+  setTimeout(() => {
+    if (G !== me) return;
+    STDG.overlay(G.pic.name, lines.join('\n'), [{ label: '그림 보기' }, { label: '다음 그림', primary: true, onClick: () => open(nextPic(G.i, G.rule), G.rule) }]);
+    const c = document.querySelector('.overlay .card'); c.querySelectorAll('.pic').forEach(x => x.remove()); c.querySelector('h2').insertAdjacentHTML('beforebegin', '<div class="pic">' + picSvg(G.pic) + '</div>');
+  }, calm() ? 200 : 850);
+}
+
+/* ---------- 그림책 ---------- */
+function openBook() {
+  clearAll(); const d = doneMap(G.rule), sv = saves(G.rule);
+  let s = `<div class="bookin"><div class="bookhead"><h2>그림책<small>${G.rule === 's' ? '새 규칙' : '원래 규칙'} ${Object.keys(d).length}/${PICS.length}</small></h2><button class="btn" id="bookClose">닫기</button></div>`;
+  [8, 10, 12].forEach(n => {
+    const l = PICS.filter(p => p.n === n); s += `<h3>${n}×${n} · ${l.filter(p => d[p.name] !== undefined).length}/${l.length}</h3><div class="tiles">`;
+    l.forEach((p, j) => {
+      const ok = d[p.name] !== undefined, ing = !!sv[p.name];
+      s += `<button class="tile${ok ? ' ok' : ''}${ing ? ' ing' : ''}${p.i === G.i ? ' now' : ''}" data-i="${p.i}" aria-label="${ok ? p.name : n + '×' + n + ' ' + (j + 1) + '번 그림'}">${ok ? picSvg(p) : `<div class="q">${j + 1}</div>`}<span>${ok ? p.name : ing ? '푸는 중' : '?'}</span></button>`;
+    });
+    s += '</div>';
+  });
+  bookEl.innerHTML = s + '</div>'; bookEl.hidden = false; document.documentElement.style.overflow = 'hidden'; $('bookClose').onclick = closeBook;
+  bookEl.querySelectorAll('.tile').forEach(b => { b.onclick = () => { closeBook(); open(+b.dataset.i, G.rule); }; });
+  const now = bookEl.querySelector('.now'); if (now && now.getBoundingClientRect().bottom > innerHeight) now.scrollIntoView({ block: 'center' });
+}
+function closeBook() { bookEl.hidden = true; document.documentElement.style.overflow = ''; }
+
+/* ---------- 단추와 글쇠 ---------- */
+document.querySelectorAll('#mode button').forEach(b => { b.onclick = () => { const r = b.dataset.k; if (r === G.rule) return; open(doneMap(r)[G.pic.name] === undefined ? G.i : nextPic(G.i, r), r); }; });
+document.querySelectorAll('#tool button').forEach(b => { b.onclick = () => { tool = +b.dataset.k; sync(); }; });
+function undo() { if (G.done || !G.undo.length) return; clearAll(); G.undo.pop().forEach(([q, v]) => { G.m[q] = v; }); save(); paint(); sync(); }
+$('undoBtn').onclick = undo; $('hintBtn').onclick = doHint; $('checkBtn').onclick = doCheck; $('bookBtn').onclick = openBook; $('newBtn').onclick = () => open(nextPic(G.i, G.rule), G.rule);
+$('resetBtn').onclick = () => {
+  if (!G.m.some((v, q) => v && !G.fixed.has(q))) return STDG.toast('아직 칠한 칸이 없어요');
+  clearAll(); change(G.m.map((v, q) => [q, 0]).filter(([q]) => G.m[q])); STDG.toast('모두 지웠어요. 되돌리기로 살릴 수 있어요');
+};
+addEventListener('keydown', e => {
+  if (e.altKey || e.metaKey) return; const k = e.key, c = e.code;
+  if (!bookEl.hidden) { if (k === 'Escape') closeBook(); return; }
+  if (k === 'Escape') { clearAll(); return; } if (document.querySelector('.overlay.show') || G.done) return;
+  const n = G.p.n, dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
+  if (dir) {
+    e.preventDefault(); if (cur === null) cur = 0; else { const x = Math.max(0, Math.min(n - 1, cur % n + dir[0])), y = Math.max(0, Math.min(n - 1, Math.floor(cur / n) + dir[1])); cur = y * n + x; }
+    over(); return;
+  }
+  if (c === 'KeyZ') { undo(); return; } if (e.ctrlKey) return; if (c === 'KeyH') return doHint(); if (c === 'KeyC') return doCheck();
+  if (cur !== null && (c === 'KeyX' || ((k === ' ' || k === 'Enter') && !(e.target.closest && e.target.closest('button,summary'))))) { e.preventDefault(); clearAll(); const v = c === 'KeyX' ? 2 : 1; change([[cur, G.m[cur] === v ? 0 : v]]); }
+});
+let tick = Date.now(); setInterval(() => { const now = Date.now(); if (G && !G.done && G.started && !document.hidden) G.time += Math.min(2, (now - tick) / 1000); tick = now; }, 1000);
+document.addEventListener('visibilitychange', () => { if (document.hidden && G && !G.done) save(); });
+let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (G) { if (stroke) clearTimeout(stroke.t); stroke = null; build(); } }, 60); });
+
+const mode = lsGet('mode', 's') === 'o' ? 'o' : 's', li = PICS.findIndex(p => p.name === lsGet('last:' + mode, null));
+open(li < 0 ? nextPic(PICS.length - 1, mode) : doneMap(mode)[PICS[li].name] !== undefined && !saves(mode)[PICS[li].name] ? nextPic(li, mode) : li, mode);
+</script>
+</body>
+</html>

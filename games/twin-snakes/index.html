@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>거울 뱀 둘 · STDGames</title>
+<meta name="claude:search" content="거울 뱀 둘: 손 빠르기 아케이드. 규칙: 두 뱀이 거울처럼 함께 움직인다. 둘 다 살아남게 먹이를 먹는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .dpad { display: grid; grid-template-columns: repeat(3, 60px); grid-template-rows: repeat(2, 50px); gap: 6px; justify-content: center; margin: 12px auto 0; }
+  .dpad button { border-radius: 12px; border: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow); font-size: 20px; cursor: pointer; touch-action: manipulation; }
+  .dpad .u { grid-column: 2; grid-row: 1; } .dpad .l { grid-column: 1; grid-row: 2; } .dpad .d { grid-column: 2; grid-row: 2; } .dpad .r { grid-column: 3; grid-row: 2; }
+  .key { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>거울 뱀 둘</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">두 뱀이 거울처럼 함께 움직인다. 둘 다 살아남게 먹이를 먹는다.</p>
+  <div class="hud">
+    <div class="stat"><b id="score">0</b><span>점수</span></div>
+    <div class="stat"><b id="speed">1</b><span>빠르기</span></div>
+    <div class="stat"><b id="best">-</b><span>최고</span></div>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="dpad" id="dpad">
+    <button class="u" data-d="0" aria-label="위">▲</button>
+    <button class="l" data-d="3" aria-label="왼쪽">◀</button>
+    <button class="d" data-d="2" aria-label="아래">▼</button>
+    <button class="r" data-d="1" aria-label="오른쪽">▶</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>판이 가운데 선으로 나뉘고, 양쪽에 뱀이 한 마리씩 있습니다. 조작은 하나뿐입니다.</li>
+      <li><span class="key" style="background:#ef8a2b"></span> 왼쪽 뱀은 누른 방향 그대로, <span class="key" style="background:#3b7fd9"></span> 오른쪽 뱀은 <b>좌우만 거꾸로</b> 움직입니다. 위·아래는 둘이 같습니다.</li>
+      <li>각 뱀은 자기 색 먹이만 먹습니다. 먹으면 그 뱀만 한 칸 길어지고 1점. 둘이 잇달아(곧바로) 먹으면 짝 보너스 +3점.</li>
+      <li>먹이 자리는 양쪽이 따로 정해지므로 거울처럼 맞지 않습니다. 한쪽을 먹이로 데려가는 동안 다른 쪽이 벽이나 제 몸에 박지 않게 하세요.</li>
+      <li>어느 한 뱀이라도 벽(가운데 선 포함)이나 자기 몸에 부딪히면 끝입니다. 다음 칸이 위험하면 그 뱀 머리가 붉게 깜빡입니다.</li>
+      <li>먹을수록 빨라집니다. 조작: 판 밀기(스와이프), 아래 방향 단추, 화살표/WASD. 방향은 왼쪽 뱀 기준입니다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+var TS = (function () {
+  const HW = 9, H = 19, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  // 뱀 i의 한 걸음: 오른쪽 뱀(1)은 좌우가 거꾸로
+  const step = (i, d) => [DIRS[d][0] * (i ? -1 : 1), DIRS[d][1]];
+  function create(rng) {
+    const st = { rng, dir: 0, queue: [], score: 0, eaten: 0, ticks: 0, over: false, dead: [], events: [], snakes: [] };
+    for (let i = 0; i < 2; i++) {
+      const x = i ? HW - 3 : 2, body = [];
+      for (let k = 0; k < 3; k++) body.push([x, H - 4 + k]);
+      st.snakes.push({ body, prev: body.map(p => p.slice()), grow: 0, food: null, lastEat: -99 });
+    }
+    st.snakes.forEach((s, i) => spawnFood(st, i));
+    return st;
+  }
+  function spawnFood(st, i) {
+    const s = st.snakes[i], cand = [], [hx, hy] = s.body[0];
+    for (let y = 1; y < H - 1; y++) for (let x = 0; x < HW; x++) {
+      if (s.body.some(p => p[0] === x && p[1] === y)) continue;
+      if (Math.abs(hx - x) + Math.abs(hy - y) < 4) continue;
+      cand.push([x, y]);
+    }
+    s.food = cand[Math.floor(st.rng() * cand.length)];
+    st.events.push({ t: 'food', i, x: s.food[0], y: s.food[1] });
+  }
+  function interval(st) { return Math.max(0.095, 0.24 - st.eaten * 0.006); }
+  function turn(st, d) {
+    const last = st.queue.length ? st.queue[st.queue.length - 1] : st.dir;
+    if (d === last || (d ^ 2) === last || st.queue.length >= 2) return false;
+    st.queue.push(d); return true;
+  }
+  function deadly(st, i, d) {
+    const s = st.snakes[i], [dx, dy] = step(i, d), nx = s.body[0][0] + dx, ny = s.body[0][1] + dy;
+    if (nx < 0 || ny < 0 || nx >= HW || ny >= H) return 'wall';
+    const body = s.grow > 0 ? s.body : s.body.slice(0, -1);
+    if (body.some(p => p[0] === nx && p[1] === ny)) return 'self';
+    return null;
+  }
+  function tick(st) {
+    if (st.over) return;
+    st.ticks++;
+    if (st.queue.length) st.dir = st.queue.shift();
+    st.dead = [0, 1].map(i => deadly(st, i, st.dir));
+    if (st.dead[0] || st.dead[1]) { st.over = true; st.events.push({ t: 'die', who: st.dead }); return; }
+    st.snakes.forEach((s, i) => {
+      const old = s.body.map(p => p.slice());
+      const [dx, dy] = step(i, st.dir), nx = s.body[0][0] + dx, ny = s.body[0][1] + dy;
+      s.body.unshift([nx, ny]);
+      if (s.grow > 0) { s.grow--; s.prev = old.concat([old[old.length - 1].slice()]); } else { s.body.pop(); s.prev = old; }
+      if (s.food && s.food[0] === nx && s.food[1] === ny) {
+        s.grow++; st.eaten++; let pts = 1;
+        const o = st.snakes[1 - i];
+        if (st.ticks - o.lastEat <= 6) { pts += 3; st.events.push({ t: 'pair', x: nx, y: ny, i }); }
+        s.lastEat = st.ticks; st.score += pts;
+        st.events.push({ t: 'eat', i, x: nx, y: ny, pts });
+        spawnFood(st, i);
+      }
+    });
+  }
+  return { HW, H, DIRS, step, create, tick, turn, deadly, interval };
+})();
+if (typeof module !== 'undefined') module.exports = TS;
+</script>
+<script>
+'use strict';
+STDG.init('twin-snakes');
+const $ = id => document.getElementById(id);
+const cv = $('cv'), area = $('area'), ctx = cv.getContext('2d');
+const GAP = 0.5;
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let C = {}, CS = 18, CW = 300, CH = 340, st = null, phase = 'ready', acc = 0, last = 0, shake = 0, parts = [], texts = [], time = 0, rings = [];
+const DT = 1 / 120;
+const SC = ['#ef8a2b', '#3b7fd9'], SCD = ['#c06714', '#2a5fa8'];
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  ['--panel', '--ink', '--muted', '--line', '--bad', '--bg'].forEach(k => C[k.slice(2)] = cs.getPropertyValue(k).trim());
+  C.dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  C.tint = C.dark ? ['rgba(239,138,43,.07)', 'rgba(59,127,217,.09)'] : ['rgba(239,138,43,.07)', 'rgba(59,127,217,.07)'];
+}
+function resize() {
+  const w = Math.min(area.clientWidth, 520);
+  CS = Math.max(10, Math.floor(Math.min(w / (TS.HW * 2 + GAP), (window.innerHeight * 0.58) / TS.H)));
+  const cw = Math.round(CS * (TS.HW * 2 + GAP)), ch = CS * TS.H, dpr = Math.min(2, window.devicePixelRatio || 1);
+  CW = cw; CH = ch;
+  cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function newGame() {
+  st = TS.create(STDG.rng((Date.now() ^ (Math.random() * 1e9)) >>> 0));
+  st.events = []; phase = 'ready'; acc = 0; parts = []; texts = []; rings = []; shake = 0;
+  STDG.hideOverlay(); hud();
+}
+function hud() {
+  $('score').textContent = st.score;
+  $('speed').textContent = (0.24 / TS.interval(st)).toFixed(1) + '배';
+  let b = null; try { b = STDG.stats().best; } catch (e) { }
+  $('best').textContent = b === null ? '-' : b;
+}
+function turn(d) {
+  if (phase === 'over') return;
+  if (phase === 'ready') { phase = 'play'; STDG.start(); acc = 0; }
+  else if (phase === 'paused') { phase = 'play'; last = 0; }
+  TS.turn(st, d);
+}
+const ox = i => i ? TS.HW + GAP : 0;
+function burst(x, y, col, n, sp) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (0.4 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: 0.3 + Math.random() * 0.35, col }); } }
+function handleEvents() {
+  for (const e of st.events) {
+    if (e.t === 'eat') { const x = ox(e.i) + e.x + 0.5, y = e.y + 0.5; burst(x, y, SC[e.i], 12, 6); texts.push({ s: '+' + e.pts, x, y, t: 0, big: e.pts > 1 }); shake = Math.max(shake, e.pts > 1 ? 0.35 : 0.15); }
+    else if (e.t === 'food') rings.push({ x: ox(e.i) + e.x + 0.5, y: e.y + 0.5, t: 0, col: SC[e.i] });
+    else if (e.t === 'die') {
+      shake = 0.8; phase = 'over';
+      e.who.forEach((w, i) => { if (w) { const h = st.snakes[i].body[0]; burst(ox(i) + h[0] + 0.5, h[1] + 0.5, SC[i], 24, 9); } });
+      const nb = STDG.best(st.score, 'high');
+      STDG.finish({ win: false, score: st.score });
+      const name = i => i ? '오른쪽(파랑) 뱀' : '왼쪽(주황) 뱀';
+      const why = e.who.map((w, i) => w ? name(i) + '이 ' + (w === 'wall' ? '벽' : '제 몸') + '에 부딪힘' : null).filter(Boolean).join('\n');
+      setTimeout(() => STDG.overlay('끝', why + '\n점수 ' + st.score + (nb ? '\n새 최고 기록!' : ''), [{ label: '다시', primary: true, onClick: newGame }]), 650);
+    }
+  }
+  st.events = [];
+  hud();
+}
+function step(dt) {
+  time += dt;
+  if (phase === 'play') {
+    acc += dt; const iv = TS.interval(st);
+    if (acc >= iv) { acc -= iv; TS.tick(st); handleEvents(); }
+  }
+  for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy = p.vy * 0.92 + 8 * dt; }
+  prune(parts, keepPart);
+  for (const t of texts) t.t += dt; prune(texts, keepText);
+  for (const r of rings) r.t += dt; prune(rings, keepRing);
+  shake = RM ? 0 : Math.max(0, shake - dt * 2);
+}
+// 배열을 새로 만들지 않고 그 자리에서 거른다 (프레임마다 쓰레기를 만들지 않게)
+function prune(a, keep) { let j = 0; for (let i = 0; i < a.length; i++) if (keep(a[i])) a[j++] = a[i]; a.length = j; }
+const keepPart = p => p.t < p.life, keepText = t => t.t < 0.9, keepRing = r => r.t < 0.5;
+// 다른 탭으로 가면 멈춘다. 돌아와서 방향을 누르면 이어 간다
+document.addEventListener('visibilitychange', () => { if (document.hidden && phase === 'play') phase = 'paused'; last = 0; });
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function draw() {
+  const cw = CW, ch = CH;
+  ctx.save();
+  ctx.fillStyle = C.panel; ctx.fillRect(0, 0, cw, ch);
+  const sh = shake * shake * CS * 0.5;
+  ctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
+  ctx.scale(CS, CS);
+  for (let i = 0; i < 2; i++) {
+    ctx.fillStyle = C.tint[i]; ctx.fillRect(ox(i), 0, TS.HW, TS.H);
+    ctx.fillStyle = C.dark ? 'rgba(255,255,255,.03)' : 'rgba(0,0,0,.03)';
+    for (let y = 0; y < TS.H; y++) for (let x = (y & 1); x < TS.HW; x += 2) ctx.fillRect(ox(i) + x, y, 1, 1);
+  }
+  ctx.fillStyle = C.line; ctx.fillRect(TS.HW + 0.08, 0, GAP - 0.16, TS.H);
+  ctx.strokeStyle = C.line; ctx.lineWidth = 0.08;
+  ctx.strokeRect(0.04, 0.04, TS.HW - 0.08, TS.H - 0.08); ctx.strokeRect(TS.HW + GAP + 0.04, 0.04, TS.HW - 0.08, TS.H - 0.08);
+  const a = phase === 'play' || phase === 'paused' ? Math.min(1, acc / TS.interval(st)) : (phase === 'over' ? 1 : 0);
+  const nd = st.queue.length ? st.queue[0] : st.dir;
+  for (let i = 0; i < 2; i++) {
+    const s = st.snakes[i], X = ox(i);
+    // 먹이: 같은 색 마름모
+    if (s.food) {
+      const [fx, fy] = s.food, b = 0.32 + Math.sin(time * 6 + i * 2) * 0.03;
+      ctx.fillStyle = SC[i]; ctx.save(); ctx.translate(X + fx + 0.5, fy + 0.5); ctx.rotate(Math.PI / 4 + Math.sin(time * 2) * 0.2);
+      rr(-b, -b, b * 2, b * 2, 0.08); ctx.fill(); ctx.restore();
+    }
+    // 마디 자리를 배열 없이 바로 그린다 (프레임마다 쓰레기를 만들지 않게)
+    const body = s.body, t = phase === 'over' ? 1 : a;
+    const px = k => { const p = body[k], q = s.prev[k] || p; return X + q[0] + (p[0] - q[0]) * t + 0.5; };
+    const py = k => { const p = body[k], q = s.prev[k] || p; return q[1] + (p[1] - q[1]) * t + 0.5; };
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = SCD[i]; ctx.lineWidth = 0.76;
+    ctx.beginPath(); ctx.moveTo(px(0), py(0)); for (let k = 1; k < body.length; k++) ctx.lineTo(px(k), py(k)); ctx.stroke();
+    ctx.strokeStyle = SC[i]; ctx.lineWidth = 0.6; ctx.stroke();
+    const h0 = px(0), h1 = py(0), d = TS.step(i, st.dir);
+    const warn = phase === 'play' && Math.floor(time * 10) % 2 === 0 && TS.deadly(st, i, nd);
+    ctx.fillStyle = warn ? C.bad : SCD[i]; ctx.beginPath(); ctx.arc(h0, h1, 0.44, 0, 7); ctx.fill();
+    for (let sgn = -1; sgn <= 1; sgn += 2) {
+      const x = h0 + d[0] * 0.14 - d[1] * sgn * 0.2, y = h1 + d[1] * 0.14 + d[0] * sgn * 0.2;
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 0.12, 0, 7); ctx.fill();
+      ctx.fillStyle = '#1b1f24'; ctx.beginPath(); ctx.arc(x + d[0] * 0.04, y + d[1] * 0.04, 0.06, 0, 7); ctx.fill();
+    }
+  }
+  for (const r of rings) { ctx.globalAlpha = 1 - r.t / 0.5; ctx.strokeStyle = r.col; ctx.lineWidth = 0.1; ctx.beginPath(); ctx.arc(r.x, r.y, 0.3 + r.t * 2.5, 0, 7); ctx.stroke(); }
+  for (const p of parts) { ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, 0.12, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const t of texts) { ctx.globalAlpha = Math.min(1, 2 * (1 - t.t / 0.9)); ctx.fillStyle = C.ink; ctx.font = '700 ' + (t.big ? 0.95 : 0.7) + 'px system-ui, sans-serif'; ctx.fillText(t.big ? '짝! +' + (t.s.slice(1)) : t.s, t.x, t.y - 0.6 - t.t * 1.5); }
+  ctx.globalAlpha = 1;
+  if (phase === 'ready' || phase === 'paused') {
+    const W = TS.HW * 2 + GAP, ps = phase === 'paused';
+    ctx.fillStyle = C.dark ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.8)'; ctx.fillRect(1, 6.5, W - 2, 2.6);
+    ctx.fillStyle = C.ink; ctx.font = '700 0.8px system-ui, sans-serif'; ctx.fillText(ps ? '멈춤' : '방향을 밀거나 누르면 출발', W / 2, 7.5);
+    ctx.font = '500 0.6px system-ui, sans-serif'; ctx.fillStyle = C.muted; ctx.fillText(ps ? '방향을 누르면 이어 간다' : '오른쪽 뱀은 좌우가 거꾸로 움직입니다', W / 2, 8.5);
+  }
+  ctx.restore();
+}
+function frame(t) {
+  const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
+  frame.acc = (frame.acc || 0) + dt;
+  while (frame.acc >= DT) { step(DT); frame.acc -= DT; }
+  draw();
+  requestAnimationFrame(frame);
+}
+let sw = null;
+cv.addEventListener('pointerdown', e => { e.preventDefault(); sw = { x: e.clientX, y: e.clientY, id: e.pointerId }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => {
+  if (!sw || e.pointerId !== sw.id) return;
+  const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+  turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
+  sw.x = e.clientX; sw.y = e.clientY;
+});
+['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { sw = null; }));
+document.querySelectorAll('#dpad button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); turn(+b.dataset.d); }));
+document.addEventListener('keydown', e => {
+  const m = { ArrowUp: 0, KeyW: 0, ArrowRight: 1, KeyD: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3 }[e.code];
+  if (m !== undefined) { e.preventDefault(); turn(m); }
+});
+$('newBtn').addEventListener('click', newGame);
+window.addEventListener('resize', resize);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', readColors);
+readColors(); resize(); newGame();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

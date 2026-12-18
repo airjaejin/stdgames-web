@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>아홉 판 삼목 · STDGames</title>
+<meta name="claude:search" content="아홉 판 삼목: 컴퓨터와 두는 판 놀이. 규칙: 내가 둔 칸의 자리가 상대가 둘 판을 정한다. 작은 판 셋을 한 줄로 이기면 승리. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .topbar a, .topbar .icon-btn { height: 40px; }
+  :root { --fa: #2b67b1; --ta: #d5e4f6; --fb: #c8640a; --tb: #fbe3c8; --cell: #ffffff; --grid: #cfcabf; --last: #f7dd7d; --go: #1f8a4c; --risk: #cf3b26; --off: #efece5; }
+  @media (prefers-color-scheme: dark) { :root { --fa: #6aa6ec; --ta: #22364f; --fb: #f3a85c; --tb: #4a3218; --cell: #262a30; --grid: #454b54; --last: #7a6420; --go: #5fd08d; --risk: #ff8068; --off: #1d2024; } }
+  .rule span { display: inline-block; }
+  .tip { word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+  .toast { width: max-content; max-width: calc(100vw - 32px); text-align: center; }
+  .opts { display: flex; justify-content: center; gap: 8px; margin: 0 0 8px; }
+  .opts .seg button { padding: 6px 11px; font-size: 14px; white-space: nowrap; min-width: 40px; }
+  .tog { min-height: 42px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); padding: 0 10px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; color: var(--muted); }
+  .tog[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 32px; font-size: 14px; margin-bottom: 4px; padding: 0 4px; }
+  .side { display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 2px 10px 2px 6px; border-radius: 99px; border: 1.5px solid transparent; font-weight: 600; white-space: nowrap; }
+  .side:last-child { justify-self: end; padding: 2px 6px 2px 10px; }
+  .side.on { border-color: var(--ink); background: var(--panel); }
+  .side svg { width: 20px; height: 20px; display: block; } .side b { font-size: 16px; font-variant-numeric: tabular-nums; }
+  #state { font-weight: 600; white-space: nowrap; } #state.think { color: var(--accent); }
+  #state i { animation: blink 1s infinite; font-style: normal; } #state i:nth-child(2) { animation-delay: .2s; } #state i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 50% { opacity: .15; } }
+
+  /* 폰에서는 바깥 여백을 조금 써서 칸을 38px 가까이 키운다 */
+  .play { --bs: min(100vw - 8px, 480px, max(300px, calc(100vh - 300px))); width: var(--bs); margin: 4px 0 0 calc((100% - var(--bs)) / 2); }
+  @supports (height: 100dvh) { .play { --bs: min(100vw - 8px, 480px, max(300px, calc(100dvh - 300px))); } }
+  .bd { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 4px; width: 100%; aspect-ratio: 1; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .sm { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--grid); border: 2px solid var(--grid); border-radius: 7px; overflow: hidden; min-width: 0; min-height: 0; }
+  .c { position: relative; background: var(--off); display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; }
+  .c svg, .big svg, .side svg { overflow: visible; } .c svg { width: 68%; height: 68%; display: block; }
+  .mk { fill: none; stroke-linecap: round; stroke-width: 5.4; } .mk.a { stroke: var(--fa); } .mk.b { stroke: var(--fb); }
+  /* 지금 둘 수 있는 판 */
+  .sm.can .c { background: var(--cell); cursor: pointer; } .sm.can { border-color: var(--turn); }
+  .sm.must { box-shadow: 0 0 0 2.5px var(--turn); z-index: 2; }
+  .bd.wait .sm .c { cursor: default; }
+  .sm.nudge { animation: nudge .24s; } @keyframes nudge { 30% { transform: scale(1.05); } }
+  .c.last { background: var(--last) !important; }
+  .c.row::before { content: ''; position: absolute; inset: 0; background: currentColor; opacity: .16; }
+  .c.ghost svg { opacity: .5; } .c.ghost { box-shadow: inset 0 0 0 2px var(--ink); }
+  .c.ht { box-shadow: inset 0 0 0 3px var(--go); } .c.ht svg { opacity: .55; }
+  .c.warn::after { content: '!'; position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--risk); color: var(--panel); font: 800 11px/14px system-ui, sans-serif; text-align: center; }
+  /* 끝난 판: 큰 표시로 덮는다 */
+  .sm.won .c svg, .sm.full .c svg { opacity: .3; } .sm.won.a .c { background: var(--ta); } .sm.won.b .c { background: var(--tb); }  .sm.won.a { border-color: var(--ta); background: var(--ta); } .sm.won.b { border-color: var(--tb); background: var(--tb); }
+  .big { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; } .big svg { width: 74%; height: 74%; } .big .mk { stroke-width: 5; }
+  .big span { background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; font-weight: 600; padding: 2px 7px; }
+  /* 미리 보기: 상대가 갈 판 */
+  .sm.to::after { content: ''; position: absolute; inset: 0; border: 3px dashed var(--toc); border-radius: 5px; pointer-events: none; z-index: 3; }
+  .lab { position: absolute; transform: translate(-50%, -62%); background: var(--toc); color: var(--panel); border-radius: 7px; padding: 1px 8px; font-size: 13px; line-height: 1.4; font-weight: 700; white-space: nowrap; pointer-events: none; z-index: 4; }
+  .wl { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; } .wl line { stroke-linecap: round; } .wl .o { stroke: var(--panel); stroke-width: .13; } .wl .i { stroke: var(--ink); stroke-width: .07; }
+  .bd.end .sm:not(.line) { opacity: .45; }
+
+  .tip { margin: 8px auto 0; min-height: 63px; font-size: 14px; line-height: 1.5; text-align: center; max-width: 440px; }
+  .tip .sub { color: var(--muted); font-size: 13px; } .tip .hot { color: var(--risk); font-weight: 700; } .tip .good { color: var(--go); font-weight: 700; }
+  .controls { margin: 6px 0 8px; } .controls .btn { padding: 0 14px; }
+  .rec { text-align: center; font-size: 13px; color: var(--muted); margin: 0; font-variant-numeric: tabular-nums; }
+  @media (max-width: 400px) { .opts .seg button { padding: 6px 8px; } }
+  @media (max-height: 720px) { .topbar { padding: 4px 12px; } .rule { margin-bottom: 6px; line-height: 1.4; } .opts { margin-bottom: 4px; } .tip { margin-top: 5px; } }
+  @media (prefers-reduced-motion: reduce) { .sm.nudge, #state i { animation: none; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>아홉 판 삼목</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule"><span>내가 둔 칸의 자리가 상대가 둘 판을 정한다.</span> <span>작은 판 셋을 한 줄로 이기면 승리.</span></p>
+  <div class="opts">
+    <div class="seg" id="lvSeg"><button data-v="1">쉬움</button><button data-v="2">보통</button><button data-v="3">어려움</button><button data-v="0">둘이서</button></div>
+    <button class="tog" id="preBtn" aria-pressed="true">미리 보기 켬</button>
+  </div>
+  <div class="play">
+    <div class="vs"><span class="side" id="sideA"></span><span id="state"></span><span class="side" id="sideB"></span></div>
+    <div class="bd" id="bd" aria-label="작은 판 아홉 개"></div>
+  </div>
+  <p class="tip" id="tip" aria-live="polite"></p>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="hintBtn">힌트</button>
+    <button class="btn" id="firstBtn">먼저: 나</button>
+  </div>
+  <p class="rec" id="rec"></p>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>작은 판 안에서 같은 표시 셋을 한 줄로 이으면 그 판을 이긴다. 이긴 작은 판 셋이 한 줄이 되면 전체에서 이긴다.</li>
+      <li><b>어디에 두느냐가 상대를 보낸다.</b> 작은 판의 오른쪽 위 칸에 두면, 상대는 오른쪽 위 판에 두어야 한다.</li>
+      <li>테두리가 진한 판이 지금 두어야 하는 판이다. 보내진 판이 이미 끝났으면 열린 판 어디에나 둔다.</li>
+      <li>다 찼는데 아무도 못 이긴 작은 판은 누구의 것도 아니다.</li>
+      <li>작은 판이 모두 끝났는데 한 줄이 없으면 <b>작은 판을 더 많이 이긴 쪽</b>이 이긴다. 같으면 비긴다.</li>
+      <li>미리 보기를 켜면 한 번 누를 때 상대가 갈 판이 보이고, 같은 칸을 한 번 더 누르면 놓는다. 마우스는 올려만 두어도 보이고 한 번에 놓는다.</li>
+      <li>쉬움에서는 상대가 바로 작은 판을 이길 자리에 ! 표가 뜬다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 아홉 판 삼목: 규칙과 컴퓨터. 화면과 떨어져 있어 Node에서도 시험할 수 있다.
+ * 수 = 작은 판 번호*9 + 칸 번호 (둘 다 왼쪽 위부터 0~8). 편은 0(먼저 둔 쪽), 1. */
+var Nine = (function () {
+  var LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+  var WHERE = ['왼쪽 위', '가운데 위', '오른쪽 위', '왼쪽 가운데', '한가운데', '오른쪽 가운데', '왼쪽 아래', '가운데 아래', '오른쪽 아래'];
+  var WIN = 100000, NEAR = 90000, now = (typeof performance !== 'undefined' && performance.now) ? function () { return performance.now(); } : Date.now;
+  var LM = LINES.map(function (L) { return 1 << L[0] | 1 << L[1] | 1 << L[2]; }), ROW = new Uint8Array(512), BITS = new Uint8Array(512), i;
+  for (i = 0; i < 512; i++) { BITS[i] = BITS[i >> 1] + (i & 1); for (var j = 0; j < 8; j++) if ((i & LM[j]) === LM[j]) ROW[i] = 1; }
+
+  /* ---------- 규칙 ---------- */
+  function create(first) { return { b: new Int32Array(18), own: new Int8Array(9).fill(-1), must: -1, turn: first || 0, over: false, winner: -1, why: '', line: null, n: 0, last: -1 }; }
+  function clone(s) { return { b: s.b.slice(), own: s.own.slice(), must: s.must, turn: s.turn, over: s.over, winner: s.winner, why: s.why, line: s.line, n: s.n, last: s.last }; }
+  function legal(s) {
+    var out = []; if (s.over) return out;
+    for (var q = 0; q < 9; q++) if (s.own[q] === -1 && (s.must === -1 || s.must === q)) { var f = ~(s.b[q] | s.b[9 + q]) & 511; for (var c = 0; c < 9; c++) if (f >> c & 1) out.push(q * 9 + c); }
+    return out;
+  }
+  function mask(s, who) { var m = 0; for (var q = 0; q < 9; q++) if (s.own[q] === who) m |= 1 << q; return m; }
+  function wins(s, who) { return BITS[mask(s, who)]; }
+  function play(s, m) {
+    var q = (m / 9) | 0, c = m % 9, me = s.turn; s.b[me * 9 + q] |= 1 << c; s.n++; s.last = m; s.turn = 1 - me;
+    if (ROW[s.b[me * 9 + q]]) s.own[q] = me; else if ((s.b[q] | s.b[9 + q]) === 511) s.own[q] = 2;      // 2 = 다 찼지만 아무도 못 이긴 판
+    s.must = s.own[c] === -1 ? c : -1;
+    if (s.own[q] === me) { var w = mask(s, me); for (var k = 0; k < 8; k++) if ((w & LM[k]) === LM[k]) { s.over = true; s.winner = me; s.why = 'line'; s.line = LINES[k]; return s; } }
+    if (s.own[q] !== -1) { var open = 0; for (k = 0; k < 9; k++) if (s.own[k] === -1) open++; if (!open) { var a = wins(s, 0), b = wins(s, 1); s.over = true; s.winner = a > b ? 0 : b > a ? 1 : 2; s.why = a === b ? 'tie' : 'count'; } }
+    return s;
+  }
+  /* 작은 판 안에서 이긴 줄 (화면 표시용) */
+  function rowOf(m) { for (var k = 0; k < 8; k++) if ((m & LM[k]) === LM[k]) return LINES[k]; return null; }
+  /* who가 q판에서 한 수로 이길 수 있는 칸들 */
+  function hits(s, q, who) { var out = [], f = ~(s.b[q] | s.b[9 + q]) & 511; if (s.own[q] !== -1) return out; for (var c = 0; c < 9; c++) if (f >> c & 1 && ROW[s.b[who * 9 + q] | 1 << c]) out.push(c); return out; }
+
+  /* ---------- 작은 판 하나의 값어치 ----------
+   * 둘이 동전을 던져 차례를 정하며 가장 좋은 칸에 둔다고 볼 때 이길 확률. 모든 모양을 한 번만 셈해 둔다 */
+  var PA = null, PB, HIT; // [내 돌<<9 | 네 돌]
+  function tables() {
+    if (PA) return; PA = new Float64Array(1 << 18); PB = new Float64Array(1 << 18); HIT = new Uint8Array(1 << 18);
+    var by = [[], [], [], [], [], [], [], [], [], []], x, o;
+    for (x = 0; x < 512; x++) for (o = 0; o < 512; o++) if (!(x & o)) by[BITS[x | o]].push(x << 9 | o);
+    for (var n = 9; n >= 0; n--) by[n].forEach(function (ix) {
+      var x = ix >> 9, o = ix & 511, c;
+      if (ROW[x]) { PA[ix] = 1; return; } if (ROW[o]) { PB[ix] = 1; return; } if (n === 9) return;
+      var bv = -9, ba = 0, bb = 0, wv = 9, wa = 0, wb = 0;
+      for (c = 0; c < 9; c++) if (!((x | o) >> c & 1)) {
+        var p = (x | 1 << c) << 9 | o, q = x << 9 | o | 1 << c, v = PA[p] - PB[p], w = PA[q] - PB[q];
+        if (ROW[x | 1 << c]) HIT[ix] = 1;
+        if (v > bv) { bv = v; ba = PA[p]; bb = PB[p]; } if (w < wv) { wv = w; wa = PA[q]; wb = PB[q]; }
+      }
+      PA[ix] = (ba + wa) / 2; PB[ix] = (bb + wb) / 2;
+    });
+  }
+
+  /* ---------- 컴퓨터 ---------- */
+  function Engine(opt) {
+    tables(); opt = opt || {}; var KB = opt.kb === undefined ? 0.09 : opt.kb, KF = opt.kf === undefined ? 0.05 : opt.kf, MW = opt.mw || [1.15, 1, 1.15, 1, 1.5, 1, 1.15, 1, 1.15];
+    var b = new Int32Array(18), done = 0, mac = new Int32Array(2), must = -1, side = 0, hl = 0, hh = 0;
+    var ZL = new Int32Array(162), ZH = new Int32Array(162), ML = new Int32Array(10), MH = new Int32Array(10), seed = 12345;
+    function rnd32() { seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return (t ^ t >>> 14) | 0; }
+    for (var i = 0; i < 162; i++) { ZL[i] = rnd32(); ZH[i] = rnd32(); } for (i = 0; i < 10; i++) { ML[i] = rnd32(); MH[i] = rnd32(); } var SL = rnd32(), SH = rnd32();
+    var TB = 17, kL = new Int32Array(1 << TB), kH = new Int32Array(1 << TB), tV = new Int32Array(1 << TB), tI = new Int32Array(1 << TB);
+    var mv = new Int32Array(90 * 82), sc = new Int32Array(90 * 82), kil = new Int32Array(90), his = new Int32Array(162), uMust = new Int32Array(90), uDone = new Int32Array(90), uM = new Int32Array(90), sp = 0;
+    var nodes = 0, stop = false, hardEnd = 0, sliceEnd = 0, fa = new Float64Array(9), fb = new Float64Array(9), taste = new Float64Array(9);
+    function load(s) {
+      b.set(s.b); must = s.must; side = s.turn; mac[0] = mask(s, 0); mac[1] = mask(s, 1); done = mac[0] | mac[1] | mask(s, 2); hl = side ? SL : 0; hh = side ? SH : 0; sp = 0;
+      for (var w = 0; w < 2; w++) for (var q = 0; q < 9; q++) for (var c = 0; c < 9; c++) if (b[w * 9 + q] >> c & 1) { hl ^= ZL[w * 81 + q * 9 + c]; hh ^= ZH[w * 81 + q * 9 + c]; }
+      hl ^= ML[must + 1]; hh ^= MH[must + 1]; return api;
+    }
+    function make(m) { // 이 수로 큰 줄이 나면 true
+      var q = (m / 9) | 0, c = m % 9, o = side * 9; uMust[sp] = must; uDone[sp] = done; uM[sp++] = mac[side];
+      var x = b[o + q] |= 1 << c, won = false; hl ^= ZL[side * 81 + m] ^ SL ^ ML[must + 1]; hh ^= ZH[side * 81 + m] ^ SH ^ MH[must + 1];
+      if (ROW[x]) { done |= 1 << q; mac[side] |= 1 << q; won = ROW[mac[side]] === 1; } else if ((b[q] | b[9 + q]) === 511) done |= 1 << q;
+      must = done >> c & 1 ? -1 : c; hl ^= ML[must + 1]; hh ^= MH[must + 1]; side ^= 1; return won;
+    }
+    function unmake(m) {
+      side ^= 1; hl ^= ZL[side * 81 + m] ^ SL ^ ML[must + 1]; hh ^= ZH[side * 81 + m] ^ SH ^ MH[must + 1];
+      must = uMust[--sp]; done = uDone[sp]; mac[side] = uM[sp]; b[side * 9 + ((m / 9) | 0)] ^= 1 << m % 9; hl ^= ML[must + 1]; hh ^= MH[must + 1];
+    }
+    function evaluate() {
+      var v = 0, q, k;
+      for (q = 0; q < 9; q++) {
+        if (done >> q & 1) { fa[q] = mac[0] >> q & 1; fb[q] = mac[1] >> q & 1; } else { var ix = b[q] << 9 | b[9 + q]; fa[q] = PA[ix]; fb[q] = PB[ix]; }
+        v += KB * (MW[q] + taste[q]) * (fa[q] - fb[q]);
+      }
+      for (k = 0; k < 8; k++) { var L = LINES[k]; v += fa[L[0]] * fa[L[1]] * fa[L[2]] - fb[L[0]] * fb[L[1]] * fb[L[2]]; }
+      v = side ? -v : v; if (must < 0) v += KF; return Math.round(v * 1000);
+    }
+    var rv = 0, eN = 0;
+    function enter(depth, alpha, beta, ply) {
+      if ((++nodes & 63) === 0 && now() >= hardEnd) stop = true;
+      if (stop) { rv = 0; return true; }
+      if (done === 511) { var d = BITS[mac[side]] - BITS[mac[side ^ 1]]; rv = d > 0 ? WIN - ply : d < 0 ? ply - WIN : 0; return true; }
+      if (depth <= 0) { rv = evaluate(); return true; }
+      var ix = (hl ^ hh >>> 7) >>> 0 & (1 << TB) - 1, tm = -1;
+      if (kL[ix] === hl && kH[ix] === hh) {
+        var inf = tI[ix], v = tV[ix], fl = inf & 3; tm = (inf >> 2 & 127) - 1;
+        if (inf >> 9 >= depth && beta - alpha === 1) { if (v > NEAR) v -= ply; else if (v < -NEAR) v += ply; if (fl === 1 || fl === 2 && v >= beta || fl === 3 && v <= alpha) { rv = v; return true; } }
+      }
+      var base = ply * 82, n = base, o = side * 9, e = 9 - o, q0 = must < 0 ? 0 : must, q1 = must < 0 ? 8 : must;
+      for (var q = q0; q <= q1; q++) if (!(done >> q & 1)) {
+        var x = b[o + q], y = b[e + q], f = ~(x | y) & 511;
+        for (var c = 0; c < 9; c++) if (f >> c & 1) {
+          var m = q * 9 + c, s = 0, w = ROW[x | 1 << c];
+          if (m === tm) s = 1 << 28;
+          else {
+            if (w) s += 1 << 22; else if (ROW[y | 1 << c]) s += 1 << 20;
+            if (done >> c & 1 || w && c === q) s -= 1 << 21; else if (HIT[(c === q ? y : b[e + c]) << 9 | (c === q ? x | 1 << c : b[o + c])]) s -= 1 << 20;
+            if (m === kil[ply]) s += 1 << 21; s += his[side * 81 + m];
+          }
+          mv[n] = m; sc[n++] = s;
+        }
+      }
+      eN = n; return false;
+    }
+    function pick(i, n) { var t = i, j; for (j = i + 1; j < n; j++) if (sc[j] > sc[t]) t = j; var m = mv[t], s = sc[t]; mv[t] = mv[i]; sc[t] = sc[i]; mv[i] = m; sc[i] = s; return m; }
+    function leave(depth, best, bm, a0, beta, ply) {
+      var ix = (hl ^ hh >>> 7) >>> 0 & (1 << TB) - 1, v = best; if (v > NEAR) v += ply; else if (v < -NEAR) v -= ply;
+      kL[ix] = hl; kH[ix] = hh; tV[ix] = v; tI[ix] = depth << 9 | (bm + 1) << 2 | (best >= beta ? 2 : best > a0 ? 1 : 3);
+      if (best >= beta) { kil[ply] = bm; var t = side * 81 + bm; his[t] += depth * depth; if (his[t] > 1 << 18) for (var i = 0; i < 162; i++) his[i] >>= 2; }
+    }
+    function search(depth, alpha, beta, ply) {
+      if (enter(depth, alpha, beta, ply)) return rv;
+      var n = eN, a0 = alpha, best = -WIN, bm = -1, v;
+      for (var i = ply * 82, first = i; i < n; i++) {
+        var m = pick(i, n);
+        if (make(m)) v = WIN - ply - 1;
+        else if (i === first) v = -search(depth - 1, -beta, -alpha, ply + 1);
+        else {
+          var r = depth > 3 && i - first > 3 && sc[i] < 1 << 20 ? 1 : 0; v = -search(depth - 1 - r, -alpha - 1, -alpha, ply + 1);
+          if (r && v > alpha) v = -search(depth - 1, -alpha - 1, -alpha, ply + 1); if (v > alpha && v < beta) v = -search(depth - 1, -beta, -alpha, ply + 1);
+        }
+        unmake(m); if (stop) return 0;
+        if (v > best) { best = v; bm = m; if (v > alpha) alpha = v; if (alpha >= beta) break; }
+      }
+      leave(depth, best, bm, a0, beta, ply); return best;
+    }
+    /* search와 같지만 중간에 쉬어 갈 수 있다 */
+    function* searchY(depth, alpha, beta, ply) {
+      if (depth <= 3) { if (now() >= sliceEnd) yield; return search(depth, alpha, beta, ply); }
+      if (enter(depth, alpha, beta, ply)) return rv;
+      var n = eN, a0 = alpha, best = -WIN, bm = -1, v;
+      for (var i = ply * 82, first = i; i < n; i++) {
+        var m = pick(i, n);
+        if (make(m)) v = WIN - ply - 1;
+        else if (i === first) v = -(yield* searchY(depth - 1, -beta, -alpha, ply + 1));
+        else {
+          var r = depth > 3 && i - first > 3 && sc[i] < 1 << 20 ? 1 : 0; v = -(yield* searchY(depth - 1 - r, -alpha - 1, -alpha, ply + 1));
+          if (r && v > alpha) v = -(yield* searchY(depth - 1, -alpha - 1, -alpha, ply + 1)); if (v > alpha && v < beta) v = -(yield* searchY(depth - 1, -beta, -alpha, ply + 1));
+        }
+        unmake(m); if (stop) return 0;
+        if (v > best) { best = v; bm = m; if (v > alpha) alpha = v; if (alpha >= beta) break; }
+      }
+      leave(depth, best, bm, a0, beta, ply); return best;
+    }
+    /* o = {depth, time, noise, miss, vary, rand, only} */
+    function* think(s, o) {
+      var t0 = now(), rnd = o.rand || Math.random, L = o.only || legal(s), i, d, v; if (!L.length) return null;
+      load(s); hardEnd = t0 + (o.time || 400) * .95 - 8; stop = false; /* 멈춘 뒤 되돌아오는 시간까지 생각 시간 안에 든다 */ nodes = 0; kil.fill(-1); his.fill(0); kL.fill(0); kH.fill(0); tI.fill(0);
+      for (i = 0; i < 9; i++) taste[i] = (rnd() - .5) * (o.vary || 0);
+      var list = L.map(function (m) { return { m: m, v: 0, r: rnd() }; }), full = o.noise || o.miss, maxD = Math.min(o.depth || 60, 80), best = { move: L[(rnd() * L.length) | 0], score: 0, depth: 0 };
+      list.sort(function (x, y) { return x.r - y.r; });
+      for (d = full ? maxD : 1; d <= maxD; d++) {
+        var alpha = -WIN, cur = null;
+        for (i = 0; i < list.length; i++) {
+          var it = list[i];
+          if (make(it.m)) v = WIN - 1;
+          else if (full || i === 0) v = -(yield* searchY(d - 1, -WIN, full ? WIN : -alpha, 1));
+          else { v = -(yield* searchY(d - 1, -alpha - 1, -alpha, 1)); if (v > alpha && !stop) v = -(yield* searchY(d - 1, -WIN, -alpha, 1)); }
+          unmake(it.m); if (stop) break;
+          if (full) { it.v = v; continue; }
+          it.v = v > alpha || i === 0 ? v : -WIN - i; if (v > alpha || !cur) { alpha = Math.max(alpha, v); cur = { move: it.m, score: v, depth: d }; }
+        }
+        if (full) break; if (cur) best = cur; if (stop) break;
+        list.sort(function (x, y) { return y.v - x.v; });
+        if (Math.abs(best.score) > NEAR || list.length === 1 && d > 5 || now() - t0 > (o.time || 400) * .6 && d > 5) break;
+      }
+      if (full) { // 낮은 단계: 값에 흔들림을 주고, 가끔은 상대를 어디로 보내는지 보지 않고 둔다
+        var bv = -1e9, blind = rnd() < (o.miss || 0); stop = false;
+        for (i = 0; i < list.length; i++) {
+          v = list[i].v; if (blind && v < NEAR) { make(list[i].m); v = -evaluate(); unmake(list[i].m); }
+          if (Math.abs(v) < NEAR) v += (rnd() + rnd() + rnd() - 1.5) * (o.noise || 0); if (v > bv) { bv = v; best = { move: list[i].m, score: list[i].v, depth: maxD }; }
+        }
+      }
+      best.nodes = nodes; best.ms = now() - t0; return best;
+    }
+    function thinkSync(s, o) { sliceEnd = Infinity; var g = think(s, o), r; do r = g.next(); while (!r.done); return r.value; }
+    function slice(g, ms) { sliceEnd = now() + ms; var r = g.next(); return r.done ? (r.value || null) : undefined; }
+    var api = {
+      think: think, thinkSync: thinkSync, slice: slice, load: load, evaluate: evaluate, make: make, unmake: unmake, nodes: function () { return nodes; }, hash: function () { return hl + ',' + hh; },
+      fixed: function (s, d, gen) { load(s); kL.fill(0); kH.fill(0); tI.fill(0); kil.fill(-1); his.fill(0); hardEnd = Infinity; sliceEnd = Infinity; stop = false; nodes = 0; if (!gen) return search(d, -WIN, WIN, 0); var g = searchY(d, -WIN, WIN, 0), r; do r = g.next(); while (!r.done); return r.value; }
+    };
+    return api;
+  }
+  var LEVELS = [null, { depth: 1, noise: 400, miss: 0.8, time: 300 }, { depth: 2, noise: 90, miss: 0.15, time: 300 }, { depth: 60, noise: 0, miss: 0, time: 450, vary: .12 }];
+
+  /* ---------- 사람에게 보여 줄 말 ---------- */
+  /* 상대를 바로 이길 자리로 보내지도, 아무 데나 두게 하지도 않는 수들 */
+  function calm(s) { var ot = 1 - s.turn; return legal(s).filter(function (m) { var t = play(clone(s), m); return t.over ? t.winner === s.turn : t.must >= 0 && !hits(t, t.must, ot).length; }); }
+  function explain(s, m) {
+    var me = s.turn, ot = 1 - me, q = (m / 9) | 0, c = m % 9, t = play(clone(s), m), to = t.over ? '' : t.must < 0 ? '열린 판' : WHERE[t.must] + ' 판', send = '', h;
+    if (t.over && t.winner === me) return t.why === 'line' ? '여기 두면 이긴 작은 판 셋이 한 줄이 된다.' : '여기 두면 작은 판을 더 많이 이긴 채로 끝난다.';
+    if (t.over) return '이 수로 판이 끝난다.';
+    if (t.must < 0) send = '상대가 열린 판 어디에나 둘 수 있지만, 다른 칸은 더 나쁘다.';
+    else if (!(h = hits(t, t.must, ot)).length) send = '상대는 ' + to + '으로 가는데, 거기서는 당장 이길 줄이 없다.';
+    else { // 상대가 작은 판 하나를 이기게 되더라도 그다음에 내가 얻는 것
+      var u = play(clone(t), t.must * 9 + h[0]); send = u.over ? '다른 칸은 더 나쁘다.' : u.must < 0 ? '상대가 ' + to + '을 이기면, 나는 열린 판 어디에나 둘 수 있다.' : hits(u, u.must, me).length ? '상대가 ' + to + '을 이기면, 나는 ' + WHERE[u.must] + ' 판을 이길 수 있다.' : '상대가 ' + to + '을 이길 수 있지만, 다른 칸은 더 나쁘다.';
+    }
+    if (legal(s).length === 1) return '둘 수 있는 칸이 여기뿐이다.';
+    if (t.own[q] === me) return (s.must < 0 ? WHERE[q] + ' 판을' : '이 판을') + ' 이긴다. ' + send;
+    if (hits(s, q, ot).indexOf(c) >= 0) return '비워 두면 상대가 ' + WHERE[q] + ' 판을 이긴다. ' + send;
+    var n = hits(t, q, me).length, had = hits(s, q, me).length; if (n > had) return (n > 1 ? '이 판에서 이길 자리가 두 곳 생긴다. ' : '이 판에서 둘이 이어진다. ') + send;
+    return send;
+  }
+
+  return { LINES: LINES, WHERE: WHERE, WIN: WIN, NEAR: NEAR, LEVELS: LEVELS, create: create, clone: clone, legal: legal, play: play, wins: wins, mask: mask, rowOf: rowOf, hits: hits, calm: calm, Engine: Engine, explain: explain };
+})();
+if (typeof module !== 'undefined') module.exports = Nine;
+</script>
+<script>
+'use strict';
+(function () {
+  STDG.init('nine-boards');
+  var N = Nine, $ = function (id) { return document.getElementById(id); }, LS = 'stdg:nine-boards:';
+  function lsGet(k, d) { try { var v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } }
+  function lsDel(k) { try { localStorage.removeItem(LS + k); } catch (e) { /* 저장이 막힌 브라우저 */ } }
+  var LN = ['둘이서', '쉬움', '보통', '어려움'], CL = ['a', 'b'];
+  var opt = lsGet('opt', null) || {}; opt.lv = [0, 1, 2, 3].indexOf(opt.lv) >= 0 ? opt.lv : 1; opt.first = opt.first === 1 ? 1 : 0; opt.pre = opt.pre !== false;
+  // 0번 편은 나(동그라미), 1번 편은 컴퓨터(가위표). 둘이서 할 때도 같은 표시를 쓴다
+  var E = N.Engine(), s, moves = [], busy = false, hinting = false, hint = null, gen = 0, undos = 0, hints = 0, counted = false, pre = -1, landAt = 0;
+  function mine() { return !s.over && !busy && (opt.lv === 0 || s.turn === 0); }
+  function name(i) { return opt.lv === 0 ? ['동그라미', '가위표'][i] : ['나', '컴퓨터'][i]; }
+  function iga(w) { return w + ((w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? '이' : '가'); }
+  function ro(n) { return n + ([0, 3, 6].indexOf(n) >= 0 ? '으로' : '로'); }
+  function mark(i) { return '<svg viewBox="0 0 40 40"><' + (i ? 'path class="mk b" d="M8 8 32 32M32 8 8 32"' : 'circle class="mk a" cx="20" cy="20" r="13.5"') + '/></svg>'; }
+
+  /* ---------- 그리기 ---------- */
+  var SM = [], CE = [];
+  for (var q = 0; q < 9; q++) { var d = document.createElement('div'); SM.push(d); for (var c = 0; c < 9; c++) { var x = document.createElement('div'); x.dataset.m = q * 9 + c; d.appendChild(x); CE.push(x); } $('bd').appendChild(d); }
+  function open(q) { return s.own[q] === -1 && (s.must === -1 || s.must === q); }
+  function canPut(m) { var q = (m / 9) | 0; return open(q) && !((s.b[q] | s.b[9 + q]) >> m % 9 & 1); }
+  // 쉬움에서만: 지금 둘 수 있는 판에서 내가 안 막으면 상대가 이길 자리
+  function warnAt(q) { return opt.lv === 1 && mine() && moves.length > 1 && open(q) && s.must >= 0 ? N.hits(s, q, 1) : []; }
+  function ui() {
+    var m = mine(), t = s.turn, show = m && pre >= 0 ? pre : m && hint ? hint.move : -1, after = show >= 0 ? N.play(N.clone(s), show) : null, big = [], anyWarn = false;
+    for (var q = 0; q < 9; q++) {
+      var o = s.own[q], cls = 'sm', row = o === 0 || o === 1 ? N.rowOf(s.b[o * 9 + q]) : null, w = warnAt(q); anyWarn = anyWarn || w.length > 0;
+      if (o === 0 || o === 1) cls += ' won ' + CL[o]; else if (o === 2) cls += ' full'; else if (!s.over && open(q)) cls += s.must === q ? ' can must' : ' can';
+      if (after && !after.over && (after.must === q || after.must === -1 && after.own[q] === -1)) cls += ' to';
+      if (s.over && s.line && s.line.indexOf(q) >= 0) cls += ' line'; SM[q].className = cls;
+      for (var c = 0; c < 9; c++) {
+        var i = q * 9 + c, el = CE[i], v = s.b[q] >> c & 1 ? 0 : s.b[9 + q] >> c & 1 ? 1 : -1, k = 'c', g = i === show && v < 0;
+        if (i === s.last) k += ' last'; if (g) k += pre >= 0 ? ' ghost' : ' ht'; else if (w.indexOf(c) >= 0) k += ' warn'; if (row && row.indexOf(c) >= 0) k += ' row';
+        el.className = k; var h = v >= 0 ? mark(v) : g ? mark(t) : ''; if (el._h !== h) { el.innerHTML = h; el._h = h; }
+      }
+      var old = SM[q].querySelector('.big'), want = o === 0 || o === 1 ? mark(o) : o === 2 ? '<span>비김</span>' : ''; if (old && old._h !== want) { old.remove(); old = null; }
+      if (want && !old) { old = document.createElement('div'); old.className = 'big'; old.innerHTML = want; old._h = want; SM[q].appendChild(old); }
+    }
+    var lab = $('bd').querySelector('.lab'); if (lab) lab.remove(); $('bd').style.setProperty('--toc', 'var(--f' + CL[1 - t] + ')'); $('bd').style.setProperty('--turn', 'var(--f' + CL[t] + ')');
+    if (after && !after.over && after.must >= 0) $('bd').insertAdjacentHTML('beforeend', '<span class="lab" style="left:' + (after.must % 3 * 2 + 1) * 100 / 6 + '%;top:' + ((after.must / 3) | 0) * 101.5 / 3 + '%">' + (opt.lv ? '상대는 여기' : name(1 - t) + '는 여기') + '</span>');
+    $('bd').className = 'bd' + (m ? '' : ' wait') + (s.over && s.line ? ' end' : ''); var wl = $('bd').querySelector('.wl'); if (wl) wl.remove();
+    if (s.over && s.line) { var a = s.line[0], z = s.line[2], svg = '<svg class="wl" viewBox="0 0 3 3">' + ['o', 'i'].map(function (k) { return '<line class="' + k + '" x1="' + (a % 3 + .5) + '" y1="' + (((a / 3) | 0) + .5) + '" x2="' + (z % 3 + .5) + '" y2="' + (((z / 3) | 0) + .5) + '"/>'; }).join('') + '</svg>'; $('bd').insertAdjacentHTML('beforeend', svg); }
+    Array.prototype.forEach.call($('lvSeg').children, function (b) { b.classList.toggle('on', +b.dataset.v === opt.lv); });
+    $('preBtn').textContent = opt.pre ? '미리 보기 켬' : '미리 보기 끔'; $('preBtn').setAttribute('aria-pressed', opt.pre);
+    $('sideA').innerHTML = mark(0) + name(0) + ' <b>' + N.wins(s, 0) + '</b>'; $('sideB').innerHTML = '<b>' + N.wins(s, 1) + '</b> ' + name(1) + mark(1); $('sideA').classList.toggle('on', !s.over && t === 0); $('sideB').classList.toggle('on', !s.over && t === 1);
+    $('state').className = busy ? 'think' : ''; $('state').innerHTML = s.over ? endTitle() : busy ? '생각 중<i>.</i><i>.</i><i>.</i>' : opt.lv === 0 ? name(t) + ' 차례' : t === 0 ? '내 차례' : '';
+    $('undoBtn').disabled = !canUndo(); $('hintBtn').disabled = !m || hinting; $('hintBtn').textContent = hinting ? '찾는 중' : '힌트'; $('firstBtn').textContent = '먼저: ' + name(opt.first);
+    var rc = lsGet('rec', {}), x = rc[opt.lv]; $('rec').textContent = opt.lv === 0 ? '둘이 번갈아 둔다. 판이 끝나면 먼저 두는 쪽이 바뀐다.' : LN[opt.lv] + ': ' + (x ? x[0] + '승 ' + x[1] + '패' + (x[2] ? ' ' + x[2] + '무' : '') : '아직 둔 판이 없다');
+    var T = '', who = opt.lv ? '상대' : name(1 - t);
+    if (s.over) T = '<b>' + endWhy() + '</b>';
+    else if (busy) T = '<span class="sub">컴퓨터가 ' + (s.must < 0 ? '열린 판 어디에나' : '<b>' + N.WHERE[s.must] + ' 판</b>에') + ' 둘 차례다.</span>';
+    else if (pre >= 0 && after) {
+      var danger = opt.lv === 1 && !after.over && after.must >= 0 && N.hits(after, after.must, 1 - t).length;
+      T = after.over ? '여기 두면 판이 끝난다.' : '여기 두면 ' + who + '는 ' + (after.must < 0 ? '<b>열린 판 어디에나</b> 둘 수 있다.' : '<b>' + N.WHERE[after.must] + ' 판</b>으로 간다.');
+      T += '<br><span class="sub">' + (danger ? '<span class="hot">조심!</span> 거기에는 상대가 바로 이길 자리가 있다.' : touchy ? '한 번 더 누르면 놓는다.' : '') + '</span>';
+    }
+    else if (hint) T = '<span class="good">힌트</span> ' + hint.text;
+    else if (!moves.length) T = '아무 칸에나 둔다.<br><span class="sub">둔 칸의 자리가 상대가 둘 판이 된다.</span>';
+    else if (s.must < 0) T = '열린 판 어디에나 둘 수 있다.<br><span class="sub">보내진 판(' + N.WHERE[s.last % 9] + ')이 이미 끝났기 때문이다.</span>';
+    else T = '<b>' + N.WHERE[s.must] + ' 판</b>에 둔다.<br><span class="sub">' + (anyWarn ? '! 자리를 비워 두면 상대가 이 판을 이긴다.' : iga(who) + ' ' + N.WHERE[s.must] + ' 칸에 두었기 때문이다.') + '</span>';
+    $('tip').innerHTML = T;
+  }
+
+  /* ---------- 흐름 ---------- */
+  var touchy = false;
+  function save() { lsSet('game', { v: 1, lv: opt.lv, first: opt.first, m: moves, undos: undos, hints: hints, counted: counted }); }
+  function begin(keep) {
+    gen++; busy = hinting = false; hint = null; moves = []; undos = hints = 0; counted = false; pre = -1; s = N.create(opt.first);
+    if (!keep) { STDG.start(); STDG.hideOverlay(); lsSet('opt', opt); save(); ui(); next(); }
+  }
+  function fresh() { begin(false); }
+  function ask(go) { if (moves.length < 8 || s.over) { go(); return; } STDG.overlay('새 판을 시작할까?', '두던 판은 사라진다.', [{ label: '계속 두기' }, { label: '새 판', primary: true, onClick: go }]); }
+  function go(m, quiet) {
+    hint = null; pre = -1; N.play(s, m); moves.push(m); if (quiet) return; landAt = performance.now(); save();
+    if (s.over) { finish(); ui(); } else { ui(); next(); }
+  }
+  function next() { if (!s.over && opt.lv && s.turn === 1) think(); }
+  var chan = typeof MessageChannel !== 'undefined' ? new MessageChannel() : null, jobs = [];
+  if (chan) chan.port1.onmessage = function () { var j = jobs.shift(); if (j) j(); };
+  function soon(fn) { if (chan) { jobs.push(fn); chan.port2.postMessage(0); } else setTimeout(fn, 0); }
+  // 생각을 10ms씩 잘라 한다. 화면이 멈추지 않는다.
+  function run(o, done) { var g = gen, t0 = performance.now(), it = E.think(N.clone(s), o); (function step() { if (g !== gen) return; var r = E.slice(it, 10); if (r === undefined) soon(step); else done(r, performance.now() - t0); })(); }
+  function think() { busy = true; ui(); run(N.LEVELS[opt.lv], function (r) { var g = gen; setTimeout(function () { if (g !== gen) return; busy = false; go(r.move); }, Math.max(0, landAt + 420 - performance.now())); }); }
+  function askHint() { if (!mine() || hinting) return; hinting = true; hints++; hint = null; pre = -1; ui();
+    function tell(r) { hinting = false; hint = { move: r.move, text: N.explain(s, r.move) }; save(); ui(); }
+    run({ time: 340 }, function (r) {
+      var easy = r.score > N.NEAR ? [] : N.calm(s); if (!easy.length || easy.indexOf(r.move) >= 0) { tell(r); return; }
+      // 가장 센 수가 상대에게 작은 판 하나를 내주는 수라면, 값이 비슷한 알기 쉬운 수를 알려 준다
+      run({ time: 160, only: easy }, function (q) { tell(q && q.score >= r.score - 60 ? q : r); });
+    });
+  }
+  function canUndo() { return opt.lv === 0 ? moves.length > 0 : moves.length > opt.first; }
+  function undo() {
+    if (!canUndo()) return; gen++; busy = hinting = false; hint = null; pre = -1; undos++;
+    do moves.pop(); while (opt.lv && (moves.length + opt.first) % 2); var L = moves; s = N.create(opt.first); moves = []; L.forEach(function (m) { go(m, true); }); STDG.hideOverlay(); save(); ui();
+  }
+  function endTitle() { return s.winner === 2 ? '비겼다' : opt.lv === 0 ? name(s.winner) + ' 승리' : s.winner === 0 ? '이겼다' : '졌다'; }
+  function endWhy() {
+    var a = N.wins(s, 0), b = N.wins(s, 1); if (s.why === 'tie') return '작은 판을 ' + a + ' 대 ' + ro(b) + ' 똑같이 이겼다.';
+    var who = opt.lv === 0 ? iga(name(s.winner)) + ' ' : s.winner ? '상대가 ' : ''; if (s.why === 'count') return '한 줄은 없지만 ' + who + '작은 판을 ' + Math.max(a, b) + ' 대 ' + ro(Math.min(a, b)) + ' 더 이겼다.';
+    var L = s.line; return who + '작은 판 셋을 ' + (L[2] - L[0] === 2 && L[0] % 3 === 0 ? '가로로' : L[1] - L[0] === 3 ? '세로로' : '비스듬히') + ' 이었다.';
+  }
+  function finish() {
+    var w = s.winner === 0, lv = opt.lv, btn, line;
+    if (!counted) { // 되돌려 다시 끝내도 한 판은 한 번만 센다
+      counted = true; if (!lv) STDG.finish({}); else { STDG.finish({ win: w, score: lv }); var rc = lsGet('rec', {}), x = rc[lv] = rc[lv] || [0, 0, 0]; x[s.winner]++; lsSet('rec', rc); if (w) STDG.best(lv, 'high'); }
+    }
+    lsDel('game'); line = (lv ? LN[lv] + ' · ' : '') + moves.length + '수 만에 끝났다.' + (lv && (undos || hints) ? '\n' + [undos ? '되돌리기 ' + undos + '번' : '', hints ? '힌트 ' + hints + '번' : ''].filter(Boolean).join(' · ') : '');
+    var again = { label: '한 판 더', primary: true, onClick: function () { if (!lv) opt.first = 1 - opt.first; fresh(); } };
+    if (lv && w && lv < 3) { again.primary = false; btn = [{ label: '판 보기' }, again, { label: LN[lv + 1] + '으로', primary: true, onClick: function () { opt.lv = lv + 1; fresh(); } }]; }
+    else btn = lv && w ? [{ label: '판 보기' }, again] : [{ label: '판 보기' }, { label: '되돌리기', onClick: undo }, again];
+    var g = gen; setTimeout(function () { if (g === gen) STDG.overlay(endTitle(), endWhy() + '\n' + line, btn); }, 750);
+  }
+
+  /* ---------- 손대기 ---------- */
+  var press = null, bd = $('bd');
+  function cellAt(e) { var el = document.elementFromPoint(e.clientX, e.clientY), x = el && el.closest ? el.closest('.c') : null; return x && bd.contains(x) ? +x.dataset.m : -1; }
+  function look(m) { var v = m >= 0 && canPut(m) ? m : -1; if (v !== pre) { pre = v; ui(); } }
+  function deny(m) {
+    var q = (m / 9) | 0; if (s.must >= 0 && q !== s.must) { STDG.toast(N.WHERE[s.must] + ' 판에만 둘 수 있다.'); var b = SM[s.must]; b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }
+    else if (s.own[q] !== -1) STDG.toast('이미 끝난 판이다.');
+  }
+  bd.addEventListener('pointerdown', function (e) {
+    if (e.button) return; e.preventDefault(); if (!mine()) { if (busy && !s.over) STDG.toast('컴퓨터 차례다.'); return; }
+    touchy = e.pointerType !== 'mouse' && opt.pre; var m = cellAt(e); press = { id: e.pointerId, was: pre, m: m }; hint = null; if (m >= 0 && !canPut(m)) deny(m); look(m); try { bd.setPointerCapture(e.pointerId); } catch (x) { /* 흉내 낸 손가락 */ }
+  });
+  bd.addEventListener('pointermove', function (e) {
+    if (!mine()) return; if (press && press.id === e.pointerId) { var m = cellAt(e); if (m !== press.m) { press.m = m; press.was = -1; look(m); } } else if (!press && e.pointerType === 'mouse') { touchy = false; var k = cellAt(e); if (k >= 0 && canPut(k) && hint) hint = null; look(k); }
+  });
+  bd.addEventListener('pointerup', function (e) {
+    if (!press || press.id !== e.pointerId) return; var p = press, m = cellAt(e); press = null; if (!mine() || m < 0 || !canPut(m)) return;
+    if (touchy && p.was !== m) return; go(m); // 손가락 + 미리 보기: 같은 칸을 두 번째 누를 때 놓는다
+  });
+  bd.addEventListener('pointercancel', function () { press = null; look(-1); }); bd.addEventListener('pointerleave', function (e) { if (!press && e.pointerType === 'mouse') look(-1); });
+
+  $('newBtn').onclick = function () { ask(fresh); }; $('undoBtn').onclick = undo; $('hintBtn').onclick = askHint;
+  $('preBtn').onclick = function () { opt.pre = !opt.pre; lsSet('opt', opt); pre = -1; ui(); };
+  $('firstBtn').onclick = function () { ask(function () { opt.first = 1 - opt.first; fresh(); }); };
+  $('lvSeg').onclick = function (e) { var b = e.target.closest('button'); if (b && +b.dataset.v !== opt.lv) ask(function () { opt.lv = +b.dataset.v; fresh(); }); };
+
+  // 두던 판이 남아 있으면 이어서 둔다
+  (function () {
+    var g = lsGet('game', null), ok = false;
+    if (g && g.v === 1 && g.m && g.m.length) try {
+      opt.lv = g.lv | 0; opt.first = g.first ? 1 : 0; begin(true); ok = true;
+      for (var i = 0; i < g.m.length && ok; i++) { if (N.legal(s).indexOf(g.m[i]) < 0) ok = false; else go(g.m[i], true); }
+      if (ok && !s.over) { undos = g.undos | 0; hints = g.hints | 0; counted = !!g.counted; ui(); next(); } else ok = false;
+    } catch (e) { ok = false; }
+    if (!ok) fresh();
+  })();
+})();
+</script>
+</body>
+</html>

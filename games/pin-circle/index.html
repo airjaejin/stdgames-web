@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도는 원에 꽂기 · STDGames</title>
+<meta name="claude:search" content="도는 원에 꽂기: 손 빠르기 게임. 규칙: 도는 원에 바늘을 꽂는다. 이미 꽂힌 바늘에 닿으면 끝. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .wrap { padding-bottom: 12px; }
+  .hud { margin: 4px 0 8px; }
+  #cv { border-radius: 16px; box-shadow: var(--shadow); cursor: pointer; }
+  .controls { margin: 10px 0 4px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>도는 원에 꽂기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">도는 원에 바늘을 꽂는다. 이미 꽂힌 바늘에 닿으면 끝.</p>
+  <div class="hud">
+    <div class="stat"><b id="level">1</b><span>단계</span></div>
+    <div class="stat"><b id="left">0</b><span>남은 바늘</span></div>
+    <div class="stat"><b id="best">-</b><span>깬 단계</span></div>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="controls">
+    <button class="btn" id="prevBtn">◀ 이전</button>
+    <button class="btn" id="nextBtn">다음 ▶</button>
+    <button class="btn" id="soundBtn">소리 끔</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>화면 아무 곳이나 누르면(또는 스페이스) 아래에서 바늘이 위로 날아가 원에 꽂힙니다.</li>
+      <li>꽂힌 바늘은 원과 함께 돕니다. 날아간 바늘이 이미 꽂힌 바늘 머리에 닿으면 그 단계는 실패.</li>
+      <li>정해진 수만큼 모두 꽂으면 통과하고 다음 단계로 넘어갑니다. 모두 30단계.</li>
+      <li>단계가 오를수록 원이 빨라지고, 도는 방향이 바뀌거나 빨라졌다 느려졌다 합니다. 처음부터 꽂혀 있는 바늘도 생깁니다.</li>
+      <li>깬 단계는 이 브라우저에 저장됩니다. 아래 ◀ ▶ 로 깬 단계까지 골라 다시 할 수 있습니다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 도는 원에 꽂기 규칙 (DOM 없음, Node 시험용). 원 반지름 1, 바늘 길이 L, 머리 반지름 HEAD. 각도는 화면 기준(아래 = +π/2) */
+var PinCore = (function () {
+  const R = 1, L = 1.2, HEAD = 0.095, FLY = 0.085, BOTTOM = Math.PI / 2, LEVELS = 30;
+  // 두 바늘 머리가 겹치지 않을 가장 작은 각 차이
+  const GAP = 2 * Math.asin(HEAD / (R + L)) * 1.04;
+  const TAU = Math.PI * 2;
+  const norm = a => ((a % TAU) + TAU) % TAU;
+  const angDist = (a, b) => { const d = Math.abs(norm(a) - norm(b)); return Math.min(d, TAU - d); };
+  function mulberry(seed) {
+    let a = seed >>> 0;
+    return function () { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  const PATTERNS = ['const', 'rev', 'pulse', 'const', 'swing', 'rev', 'stop'];
+  const NAMES = { const: '고르게 돈다', rev: '방향이 바뀐다', pulse: '빨라졌다 느려진다', swing: '이리저리 흔들린다', stop: '멈칫멈칫 돈다' };
+  function levelDef(n) {
+    const rnd = mulberry(n * 7919 + 13);
+    const type = n <= 3 ? 'const' : PATTERNS[n % 7];
+    const base = 1.45 + n * 0.055;
+    const need = Math.min(15, 5 + Math.floor(n / 2.6));
+    let preN = n < 3 ? 0 : (n % 3 === 0 ? 2 + Math.floor(n / 6) : Math.floor(n / 5));
+    preN = Math.min(7, preN);
+    const pre = [];
+    if (preN) {
+      const off = rnd() * TAU, sp = TAU / preN;
+      for (let i = 0; i < preN; i++) pre.push(norm(off + i * sp + (rnd() - 0.5) * sp * 0.5));
+    }
+    const dir = rnd() < 0.5 ? 1 : -1;
+    const period = type === 'rev' ? 2.6 - Math.min(1.1, n * 0.035) : type === 'pulse' ? 2.4 : type === 'swing' ? 3.4 : 1.6;
+    return { n, type, name: NAMES[type], base, need, pre, dir, period };
+  }
+  // 원이 도는 빠르기 (rad/s, 양수 = 시계 방향)
+  function speedAt(def, t) {
+    const b = def.base * def.dir, P = def.period, ph = TAU * t / P;
+    switch (def.type) {
+      case 'rev': return b * Math.tanh(4 * (Math.sin(ph) + 0.3)) * 1.1; // 앞으로 더 오래 돌고 잠깐 거꾸로
+      case 'pulse': return b * (0.3 + 0.9 * (0.5 + 0.5 * Math.sin(ph)));
+      case 'swing': return b * (0.45 + 1.5 * Math.sin(ph));
+      case 'stop': { const k = Math.max(0, Math.sin(ph)); return b * (0.05 + 1.9 * k * k); }
+      default: return b;
+    }
+  }
+  function create(n) {
+    const def = levelDef(n);
+    return { def, t: 0, angle: 0, pins: def.pre.map(a => ({ a, pre: true })), shot: 0, flying: [], state: 'play', events: [] };
+  }
+  function remaining(s) { return s.def.need - s.shot - s.flying.length; }
+  function fire(s) {
+    if (s.state !== 'play' || remaining(s) <= 0 || s.flying.length >= 2) return false;
+    s.flying.push({ t: 0 });
+    s.events.push({ type: 'fire' });
+    return true;
+  }
+  // 지금 바닥 자리에 꽂으면 안전한가
+  function safeNow(s) {
+    const local = norm(BOTTOM - s.angle);
+    return s.pins.every(p => angDist(p.a, local) >= GAP);
+  }
+  function update(s, dt) {
+    if (s.state === 'fail') return;
+    s.t += dt;
+    s.angle = norm(s.angle + speedAt(s.def, s.t) * dt);
+    if (s.state !== 'play') return;
+    for (let i = 0; i < s.flying.length; i++) {
+      const f = s.flying[i];
+      f.t += dt;
+      if (f.t >= FLY) {
+        s.flying.splice(i--, 1);
+        const local = norm(BOTTOM - s.angle);
+        const hit = s.pins.find(p => angDist(p.a, local) < GAP);
+        if (hit) {
+          s.state = 'fail';
+          s.events.push({ type: 'fail', local, hit: hit.a });
+          s.flying.length = 0;
+          return;
+        }
+        s.pins.push({ a: local, pre: false });
+        s.shot++;
+        s.events.push({ type: 'stick', local });
+        if (s.shot >= s.def.need) { s.state = 'win'; s.events.push({ type: 'win' }); return; }
+      }
+    }
+  }
+  return { R, L, HEAD, FLY, BOTTOM, GAP, LEVELS, levelDef, speedAt, create, fire, update, remaining, safeNow, norm, angDist };
+})();
+if (typeof module !== 'undefined') module.exports = PinCore;
+</script>
+<script>
+'use strict';
+STDG.init('pin-circle');
+const P = PinCore;
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
+const KEY = 'stdg:pin-circle:';
+// 단계마다 바뀌는 우리 색 (바탕 띠, 원 색)
+const THEMES = [
+  ['#2a9d8f', '#1d3b4a'], ['#e76f51', '#3d2430'], ['#6c5ce7', '#241f45'], ['#f4a261', '#3a2c1f'],
+  ['#3a86ff', '#1b2a4a'], ['#d1495b', '#36202a'], ['#43aa8b', '#1f3530'], ['#b5838d', '#352a30'],
+];
+let s, level = 1, unlocked = 1, Wp = 340, Hp = 460, dpr = 1, U = 60, cx = 170, cy = 160, colors = {};
+let last = 0, acc = 0, punch = 0, shake = 0, redFlash = 0, whiteFlash = 0, parts = [], flyers = [], loose = [], banner = null, failPin = null, endT = 0, attemptStarted = false;
+const DT = 1 / 120;
+const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+// 새 배열을 만들지 않고 살아 있는 것만 남긴다 (한 장면마다 쓰레기를 만들지 않게)
+function prune(a, alive) { let k = 0; for (let i = 0; i < a.length; i++) if (alive(a[i])) a[k++] = a[i]; a.length = k; }
+
+function lsGet(k, d) { try { const v = localStorage.getItem(KEY + k); return v == null ? d : v; } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(KEY + k, String(v)); } catch (e) {} }
+function readColors() {
+  const cs = getComputedStyle(document.documentElement), g = k => cs.getPropertyValue(k).trim();
+  colors = { panel: g('--panel'), line: g('--line'), ink: g('--ink'), muted: g('--muted'), bad: g('--bad'), good: g('--good') };
+}
+function layout() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  Wp = Math.floor(Math.min(area.clientWidth || 340, 520));
+  Hp = Math.floor(Math.max(380, Math.min(Wp * 1.4, window.innerHeight - 250)));
+  cv.style.width = Wp + 'px'; cv.style.height = Hp + 'px';
+  cv.width = Math.round(Wp * dpr); cv.height = Math.round(Hp * dpr);
+  U = Math.min(Wp * 0.19, Hp * 0.15);
+  cx = Wp / 2; cy = Hp * 0.36;
+}
+function startLevel(n) {
+  STDG.hideOverlay();
+  level = Math.max(1, Math.min(P.LEVELS, n));
+  lsSet('cur', level);
+  s = P.create(level);
+  parts.length = 0; flyers.length = 0; loose.length = 0; failPin = null; punch = 0; redFlash = 0; whiteFlash = 0;
+  attemptStarted = false;
+  banner = { txt: level + '단계', sub: s.def.name + (s.def.pre.length ? ' · 박힌 바늘 ' + s.def.pre.length : ''), age: 0, life: 1.6 };
+  hud();
+}
+function hud() {
+  $('level').textContent = level;
+  $('left').textContent = s ? P.remaining(s) + s.flying.length : 0;
+  const b = STDG.stats().best;
+  $('best').textContent = b == null ? '-' : b;
+  $('prevBtn').disabled = level <= 1;
+  $('nextBtn').disabled = level >= Math.min(unlocked, P.LEVELS);
+}
+
+/* ---------- 소리 ---------- */
+let audio = null, soundOn = lsGet('sound', '0') === '1';
+function blip(freq, dur, vol, type) {
+  if (!soundOn) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) {}
+}
+function soundLabel() { $('soundBtn').textContent = soundOn ? '소리 켬' : '소리 끔'; }
+
+/* ---------- 입력 ---------- */
+function tap() {
+  if (!s) return;
+  if (s.state === 'fail') { if (performance.now() - endT > 500) startLevel(level); return; }
+  if (s.state !== 'play') return;
+  if (P.fire(s)) {
+    if (!attemptStarted) { attemptStarted = true; STDG.start(); }
+    blip(700, .05, .03, 'triangle');
+    hud();
+  }
+}
+cv.addEventListener('pointerdown', e => { e.preventDefault(); if (e.button === 0 || e.pointerType !== 'mouse') tap(); });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowUp') {
+    e.preventDefault(); if (e.repeat) return;
+    if (document.querySelector('.overlay.show')) return;
+    tap();
+  }
+});
+$('newBtn').onclick = () => startLevel(level);
+$('prevBtn').onclick = () => startLevel(level - 1);
+$('nextBtn').onclick = () => startLevel(level + 1);
+$('soundBtn').onclick = () => { soundOn = !soundOn; lsSet('sound', soundOn ? '1' : '0'); soundLabel(); blip(500, .05, .03); };
+document.addEventListener('visibilitychange', () => { last = 0; });
+
+/* ---------- 사건 ---------- */
+function toScreen(localA, dist) {
+  const a = localA + s.angle;
+  return [cx + Math.cos(a) * dist * U, cy + Math.sin(a) * dist * U];
+}
+function handleEvents() {
+  for (const e of s.events) {
+    if (e.type === 'stick') {
+      punch = 1;
+      const [x, y] = toScreen(e.local, P.R);
+      for (let i = 0; i < 8; i++) {
+        const a = -Math.PI / 2 + (Math.random() - .5) * 2.2, sp = 80 + Math.random() * 160;
+        parts.push({ x, y, vx: Math.cos(a) * sp * (Math.random() < .5 ? 1 : -1), vy: Math.abs(Math.sin(a)) * sp * 0.6 + 30, age: 0, life: .35, col: THEMES[(level - 1) % THEMES.length][0], sz: 2.5 });
+      }
+      blip(330 + s.shot * 30, .07, .04, 'square');
+      if (navigator.vibrate) try { navigator.vibrate(8); } catch (er) {}
+    } else if (e.type === 'fail') {
+      failPin = { local: e.local };
+      // 튕겨 나가는 바늘
+      loose.push({ x: cx, y: cy + (P.R + P.L * 0.5 + 0.25) * U, vx: (Math.random() < .5 ? -1 : 1) * (140 + Math.random() * 80), vy: 120, rot: 0, vr: (Math.random() < .5 ? -1 : 1) * 12, age: 0 });
+      shake = RM.matches ? 0 : 12; redFlash = 1; endT = performance.now();
+      blip(130, .35, .06, 'sawtooth');
+      if (navigator.vibrate) try { navigator.vibrate([40, 30, 60]); } catch (er) {}
+      STDG.finish({ win: false, score: level - 1 });
+      setTimeout(() => {
+        if (s.state === 'fail') STDG.overlay('바늘이 부딪혔다', `${level}단계 · ${s.shot}/${s.def.need}개 꽂음`, [{ label: '다시', primary: true, onClick: () => startLevel(level) }]);
+      }, 650);
+    } else if (e.type === 'win') {
+      onWin();
+    }
+  }
+  s.events.length = 0;
+  hud();
+}
+function onWin() {
+  whiteFlash = 1; punch = 1.6;
+  const theme = THEMES[(level - 1) % THEMES.length];
+  // 바늘이 사방으로 날아가고 원이 조각난다
+  for (const p of s.pins) {
+    const a = p.a + s.angle;
+    flyers.push({ a, d: P.R, vd: 6 + Math.random() * 3, rot: 0, vr: (Math.random() - .5) * 8, age: 0 });
+  }
+  for (let i = 0; i < 46; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 320, rr = Math.random() * P.R * U;
+    parts.push({ x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, age: 0, life: .7 + Math.random() * .5, col: i % 3 ? theme[1] : theme[0], sz: 3 + Math.random() * 5 });
+  }
+  [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => blip(f, .14, .04), i * 70));
+  if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {}
+  STDG.finish({ win: true, score: level });
+  STDG.best(level, 'high');
+  if (level + 1 > unlocked) { unlocked = Math.min(P.LEVELS, level + 1); lsSet('unlocked', unlocked); }
+  if (level >= P.LEVELS) {
+    banner = { txt: '모두 통과!', sub: '30단계를 다 깼습니다', age: 0, life: 99 };
+    setTimeout(() => STDG.overlay('모두 통과!', '30단계를 모두 깼습니다.', [{ label: '1단계부터', primary: true, onClick: () => startLevel(1) }, { label: '30단계 다시', onClick: () => startLevel(30) }]), 1200);
+  } else {
+    banner = { txt: '통과!', sub: '', age: 0, life: 1.0 };
+    const n = level;
+    setTimeout(() => { if (s.state === 'win' && level === n) startLevel(n + 1); }, 1100);
+  }
+}
+
+/* ---------- 고리 ---------- */
+function frame(t) {
+  requestAnimationFrame(frame);
+  if (!last) last = t;
+  const el = Math.min(0.1, (t - last) / 1000); last = t;
+  acc += el;
+  while (acc >= DT) { P.update(s, DT); if (s.events.length) handleEvents(); acc -= DT; }
+  for (const p of parts) { p.age += el; p.vy += 500 * el; p.x += p.vx * el; p.y += p.vy * el; }
+  prune(parts, p => p.age < p.life);
+  for (const f of flyers) { f.age += el; f.d += f.vd * el; f.rot += f.vr * el; }
+  prune(flyers, f => f.age < 1.2);
+  for (const l of loose) { l.age += el; l.vy += 900 * el; l.x += l.vx * el; l.y += l.vy * el; l.rot += l.vr * el; }
+  prune(loose, l => l.age < 1.5);
+  if (banner) { banner.age += el; if (banner.age > banner.life) banner = null; }
+  punch = Math.max(0, punch - el * 7);
+  shake = Math.max(0, shake - el * 35);
+  redFlash = Math.max(0, redFlash - el * 2);
+  whiteFlash = Math.max(0, whiteFlash - el * 3);
+  render(t);
+}
+function pin(x0, y0, x1, y1, col, headR, alpha) {
+  ctx.globalAlpha = alpha == null ? 1 : alpha;
+  ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, U * 0.045); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x1, y1, headR, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+function render(now) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const theme = THEMES[(level - 1) % THEMES.length];
+  ctx.fillStyle = colors.panel; ctx.fillRect(0, 0, Wp, Hp);
+  // 바탕 원 무늬
+  ctx.globalAlpha = 0.08; ctx.fillStyle = theme[0];
+  ctx.beginPath(); ctx.arc(cx, cy, U * 3.1, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 0.06; ctx.beginPath(); ctx.arc(cx, cy, U * 2.45, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1;
+  const sx = shake ? (Math.random() - .5) * shake : 0, sy = shake ? (Math.random() - .5) * shake : 0;
+  ctx.save(); ctx.translate(sx, sy);
+  const headR = P.HEAD * U, pinCol = colors.ink;
+  const won = s.state === 'win';
+  // 꽂힌 바늘 (원 뒤)
+  if (!won) for (const p of s.pins) {
+    const a = p.a + s.angle;
+    const isFail = failPin && P.angDist(p.a, failPin.local) < P.GAP * 1.01 && redFlash > 0;
+    pin(cx + Math.cos(a) * P.R * U * 0.8, cy + Math.sin(a) * P.R * U * 0.8, cx + Math.cos(a) * (P.R + P.L) * U, cy + Math.sin(a) * (P.R + P.L) * U, isFail ? colors.bad : (p.pre ? colors.muted : pinCol), headR);
+  }
+  for (const f of flyers) {
+    const x0 = cx + Math.cos(f.a) * f.d * U, y0 = cy + Math.sin(f.a) * f.d * U;
+    const b = f.a + f.rot;
+    pin(x0, y0, x0 + Math.cos(b) * P.L * U, y0 + Math.sin(b) * P.L * U, pinCol, headR, Math.max(0, 1 - f.age / 1.2));
+  }
+  // 원
+  if (!won || whiteFlash > 0.6) {
+    const k = 1 + Math.sin(Math.min(1, punch) * Math.PI) * 0.05;
+    const r = P.R * U * k, dy = -punch * 3;
+    ctx.fillStyle = theme[1];
+    ctx.beginPath(); ctx.arc(cx, cy + dy, r, 0, Math.PI * 2); ctx.fill();
+    // 도는 게 보이게 바퀴살 무늬
+    ctx.strokeStyle = theme[0]; ctx.lineWidth = Math.max(2, U * 0.05); ctx.globalAlpha = 0.55;
+    for (let i = 0; i < 3; i++) {
+      const a = s.angle + i * Math.PI * 2 / 3;
+      ctx.beginPath(); ctx.arc(cx, cy + dy, r * 0.78, a, a + 1.2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `800 ${Math.round(U * 0.55)}px system-ui, sans-serif`;
+    ctx.fillText(String(Math.max(0, s.def.need - s.shot)), cx, cy + dy + 1);
+    ctx.textBaseline = 'alphabetic';
+  }
+  // 날아가는 바늘
+  const PL = P.L + 0.2 * P.R, launchY = Hp - U * 0.5 - PL * U;
+  for (const f of s.flying) {
+    const k = Math.min(1, f.t / P.FLY);
+    const tipStart = launchY, tipEnd = cy + P.R * U * 0.8;
+    const tip = tipStart + (tipEnd - tipStart) * k;
+    pin(cx, tip, cx, tip + PL * U, pinCol, headR);
+  }
+  // 대기 바늘들 (아래)
+  if (s.state === 'play') {
+    const rem = P.remaining(s);
+    if (rem > 0) pin(cx, launchY, cx, launchY + PL * U, theme[0], headR);
+    ctx.fillStyle = colors.muted; ctx.textAlign = 'center';
+    const dots = Math.min(rem - 1, 12);
+    for (let i = 0; i < dots; i++) {
+      ctx.globalAlpha = 1 - i / 14;
+      ctx.beginPath(); ctx.arc(cx + (i % 2 ? 1 : -1) * Math.ceil((i + 1) / 2) * headR * 2.6, launchY + PL * U, headR * 0.7, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  for (const l of loose) {
+    ctx.save(); ctx.translate(l.x, l.y); ctx.rotate(l.rot);
+    pin(0, -P.L * U / 2, 0, P.L * U / 2, colors.bad, headR, Math.max(0, 1 - l.age / 1.5));
+    ctx.restore();
+  }
+  for (const p of parts) {
+    ctx.globalAlpha = Math.max(0, 1 - p.age / p.life);
+    ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.sz, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  // 띠 글
+  if (banner) {
+    const k = banner.age, a = Math.min(1, k * 5, (banner.life - k) * 4);
+    const y = Hp * 0.74 + (1 - Math.min(1, k * 4)) * 14;
+    ctx.globalAlpha = Math.max(0, a);
+    ctx.textAlign = 'center'; ctx.fillStyle = colors.ink;
+    ctx.font = `900 ${Math.round(U * 0.42)}px system-ui, sans-serif`;
+    ctx.fillText(banner.txt, cx, y);
+    if (banner.sub) { ctx.font = `600 ${Math.round(U * 0.24)}px system-ui, sans-serif`; ctx.fillStyle = colors.muted; ctx.fillText(banner.sub, cx, y + U * 0.36); }
+    ctx.globalAlpha = 1;
+  } else if (s.state === 'play' && s.shot === 0 && !s.flying.length) {
+    ctx.textAlign = 'center'; ctx.fillStyle = colors.muted; ctx.font = `600 ${Math.round(U * 0.24)}px system-ui, sans-serif`;
+    ctx.fillText('누르면 바늘이 날아갑니다', cx, Hp * 0.74);
+  }
+  if (redFlash > 0) { ctx.fillStyle = `rgba(220,60,50,${redFlash * 0.22})`; ctx.fillRect(0, 0, Wp, Hp); }
+  if (whiteFlash > 0) { ctx.fillStyle = `rgba(255,255,255,${whiteFlash * 0.35})`; ctx.fillRect(0, 0, Wp, Hp); }
+}
+
+let rsz; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(layout, 120); });
+if (window.matchMedia) try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors); } catch (e) {}
+unlocked = Math.max(1, Math.min(P.LEVELS, parseInt(lsGet('unlocked', '1'), 10) || 1));
+readColors(); soundLabel(); layout();
+startLevel(Math.min(unlocked, parseInt(lsGet('cur', String(unlocked)), 10) || 1));
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

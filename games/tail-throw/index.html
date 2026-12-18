@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>꼬리 던지는 뱀 · STDGames</title>
+<meta name="claude:search" content="꼬리 던지는 뱀: 손 빠르기 아케이드. 규칙: 먹이를 먹어 길어지고, 꼬리를 떼어 던져 장애물을 부순다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .padrow { display: flex; justify-content: center; align-items: center; gap: 18px; margin: 10px 0 0; }
+  .throw { width: 104px; height: 104px; border-radius: 50%; font-size: 17px; line-height: 1.2; touch-action: manipulation; padding: 0; }
+  .throw:disabled { opacity: .4; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 46px); gap: 6px; }
+  .dpad button { border-radius: 12px; border: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow); font-size: 20px; cursor: pointer; touch-action: manipulation; }
+  .dpad .u { grid-column: 2; grid-row: 1; } .dpad .l { grid-column: 1; grid-row: 2; } .dpad .d { grid-column: 2; grid-row: 2; } .dpad .r { grid-column: 3; grid-row: 2; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>꼬리 던지는 뱀</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">먹이를 먹어 길어지고, 꼬리를 떼어 던져 장애물을 부순다.</p>
+  <div class="hud">
+    <div class="stat"><b id="score">0</b><span>점수</span></div>
+    <div class="stat"><b id="len">4</b><span>길이</span></div>
+    <div class="stat"><b id="best">-</b><span>최고</span></div>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="padrow">
+  <div class="dpad" id="dpad">
+    <button class="u" data-d="0" aria-label="위">▲</button>
+    <button class="l" data-d="3" aria-label="왼쪽">◀</button>
+    <button class="d" data-d="2" aria-label="아래">▼</button>
+    <button class="r" data-d="1" aria-label="오른쪽">▶</button>
+  </div>
+  <button class="btn primary throw" id="throwBtn">꼬리<br>던지기</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>뱀은 멈추지 않고 나아갑니다. 판을 밀거나(스와이프) 방향 단추, 화살표/WASD로 방향을 바꿉니다.</li>
+      <li>빨간 먹이를 먹으면 두 칸, 작은 보라 열매는 한 칸 길어집니다.</li>
+      <li><b>꼬리 던지기</b>(단추, 판을 짧게 톡 누르기, 스페이스): 꼬리 끝 한 마디를 떼어 머리가 향한 쪽으로 날립니다. 날아간 마디는 <b>나무 상자</b>를 부숩니다. 길이가 3이면 던질 수 없습니다.</li>
+      <li>먹이는 대개 상자 우리에 갇혀 나옵니다. 던져서 문을 열어야 먹을 수 있습니다. 먹고 나면 남은 우리는 무너집니다. 부순 상자에서 가끔 열매가 나옵니다.</li>
+      <li>시간이 지나면 빈 곳에 상자가 생깁니다. 깜빡이는 동안은 아직 단단하지 않습니다.</li>
+      <li>바깥 벽, 회색 돌(부서지지 않음), 상자, 자기 몸에 부딪히면 끝입니다. 먹을수록 빨라집니다.</li>
+      <li>길이는 자원입니다. 길면 몸이 걸리적거리고, 짧으면 던질 탄이 없습니다. 길이 3에 먹이가 꽉 막혀 있으면 열린 곳에 열매가 하나 생깁니다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+var TT = (function () {
+  const W = 15, H = 17, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const STONES = [[3, 4], [4, 4], [10, 4], [11, 4], [3, 12], [4, 12], [10, 12], [11, 12]];
+  const key = (x, y) => y * W + x;
+  const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+  function create(rng) {
+    const st = { rng, W, H, snake: [], prev: [], dir: 0, queue: [], grow: 0, food: null, berries: [], crates: new Map(), stones: new Set(),
+      proj: [], score: 0, ticks: 0, eaten: 0, thrown: 0, broken: 0, over: false, events: [] };
+    for (const [x, y] of STONES) st.stones.add(key(x, y));
+    for (let i = 0; i < 4; i++) st.snake.push([7, 11 + i]);
+    st.prev = st.snake.map(p => p.slice());
+    spawnFood(st);
+    return st;
+  }
+  function onSnake(st, x, y) { return st.snake.some(p => p[0] === x && p[1] === y); }
+  function occupied(st, x, y) {
+    const k = key(x, y);
+    return st.stones.has(k) || st.crates.has(k) || onSnake(st, x, y) || (st.food && st.food[0] === x && st.food[1] === y) || st.berries.some(b => b[0] === x && b[1] === y);
+  }
+  const dist = (st, x, y) => Math.abs(st.snake[0][0] - x) + Math.abs(st.snake[0][1] - y);
+  function pick(st, list) { return list[Math.floor(st.rng() * list.length)]; }
+  function spawnFood(st) {
+    const sides = st.eaten === 0 ? 0 : st.eaten === 1 ? 2 : st.eaten === 2 ? 3 : 4;
+    const cand = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      if (occupied(st, x, y) || dist(st, x, y) < 5) continue;
+      if (DIRS.every(([dx, dy]) => !occupied(st, x + dx, y + dy))) cand.push([x, y]);
+    }
+    if (!cand.length) {
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!occupied(st, x, y) && dist(st, x, y) > 1) cand.push([x, y]);
+      if (!cand.length) return;
+      st.food = pick(st, cand); return;
+    }
+    st.food = pick(st, cand);
+    const ds = DIRS.map((d, i) => i).sort(() => st.rng() - 0.5).slice(0, sides);
+    for (const i of ds) {
+      const x = st.food[0] + DIRS[i][0], y = st.food[1] + DIRS[i][1];
+      st.crates.set(key(x, y), { x, y, warm: 0, cage: true });
+    }
+    st.events.push({ t: 'food', x: st.food[0], y: st.food[1] });
+  }
+  function foodOpen(st) {
+    if (!st.food) return true;
+    return DIRS.some(([dx, dy]) => { const x = st.food[0] + dx, y = st.food[1] + dy; return inb(x, y) && !st.crates.has(key(x, y)) && !st.stones.has(key(x, y)); });
+  }
+  function ensureBerry(st) {
+    if (st.snake.length > 3 || foodOpen(st) || st.berries.length) return;
+    const cand = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (!occupied(st, x, y) && dist(st, x, y) >= 3) cand.push([x, y]);
+    if (cand.length) { const b = pick(st, cand); st.berries.push(b); st.events.push({ t: 'berry', x: b[0], y: b[1] }); }
+  }
+  function looseCount(st) { let n = 0; for (const c of st.crates.values()) if (!c.cage) n++; return n; }
+  function spawnLoose(st) {
+    if (looseCount(st) >= Math.min(10, 3 + (st.eaten >> 1))) return;
+    const [hx, hy] = st.snake[0], [dx, dy] = DIRS[st.dir], cand = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (occupied(st, x, y) || dist(st, x, y) < 4) continue;
+      // 머리 바로 앞 줄은 피한다
+      if ((dx && y === hy && Math.sign(x - hx) === dx) || (dy && x === hx && Math.sign(y - hy) === dy)) continue;
+      cand.push([x, y]);
+    }
+    if (!cand.length) return;
+    const [x, y] = pick(st, cand);
+    st.crates.set(key(x, y), { x, y, warm: 12, cage: false });
+  }
+  function interval(st) { return Math.max(0.085, 0.16 - st.eaten * 0.004); }
+  function turn(st, d) {
+    const last = st.queue.length ? st.queue[st.queue.length - 1] : st.dir;
+    if (d === last || (d ^ 2) === last || st.queue.length >= 2) return false;
+    st.queue.push(d); return true;
+  }
+  function tick(st) {
+    if (st.over) return;
+    st.ticks++;
+    if (st.queue.length) st.dir = st.queue.shift();
+    const old = st.snake.map(p => p.slice());
+    st.prev = old;
+    const [dx, dy] = DIRS[st.dir], nx = st.snake[0][0] + dx, ny = st.snake[0][1] + dy, k = key(nx, ny);
+    const cr = st.crates.get(k);
+    let why = null;
+    if (!inb(nx, ny)) why = 'wall';
+    else if (st.stones.has(k)) why = 'stone';
+    else if (cr && cr.warm <= 0) why = 'crate';
+    else {
+      const body = st.grow > 0 ? st.snake : st.snake.slice(0, -1);
+      if (body.some(p => p[0] === nx && p[1] === ny)) why = 'self';
+    }
+    if (why) { st.over = true; st.events.push({ t: 'die', why, x: nx, y: ny }); return; }
+    st.snake.unshift([nx, ny]);
+    if (st.grow > 0) { st.grow--; st.prev = old.concat([old[old.length - 1].slice()]); }
+    else st.snake.pop();
+    if (st.food && st.food[0] === nx && st.food[1] === ny) {
+      st.grow += 2; st.eaten++; st.score += 10; st.food = null;
+      st.events.push({ t: 'eat', x: nx, y: ny, pts: 10 });
+      // 먹고 나면 남은 우리 상자는 무너진다
+      for (const [ck, c] of [...st.crates]) if (c.cage) { st.crates.delete(ck); st.events.push({ t: 'crumble', x: c.x, y: c.y }); }
+      spawnFood(st);
+    }
+    const bi = st.berries.findIndex(b => b[0] === nx && b[1] === ny);
+    if (bi >= 0) { st.berries.splice(bi, 1); st.grow += 1; st.score += 5; st.events.push({ t: 'berry-eat', x: nx, y: ny, pts: 5 }); }
+    for (const c of st.crates.values()) if (c.warm > 0) {
+      c.warm--;
+      if (c.warm === 0 && onSnake(st, c.x, c.y)) c.warm = 1;
+      if (c.warm === 0) st.events.push({ t: 'solid', x: c.x, y: c.y });
+    }
+    if (st.ticks % 14 === 0) spawnLoose(st);
+    ensureBerry(st);
+  }
+  function canThrow(st) { return !st.over && st.snake.length > 3; }
+  function throwTail(st) {
+    if (!canThrow(st)) return false;
+    const t = st.snake.pop(); st.prev.pop();
+    const [hx, hy] = st.snake[0];
+    st.proj.push({ x: hx, y: hy, px: hx, py: hy, d: st.dir, from: t });
+    st.thrown++;
+    st.events.push({ t: 'throw', x: t[0], y: t[1] });
+    projStep(st); // 바로 앞 칸 상자는 그 자리에서 부순다
+    return true;
+  }
+  // 날아가는 마디를 한 칸 움직인다
+  function projStep(st) {
+    for (const p of st.proj) {
+      p.px = p.x; p.py = p.y;
+      const nx = p.x + DIRS[p.d][0], ny = p.y + DIRS[p.d][1], k = key(nx, ny);
+      if (!inb(nx, ny) || st.stones.has(k)) { p.dead = true; st.events.push({ t: 'fizz', x: p.x + DIRS[p.d][0] * 0.5, y: p.y + DIRS[p.d][1] * 0.5 }); continue; }
+      p.x = nx; p.y = ny;
+      if (st.crates.has(k)) {
+        st.crates.delete(k); p.dead = true; st.broken++; st.score += 5;
+        const ev = { t: 'break', x: nx, y: ny, pts: 5 };
+        if (st.rng() < 0.35 && !occupied(st, nx, ny)) { st.berries.push([nx, ny]); ev.berry = true; }
+        st.events.push(ev);
+      }
+    }
+    st.proj = st.proj.filter(p => !p.dead);
+  }
+  return { W, H, DIRS, create, tick, turn, throwTail, canThrow, projStep, interval, foodOpen, key };
+})();
+if (typeof module !== 'undefined') module.exports = TT;
+</script>
+<script>
+'use strict';
+STDG.init('tail-throw');
+const $ = id => document.getElementById(id);
+const cv = $('cv'), area = $('area'), ctx = cv.getContext('2d');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let C = {}, CS = 20, CW = 300, CH = 340, st = null, phase = 'ready', acc = 0, pacc = 0, last = 0, shake = 0, parts = [], texts = [], time = 0, flash = 0;
+const PSTEP = 1 / 30, DT = 1 / 120;
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  ['--panel', '--ink', '--muted', '--line', '--bad', '--bg'].forEach(k => C[k.slice(2)] = cs.getPropertyValue(k).trim());
+  C.dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  C.snake = C.dark ? '#3cc88a' : '#24a06b'; C.snakeD = C.dark ? '#2a9c6a' : '#17784f';
+  C.stone = C.dark ? '#555b63' : '#8b9098'; C.wood = '#c48a4a'; C.woodD = '#8f5f2c';
+  C.food = '#e8513f'; C.berry = '#9156d6'; C.tile = C.dark ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.025)';
+}
+function resize() {
+  const w = Math.min(area.clientWidth, 520);
+  CS = Math.max(10, Math.floor(Math.min(w / TT.W, (window.innerHeight * 0.52) / TT.H)));
+  const cw = CS * TT.W, ch = CS * TT.H, dpr = Math.min(2, window.devicePixelRatio || 1);
+  CW = cw; CH = ch;
+  cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function newGame() {
+  st = TT.create(STDG.rng((Date.now() ^ (Math.random() * 1e9)) >>> 0));
+  st.events = [];
+  phase = 'ready'; acc = 0; pacc = 0; parts = []; texts = []; shake = 0;
+  STDG.hideOverlay(); hud();
+}
+function hud() {
+  $('score').textContent = st.score; $('len').textContent = st.snake.length;
+  let b = null; try { b = STDG.stats().best; } catch (e) { }
+  $('best').textContent = b === null ? '-' : b;
+  $('throwBtn').disabled = !TT.canThrow(st);
+}
+function begin() {
+  if (phase === 'ready') { phase = 'play'; STDG.start(); acc = 0; }
+  else if (phase === 'paused') { phase = 'play'; last = 0; }
+}
+// 다른 탭으로 가면 멈춘다. 돌아와서 방향을 누르면 이어 간다
+document.addEventListener('visibilitychange', () => { if (document.hidden && phase === 'play') phase = 'paused'; last = 0; });
+function turn(d) { if (phase === 'over') return; begin(); TT.turn(st, d); }
+function doThrow() {
+  if (phase === 'over') return;
+  if (!TT.canThrow(st)) { if (phase === 'play') STDG.toast('길이가 3이면 던질 수 없습니다'); return; }
+  begin(); TT.throwTail(st); pacc = 0; handleEvents(); hud();
+}
+function burst(x, y, col, n, sp, size) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (0.4 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: 0.3 + Math.random() * 0.35, col, size: size || 0.16, rot: Math.random() * 6 }); }
+}
+function handleEvents() {
+  for (const e of st.events) {
+    const x = e.x + 0.5, y = e.y + 0.5;
+    if (e.t === 'eat') { burst(x, y, C.food, 14, 7); texts.push({ s: '+' + e.pts, x, y, t: 0 }); shake = Math.max(shake, 0.18); flash = 1; }
+    else if (e.t === 'berry-eat') { burst(x, y, C.berry, 8, 5); texts.push({ s: '+' + e.pts, x, y, t: 0 }); }
+    else if (e.t === 'break') { burst(x, y, C.wood, 12, 8, 0.22); burst(x, y, C.woodD, 6, 6, 0.18); texts.push({ s: '+' + e.pts, x, y, t: 0 }); shake = Math.max(shake, 0.3); }
+    else if (e.t === 'crumble') burst(x, y, C.wood, 6, 3, 0.2);
+    else if (e.t === 'fizz') burst(x, y, C.muted, 5, 4);
+    else if (e.t === 'throw') burst(x, y, C.snake, 5, 3);
+    else if (e.t === 'die') { shake = 0.8; const h = st.snake[0]; burst(h[0] + 0.5, h[1] + 0.5, C.snake, 22, 9); gameOver(e.why); }
+  }
+  st.events = [];
+}
+function gameOver(why) {
+  phase = 'over';
+  const nb = STDG.best(st.score, 'high');
+  STDG.finish({ win: false, score: st.score });
+  const w = { wall: '벽에 부딪혔습니다', stone: '돌에 부딪혔습니다', crate: '상자에 부딪혔습니다', self: '자기 몸을 물었습니다' }[why];
+  setTimeout(() => STDG.overlay(w, '점수 ' + st.score + ' · 길이 ' + st.snake.length + ' · 상자 ' + st.broken + '개 부숨' + (nb ? '\n새 최고 기록!' : ''), [{ label: '다시', primary: true, onClick: newGame }]), 650);
+  hud();
+}
+function step(dt) {
+  time += dt;
+  if (phase === 'play') {
+    acc += dt;
+    const iv = TT.interval(st);
+    if (acc >= iv) { acc -= iv; TT.tick(st); handleEvents(); hud(); }
+    pacc += dt;
+    while (pacc >= PSTEP) { pacc -= PSTEP; if (st.proj.length) { TT.projStep(st); handleEvents(); hud(); } }
+  }
+  for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy = p.vy * 0.92 + 10 * dt; p.rot += dt * 8; }
+  prune(parts, keepPart);
+  for (const t of texts) t.t += dt;
+  prune(texts, keepText);
+  shake = RM ? 0 : Math.max(0, shake - dt * 2); flash = Math.max(0, flash - dt * 4);
+}
+// 배열을 새로 만들지 않고 그 자리에서 거른다 (프레임마다 쓰레기를 만들지 않게)
+function prune(a, keep) { let j = 0; for (let i = 0; i < a.length; i++) if (keep(a[i])) a[j++] = a[i]; a.length = j; }
+const keepPart = p => p.t < p.life, keepText = t => t.t < 0.8;
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function draw() {
+  const cw = CW, ch = CH;
+  ctx.save();
+  ctx.fillStyle = C.panel; ctx.fillRect(0, 0, cw, ch);
+  const sh = shake * shake * CS * 0.5;
+  ctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
+  ctx.scale(CS, CS);
+  ctx.fillStyle = C.tile;
+  for (let y = 0; y < TT.H; y++) for (let x = (y & 1); x < TT.W; x += 2) ctx.fillRect(x, y, 1, 1);
+  ctx.strokeStyle = C.line; ctx.lineWidth = 0.08; ctx.strokeRect(0.04, 0.04, TT.W - 0.08, TT.H - 0.08);
+  // 돌
+  for (const k of st.stones) { const x = k % TT.W, y = (k / TT.W) | 0; ctx.fillStyle = C.stone; rr(x + 0.06, y + 0.06, 0.88, 0.88, 0.2); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.12)'; rr(x + 0.18, y + 0.16, 0.4, 0.22, 0.1); ctx.fill(); }
+  // 상자
+  for (const c of st.crates.values()) {
+    const warm = c.warm > 0;
+    if (warm && Math.floor(time * 8) % 2) ctx.globalAlpha = 0.25; else if (warm) ctx.globalAlpha = 0.55;
+    ctx.fillStyle = C.wood; rr(c.x + 0.08, c.y + 0.08, 0.84, 0.84, 0.1); ctx.fill();
+    ctx.strokeStyle = C.woodD; ctx.lineWidth = 0.09;
+    rr(c.x + 0.14, c.y + 0.14, 0.72, 0.72, 0.06); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(c.x + 0.18, c.y + 0.18); ctx.lineTo(c.x + 0.82, c.y + 0.82); ctx.moveTo(c.x + 0.82, c.y + 0.18); ctx.lineTo(c.x + 0.18, c.y + 0.82); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  // 먹이와 열매
+  if (st.food) {
+    const [fx, fy] = st.food, b = 1 + Math.sin(time * 6) * 0.06;
+    ctx.fillStyle = C.food; ctx.beginPath(); ctx.arc(fx + 0.5, fy + 0.55, 0.34 * b, 0, 7); ctx.fill();
+    ctx.fillStyle = C.snake; ctx.beginPath(); ctx.ellipse(fx + 0.62, fy + 0.2, 0.14, 0.07, -0.6, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(fx + 0.4, fy + 0.45, 0.09, 0, 7); ctx.fill();
+  }
+  for (const [x, y] of st.berries) { ctx.fillStyle = C.berry; ctx.beginPath(); ctx.arc(x + 0.5, y + 0.5, 0.2 + Math.sin(time * 7 + x) * 0.02, 0, 7); ctx.fill(); }
+  // 뱀 (칸 사이를 부드럽게)
+  const a = phase === 'play' || phase === 'paused' ? Math.min(1, acc / TT.interval(st)) : 0;
+  const ea = a;
+  // 마디 자리를 배열 없이 바로 그린다 (프레임마다 쓰레기를 만들지 않게)
+  const sn = st.snake, n = sn.length, mv = phase === 'over' ? 1 : ea;
+  const px = i => { const p = sn[i], q = st.prev[i] || p; return q[0] + (p[0] - q[0]) * mv + 0.5; };
+  const py = i => { const p = sn[i], q = st.prev[i] || p; return q[1] + (p[1] - q[1]) * mv + 0.5; };
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = C.snakeD; ctx.lineWidth = 0.78;
+  ctx.beginPath(); ctx.moveTo(px(0), py(0)); for (let i = 1; i < n; i++) ctx.lineTo(px(i), py(i)); ctx.stroke();
+  ctx.strokeStyle = C.snake; ctx.lineWidth = 0.62; ctx.stroke();
+  // 마디 표시 (던질 수 있는 꼬리 끝 강조)
+  if (TT.canThrow(st)) { ctx.fillStyle = C.dark ? '#bff0d6' : '#e6fff2'; ctx.beginPath(); ctx.arc(px(n - 1), py(n - 1), 0.14 + Math.sin(time * 9) * 0.03, 0, 7); ctx.fill(); }
+  // 머리
+  const h0 = px(0), h1 = py(0), d = TT.DIRS[phase === 'play' && st.queue.length === 0 ? st.dir : st.dir];
+  ctx.fillStyle = C.snakeD; ctx.beginPath(); ctx.arc(h0, h1, 0.44 + flash * 0.08, 0, 7); ctx.fill();
+  const ex = -d[1], ey = d[0];
+  for (const s of [-1, 1]) {
+    const x = h0 + d[0] * 0.14 + ex * s * 0.2, y = h1 + d[1] * 0.14 + ey * s * 0.2;
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 0.12, 0, 7); ctx.fill();
+    ctx.fillStyle = '#1b1f24'; ctx.beginPath(); ctx.arc(x + d[0] * 0.04, y + d[1] * 0.04, 0.06, 0, 7); ctx.fill();
+  }
+  // 날아가는 마디
+  const pa = Math.min(1, pacc / PSTEP);
+  for (const p of st.proj) {
+    const x = p.px + (p.x - p.px) * pa + 0.5, y = p.py + (p.y - p.py) * pa + 0.5;
+    const dd = TT.DIRS[p.d];
+    ctx.strokeStyle = C.snake; ctx.globalAlpha = 0.35; ctx.lineWidth = 0.3;
+    ctx.beginPath(); ctx.moveTo(x - dd[0] * 1.2, y - dd[1] * 1.2); ctx.lineTo(x, y); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.fillStyle = C.snake; ctx.beginPath(); ctx.arc(x, y, 0.3, 0, 7); ctx.fill();
+    ctx.fillStyle = C.snakeD; ctx.beginPath(); ctx.arc(x, y, 0.14, 0, 7); ctx.fill();
+  }
+  for (const p of parts) { ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.col; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size); ctx.restore(); }
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 0.7px system-ui, sans-serif';
+  for (const t of texts) { ctx.globalAlpha = 1 - t.t / 0.8; ctx.fillStyle = C.ink; ctx.fillText(t.s, t.x, t.y - 0.5 - t.t * 1.5); }
+  ctx.globalAlpha = 1;
+  if (phase === 'ready' || phase === 'paused') {
+    const ps = phase === 'paused';
+    ctx.fillStyle = C.dark ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.75)'; ctx.fillRect(1.5, 6.6, TT.W - 3, 2.6);
+    ctx.fillStyle = C.ink; ctx.font = '700 0.8px system-ui, sans-serif'; ctx.fillText(ps ? '멈춤' : '방향을 밀거나 누르면 출발', TT.W / 2, 7.5);
+    ctx.font = '500 0.66px system-ui, sans-serif'; ctx.fillStyle = C.muted; ctx.fillText(ps ? '방향을 누르면 이어 간다' : '판을 톡 누르면 꼬리 던지기', TT.W / 2, 8.4);
+  }
+  ctx.restore();
+}
+function frame(t) {
+  const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
+  frame.acc = (frame.acc || 0) + dt;
+  while (frame.acc >= DT) { step(DT); frame.acc -= DT; }
+  draw();
+  requestAnimationFrame(frame);
+}
+// 스와이프: 18px 넘게 밀면 바로 방향을 바꾸고, 짧게 톡 누르면 던지기
+let sw = null;
+cv.addEventListener('pointerdown', e => { e.preventDefault(); sw = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => {
+  if (!sw || e.pointerId !== sw.id) return;
+  const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+  turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
+  sw.x = e.clientX; sw.y = e.clientY; sw.moved = true;
+});
+cv.addEventListener('pointerup', e => { if (sw && !sw.moved && phase === 'play') doThrow(); else if (sw && !sw.moved && phase === 'paused') begin(); sw = null; });
+cv.addEventListener('pointercancel', () => { sw = null; });
+document.querySelectorAll('#dpad button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); turn(+b.dataset.d); }));
+$('throwBtn').addEventListener('pointerdown', e => { e.preventDefault(); doThrow(); });
+document.addEventListener('keydown', e => {
+  const m = { ArrowUp: 0, KeyW: 0, ArrowRight: 1, KeyD: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3 }[e.code];
+  if (m !== undefined) { e.preventDefault(); turn(m); }
+  else if (e.code === 'Space' || e.key === ' ') { e.preventDefault(); doThrow(); }
+});
+$('newBtn').addEventListener('click', newGame);
+window.addEventListener('resize', resize);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', readColors);
+readColors(); resize(); newGame();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

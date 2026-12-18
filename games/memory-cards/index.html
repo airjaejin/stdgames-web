@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>짝 맞추기 · STDGames</title>
+<meta name="claude:search" content="짝 맞추기: 생각하는 퍼즐. 규칙: 카드를 두 장씩 뒤집어 같은 그림을 찾는다. 적게 뒤집을수록 좋다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .modes { display: flex; justify-content: center; margin: 0 0 8px; }
+  .grid { display: grid; gap: 8px; width: 100%; max-width: 440px; margin: 0 auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .grid.s6 { gap: 5px; }
+  .mcard { position: relative; aspect-ratio: 1 / 1; perspective: 600px; border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; }
+  .mcard .in { position: absolute; inset: 0; transition: transform .22s ease; transform-style: preserve-3d; }
+  .mcard.up .in { transform: rotateY(180deg); }
+  .mcard .f, .mcard .b { position: absolute; inset: 0; border-radius: 10px; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; align-items: center; justify-content: center; }
+  .mcard .b {
+    background: var(--accent);
+    background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.16) 0 6px, transparent 6px 12px);
+    box-shadow: var(--shadow);
+  }
+  .mcard .f { background: var(--panel); border: 1px solid var(--line); transform: rotateY(180deg); box-shadow: var(--shadow); }
+  .mcard .f svg { width: 78%; height: 78%; }
+  .mcard.done .f { border-color: var(--good); opacity: .55; }
+  .mcard.miss .f { border: 2px solid var(--bad); }
+  .mcard.miss .f::after { content: '✗'; position: absolute; right: 5px; top: 2px; font-size: 14px; font-weight: 800; color: var(--bad); line-height: 1.2; }
+  .mcard.done .f::after { content: '✓'; position: absolute; right: 5px; top: 2px; font-size: 14px; font-weight: 800; color: var(--good); line-height: 1.2; }
+  @media (prefers-reduced-motion: reduce) { .mcard .in { transition: none; } }
+  #time, #tries, #pairs { font-variant-numeric: tabular-nums; }
+  .grid.s6 .mcard .f, .grid.s6 .mcard .b { border-radius: 7px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>짝 맞추기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">카드를 두 장씩 뒤집어 같은 그림을 찾는다. 적게 뒤집을수록 좋다.</p>
+  <div class="modes">
+    <div class="seg" id="sizeSeg">
+      <button data-s="4x4" class="on">4×4</button>
+      <button data-s="4x5">4×5</button>
+      <button data-s="6x6">6×6</button>
+    </div>
+  </div>
+  <div class="hud">
+    <div class="stat"><b id="tries">0</b><span>시도</span></div>
+    <div class="stat"><b id="pairs">0/8</b><span>찾은 짝</span></div>
+    <div class="stat"><b id="time">0.0</b><span>초</span></div>
+    <div class="stat"><b id="best">-</b><span>최고(시도)</span></div>
+  </div>
+  <div class="board-area"><div class="grid" id="grid"></div></div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>카드를 눌러 뒤집는다. 두 장이 같은 그림이면 그대로 펴져 있고, 다르면 잠시 뒤 다시 덮인다.</li>
+      <li>두 장을 뒤집을 때마다 시도가 하나 는다. 모든 짝을 찾으면 끝. 시간은 첫 카드를 뒤집을 때부터 잰다.</li>
+      <li>틀린 두 장이 덮이기 전에 다른 카드를 누르면 바로 덮이고 새 카드가 뒤집힌다.</li>
+      <li>그림은 모양과 색이 모두 다르다. 같은 모양·같은 색이어야 짝이다.</li>
+      <li>최고 기록은 크기마다 따로 적는다(시도가 적은 쪽, 같으면 빠른 쪽).</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+const MC = (function () {
+  const SIZES = { '4x4': [4, 4], '4x5': [4, 5], '6x6': [6, 6] };
+  function poly(n, r, rot, cx = 50, cy = 50) {
+    const p = [];
+    for (let i = 0; i < n; i++) { const a = rot + i * 2 * Math.PI / n; p.push((cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1)); }
+    return '<polygon points="' + p.join(' ') + '"/>';
+  }
+  function star(n, r1, r2, rot) {
+    const p = [];
+    for (let i = 0; i < n * 2; i++) { const r = i % 2 ? r2 : r1, a = rot + i * Math.PI / n; p.push((50 + r * Math.cos(a)).toFixed(1) + ',' + (50 + r * Math.sin(a)).toFixed(1)); }
+    return '<polygon points="' + p.join(' ') + '"/>';
+  }
+  const UP = -Math.PI / 2;
+  // 모양 18개 (색은 c1~c8을 비슷한 모양끼리 겹치지 않게 배정)
+  const SHAPES = [
+    { n: '원', c: 1, s: '<circle cx="50" cy="50" r="38"/>' },
+    { n: '네모', c: 2, s: '<rect x="14" y="14" width="72" height="72" rx="6"/>' },
+    { n: '세모', c: 3, s: poly(3, 44, UP, 50, 58) },
+    { n: '마름모', c: 4, s: poly(4, 44, UP) },
+    { n: '별', c: 5, s: star(5, 44, 19, UP) },
+    { n: '육각', c: 6, s: poly(6, 41, 0) },
+    { n: '더하기', c: 7, s: '<path d="M38 12h24v26h26v24H62v26H38V62H12V38h26z"/>' },
+    { n: '고리', c: 8, s: '<path fill-rule="evenodd" d="M50 10a40 40 0 1 1 0 80a40 40 0 1 1 0-80zm0 20a20 20 0 1 0 0 40a20 20 0 1 0 0-40z"/>' },
+    { n: '초승달', c: 4, s: '<path d="M62 10a40 40 0 1 0 0 80a32 32 0 1 1 0-80z"/>' },
+    { n: '하트', c: 1, s: '<path d="M50 86C20 64 10 48 10 34a20 20 0 0 1 40-6a20 20 0 0 1 40 6c0 14-10 30-40 52z"/>' },
+    { n: '화살', c: 3, s: '<path d="M50 8l36 38H62v44H38V46H14z"/>' },
+    { n: '번개', c: 6, s: '<path d="M58 6L18 56h26l-8 38l46-54H56z"/>' },
+    { n: '오각', c: 7, s: poly(5, 42, UP, 50, 53) },
+    { n: '엑스', c: 2, s: '<path d="M27 13l23 23l23-23l14 14l-23 23l23 23l-14 14l-23-23l-23 23l-14-14l23-23l-23-23z"/>' },
+    { n: '물방울', c: 5, s: '<path d="M50 6C66 30 80 46 80 62a30 30 0 0 1-60 0C20 46 34 30 50 6z"/>' },
+    { n: '반짝', c: 8, s: star(4, 46, 13, UP) },
+    { n: '반달', c: 6, s: '<path d="M10 62a40 40 0 0 1 80 0z"/>' },
+    { n: '모래시계', c: 3, s: '<path d="M18 12h64L56 50l26 38H18l26-38z"/>' },
+  ];
+  // 한 판의 카드 배열: 모양 번호 쌍을 섞는다
+  function deal(size, rnd) {
+    const [w, h] = SIZES[size];
+    const pairs = w * h / 2;
+    const ids = SHAPES.map((_, i) => i);
+    for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    const cards = [];
+    for (let i = 0; i < pairs; i++) cards.push(ids[i], ids[i]);
+    for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; }
+    return { w, h, cards };
+  }
+  // 상태 기계: 같은 판을 누르는 순서에 따라 진행
+  function newState(d) { return { cards: d.cards, done: d.cards.map(() => false), open: [], tries: 0, found: 0 }; }
+  // 반환: {flip:[i], close:[i..], match:bool|null}
+  function tap(s, i) {
+    if (s.done[i] || s.open.includes(i)) return null;
+    const res = { close: [], match: null };
+    if (s.open.length === 2) { res.close = s.open.slice(); s.open = []; }
+    s.open.push(i);
+    if (s.open.length === 2) {
+      s.tries++;
+      const [a, b] = s.open;
+      if (s.cards[a] === s.cards[b]) { s.done[a] = s.done[b] = true; s.found++; s.open = []; res.match = true; }
+      else res.match = false;
+    }
+    return res;
+  }
+  function cmpBest(a, b) { return !b || a.tries < b.tries || (a.tries === b.tries && a.time < b.time); }
+  return { SIZES, SHAPES, deal, newState, tap, cmpBest };
+})();
+if (typeof module !== 'undefined') module.exports = MC;
+</script>
+<script>
+'use strict';
+STDG.init('memory-cards');
+const $ = id => document.getElementById(id);
+const gridEl = $('grid');
+const lsGet = k => { try { return localStorage.getItem('stdg:memory-cards:' + k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem('stdg:memory-cards:' + k, v); } catch (e) {} };
+let size = lsGet('size'); if (!MC.SIZES[size]) size = '4x4';
+let game = null, els = [], t0 = 0, raf = 0, closeTimer = 0, ended = false;
+
+function getBest() { try { return JSON.parse(lsGet('best:' + size)); } catch (e) { return null; } }
+function showBest() { const b = getBest(); $('best').textContent = b ? b.tries : '-'; }
+function fmt(ms) { return (ms / 1000).toFixed(1); }
+function hud() {
+  $('tries').textContent = game.tries;
+  $('pairs').textContent = game.found + '/' + (game.cards.length / 2);
+}
+function newGame() {
+  STDG.hideOverlay();
+  clearTimeout(closeTimer); cancelAnimationFrame(raf);
+  const d = MC.deal(size, Math.random);
+  game = MC.newState(d); t0 = 0; ended = false;
+  gridEl.className = 'grid' + (d.w === 6 ? ' s6' : '');
+  gridEl.style.gridTemplateColumns = 'repeat(' + d.w + ', 1fr)';
+  gridEl.style.maxWidth = d.w === 6 ? '440px' : (d.h === 5 ? '330px' : '400px');
+  gridEl.innerHTML = '';
+  els = d.cards.map((id, i) => {
+    const sh = MC.SHAPES[id];
+    const b = document.createElement('button');
+    b.className = 'mcard'; b.setAttribute('aria-label', '카드 ' + (i + 1));
+    b.innerHTML = '<div class="in"><div class="b"></div><div class="f"><svg viewBox="0 0 100 100" style="fill:var(--c' + sh.c + ')">' + sh.s + '</svg></div></div>';
+    b.addEventListener('pointerdown', e => { e.preventDefault(); onTap(i); });
+    gridEl.appendChild(b);
+    return b;
+  });
+  $('time').textContent = '0.0';
+  hud(); showBest();
+  STDG.start();
+}
+function onTap(i) {
+  if (ended) return;
+  const r = MC.tap(game, i);
+  if (!r) return;
+  if (!t0) { t0 = performance.now(); tick(); }
+  clearTimeout(closeTimer);
+  r.close.forEach(j => els[j].classList.remove('up', 'miss'));
+  els[i].classList.add('up');
+  if (r.match === true) {
+    game.cards.forEach((_, j) => { if (game.done[j]) els[j].classList.add('done'); });
+    if (game.found * 2 === game.cards.length) win();
+  } else if (r.match === false) {
+    const pair = game.open.slice();
+    pair.forEach(j => els[j].classList.add('miss'));
+    closeTimer = setTimeout(() => {
+      if (game.open.length === 2 && game.open[0] === pair[0] && game.open[1] === pair[1]) {
+        pair.forEach(j => els[j].classList.remove('up', 'miss'));
+        game.open = [];
+      }
+    }, 800);
+  }
+  hud();
+}
+let shownT = '';
+function tick() {
+  if (ended || !t0) return;
+  const t = fmt(performance.now() - t0); if (t !== shownT) { shownT = t; $('time').textContent = t; }
+  raf = requestAnimationFrame(tick);
+}
+function win() {
+  ended = true;
+  const time = Math.round(performance.now() - t0);
+  $('time').textContent = fmt(time);
+  const res = { tries: game.tries, time };
+  const old = getBest();
+  const isBest = MC.cmpBest(res, old);
+  if (isBest) lsSet('best:' + size, JSON.stringify(res));
+  showBest();
+  STDG.finish({ win: true, score: game.tries });
+  const perfect = game.cards.length / 2;
+  setTimeout(() => STDG.overlay(isBest ? '새 최고 기록!' : '다 찾았다!',
+    size.replace('x', '×') + ' · 시도 ' + game.tries + '번 (가장 적게는 ' + perfect + '번)\n시간 ' + fmt(time) + '초' +
+    (old && !isBest ? '\n최고: 시도 ' + old.tries + '번 · ' + fmt(old.time) + '초' : ''),
+    [{ label: '다시', primary: true, onClick: newGame }, { label: '닫기' }]), 350);
+}
+document.querySelectorAll('#sizeSeg button').forEach(b => {
+  b.classList.toggle('on', b.dataset.s === size);
+  b.onclick = () => {
+    size = b.dataset.s; lsSet('size', size);
+    document.querySelectorAll('#sizeSeg button').forEach(x => x.classList.toggle('on', x === b));
+    newGame();
+  };
+});
+$('newBtn').onclick = newGame;
+newGame();
+</script>
+</body>
+</html>

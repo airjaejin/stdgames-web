@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>성냥개비 셈 · STDGames</title>
+<meta name="claude:search" content="성냥개비 셈: 생각하는 퍼즐. 규칙: 성냥개비 하나를 옮겨 틀린 식을 맞게 고친다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .lvbar { display: flex; justify-content: center; gap: 8px; margin: 0 0 4px; flex-wrap: wrap; }
+  .lvbar .btn { min-height: 42px; font-size: 14px; padding: 0 12px; }
+  .lvbar .btn[aria-label] { min-width: 44px; }
+  .lvgrid { display: none; grid-template-columns: repeat(8, 1fr); gap: 4px; max-width: 520px; margin: 8px auto; }
+  .lvgrid.show { display: grid; }
+  .lvgrid button { min-height: 42px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 700; font-size: 14px; }
+  .lvgrid button.solved { background: var(--good); color: #fff; border-color: var(--good); }
+  .lvgrid button.cur { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .board-area { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 4px; box-shadow: var(--shadow); }
+  .msg { text-align: center; min-height: 24px; font-size: 15px; color: var(--muted); margin: 8px 0 0; word-break: keep-all; }
+  .msg.hint { color: var(--ink); }
+  .msg.ok { color: var(--good); font-weight: 700; }
+  .msg.warn { color: var(--bad); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>성냥개비 셈</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">성냥개비 하나를 옮겨 틀린 식을 맞게 고친다.</p>
+  <div class="lvbar">
+    <button class="btn" id="prevBtn" aria-label="앞 단계">◀</button>
+    <button class="btn" id="lvBtn">단계 고르기 ▾</button>
+    <button class="btn" id="nextBtn" aria-label="다음 단계">▶</button>
+    <button class="btn" id="rndBtn">무작위 문제</button>
+  </div>
+  <div class="lvgrid" id="lvGrid"></div>
+  <div class="hud">
+    <div class="stat"><b id="lv">1</b><span>단계</span></div>
+    <div class="stat"><b id="tries">0</b><span>틀린 시도</span></div>
+    <div class="stat"><b id="cleared">0</b><span>깬 단계</span></div>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="msg" id="msg"></div>
+  <div class="controls">
+    <button class="btn" id="undoBtn">제자리로</button>
+    <button class="btn" id="hintBtn">힌트</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>성냥개비로 만든 식이 틀려 있습니다. 성냥개비 <b>딱 하나</b>를 다른 자리로 옮겨 맞는 식을 만드세요.</li>
+      <li>성냥개비를 끌어서 빈 자리(흐린 점선)에 놓습니다. 눌러서 고른 뒤 빈 자리를 눌러도 됩니다.</li>
+      <li>숫자는 계산기 글자처럼 7획으로 씁니다. 1은 오른쪽 두 획, 7은 위와 오른쪽 세 획, 6과 9는 꼬리가 있는 모양입니다.</li>
+      <li>더하기(+)의 세로 획을 빼면 빼기(−)가 되고, 빼기에 세로 획을 놓으면 더하기가 됩니다. 등호(=)는 움직이지 않습니다.</li>
+      <li>이미 옮긴 성냥을 다시 끌면 다른 곳으로 옮길 수 있습니다. 다른 성냥을 옮기면 먼저 옮긴 성냥은 제자리로 돌아갑니다. 언제나 한 개만 옮긴 상태입니다.</li>
+      <li>두 자리 수는 0으로 시작할 수 없습니다. 식이 맞으면 바로 깹니다. 고치는 길이 하나뿐인 문제만 냈습니다.</li>
+      <li>힌트는 누를 때마다 한 걸음씩 더 알려 준다: 성냥을 뺄 글자, 놓을 글자, 옮길 성냥과 자리. '무작위 문제'는 그 자리에서 새 문제를 만든다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+// 성냥개비 셈 핵심 (게임 파일의 <script id="core">와 같은 코드)
+var MS = (function () {
+  // 7획: a=1 위, b=2 오른위, c=4 오른아래, d=8 아래, e=16 왼아래, f=32 왼위, g=64 가운데
+  var DIG = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111];
+  var OPH = 1, OPV = 2; // 연산 기호: 가로 1, 세로 2. '+'=3, '-'=1
+  function digOf(m) { return DIG.indexOf(m); }
+  // 식: 토큰 배열 [{t:'d',m}, {t:'o',m}, {t:'='}]
+  function fromString(s) {
+    var r = [];
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i];
+      if (ch >= '0' && ch <= '9') r.push({ t: 'd', m: DIG[+ch] });
+      else if (ch === '+') r.push({ t: 'o', m: 3 });
+      else if (ch === '-') r.push({ t: 'o', m: 1 });
+      else if (ch === '=') r.push({ t: '=' });
+    }
+    return r;
+  }
+  function toString(eq) {
+    return eq.map(function (k) {
+      if (k.t === '=') return '=';
+      if (k.t === 'o') return k.m === 3 ? '+' : k.m === 1 ? '-' : '?';
+      var d = digOf(k.m); return d < 0 ? '?' : String(d);
+    }).join('');
+  }
+  function sideVal(toks) {
+    // 수 [기호 수]* 꼴만 허용. 틀린 꼴이면 null
+    var nums = [], ops = [], cur = '';
+    for (var i = 0; i < toks.length; i++) {
+      var k = toks[i];
+      if (k.t === 'd') { var d = digOf(k.m); if (d < 0) return null; cur += d; }
+      else if (k.t === 'o') {
+        if (k.m !== 1 && k.m !== 3) return null;
+        if (cur === '') return null;
+        nums.push(cur); cur = ''; ops.push(k.m === 3 ? 1 : -1);
+      }
+    }
+    if (cur === '') return null;
+    nums.push(cur);
+    for (var j = 0; j < nums.length; j++) if (nums[j].length > 1 && nums[j][0] === '0') return null;
+    var v = +nums[0];
+    for (var q = 0; q < ops.length; q++) v += ops[q] * +nums[q + 1];
+    return v;
+  }
+  // 맞는 식이면 true, 틀리면 false, 글자가 안 되면 null
+  function check(eq) {
+    var at = -1;
+    for (var i = 0; i < eq.length; i++) if (eq[i].t === '=') at = i;
+    if (at < 0) return null;
+    var L = sideVal(eq.slice(0, at)), R = sideVal(eq.slice(at + 1));
+    if (L === null || R === null) return null;
+    return L === R;
+  }
+  function bitsOf(k) { return k.t === 'd' ? [1, 2, 4, 8, 16, 32, 64] : k.t === 'o' ? [OPH, OPV] : []; }
+  // 성냥 하나 옮기기 모두: {from:[i,bit], to:[j,bit], eq}
+  function moves(eq) {
+    var out = [];
+    for (var i = 0; i < eq.length; i++) {
+      var bi = bitsOf(eq[i]);
+      for (var a = 0; a < bi.length; a++) {
+        if (!(eq[i].m & bi[a])) continue;
+        for (var j = 0; j < eq.length; j++) {
+          var bj = bitsOf(eq[j]);
+          for (var b = 0; b < bj.length; b++) {
+            if (i === j && a === b) continue;
+            var mj = (i === j) ? (eq[j].m & ~bi[a]) : eq[j].m;
+            if (mj & bj[b]) continue;
+            var ne = eq.map(function (k) { return { t: k.t, m: k.m }; });
+            ne[i].m &= ~bi[a];
+            ne[j].m |= bj[b];
+            out.push({ from: [i, bi[a]], to: [j, bj[b]], eq: ne });
+          }
+        }
+      }
+    }
+    return out;
+  }
+  function solutions(eq) {
+    return moves(eq).filter(function (mv) { return check(mv.eq) === true; });
+  }
+  function apply(eq, mv) {
+    var ne = eq.map(function (k) { return { t: k.t, m: k.m }; });
+    ne[mv.from[0]].m &= ~mv.from[1]; ne[mv.to[0]].m |= mv.to[1];
+    return ne;
+  }
+  // 무작위 문제: 맞는 식에서 성냥 하나를 옮겨 틀린 식을 만들고, 고치는 길이 하나뿐인지 본다
+  function randomPuzzle(rnd, maxNum) {
+    maxNum = maxNum || 20;
+    for (var tries = 0; tries < 400; tries++) {
+      var a = Math.floor(rnd() * (maxNum + 1)), b = Math.floor(rnd() * (maxNum + 1));
+      var plus = rnd() < 0.5, c = plus ? a + b : a - b;
+      if (c < 0 || c > 99) continue;
+      var s = rnd() < 0.8 ? a + (plus ? '+' : '-') + b + '=' + c : c + '=' + a + (plus ? '+' : '-') + b;
+      if (s.length > 7) continue;
+      var ms = moves(fromString(s)).filter(function (mv) { return check(mv.eq) === false; });
+      if (!ms.length) continue;
+      var pick = ms[Math.floor(rnd() * ms.length)].eq;
+      if (solutions(pick).length === 1) return toString(pick);
+    }
+    return null;
+  }
+  return { DIG: DIG, fromString: fromString, toString: toString, check: check, moves: moves, solutions: solutions, apply: apply, randomPuzzle: randomPuzzle, digOf: digOf };
+})();
+if (typeof module !== 'undefined') module.exports = MS;
+
+var LEVELS = ["2+0=8","7+9=7","4=5+1","6=7+2","4=5-6","3+8=3","5-5=7","8=2+1","2=6+6","6+0=5","7+6=12","12=0+6","3=16-7","75-8=8","9=19-8","6-9=11","9+5=78","17+5=8","74=8+5","6=73-5","8-9=77","71=3-8","19-15=1","67+9=73","62=6+86","72=86-8","97-20=9","99-9=76","67=2+56","73=13-8","1=85-95","5+52=68","63-64=5","92-6=81","38+90=8","96=6-80","63=83+6","0=78+76","5-56=81","47=33-8"];
+</script>
+<script>
+'use strict';
+STDG.init('matchsticks');
+const PROG_KEY = 'stdg:matchsticks:progress';
+const $ = id => document.getElementById(id);
+const cv = $('cv'), area = $('area'), ctx = cv.getContext('2d');
+let li = 0, randomMode = false, puzzle = '', base = null, cur = null, tries = 0, done = false, hint = 0, sol = null;
+let sel = null, drag = null, colors = {}, layout = null, lastWrongKey = '';
+function prog() { try { return JSON.parse(localStorage.getItem(PROG_KEY)) || {}; } catch (e) { return {}; } }
+function setProg(p) { try { localStorage.setItem(PROG_KEY, JSON.stringify(p)); } catch (e) { } }
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  ['--panel', '--ink', '--muted', '--line', '--accent', '--bad', '--good'].forEach(k => colors[k.slice(2)] = cs.getPropertyValue(k).trim());
+  colors.dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+function load(p) {
+  puzzle = p; base = MS.fromString(p); cur = base.map(k => ({ t: k.t, m: k.m }));
+  tries = 0; done = false; hint = 0; sel = null; drag = null; lastWrongKey = '';
+  sol = MS.solutions(base)[0] || null;
+  STDG.start();
+  $('lvGrid').classList.remove('show');
+  resize(); hud(); msg('성냥 하나를 옮겨 보세요.');
+}
+function loadLevel(i) {
+  randomMode = false; li = Math.max(0, Math.min(LEVELS.length - 1, i));
+  try { localStorage.setItem('stdg:matchsticks:last', li); } catch (e) { }
+  load(LEVELS[li]);
+}
+function loadRandom() {
+  randomMode = true;
+  const r = STDG.rng(Date.now() >>> 0);
+  let p = null; for (let k = 0; k < 5 && !p; k++) p = MS.randomPuzzle(r, 30);
+  load(p || LEVELS[Math.floor(Math.random() * LEVELS.length)]);
+}
+function hud() {
+  const p = prog();
+  $('lv').textContent = randomMode ? '무작위' : (li + 1) + '/' + LEVELS.length;
+  $('tries').textContent = tries;
+  $('cleared').textContent = Object.keys(p).length;
+  $('prevBtn').disabled = !randomMode && li === 0; $('nextBtn').disabled = !randomMode && li === LEVELS.length - 1;
+  $('undoBtn').disabled = done || diffCount(cur) === 0;
+  renderGrid();
+}
+function msg(t, cls) { const m = $('msg'); m.textContent = t; m.className = 'msg' + (cls ? ' ' + cls : ''); }
+function renderGrid() {
+  const g = $('lvGrid'), p = prog();
+  if (g.children.length !== LEVELS.length) {
+    g.innerHTML = '';
+    LEVELS.forEach((_, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.onclick = () => loadLevel(i); g.appendChild(b); });
+  }
+  [...g.children].forEach((b, i) => { b.classList.toggle('solved', !!p[i]); b.classList.toggle('cur', !randomMode && i === li); });
+}
+// 바탕과 비교해 몇 개가 빠지고 몇 개가 더해졌나
+function diff(state) {
+  let rem = 0, add = 0;
+  for (let i = 0; i < base.length; i++) {
+    const r = base[i].m & ~state[i].m, a = state[i].m & ~base[i].m;
+    for (let b = 1; b < 128; b <<= 1) { if (r & b) rem++; if (a & b) add++; }
+  }
+  return { rem, add };
+}
+function diffCount(state) { const d = diff(state); return d.rem + d.add; }
+function bitOn(state, i, bit) { return !!(state[i].m & bit); }
+function place(src, dst) {
+  if (done) return;
+  const T = cur.map(k => ({ t: k.t, m: k.m }));
+  T[src[0]].m &= ~src[1]; T[dst[0]].m |= dst[1];
+  const d = diff(T);
+  if (d.rem <= 1 && d.add <= 1) { cur = T; }
+  else {
+    // 먼저 옮긴 것을 되돌리고 이번 것만 적용
+    if (bitOn(base, src[0], src[1]) && !bitOn(base, dst[0], dst[1])) {
+      cur = base.map(k => ({ t: k.t, m: k.m }));
+      cur[src[0]].m &= ~src[1]; cur[dst[0]].m |= dst[1];
+      STDG.toast('먼저 옮긴 성냥은 제자리로 돌아갔어요');
+    } else { STDG.toast('한 개만 옮길 수 있어요'); return; }
+  }
+  sel = null;
+  evaluate();
+}
+function evaluate() {
+  const n = diffCount(cur);
+  if (n === 0) { msg('성냥 하나를 옮겨 보세요.'); hud(); draw(); return; }
+  const ok = MS.check(cur);
+  if (ok === true) { win(); return; }
+  const key = cur.map(k => k.m).join(',');
+  if (key !== lastWrongKey) { tries++; lastWrongKey = key; }
+  msg(ok === null ? '숫자나 기호가 안 되는 모양이에요.' : '식이 아직 틀려요. (' + MS.toString(cur).replace(/-/g, '−') + ')', 'warn');
+  hud(); draw();
+}
+function win() {
+  done = true; sel = null;
+  msg('맞았어요! ' + MS.toString(cur).replace(/-/g, '−'), 'ok');
+  STDG.finish({ win: true, score: tries });
+  if (!randomMode) { const p = prog(); p[li] = 1; setProg(p); STDG.best(Object.keys(p).length, 'high'); }
+  hud(); draw();
+  const last = !randomMode && li === LEVELS.length - 1;
+  setTimeout(() => STDG.overlay(randomMode ? '풀었어요!' : last ? '마지막 단계까지 깼어요!' : (li + 1) + '단계 깸',
+    MS.toString(base).replace(/-/g, '−') + '  →  ' + MS.toString(cur).replace(/-/g, '−') + '\n틀린 시도 ' + tries + '번' + (hint ? ' · 힌트 씀' : ''), [
+      { label: '다음', primary: true, onClick: () => randomMode ? loadRandom() : loadLevel(last ? 0 : li + 1) },
+      { label: '다시', onClick: () => load(puzzle) }]), 300);
+}
+
+// 배치: 글자마다 너비, 획 위치
+function computeLayout() {
+  const avail = Math.min(area.clientWidth - 8, 520);
+  const units = base.reduce((s, k) => s + (k.t === 'd' ? 1 : 0.8), 0) + (base.length - 1) * 0.18;
+  const dw = Math.min(64, avail / units), dh = dw * 1.7, gap = dw * 0.18;
+  const cells = []; let x = (avail - units * dw) / 2;
+  base.forEach(k => { const w = k.t === 'd' ? dw : dw * 0.8; cells.push({ x, w }); x += w + gap; });
+  return { W: avail, H: dh + dw * 0.3, dw, dh, top: dw * 0.15, cells, th: Math.max(5, dw * 0.13) };
+}
+// 글자 i의 획 bit의 끝점
+function segPos(i, bit) {
+  const L = layout, c = L.cells[i], k = base[i], t = L.top, m = L.dw * 0.16;
+  if (k.t === 'd') {
+    const x0 = c.x + m, x1 = c.x + c.w - m, y0 = t + m * 0.6, y2 = t + L.dh - m * 0.6, y1 = (y0 + y2) / 2, p = L.th * 0.7;
+    switch (bit) {
+      case 1: return [x0 + p, y0, x1 - p, y0];
+      case 2: return [x1, y0 + p, x1, y1 - p];
+      case 4: return [x1, y1 + p, x1, y2 - p];
+      case 8: return [x0 + p, y2, x1 - p, y2];
+      case 16: return [x0, y1 + p, x0, y2 - p];
+      case 32: return [x0, y0 + p, x0, y1 - p];
+      case 64: return [x0 + p, y1, x1 - p, y1];
+    }
+  }
+  const cx = c.x + c.w / 2, cy = t + L.dh / 2, h = Math.min(c.w * 0.42, L.dh * 0.25);
+  if (k.t === 'o') return bit === 1 ? [cx - h, cy, cx + h, cy] : [cx, cy - h, cx, cy + h];
+  // 등호 두 획 (bit 1 위, 2 아래)
+  const off = L.dh * 0.09;
+  return bit === 1 ? [cx - h, cy - off, cx + h, cy - off] : [cx - h, cy + off, cx + h, cy + off];
+}
+function slotsOf(i) { const k = base[i]; return k.t === 'd' ? [1, 2, 4, 8, 16, 32, 64] : k.t === 'o' ? [1, 2] : []; }
+function resize() {
+  if (!base) return;
+  layout = computeLayout();
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.width = layout.W + 'px'; cv.style.height = layout.H + 'px';
+  cv.width = Math.round(layout.W * dpr); cv.height = Math.round(layout.H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+function drawStick(x0, y0, x1, y1, opt) {
+  const L = layout, th = L.th, dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+  ctx.save(); ctx.translate(x0, y0); ctx.rotate(a);
+  if (opt.glow) { ctx.fillStyle = colors.accent; ctx.globalAlpha = 0.35; rr(-th * 0.6, -th, len + th * 1.2, th * 2, th); ctx.fill(); ctx.globalAlpha = 1; }
+  ctx.fillStyle = colors.dark ? '#d8b07a' : '#e0b46e';
+  rr(0, -th / 2, len, th, th / 2); ctx.fill();
+  ctx.strokeStyle = colors.dark ? '#9c7442' : '#b0803c'; ctx.lineWidth = 1; rr(0, -th / 2, len, th, th / 2); ctx.stroke();
+  if (!opt.fixed) { ctx.fillStyle = '#c8412f'; ctx.beginPath(); ctx.ellipse(len - th * 0.35, 0, th * 0.75, th * 0.62, 0, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function drawSlot(x0, y0, x1, y1, hot) {
+  ctx.save(); ctx.strokeStyle = hot ? colors.accent : colors.line; ctx.lineWidth = hot ? 3 : 2; ctx.setLineDash([4, 4]); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore();
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function draw() {
+  if (!layout) return;
+  const L = layout; ctx.clearRect(0, 0, L.W, L.H);
+  if (hint && sol && !done) {
+    const marks = [sol.from[0]]; if (hint >= 2 && sol.to[0] !== sol.from[0]) marks.push(sol.to[0]);
+    for (const i of marks) { const c = L.cells[i], x0 = Math.max(1.5, c.x - 2), x1 = Math.min(L.W - 1.5, c.x + c.w + 2), y0 = Math.max(1.5, L.top - 4);
+      ctx.fillStyle = colors.accent; ctx.globalAlpha = 0.14; rr(x0, y0, x1 - x0, L.dh + 8, 8); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = colors.accent; ctx.lineWidth = 2; ctx.setLineDash(i === sol.from[0] ? [] : [5, 4]); rr(x0, y0, x1 - x0, L.dh + 8, 8); ctx.stroke(); ctx.setLineDash([]); }
+  }
+  const hot = drag && drag.moved ? nearestSlot(drag.x, drag.y, drag.src) : null;
+  for (let i = 0; i < base.length; i++) {
+    if (base[i].t === '=') { drawStick(...segPos(i, 1), { fixed: true }); drawStick(...segPos(i, 2), { fixed: true }); continue; }
+    for (const b of slotsOf(i)) {
+      const on = bitOn(cur, i, b), isDragSrc = drag && drag.moved && drag.src[0] === i && drag.src[1] === b;
+      const hintHere = hint >= 3 && sol && !done;
+      if (!on || isDragSrc) { if (!done) drawSlot(...segPos(i, b), (hot && hot[0] === i && hot[1] === b) || (hintHere && sol.to[0] === i && sol.to[1] === b)); continue; }
+      drawStick(...segPos(i, b), { glow: (sel && sel[0] === i && sel[1] === b) || (hintHere && sol.from[0] === i && sol.from[1] === b) });
+    }
+  }
+  if (drag && drag.moved) {
+    const s = segPos(drag.src[0], drag.src[1]), hx = (s[2] - s[0]) / 2, hy = (s[3] - s[1]) / 2;
+    drawStick(drag.x - hx, drag.y - hy, drag.x + hx, drag.y + hy, { glow: true });
+  }
+  if (done) { ctx.fillStyle = colors.good; ctx.globalAlpha = 0.9; ctx.font = 'bold ' + Math.round(L.dw * 0.32) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.globalAlpha = 1; }
+}
+function segDist(px, py, s) {
+  const [x0, y0, x1, y1] = s, dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy;
+  let t = ((px - x0) * dx + (py - y0) * dy) / l2; t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x0 + t * dx), py - (y0 + t * dy));
+}
+function nearest(px, py, wantOn, exclude, withDist) {
+  let best = null, bd = Math.max(16, layout.dw * 0.32);
+  for (let i = 0; i < base.length; i++) for (const b of slotsOf(i)) {
+    if (bitOn(cur, i, b) !== wantOn) continue;
+    if (exclude && exclude[0] === i && exclude[1] === b) continue;
+    const d = segDist(px, py, segPos(i, b)); if (d < bd) { bd = d; best = [i, b]; }
+  }
+  return withDist ? (best ? { at: best, d: bd } : null) : best;
+}
+function nearestSlot(px, py, src) {
+  // 끌던 성냥 자리도 빈 자리로 친다
+  let best = null, bd = Math.max(22, layout.dw * 0.45);
+  for (let i = 0; i < base.length; i++) for (const b of slotsOf(i)) {
+    const empty = !bitOn(cur, i, b); if (!empty) continue;
+    const s = segPos(i, b), d = Math.hypot(px - (s[0] + s[2]) / 2, py - (s[1] + s[3]) / 2) * 0.6 + segDist(px, py, s) * 0.4;
+    if (d < bd) { bd = d; best = [i, b]; }
+  }
+  return best;
+}
+function pt(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+cv.addEventListener('pointerdown', e => {
+  if (done || !layout) return;
+  e.preventDefault();
+  const [x, y] = pt(e);
+  const onD = nearest(x, y, true, null, true), offD = sel ? nearest(x, y, false, null, true) : null;
+  // 고른 성냥이 있으면 빈 자리가 조금이라도 가깝거나 같은 거리일 때 빈 자리에 놓는다 (− 위의 세로 자리처럼 겹치는 곳)
+  if (sel && offD && (!onD || offD.d <= onD.d + 4)) { place(sel, offD.at); return; }
+  if (onD) { drag = { src: onD.at, x, y, sx: x, sy: y, moved: false, id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch (er) { } draw(); return; }
+  if (sel) { const off = nearestSlot(x, y); if (off) { place(sel, off); return; } }
+  sel = null; draw();
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const [x, y] = pt(e); drag.x = x; drag.y = y;
+  if (!drag.moved && Math.hypot(x - drag.sx, y - drag.sy) > 8) { drag.moved = true; sel = null; }
+  if (drag.moved) draw();
+});
+function endDrag(e) {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.moved) { // 누르기: 고르기
+    sel = sel && sel[0] === d.src[0] && sel[1] === d.src[1] ? null : d.src; draw(); return;
+  }
+  const t = nearestSlot(d.x, d.y, d.src);
+  if (t) place(d.src, t); else draw();
+}
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', () => { drag = null; draw(); });
+$('undoBtn').onclick = () => { if (done) return; cur = base.map(k => ({ t: k.t, m: k.m })); sel = null; msg('성냥 하나를 옮겨 보세요.'); hud(); draw(); };
+// 식의 두 쪽 값 (숫자·기호로 읽을 수 있을 때)
+function sides(eq) {
+  const t = MS.toString(eq); if (t.includes('?')) return null;
+  const [a, c] = t.split('='), val = x => x.split(/(?=[+-])/).reduce((s, n) => s + Number(n), 0);
+  return [val(a), val(c)];
+}
+function glyph(eq, i) { const k = eq[i]; return k.t === 'o' ? (k.m === 3 ? '+' : k.m === 1 ? '−' : '?') : (MS.digOf(k.m) < 0 ? '?' : String(MS.digOf(k.m))); }
+// 힌트: 누를 때마다 한 걸음 더. 이미 옮긴 성냥이 맞는지도 본다
+function giveHint() {
+  if (done || !sol) return;
+  let pre = '';
+  if (diffCount(cur) > 0) {
+    if (!(cur[sol.from[0]].m & sol.from[1])) { pre = '뺀 성냥은 맞다. '; if (hint < 1) hint = 1; }
+    else { cur = base.map(k => ({ t: k.t, m: k.m })); sel = null; pre = '옮긴 성냥은 답이 아니라 제자리로 돌렸다. '; }
+  }
+  hint = Math.min(3, hint + 1);
+  const after = MS.apply(base, sol), sv = sides(base), fi = sol.from[0], ti = sol.to[0];
+  if (hint === 1) msg(pre + '지금 식은 ' + String(sv[0]).replace('-', '−') + ' ≠ ' + String(sv[1]).replace('-', '−') + '. 실선 상자 글자 ' + glyph(base, fi) + '에서 성냥 하나를 뺀다.', 'hint');
+  else if (hint === 2) msg(pre + (fi === ti ? '뺀 성냥은 같은 글자 안 다른 자리로 간다: ' + glyph(base, fi) + '→' + glyph(after, fi) + '.' : '뺀 성냥은 점선 상자 글자에 놓는다: ' + glyph(base, fi) + '→' + glyph(after, fi) + ', ' + glyph(base, ti) + '→' + glyph(after, ti) + '.'), 'hint');
+  else msg(pre + '빛나는 성냥을 파란 점선 자리로 옮긴다: ' + MS.toString(after).replace(/-/g, '−'), 'hint');
+  hud(); draw();
+}
+$('hintBtn').onclick = giveHint;
+$('newBtn').onclick = () => randomMode ? loadRandom() : load(puzzle);
+$('prevBtn').onclick = () => randomMode ? loadLevel(li) : loadLevel(li - 1);
+$('nextBtn').onclick = () => randomMode ? loadRandom() : loadLevel(li + 1);
+$('rndBtn').onclick = loadRandom;
+$('lvBtn').onclick = () => { $('lvGrid').classList.toggle('show'); renderGrid(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { sel = null; draw(); } if ((e.key === 'z' || e.key === 'Z') && (e.ctrlKey || e.metaKey)) $('undoBtn').onclick(); });
+window.addEventListener('resize', resize);
+if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); draw(); });
+readColors();
+(function boot() {
+  let last = 0; try { last = +localStorage.getItem('stdg:matchsticks:last') || 0; } catch (e) { }
+  const p = prog(); if (p[last]) { let n = 0; while (n < LEVELS.length && p[n]) n++; if (n < LEVELS.length) last = n; }
+  const h = /^#(\d+)$/.exec(location.hash); if (h) last = +h[1] - 1;
+  loadLevel(last);
+})();
+</script>
+</body>
+</html>

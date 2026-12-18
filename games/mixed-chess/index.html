@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>섞인 군대 체스 · STDGames</title>
+<meta name="claude:search" content="섞인 군대 체스: 컴퓨터와 두는 판 놀이. 규칙: 체스와 같지만, 왕 말고 어떤 말을 받을지는 판마다 다르다. 상대 왕을 꼼짝 못 하게 하면 이긴다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .topbar a, .topbar .icon-btn { height: 40px; }
+  :root {
+    --sl: #f1ebde; --sd: #cdbd9f; --last: #f0cf4a; --risk: #cf3b26; --go: #1f8a4c;
+    --pw: #fffdf8; --pws: #33302b; --pwl: #33302b; --pb: #343941; --pbs: #14161a; --pbl: #cfd3d9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --sl: #5b626c; --sd: #3f454e; --last: #b89a2a; --risk: #ff8068; --go: #5fd08d;
+      --pw: #f4f1e9; --pws: #15171a; --pwl: #33302b; --pb: #17191d; --pbs: #c6cbd2; --pbl: #c6cbd2;
+    }
+  }
+  .tip, .who-table span { word-break: keep-all; overflow-wrap: anywhere; } .rule span { display: inline-block; } .tip { text-wrap: balance; }
+  @media (max-width: 400px) { .rule { font-size: 13px; } } @media (max-width: 374px) { .rule span { display: inline; } }
+  .overlay .btn { padding: 0 13px; }
+  .opts { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 0 0 8px; }
+  .opts .seg button { padding: 6px 11px; font-size: 14px; }
+  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; }
+  .stepper button { border: 0; background: transparent; width: 40px; height: 40px; font-size: 20px; line-height: 1; cursor: pointer; }
+  .stepper button:disabled { opacity: .3; cursor: default; }
+  .stepper b { min-width: 58px; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; }
+
+  /* 판의 너비: 작은 화면에서도 아래 단추까지 한눈에 들어오게 높이를 보고 줄인다 */
+  .play { --bs: min(100%, 520px, max(320px, calc(100vh - 336px))); width: var(--bs); margin: 0 auto; }
+  @supports (height: 100dvh) { .play { --bs: min(100%, 520px, max(320px, calc(100dvh - 336px))); } }
+  .bar { display: flex; align-items: center; gap: 6px; height: 28px; font-size: 14px; padding: 0 2px; }
+  .bar .who { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; white-space: nowrap; }
+  .bar .who svg { width: 22px; height: 22px; }
+  .bar b { font-variant-numeric: tabular-nums; font-size: 16px; }
+  .bar .think { color: var(--accent); font-weight: 600; white-space: nowrap; }
+  .bar .think i { animation: blink 1s infinite; font-style: normal; } .bar .think i:nth-child(2) { animation-delay: .2s; } .bar .think i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 50% { opacity: .15; } }
+  .bar .caps { margin-left: auto; display: flex; align-items: center; min-width: 0; overflow: hidden; justify-content: flex-end; }
+  .bar .caps svg { width: 17px; height: 17px; margin-left: -5px; flex: none; }
+
+  .pc { stroke-linejoin: round; stroke-linecap: round; stroke-width: 1.5; overflow: visible; }
+  .pc.w { fill: var(--pw); stroke: var(--pws); --f: var(--pw); --l: var(--pwl); }
+  .pc.b { fill: var(--pb); stroke: var(--pbs); --f: var(--pb); --l: var(--pbl); }
+  .pc .ln, .ln { fill: none; stroke: var(--l); } .dot { fill: var(--l); stroke: none; }
+  .co { fill: none; stroke-width: 4.8; } .ci { fill: none; stroke: var(--f); stroke-width: 2; }
+
+  .bd { position: relative; width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: var(--shadow); }
+  .grid, .marks { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); }
+  .marks { pointer-events: none; z-index: 3; }
+  .sq.l { background: var(--sl); } .sq.d { background: var(--sd); }
+  .sq { position: relative; }
+  .sq.last::before { content: ''; position: absolute; inset: 0; background: var(--last); opacity: .5; }
+  .sq.sel::before { content: ''; position: absolute; inset: 0; background: var(--accent); opacity: .5; }
+  .sq.chk::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, var(--risk) 25%, transparent 78%); opacity: .9; }
+  .sq.why::after { content: ''; position: absolute; inset: 2px; border: 2px dashed var(--risk); border-radius: 6px; }
+  .sq.ht::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--go); border-radius: 4px; }
+  .layer { position: absolute; inset: 0; z-index: 2; }
+  .pz { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; display: flex; align-items: center; justify-content: center; transition: transform .17s ease-out, opacity .15s; will-change: transform; cursor: pointer; }
+  .pz svg { width: 94%; height: 94%; display: block; }
+  .pz.gone { opacity: 0; } .pz.drag { transition: none; z-index: 9; } .pz.drag svg { transform: scale(1.25); }
+  .pz.still { transition: none; }
+  /* 갈 수 있는 칸: 점, 잡을 수 있는 칸: 고리, 가면 잡히는 칸: 안쪽 빨간 고리 */
+  .mk { position: relative; }
+  .mk.go::after { content: ''; position: absolute; inset: 36%; border-radius: 50%; background: var(--accent); }
+  .mk.cap::after { content: ''; position: absolute; inset: 3%; border-radius: 50%; border: 3.5px solid var(--accent); }
+  .mk.risk::before { content: ''; position: absolute; inset: 22%; border-radius: 50%; border: 2.5px solid var(--risk); }
+  .mk.cap.risk::before { inset: 13%; border-style: dashed; }
+  .mk.foe::after { content: ''; position: absolute; inset: 37%; border: 2.5px solid var(--risk); transform: rotate(45deg); border-radius: 2px; }
+  .mk.foe.hit::after { inset: 8%; border-width: 3px; border-radius: 50%; transform: none; border-style: dotted; }
+  .mk.thr::before { content: '!'; position: absolute; right: 2%; top: 2%; width: 38%; height: 38%; max-width: 18px; max-height: 18px; border-radius: 50%; background: var(--risk); color: var(--panel); font: 800 12px/1 system-ui, sans-serif; display: flex; align-items: center; justify-content: center; }
+  .arrow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+  .arrow line { stroke: var(--go); stroke-width: .16; stroke-linecap: round; opacity: .85; } .arrow path { fill: var(--go); opacity: .95; }
+
+  .promo { position: absolute; inset: 0; z-index: 6; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.35); }
+  .promo.show { display: flex; }
+  .promo .box { background: var(--panel); border-radius: 12px; padding: 10px 12px 12px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+  .promo p { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+  .promo .row { display: flex; gap: 6px; }
+  .promo button { width: 62px; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 4px 0 6px; cursor: pointer; font-size: 13px; }
+  .promo button:first-child { border: 2px solid var(--accent); }
+  .promo svg { width: 44px; height: 44px; display: block; margin: 0 auto; }
+
+  .tip { margin: 6px auto 0; min-height: 63px; font-size: 14px; line-height: 1.5; text-align: center; max-width: 420px; }
+  .tip b { font-weight: 700; } .tip .sub { color: var(--muted); font-size: 13px; }
+  .tip .hot { color: var(--risk); font-weight: 700; } .tip .good { color: var(--go); font-weight: 700; }
+  .ring { display: inline-block; width: 13px; height: 13px; border: 2.5px solid var(--risk); border-radius: 50%; vertical-align: -2px; }
+  .dia { display: inline-block; width: 10px; height: 10px; border: 2.5px solid var(--risk); transform: rotate(45deg); border-radius: 2px; margin: 0 3px; vertical-align: -1px; }
+  .bang { display: inline-flex; width: 15px; height: 15px; border-radius: 50%; background: var(--risk); color: var(--panel); font: 800 11px/1 system-ui, sans-serif; align-items: center; justify-content: center; vertical-align: 1px; }
+  .controls { margin: 6px 0 10px; }
+  .btn.tog[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .rec { text-align: center; font-size: 13px; color: var(--muted); margin: 0; font-variant-numeric: tabular-nums; }
+  .who-table { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; margin: 10px 0 4px; }
+  .who-table svg { width: 34px; height: 34px; background: var(--sd); border-radius: 6px; padding: 2px; }
+  .who-table span { line-height: 1.4; }
+  @media (max-height: 720px) { .topbar { padding: 4px 12px; } .rule { margin-bottom: 6px; line-height: 1.4; } .opts { margin-bottom: 4px; } .tip { margin-top: 4px; } }
+  @media (prefers-reduced-motion: reduce) { .pz { transition: none; } .bar .think i { animation: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="pc1" viewBox="0 0 40 40"><path d="M20 8.4a5.4 5.4 0 0 1 3.3 9.65c2 .3 2.7 2.4.7 2.95.3 3.7 1.9 6.1 4.5 7.8 1.7 1.1 2.3 2.2 2.3 4.4H9.2c0-2.2.6-3.3 2.3-4.4 2.6-1.7 4.2-4.1 4.5-7.8-2-.55-1.3-2.65.7-2.95A5.4 5.4 0 0 1 20 8.4z"/></symbol>
+  <symbol id="pc2" viewBox="0 0 40 40"><path d="M18.2 5.8l1.5 3.4c7 .8 11 6.4 11.1 14.4.1 3.7-.3 6.5-.5 9.6H11.9c-.4-4.6 1.9-7.3 4.8-9.6 1.4-1.1 2.4-2.2 2.6-3.8-1.7 1.2-3.3 1.6-5 1.9-1.4.3-1.9 2.1-3.4 2.3-1.8.2-3.5-1.8-3.4-3.5.1-1.5 1.9-3.3 3.1-5.3.9-1.5.9-2.9 1.8-4.3.8-1.2 2-2 3.3-2.5z"/><circle class="dot" cx="16.2" cy="14.3" r="1.3"/><path class="ln" d="M22.6 12.6c3 1.5 4.9 5 5.1 9.9"/></symbol>
+  <symbol id="pc3" viewBox="0 0 40 40"><path d="M20 4.4a2.3 2.3 0 0 1 1.5 4.05c3.9 2.9 6.2 6.2 6.2 9.55 0 2.4-1 4.2-2.6 5.4.3 2.5 1.5 4 3.5 5.2 1.7 1 2.4 2.3 2.4 4.6H9c0-2.3.7-3.6 2.4-4.6 2-1.2 3.2-2.7 3.5-5.2-1.6-1.2-2.6-3-2.6-5.4 0-3.35 2.3-6.65 6.2-9.55A2.3 2.3 0 0 1 20 4.4z"/><path class="ln" d="M22.9 12.4l-3.7 6.3M15.2 23.6h9.6"/></symbol>
+  <symbol id="pc4" viewBox="0 0 40 40"><path d="M10.2 7.6h4.5v3h3v-3h4.6v3h3v-3h4.5v6.8l-3 2.8.9 9.6 3.2 2.4v4H9.1v-4l3.2-2.4.9-9.6-3-2.8z"/><path class="ln" d="M13.4 17.2h13.2M12.4 26.8h15.2"/></symbol>
+  <symbol id="pc5" viewBox="0 0 40 40"><path d="M7.4 13.2l6 7.6.5-10.4 4 9.2L20 8.6l2.1 11 4-9.2.5 10.4 6-7.6-3.2 13.6c1.3 1.1 1.9 2.8 1.9 6.4H8.7c0-3.6.6-5.3 1.9-6.4z"/><circle cx="7.2" cy="12" r="2"/><circle cx="13.6" cy="9" r="2"/><circle cx="20" cy="7.2" r="2.1"/><circle cx="26.4" cy="9" r="2"/><circle cx="32.8" cy="12" r="2"/><path class="ln" d="M10.8 26.8c5.8-1.5 12.6-1.5 18.4 0"/></symbol>
+  <symbol id="pc6" viewBox="0 0 40 40"><path class="co" d="M20 3.2v9M16.4 6.4h7.2"/><path class="ci" d="M20 3.2v9M16.4 6.4h7.2"/><path d="M20 15.2c2-3.6 5.6-5 8.6-4.1 4 1.2 5 5.2 3.2 8.7-1.2 2.4-2.9 4.2-3.6 6.9 1.8 1.2 2.6 2.9 2.6 6.5H9.2c0-3.6.8-5.3 2.6-6.5-.7-2.7-2.4-4.5-3.6-6.9-1.8-3.5-.8-7.5 3.2-8.7 3-.9 6.6.5 8.6 4.1z"/><path class="ln" d="M11.8 26.7c5.2-1.4 11.2-1.4 16.4 0M20 15.2v7"/></symbol>
+</svg>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>섞인 군대 체스</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule"><span>체스와 같지만, 왕 말고 어떤 말을 받을지는 판마다 다르다.</span> <span>상대 왕을 꼼짝 못 하게 하면 이긴다.</span></p>
+  <div class="opts">
+    <div class="seg" id="ruleSeg"><button data-v="new">새 규칙</button><button data-v="old">원래 규칙</button></div>
+    <div class="stepper"><button id="stDown" aria-label="단계 내리기">‹</button><b id="stNow">단계 1</b><button id="stUp" aria-label="단계 올리기">›</button></div>
+  </div>
+  <div class="play">
+    <div class="bar"><span class="who"><svg class="pc b"><use href="#pc6"/></svg>상대</span><b id="ptB">0</b><span class="think" id="think" hidden>생각 중<i>.</i><i>.</i><i>.</i></span><span class="caps" id="capB"></span></div>
+    <div class="bd" id="bd" aria-label="체스판">
+      <div class="grid" id="grid"></div>
+      <div class="layer" id="layer"></div>
+      <div class="marks" id="marks"></div>
+      <svg class="arrow" id="arrow" viewBox="0 0 8 8" style="display:none"></svg>
+      <div class="promo" id="promo"><div class="box"><p>폰을 무엇으로 바꿀까?</p><div class="row" id="promoRow"></div></div></div>
+    </div>
+    <div class="bar"><span class="who"><svg class="pc w"><use href="#pc6"/></svg>내 군대</span><b id="ptW">0</b><span class="caps" id="capW"></span></div>
+  </div>
+  <p class="tip" id="tip" aria-live="polite"></p>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="hintBtn">힌트</button>
+    <button class="btn tog" id="helpBtn" aria-pressed="true">도움 켬</button>
+  </div>
+  <p class="rec" id="rec"></p>
+  <details class="help">
+    <summary>하는 법</summary>
+    <div class="who-table" id="whoTable"></div>
+    <ul>
+      <li>흰 말이 내 군대다. 말을 누르면 갈 수 있는 칸에 점이 뜬다. 상대 말을 눌러도 보인다.</li>
+      <li>왕이 공격받으면 <b>장군</b>이다. 피하거나, 막거나, 공격한 말을 잡는다. 벗어날 길이 없으면 진다.</li>
+      <li>장군이 아니어도 <b>둘 수가 하나도 없는 쪽이 진다</b>. 보통 체스에서는 비긴다.</li>
+      <li>폰이 끝 줄에 닿으면 퀸, 룩, 비숍, 나이트 가운데 하나로 바뀐다.</li>
+      <li>상대 폰이 두 칸 뛰어 내 폰 옆에 서면, 바로 다음 수에만 비스듬히 잡을 수 있다. 캐슬링은 없다.</li>
+      <li>같은 모양이 세 번 나오거나, 쉰 수 동안 잡은 말도 움직인 폰도 없거나, 둘 다 왕만 남으면 비긴다.</li>
+      <li>단계가 오르면 내 군대는 약해지고 컴퓨터는 더 깊이 읽는다. 이기면 다음 단계로 가고, 져도 내려가지 않는다. 원래 규칙은 군대가 똑같고 컴퓨터 실력만 달라진다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 섞인 군대 체스: 규칙, 컴퓨터, 군대 뽑기. 화면과 떨어져 있어 Node에서도 시험할 수 있다.
+ * 칸 번호는 0x88 방식: 줄*16 + 세로줄 (a1 = 0, h8 = 0x77). 흰색(사람)은 아래에서 위로 간다. */
+var Chess = (function () {
+  var P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6, BL = 8;
+  var POINT = [0, 1, 3, 3, 5, 9, 0];                       // 화면에 보이는 점수
+  var SV = [0, 100, 320, 330, 500, 950, 10000];            // 맞바꿈을 셈할 때의 값
+  var NS = [31, 33, 14, 18, -31, -33, -14, -18], BS = [15, 17, -15, -17], RS = [1, 16, -1, -16], KS = [1, 16, -1, -16, 15, 17, -15, -17];
+  var MATE = 30000, WINS = 28000, MAXPLY = 96, STRIDE = 400;
+  var LETTER = '.pnbrqk';
+  var now = (typeof performance !== 'undefined' && performance.now) ? function () { return performance.now(); } : Date.now;
+
+  /* ---------- 자리 점수표 (식으로 만든다) ---------- */
+  var PMG = new Int16Array(16 * 128), PEG = new Int16Array(16 * 128);
+  (function () {
+    var VM = [0, 100, 325, 335, 500, 960, 0], VE = [0, 118, 300, 320, 530, 970, 0];
+    var PAWN_M = [-6, 0, 4, 10, 18, 34, 66, 0], PAWN_E = [-8, 0, 8, 20, 38, 66, 104, 0];
+    var KING_M = [18, 26, 8, -6, -2, 6, 28, 20];
+    for (var t = P; t <= K; t++) for (var r = 0; r < 8; r++) for (var f = 0; f < 8; f++) {
+      var cf = Math.min(f, 7 - f), cr = Math.min(r, 7 - r), c = cf + cr, m = 0, e = 0;
+      if (t === P) { m = PAWN_M[r] + (r >= 2 && r <= 4 ? cf * cf * 2 - 4 : 0); e = PAWN_E[r]; }
+      else if (t === N) { m = -26 + 8 * c + (r === 0 ? -6 : 0); e = -24 + 7 * c; }
+      else if (t === B) { m = -10 + 4 * c + (r === 0 ? -8 : 0); e = -8 + 3 * c; }
+      else if (t === R) { m = 3 * cf + (r === 6 ? 14 : 0); e = (r === 6 ? 12 : 0); }
+      else if (t === Q) { m = -6 + 2 * c; e = -12 + 5 * c; }
+      else { m = r === 0 ? KING_M[f] : -14 * r - 4 * cf; e = -36 + 11 * c; }
+      var i = r * 16 + f, j = (7 - r) * 16 + f;
+      PMG[t * 128 + i] = VM[t] + m; PEG[t * 128 + i] = VE[t] + e;
+      PMG[(t | BL) * 128 + j] = -(VM[t] + m); PEG[(t | BL) * 128 + j] = -(VE[t] + e);
+    }
+  })();
+  var PH = [0, 0, 1, 1, 2, 4, 0, 0, 0, 0, 1, 1, 2, 4, 0, 0];
+
+  /* ---------- 자리 이름표 (되풀이와 찾아본 자리 기억용) ---------- */
+  var ZL = new Int32Array(16 * 128), ZH = new Int32Array(16 * 128), ZEL = new Int32Array(128), ZEH = new Int32Array(128), ZSL, ZSH;
+  (function () {
+    var a = 20261217;
+    function r32() { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (t ^ (t >>> 14)) | 0; }
+    for (var i = 0; i < ZL.length; i++) { ZL[i] = r32(); ZH[i] = r32(); }
+    for (i = 0; i < 128; i++) { ZEL[i] = r32(); ZEH[i] = r32(); }
+    ZSL = r32(); ZSH = r32();
+  })();
+
+  /* 한 수 = 나온 칸 | 갈 칸<<7 | 바뀔 말<<14 | 길목잡기<<17 | 두 칸<<18 */
+  function mFrom(m) { return m & 127; }
+  function mTo(m) { return (m >> 7) & 127; }
+  function mPromo(m) { return (m >> 14) & 7; }
+  function mEp(m) { return (m >> 17) & 1; }
+
+  function Engine(bits) {
+    var bd = new Int8Array(128), side = 0, ep = -1, half = 0, sp = 0;
+    var king = new Int32Array(2), cnt = new Int32Array(16), hl = 0, hh = 0, mg = 0, eg = 0, ph = 0;
+    var MAXS = 1400;
+    var uC = new Int8Array(MAXS), uE = new Int16Array(MAXS), uF = new Int16Array(MAXS), uL = new Int32Array(MAXS), uH = new Int32Array(MAXS), uM = new Int32Array(MAXS), uG = new Int32Array(MAXS), uP = new Int32Array(MAXS);
+    var mv = new Int32Array((MAXPLY + 4) * STRIDE), sc = new Int32Array((MAXPLY + 4) * STRIDE), end = 0;
+
+    function clear() { bd.fill(0); cnt.fill(0); side = 0; ep = -1; half = 0; sp = 0; hl = hh = mg = eg = ph = 0; king[0] = king[1] = -1; }
+    function put(pc, s) {
+      bd[s] = pc; cnt[pc]++; var z = pc * 128 + s;
+      hl ^= ZL[z]; hh ^= ZH[z]; mg += PMG[z]; eg += PEG[z]; ph += PH[pc];
+      if ((pc & 7) === K) king[pc >> 3] = s;
+    }
+    function loadFen(fen) {
+      clear();
+      var part = fen.split(/\s+/), rows = part[0].split('/');
+      for (var i = 0; i < 8; i++) {
+        var f = 0, r = 7 - i;
+        for (var k = 0; k < rows[i].length; k++) {
+          var ch = rows[i][k];
+          if (ch >= '1' && ch <= '8') { f += +ch; continue; }
+          var t = LETTER.indexOf(ch.toLowerCase());
+          put(ch === ch.toLowerCase() ? t | BL : t, r * 16 + f); f++;
+        }
+      }
+      if (part[1] === 'b') { side = BL; hl ^= ZSL; hh ^= ZSH; }
+      if (part[3] && part[3] !== '-') { ep = (part[3].charCodeAt(1) - 49) * 16 + part[3].charCodeAt(0) - 97; if (!epUseful()) ep = -1; else { hl ^= ZEL[ep]; hh ^= ZEH[ep]; } }
+      half = part[4] ? +part[4] || 0 : 0;
+      return api;
+    }
+    function fen() {
+      var out = '';
+      for (var r = 7; r >= 0; r--) {
+        var gap = 0;
+        for (var f = 0; f < 8; f++) {
+          var p = bd[r * 16 + f]; if (!p) { gap++; continue; }
+          if (gap) { out += gap; gap = 0; }
+          var ch = LETTER[p & 7]; out += p & BL ? ch : ch.toUpperCase();
+        }
+        if (gap) out += gap; if (r) out += '/';
+      }
+      return out + (side ? ' b - ' : ' w - ') + (ep < 0 ? '-' : String.fromCharCode(97 + (ep & 7)) + (1 + (ep >> 4))) + ' ' + half + ' 1';
+    }
+    // 길목잡기 칸은 정말 잡을 수 있는 졸이 옆에 있을 때만 남긴다 (같은 모양 되풀이를 바르게 세려고)
+    function epUseful() {
+      if (side === 0) return ((ep - 15) & 0x88) === 0 && bd[ep - 15] === P || ((ep - 17) & 0x88) === 0 && bd[ep - 17] === P;
+      return ((ep + 15) & 0x88) === 0 && bd[ep + 15] === (P | BL) || ((ep + 17) & 0x88) === 0 && bd[ep + 17] === (P | BL);
+    }
+
+    /* ---------- 공격받는가 ---------- */
+    function attacked(s, by) {
+      var t, i, p;
+      if (by === 0) { t = s - 15; if (!(t & 0x88) && bd[t] === P) return true; t = s - 17; if (!(t & 0x88) && bd[t] === P) return true; }
+      else { t = s + 15; if (!(t & 0x88) && bd[t] === 9) return true; t = s + 17; if (!(t & 0x88) && bd[t] === 9) return true; }
+      var kn = N | by, bi = B | by, ro = R | by, qu = Q | by, ki = K | by;
+      if (cnt[kn]) for (i = 0; i < 8; i++) { t = s + NS[i]; if (!(t & 0x88) && bd[t] === kn) return true; }
+      for (i = 0; i < 4; i++) {
+        var d = BS[i]; t = s + d;
+        if (!(t & 0x88)) { p = bd[t]; if (p === ki) return true; while (p === 0) { t += d; if (t & 0x88) break; p = bd[t]; } if (p === bi || p === qu) return true; }
+        d = RS[i]; t = s + d;
+        if (!(t & 0x88)) { p = bd[t]; if (p === ki) return true; while (p === 0) { t += d; if (t & 0x88) break; p = bd[t]; } if (p === ro || p === qu) return true; }
+      }
+      return false;
+    }
+    // 가장 값싼 공격수가 있는 칸
+    function lva(s, by) {
+      var t, i, p, d;
+      if (by === 0) { t = s - 15; if (!(t & 0x88) && bd[t] === P) return t; t = s - 17; if (!(t & 0x88) && bd[t] === P) return t; }
+      else { t = s + 15; if (!(t & 0x88) && bd[t] === 9) return t; t = s + 17; if (!(t & 0x88) && bd[t] === 9) return t; }
+      for (i = 0; i < 8; i++) { t = s + NS[i]; if (!(t & 0x88) && bd[t] === (N | by)) return t; }
+      var qs = -1, rs = -1, ks = -1;
+      for (i = 0; i < 4; i++) {
+        d = BS[i]; t = s + d;
+        if (!(t & 0x88)) { p = bd[t]; if (p === (K | by)) ks = t; while (p === 0) { t += d; if (t & 0x88) break; p = bd[t]; } if (p === (B | by)) return t; if (p === (Q | by)) qs = t; }
+      }
+      for (i = 0; i < 4; i++) {
+        d = RS[i]; t = s + d;
+        if (!(t & 0x88)) { p = bd[t]; if (p === (K | by)) ks = t; while (p === 0) { t += d; if (t & 0x88) break; p = bd[t]; } if (p === (R | by)) rs = t; else if (p === (Q | by)) qs = t; }
+      }
+      return rs >= 0 ? rs : qs >= 0 ? qs : ks;
+    }
+    /* 한 칸에서 잡고 되잡기를 끝까지 했을 때의 득실 */
+    var gain = new Int32Array(40), rmS = new Int32Array(40), rmP = new Int32Array(40);
+    function see(m) {
+      var from = m & 127, to = (m >> 7) & 127, pc = bd[from], by = (pc & 8) ^ 8, d = 0, n = 0;
+      var att = pc & 7, vic = (m >> 17) & 1 ? P : bd[to] & 7, pr = (m >> 14) & 7;
+      gain[0] = SV[vic] + (pr ? SV[pr] - SV[P] : 0); if (pr) att = pr;
+      rmS[n] = from; rmP[n++] = pc; bd[from] = 0;
+      if ((m >> 17) & 1) { var es = pc & 8 ? to + 16 : to - 16; rmS[n] = es; rmP[n++] = bd[es]; bd[es] = 0; }
+      for (;;) {
+        var f = lva(to, by); if (f < 0) break;
+        d++; gain[d] = SV[att] - gain[d - 1];
+        att = bd[f] & 7; rmS[n] = f; rmP[n++] = bd[f]; bd[f] = 0; by ^= 8;
+        if (d > 34) break;
+      }
+      while (d > 0) { if (-gain[d - 1] > gain[d]) gain[d - 1] = gain[d - 1]; else gain[d - 1] = -gain[d]; d--; }
+      while (n > 0) { n--; bd[rmS[n]] = rmP[n]; }
+      return gain[0];
+    }
+
+    /* ---------- 갈 수 있는 수 ---------- */
+    function gen(base, caps) {
+      var n = base, them = side ^ 8, t, i, d, p;
+      for (var s = 0; s < 120; s++) {
+        if (s & 0x88) { s += 7; continue; }
+        var pc = bd[s]; if (pc === 0 || (pc & 8) !== side) continue;
+        switch (pc & 7) {
+          case P:
+            var up = side ? -16 : 16, r = s >> 4, last = side ? 1 : 6, home = side ? 6 : 1;
+            t = s + up;
+            if (!(t & 0x88) && bd[t] === 0) {
+              if (r === last) { mv[n++] = s | t << 7 | Q << 14; if (!caps) { mv[n++] = s | t << 7 | R << 14; mv[n++] = s | t << 7 | B << 14; mv[n++] = s | t << 7 | N << 14; } }
+              else if (!caps) { mv[n++] = s | t << 7; if (r === home && bd[t + up] === 0) mv[n++] = s | (t + up) << 7 | 1 << 18; }
+            }
+            for (i = -1; i <= 1; i += 2) {
+              t = s + up + i; if (t & 0x88) continue; p = bd[t];
+              if (p !== 0 && (p & 8) === them) {
+                if (r === last) { mv[n++] = s | t << 7 | Q << 14; if (!caps) { mv[n++] = s | t << 7 | R << 14; mv[n++] = s | t << 7 | B << 14; mv[n++] = s | t << 7 | N << 14; } }
+                else mv[n++] = s | t << 7;
+              } else if (t === ep) mv[n++] = s | t << 7 | 1 << 17;
+            }
+            break;
+          case N: for (i = 0; i < 8; i++) { t = s + NS[i]; if (t & 0x88) continue; p = bd[t]; if (p === 0 ? !caps : (p & 8) === them) mv[n++] = s | t << 7; } break;
+          case K: for (i = 0; i < 8; i++) { t = s + KS[i]; if (t & 0x88) continue; p = bd[t]; if (p === 0 ? !caps : (p & 8) === them) mv[n++] = s | t << 7; } break;
+          default:
+            var ty = pc & 7, lo = ty === R ? 4 : 0, hi = ty === B ? 4 : 8;
+            for (i = lo; i < hi; i++) {
+              d = i < 4 ? BS[i] : RS[i - 4]; t = s + d;
+              while (!(t & 0x88)) { p = bd[t]; if (p === 0) { if (!caps) mv[n++] = s | t << 7; } else { if ((p & 8) === them) mv[n++] = s | t << 7; break; } t += d; }
+            }
+        }
+      }
+      return n;
+    }
+    function make(m) {
+      var from = m & 127, to = (m >> 7) & 127, pr = (m >> 14) & 7, pc = bd[from], us = pc & 8, cs = to, cap = bd[to], z;
+      if (m & 0x20000) { cs = us ? to + 16 : to - 16; cap = bd[cs]; }
+      uC[sp] = cap; uE[sp] = ep; uF[sp] = half; uL[sp] = hl; uH[sp] = hh; uM[sp] = mg; uG[sp] = eg; uP[sp] = ph; sp++;
+      if (ep >= 0) { hl ^= ZEL[ep]; hh ^= ZEH[ep]; ep = -1; }
+      half++;
+      if (cap) { z = cap * 128 + cs; hl ^= ZL[z]; hh ^= ZH[z]; mg -= PMG[z]; eg -= PEG[z]; ph -= PH[cap]; cnt[cap]--; bd[cs] = 0; half = 0; }
+      bd[from] = 0; z = pc * 128 + from; hl ^= ZL[z]; hh ^= ZH[z]; mg -= PMG[z]; eg -= PEG[z];
+      var np = pc; if (pr) { np = us | pr; cnt[pc]--; cnt[np]++; ph += PH[np]; }
+      bd[to] = np; z = np * 128 + to; hl ^= ZL[z]; hh ^= ZH[z]; mg += PMG[z]; eg += PEG[z];
+      side ^= 8; hl ^= ZSL; hh ^= ZSH;
+      var ty = pc & 7;
+      if (ty === K) king[us >> 3] = to;
+      else if (ty === P) { half = 0; if (m & 0x40000) { ep = (from + to) >> 1; if (epUseful()) { hl ^= ZEL[ep]; hh ^= ZEH[ep]; } else ep = -1; } }
+    }
+    function unmake(m) {
+      var from = m & 127, to = (m >> 7) & 127, pr = (m >> 14) & 7, np = bd[to], us = np & 8, pc = pr ? us | P : np;
+      sp--; side ^= 8;
+      bd[to] = 0; bd[from] = pc; if (pr) { cnt[np]--; cnt[pc]++; }
+      if ((pc & 7) === K) king[us >> 3] = from;
+      var cap = uC[sp];
+      if (cap) { bd[m & 0x20000 ? (us ? to + 16 : to - 16) : to] = cap; cnt[cap]++; }
+      ep = uE[sp]; half = uF[sp]; hl = uL[sp]; hh = uH[sp]; mg = uM[sp]; eg = uG[sp]; ph = uP[sp];
+    }
+    function inCheck() { return attacked(king[side >> 3], side ^ 8); }
+    function legal() {
+      var n = gen(0, false), out = [];
+      for (var i = 0; i < n; i++) { var m = mv[i]; make(m); if (!attacked(king[(side ^ 8) >> 3], side)) out.push(m); unmake(m); }
+      return out;
+    }
+    function perft(d, ply) {
+      ply = ply || 0; var base = ply * STRIDE, n = gen(base, false), t = 0;
+      for (var i = base; i < n; i++) { var m = mv[i]; make(m); if (!attacked(king[(side ^ 8) >> 3], side)) t += d <= 1 ? 1 : perft(d - 1, ply + 1); unmake(m); }
+      return t;
+    }
+    function bareKings() { for (var t = P; t < K; t++) if (cnt[t] || cnt[t | BL]) return false; return true; }
+    function repeats() { var c = 1, lim = Math.max(0, sp - half); for (var i = sp - 4; i >= lim; i -= 2) if (uL[i] === hl && uH[i] === hh) c++; return c; }
+    // 내다보는 길 안에서 되돌아온 모양은 바로 비김, 이미 둔 수들 가운데 있던 모양은 셋째일 때 비김으로 친다
+    var rootSp = 0;
+    function isRep() { var lim = sp - half, n = 0; if (lim < 0) lim = 0; for (var i = sp - 4; i >= lim; i -= 2) if (uL[i] === hl && uH[i] === hh && (i >= rootSp || ++n > 1)) return true; return false; }
+    /* 끝났는가. 둘 수 있는 수가 없으면 그쪽이 진다 (장군이 아니어도) */
+    function status() {
+      if (!legal().length) return { over: true, winner: side ? 1 : 2, why: inCheck() ? 'mate' : 'stuck' };
+      if (bareKings()) return { over: true, winner: 3, why: 'bare' };
+      if (half >= 100) return { over: true, winner: 3, why: 'fifty' };
+      if (repeats() >= 3) return { over: true, winner: 3, why: 'repeat' };
+      return { over: false, winner: 0, why: '' };
+    }
+
+    /* ---------- 판의 값 (둘 차례인 쪽에서 본 값) ---------- */
+    var pf = new Int8Array(20), minW = new Int8Array(10), maxB = new Int8Array(10);
+    function evaluate() {
+      var p = ph > 24 ? 24 : ph, v, s, pc, f, r, i, t, d, x = 0, y = 0; // x 가운데판 덧값, y 끝판 덧값
+      // 졸 줄 정보
+      for (i = 0; i < 10; i++) { pf[i] = 0; pf[i + 10] = 0; minW[i] = 9; maxB[i] = -1; }
+      if (cnt[P] || cnt[9]) for (s = 0; s < 120; s++) {
+        if (s & 0x88) { s += 7; continue; }
+        pc = bd[s]; if (pc === P) { f = (s & 7) + 1; r = s >> 4; pf[f]++; if (r < minW[f]) minW[f] = r; } else if (pc === 9) { f = (s & 7) + 1; r = s >> 4; pf[f + 10]++; if (r > maxB[f]) maxB[f] = r; }
+      }
+      var wk = king[0], bk = king[1];
+      for (s = 0; s < 120; s++) {
+        if (s & 0x88) { s += 7; continue; }
+        pc = bd[s]; if (pc === 0) continue;
+        f = (s & 7) + 1; r = s >> 4; var sg = pc & 8 ? -1 : 1, mob = 0, hit = 0, ek = pc & 8 ? wk : bk;
+        switch (pc & 7) {
+          case P:
+            if (sg > 0) {
+              if (pf[f] > 1) { x -= 8; y -= 12; }
+              if (!pf[f - 1] && !pf[f + 1]) { x -= 8; y -= 10; }
+              if (maxB[f - 1] <= r && maxB[f] <= r && maxB[f + 1] <= r) { d = r * r; x += d; y += 2 * d + 4 * r; }
+            } else {
+              if (pf[f + 10] > 1) { x += 8; y += 12; }
+              if (!pf[f + 9] && !pf[f + 11]) { x += 8; y += 10; }
+              if (minW[f - 1] >= r && minW[f] >= r && minW[f + 1] >= r) { d = (7 - r) * (7 - r); x -= d; y -= 2 * d + 4 * (7 - r); }
+            }
+            break;
+          case N:
+            for (i = 0; i < 8; i++) { t = s + NS[i]; if (t & 0x88) continue; d = bd[t]; if (d === 0 || (d & 8) !== (pc & 8)) mob++; if (near(t, ek)) hit++; }
+            x += sg * (4 * mob - 14 + 5 * hit); y += sg * (3 * mob - 10); break;
+          case B: case R: case Q:
+            var ty = pc & 7, lo = ty === R ? 4 : 0, hi = ty === B ? 4 : 8;
+            for (i = lo; i < hi; i++) {
+              d = i < 4 ? BS[i] : RS[i - 4]; t = s + d;
+              while (!(t & 0x88)) { if (near(t, ek)) hit++; var q = bd[t]; if (q !== 0) { if ((q & 8) !== (pc & 8)) mob++; break; } mob++; t += d; }
+            }
+            if (ty === B) { x += sg * (4 * mob - 20 + 4 * hit); y += sg * (4 * mob - 18); }
+            else if (ty === R) { x += sg * (2 * mob - 10 + 6 * hit); y += sg * (4 * mob - 24); if (!pf[sg > 0 ? f : f + 10]) x += sg * (pf[sg > 0 ? f + 10 : f] ? 8 : 16); }
+            else { x += sg * (mob - 8 + 6 * hit); y += sg * (2 * mob - 20); }
+            break;
+          case K:
+            // 앞을 막아 주는 졸
+            d = sg > 0 ? 16 : -16; var sh = 0;
+            for (i = -1; i <= 1; i++) { t = s + d + i; if (!(t & 0x88) && bd[t] === ((pc & 8) | P)) sh++; }
+            x += sg * 9 * sh; break;
+        }
+      }
+      if (cnt[B] > 1) { x += 22; y += 36; } if (cnt[11] > 1) { x -= 22; y -= 36; }
+      v = ((mg + x) * p + (eg + y) * (24 - p)) / 24;
+      // 왕만 남은 쪽은 구석으로 몬다
+      if (!cnt[P] && !cnt[N] && !cnt[B] && !cnt[R] && !cnt[Q]) v -= drive(wk, bk);
+      else if (!cnt[9] && !cnt[10] && !cnt[11] && !cnt[12] && !cnt[13]) v += drive(bk, wk);
+      v = v | 0;
+      return side ? -v + 8 : v + 8;
+    }
+    function near(a, b) { var df = (a & 7) - (b & 7), dr = (a >> 4) - (b >> 4); return df >= -1 && df <= 1 && dr >= -1 && dr <= 1; }
+    function drive(lone, other) {
+      var f = lone & 7, r = lone >> 4, e = Math.max(Math.abs(2 * f - 7), Math.abs(2 * r - 7)) + Math.min(Math.abs(2 * f - 7), Math.abs(2 * r - 7));
+      return 14 * e + 10 * (14 - Math.abs(f - (other & 7)) - Math.abs(r - (other >> 4)));
+    }
+
+    /* ---------- 찾기 ---------- */
+    var TB = bits || 17, TM = (1 << TB) - 1, tK = new Int32Array(1 << TB), tM = new Int32Array(1 << TB), tI = new Int32Array(1 << TB);
+    var kil = new Int32Array(2 * (MAXPLY + 4)), his = new Int32Array(16 * 128);
+    var nodes = 0, stop = false, hardEnd = 0, sliceEnd = 0;
+    function wipe() { tK.fill(0); tM.fill(0); tI.fill(0); kil.fill(0); his.fill(0); }
+
+    function qs(alpha, beta, ply) {
+      if ((++nodes & 63) === 0 && now() >= hardEnd) stop = true;
+      if (stop) return 0;
+      var sv = evaluate(); if (sv >= beta || ply >= MAXPLY) return sv; if (sv > alpha) alpha = sv;
+      var base = ply * STRIDE, n = gen(base, true), i, j, m, v, best = sv;
+      for (i = base; i < n; i++) { m = mv[i]; v = m & 0x20000 ? P : bd[(m >> 7) & 127] & 7; sc[i] = SV[v] * 16 - SV[bd[m & 127] & 7] + (m & 0x1C000 ? 14000 : 0); }
+      for (i = base; i < n; i++) {
+        var b = i; for (j = i + 1; j < n; j++) if (sc[j] > sc[b]) b = j;
+        m = mv[b]; mv[b] = mv[i]; sc[b] = sc[i]; mv[i] = m;
+        var vt = m & 0x20000 ? P : bd[(m >> 7) & 127] & 7, pr = m & 0x1C000;
+        if (!pr) { if (sv + SV[vt] + 140 <= alpha) continue; if (SV[bd[m & 127] & 7] > SV[vt] && see(m) < 0) continue; }
+        make(m); if (attacked(king[(side ^ 8) >> 3], side)) { unmake(m); continue; }
+        v = -qs(-beta, -alpha, ply + 1); unmake(m);
+        if (stop) return 0;
+        if (v > best) { best = v; if (v > alpha) { alpha = v; if (v >= beta) break; } }
+      }
+      return best;
+    }
+    function order(base, n, ttm, ply) {
+      var k1 = kil[2 * ply], k2 = kil[2 * ply + 1];
+      for (var i = base; i < n; i++) {
+        var m = mv[i], to = (m >> 7) & 127, pc = bd[m & 127], v = m & 0x20000 ? P : bd[to] & 7, w;
+        if (m === ttm) w = 1 << 30;
+        else if (v || m & 0x1C000) { w = SV[v] * 16 - SV[pc & 7] + (m & 0x1C000 ? SV[(m >> 14) & 7] * 16 : 0); w += SV[pc & 7] > SV[v] && !(m & 0x1C000) && see(m) < 0 ? -(1 << 27) : 1 << 28; }
+        else if (m === k1) w = (1 << 27) + 1; else if (m === k2) w = 1 << 27;
+        else w = his[pc * 128 + to];
+        sc[i] = w;
+      }
+    }
+    function pick(i, n) {
+      var b = i, j; for (j = i + 1; j < n; j++) if (sc[j] > sc[b]) b = j;
+      var m = mv[b], s = sc[b]; mv[b] = mv[i]; sc[b] = sc[i]; mv[i] = m; sc[i] = s; return m;
+    }
+    // 잡지 않는 좋은 수를 기억해 다음에 먼저 본다
+    function remember(m, ply, depth) {
+      if (kil[2 * ply] !== m) { kil[2 * ply + 1] = kil[2 * ply]; kil[2 * ply] = m; }
+      var h = bd[m & 127] * 128 + ((m >> 7) & 127); his[h] += depth * depth; if (his[h] > 1 << 24) for (var i = 0; i < his.length; i++) his[i] >>= 1;
+    }
+    function store(depth, score, flag, m, ply) {
+      var ix = hl & TM;
+      if (tK[ix] === hh && flag !== 1 && ((tI[ix] >> 2) & 127) > depth && ((tI[ix] & 3) === 1)) return;
+      if (score > WINS) score += ply; else if (score < -WINS) score -= ply;
+      if (m === 0 && tK[ix] === hh) m = tM[ix];
+      tK[ix] = hh; tM[ix] = m; tI[ix] = (score << 16) | (depth > 127 ? 127 : depth) << 2 | flag; // 1 정확, 2 아래쪽 한계, 3 위쪽 한계
+    }
+    function nullMake() { uE[sp] = ep; uF[sp] = half; uL[sp] = hl; uH[sp] = hh; uC[sp] = 0; uM[sp] = mg; uG[sp] = eg; uP[sp] = ph; sp++; if (ep >= 0) { hl ^= ZEL[ep]; hh ^= ZEH[ep]; ep = -1; } half = 0; side ^= 8; hl ^= ZSL; hh ^= ZSH; }
+    function nullUnmake() { sp--; side ^= 8; ep = uE[sp]; half = uF[sp]; hl = uL[sp]; hh = uH[sp]; }
+    function big() { return cnt[N | side] + cnt[B | side] + cnt[R | side] + cnt[Q | side]; }
+
+    /* 들어가며 볼 것: 바로 값이 나오면 rv에 담고 true */
+    var rv = 0, eA = 0, eB = 0, eM = 0, eC = false;
+    function enter(depth, alpha, beta, ply) {
+      if ((++nodes & 63) === 0 && now() >= hardEnd) stop = true;
+      if (stop) { rv = 0; return true; }
+      if (half >= 100 || isRep() || (ph === 0 && bareKings())) { rv = 0; return true; }
+      if (alpha < -MATE + ply) alpha = -MATE + ply; if (beta > MATE - ply - 1) beta = MATE - ply - 1;
+      if (alpha >= beta) { rv = alpha; return true; }
+      eC = attacked(king[side >> 3], side ^ 8);
+      if (eC) depth++;
+      if (depth <= 0 || ply >= MAXPLY) { rv = qs(alpha, beta, ply); return true; }
+      eM = 0; var ix = hl & TM;
+      if (tK[ix] === hh) {
+        var inf = tI[ix], v = inf >> 16, fl = inf & 3; eM = tM[ix];
+        if (beta - alpha === 1 && ((inf >> 2) & 127) >= depth) {
+          if (v > WINS) v -= ply; else if (v < -WINS) v += ply;
+          if (fl === 1 || (fl === 2 && v >= beta) || (fl === 3 && v <= alpha)) { rv = v; return true; }
+        }
+      }
+      eA = alpha; eB = beta; return false;
+    }
+    function search(depth, alpha, beta, ply, canNull) {
+      if (enter(depth, alpha, beta, ply)) return rv;
+      alpha = eA; beta = eB; var ttm = eM, chk = eC, v; if (chk) depth++;
+      var pv = beta - alpha > 1, ev = chk ? 0 : evaluate(), a0 = alpha;
+      if (!pv && !chk) {
+        if (depth <= 3 && ev - 130 * depth >= beta && beta > -WINS) return ev;
+        if (canNull && depth >= 3 && ev >= beta && big() > 1) {
+          nullMake(); v = -search(depth - 3 - (depth > 6 ? 1 : 0), -beta, -beta + 1, ply + 1, false); nullUnmake();
+          if (stop) return 0; if (v >= beta && v < WINS) return v;
+        }
+      }
+      var base = ply * STRIDE, n = gen(base, false), best = -32000, bm = 0, cntL = 0;
+      order(base, n, ttm, ply);
+      for (var i = base; i < n; i++) {
+        var m = pick(i, n), quiet = bd[(m >> 7) & 127] === 0 && !(m & 0x3C000), w = sc[i];
+        make(m); if (attacked(king[(side ^ 8) >> 3], side)) { unmake(m); continue; }
+        cntL++;
+        var gc = attacked(king[side >> 3], side ^ 8);
+        if (!pv && !chk && !gc && cntL > 1 && best > -WINS) {
+          if (quiet && depth <= 3 && ev + 110 * depth + 40 <= alpha) { unmake(m); continue; }
+          if (w < -(1 << 26) && depth <= 3) { unmake(m); continue; }
+        }
+        if (cntL === 1) v = -search(depth - 1, -beta, -alpha, ply + 1, true);
+        else {
+          var r = 0; if (depth >= 3 && cntL > 3 && quiet && !chk && !gc) { r = cntL > 12 ? 2 : 1; if (pv && r > 1) r = 1; if (w > 1 << 26) r = 0; }
+          v = -search(depth - 1 - r, -alpha - 1, -alpha, ply + 1, true);
+          if (r && v > alpha) v = -search(depth - 1, -alpha - 1, -alpha, ply + 1, true);
+          if (v > alpha && v < beta) v = -search(depth - 1, -beta, -alpha, ply + 1, true);
+        }
+        unmake(m); if (stop) return 0;
+        if (v > best) { best = v; bm = m; if (v > alpha) { alpha = v; if (v >= beta) { if (quiet) remember(m, ply, depth); break; } } }
+      }
+      if (!cntL) return -MATE + ply;
+      store(depth, best, best >= beta ? 2 : best > a0 ? 1 : 3, bm, ply);
+      return best;
+    }
+    /* search와 똑같지만 중간에 쉬어 갈 수 있다 (위쪽 깊이에서만 쓴다) */
+    function* searchY(depth, alpha, beta, ply, canNull) {
+      if (depth <= 2) { if (now() >= sliceEnd) yield; return search(depth, alpha, beta, ply, canNull); }
+      if (enter(depth, alpha, beta, ply)) return rv;
+      alpha = eA; beta = eB; var ttm = eM, chk = eC, v; if (chk) depth++;
+      var pv = beta - alpha > 1, ev = chk ? 0 : evaluate(), a0 = alpha;
+      if (!pv && !chk) {
+        if (depth <= 3 && ev - 130 * depth >= beta && beta > -WINS) return ev;
+        if (canNull && depth >= 3 && ev >= beta && big() > 1) {
+          nullMake(); v = -(yield* searchY(depth - 3 - (depth > 6 ? 1 : 0), -beta, -beta + 1, ply + 1, false)); nullUnmake();
+          if (stop) return 0; if (v >= beta && v < WINS) return v;
+        }
+      }
+      var base = ply * STRIDE, n = gen(base, false), best = -32000, bm = 0, cntL = 0;
+      order(base, n, ttm, ply);
+      for (var i = base; i < n; i++) {
+        var m = pick(i, n), quiet = bd[(m >> 7) & 127] === 0 && !(m & 0x3C000), w = sc[i];
+        make(m); if (attacked(king[(side ^ 8) >> 3], side)) { unmake(m); continue; }
+        cntL++;
+        var gc = attacked(king[side >> 3], side ^ 8);
+        if (!pv && !chk && !gc && cntL > 1 && best > -WINS) {
+          if (quiet && depth <= 3 && ev + 110 * depth + 40 <= alpha) { unmake(m); continue; }
+          if (w < -(1 << 26) && depth <= 3) { unmake(m); continue; }
+        }
+        if (cntL === 1) v = -(yield* searchY(depth - 1, -beta, -alpha, ply + 1, true));
+        else {
+          var r = 0; if (depth >= 3 && cntL > 3 && quiet && !chk && !gc) { r = cntL > 12 ? 2 : 1; if (pv && r > 1) r = 1; if (w > 1 << 26) r = 0; }
+          v = -(yield* searchY(depth - 1 - r, -alpha - 1, -alpha, ply + 1, true));
+          if (r && v > alpha) v = -(yield* searchY(depth - 1, -alpha - 1, -alpha, ply + 1, true));
+          if (v > alpha && v < beta) v = -(yield* searchY(depth - 1, -beta, -alpha, ply + 1, true));
+        }
+        unmake(m); if (stop) return 0;
+        if (v > best) { best = v; bm = m; if (v > alpha) { alpha = v; if (v >= beta) { if (quiet) remember(m, ply, depth); break; } } }
+      }
+      if (!cntL) return -MATE + ply;
+      store(depth, best, best >= beta ? 2 : best > a0 ? 1 : 3, bm, ply);
+      return best;
+    }
+    /* 생각하기. o = {depth, time, noise, miss, rand}
+     * 낮은 단계는 얕게 보고(depth), 값에 흔들림(noise)을 주고, 가끔 되잡히는 것을 못 본다(miss). */
+    function* think(o) {
+      var t0 = now(), maxD = o.depth || 30, rnd = o.rand || Math.random, noise = o.noise || 0, i, v, m;
+      rootSp = sp; hardEnd = t0 + (o.time || 400) * .95 - 8; /* 멈춘 뒤 되돌아오는 시간까지 생각 시간 안에 든다 */ stop = false; nodes = 0; kil.fill(0); for (i = 0; i < his.length; i++) his[i] >>= 3;
+      var root = o.only || legal(), best = null; if (!root.length) return null;
+      var list = []; for (i = 0; i < root.length; i++) list.push({ m: root[i], v: 0 });
+      if (list.length === 1 && !o.full) return { move: list[0].m, score: 0, depth: 0, nodes: 0, ms: 0 };
+      if (noise || o.miss) {
+        // 낮은 단계: 모든 수의 값을 따로 매긴다
+        for (var dd = 1; dd <= maxD; dd++) {
+          for (i = 0; i < list.length; i++) {
+            m = list[i].m; make(m);
+            v = -(yield* searchY(dd - 1, -MATE, MATE, 1, true)); unmake(m);
+            if (stop) break; list[i].v = v;
+          }
+          if (stop) break;
+          list.sort(function (a, b) { return b.v - a.v; });
+        }
+        stop = false; hardEnd = Infinity;
+        var bv = -1e9;
+        for (i = 0; i < list.length; i++) {
+          v = list[i].v;
+          if (o.miss && rnd() < o.miss) { make(list[i].m); var se = -evaluate(); unmake(list[i].m); if (se > v) v = se; }
+          if (v < WINS) v += (rnd() + rnd() + rnd() - 1.5) * noise;
+          if (v > bv) { bv = v; best = list[i]; }
+        }
+        return { move: best.m, score: best.v, depth: maxD, nodes: nodes, ms: now() - t0 };
+      }
+      // 처음 순서: 얕은 값
+      for (i = 0; i < list.length; i++) { make(list[i].m); list[i].v = -qs(-MATE, MATE, 1); unmake(list[i].m); }
+      list.sort(function (a, b) { return b.v - a.v; });
+      best = { move: list[0].m, score: list[0].v, depth: 0 };
+      for (var d = 1; d <= maxD; d++) {
+        var alpha = -MATE, done = 0, cur = null;
+        for (i = 0; i < list.length; i++) {
+          m = list[i].m; make(m);
+          if (i === 0) v = -(yield* searchY(d - 1, -MATE, -alpha, 1, true));
+          else {
+            v = -(yield* searchY(d - 1, -alpha - 1, -alpha, 1, true));
+            if (v > alpha && !stop) v = -(yield* searchY(d - 1, -MATE, -alpha, 1, true));
+          }
+          unmake(m); if (stop) break;
+          done++; list[i].v = v > alpha || i === 0 ? v : -MATE - i;
+          if (v > alpha || i === 0) { alpha = v; cur = { move: m, score: v, depth: d }; }
+        }
+        if (cur) best = cur;
+        if (stop) break;
+        list.sort(function (a, b) { return b.v - a.v; });
+        if (best.score > WINS && MATE - best.score <= d) break;   // 이기는 길을 끝까지 봤다
+        if (best.score < -WINS && MATE + best.score <= d) break;
+        if (now() - t0 > (o.time || 400) * 0.6 && d >= 4) break;  // 다음 깊이는 어차피 못 끝낸다
+      }
+      best.nodes = nodes; best.ms = now() - t0; stop = false; hardEnd = Infinity;
+      return best;
+    }
+    /* 한 번에 끝까지 (시험용, 짧은 생각용) */
+    function thinkSync(o) { sliceEnd = Infinity; var g = think(o), r; do r = g.next(); while (!r.done); return r.value; }
+    /* ms만큼만 하고 쉬기. 끝났으면 결과, 아니면 undefined */
+    function slice(g, ms) { sliceEnd = now() + ms; var r = g.next(); return r.done ? (r.value || null) : undefined; }
+
+    /* ---------- 판 옮겨 담기 ---------- */
+    function snapshot() {
+      var h = Math.min(half, sp), L = [], H = [];
+      for (var i = sp - h; i < sp; i++) { L.push(uL[i]); H.push(uH[i]); }
+      return { b: bd.slice(), side: side, ep: ep, half: half, L: L, H: H };
+    }
+    function load(s) {
+      if (typeof s === 'string') return loadFen(s);
+      clear();
+      for (var i = 0; i < 120; i++) if (!(i & 0x88) && s.b[i]) put(s.b[i], i);
+      if (s.side) { side = BL; hl ^= ZSL; hh ^= ZSH; }
+      ep = s.ep; if (ep >= 0) { hl ^= ZEL[ep]; hh ^= ZEH[ep]; }
+      half = s.half; sp = s.L.length;
+      for (i = 0; i < sp; i++) { uL[i] = s.L[i]; uH[i] = s.H[i]; uF[i] = 0; }
+      return api;
+    }
+    function points(by) { var v = 0; for (var t = P; t <= Q; t++) v += POINT[t] * cnt[t | by]; return v; }
+
+    var api = {
+      load: load, snapshot: snapshot, fen: fen, legal: legal, make: make, unmake: unmake, perft: perft, status: status, inCheck: inCheck,
+      attacked: attacked, see: see, lva: lva, evaluate: evaluate, points: points, think: think, thinkSync: thinkSync, slice: slice, wipe: wipe, repeats: repeats,
+      at: function (s) { return bd[s]; }, turn: function () { return side; }, kingAt: function (i) { return king[i]; }, count: function (pc) { return cnt[pc]; },
+      nullMake: nullMake, nullUnmake: nullUnmake, half: function () { return half; }, nodes: function () { return nodes; },
+      qsearch: function () { hardEnd = Infinity; stop = false; return qs(-MATE, MATE, 0); },
+      fixed: function (d, gen) { hardEnd = Infinity; sliceEnd = Infinity; stop = false; nodes = 0; if (!gen) return search(d, -MATE, MATE, 0, true); var g = searchY(d, -MATE, MATE, 0, true), r; do r = g.next(); while (!r.done); return r.value; }
+    };
+    return api;
+  }
+
+  /* ---------- 군대 뽑기 ----------
+   * 단계마다 두 군대의 점수 합이 정해져 있다. 말 열다섯의 점수는 모두 홀수라 합도 늘 홀수다. */
+  var STAGES = [null,
+    { me: 49, op: 25 }, { me: 47, op: 25 }, { me: 47, op: 27 }, { me: 45, op: 29 }, { me: 43, op: 31 },
+    { me: 41, op: 33 }, { me: 41, op: 35 }, { me: 39, op: 37 }, { me: 39, op: 39 }, { me: 37, op: 41 }
+  ];
+  // 컴퓨터 실력. depth 내다보는 수, noise 값의 흔들림, miss 되잡히는 것을 못 볼 확률, time 생각 시간(ms)
+  var LEVELS = [null,
+    { depth: 1, noise: 420, miss: 0.65, time: 300 }, { depth: 1, noise: 320, miss: 0.50, time: 300 }, { depth: 1, noise: 240, miss: 0.36, time: 300 },
+    { depth: 1, noise: 170, miss: 0.25, time: 300 }, { depth: 1, noise: 120, miss: 0.16, time: 300 }, { depth: 1, noise: 80, miss: 0.08, time: 300 },
+    { depth: 2, noise: 110, miss: 0.10, time: 300 }, { depth: 3, noise: 45, miss: 0.03, time: 400 }, { depth: 4, noise: 15, miss: 0, time: 450 }, { depth: 40, noise: 0, miss: 0, time: 480 }
+  ];
+  function drawArmy(total, rnd) {
+    // 판마다 말 종류의 치우침이 달라서, 어떤 판은 나이트가 많고 어떤 판은 룩이 많다
+    var a = [], sum = 0, i, wt = [0, 0.36, 0.18 * (0.1 + 2 * rnd()), 0.18 * (0.1 + 2 * rnd()), 0.15 * (0.1 + 2 * rnd()), 0.12 * (0.1 + 2 * rnd())], all = 0;
+    for (i = 1; i <= 5; i++) all += wt[i];
+    function one() { var x = rnd() * all; for (var t = 1; t < 5; t++) { x -= wt[t]; if (x < 0) return t; } return Q; }
+    for (i = 0; i < 15; i++) { a.push(one()); sum += POINT[a[i]]; }
+    for (var k = 0; k < 4000; k++) {
+      var q = 0, p = 0; for (i = 0; i < 15; i++) { if (a[i] === Q) q++; if (a[i] === P) p++; }
+      if (sum === total && q <= 4 && p >= 2 && p <= 12) return a;
+      i = (rnd() * 15) | 0; var t = one(), ns = sum - POINT[a[i]] + POINT[t];
+      if (Math.abs(ns - total) < Math.abs(sum - total) || rnd() < 0.15) { a[i] = t; sum = ns; }
+    }
+    a = [Q, R, R, B, B, N, N, P, P, P, P, P, P, P, P]; return a;
+  }
+  // 졸은 앞줄 쪽에 더 많이 세운다
+  function placeArmy(list, rnd, front) {
+    var sq = [], i, j, t; for (i = 0; i < 16; i++) if (i !== 4) sq.push(i); // 0~7 뒷줄(4는 왕), 8~15 앞줄
+    var a = list.slice(); for (i = a.length - 1; i > 0; i--) { j = (rnd() * (i + 1)) | 0; t = a[i]; a[i] = a[j]; a[j] = t; }
+    for (i = 0; i < 7; i++) if (a[i] === P && rnd() < front) { // 뒷줄 졸을 앞줄의 다른 말과 바꾼다
+      var c = []; for (j = 7; j < 15; j++) if (a[j] !== P) c.push(j);
+      if (c.length) { j = c[(rnd() * c.length) | 0]; t = a[i]; a[i] = a[j]; a[j] = t; }
+    }
+    var out = new Int8Array(16); out[4] = K; for (i = 0; i < 15; i++) out[sq[i]] = a[i];
+    return out;
+  }
+  var STANDARD = [R, N, B, Q, K, B, N, R, P, P, P, P, P, P, P, P];
+  function boardOf(w, b) {
+    var bd = new Int8Array(128), i;
+    for (i = 0; i < 16; i++) { var f = i & 7, r = i >> 3; if (w[i]) bd[r * 16 + f] = w[i]; if (b[i]) bd[(7 - r) * 16 + f] = b[i] | BL; }
+    return { b: bd, side: 0, ep: -1, half: 0, L: [], H: [] };
+  }
+  /* 시작하자마자 큰 말이 그냥 잡히거나 왕이 공격받는 자리는 버리고 다시 뽑는다 */
+  function deal(stage, rnd, eng) {
+    var st = STAGES[stage], best = null, bestBad = 1e9, tries = 0;
+    for (; tries < 60; tries++) {
+      var s = boardOf(placeArmy(drawArmy(st.me, rnd), rnd, 0.6), placeArmy(drawArmy(st.op, rnd), rnd, 0.6));
+      eng.load(s); if (eng.attacked(eng.kingAt(0), BL) || eng.attacked(eng.kingAt(1), 0)) continue;
+      var v0 = eng.evaluate(), mine = eng.qsearch() - v0;                 // 내가 먼저 두어 얻는 것
+      eng.nullMake(); var v1 = eng.evaluate(), his = eng.qsearch() - v1; eng.nullUnmake(); // 가만있을 때 잃는 것
+      var bad = Math.max(0, mine - 220) + Math.max(0, his - 130);
+      if (bad < bestBad) {
+        if (bad === 0) { var d = eng.fixed(3, false) - v0; if (d > 320 || d < -170) bad = Math.abs(d); }
+        if (bad < bestBad) { bestBad = bad; best = s; }
+      }
+      if (bestBad === 0) break;
+    }
+    best.tries = tries + 1; best.bad = bestBad; return best;
+  }
+  function standard() { return boardOf(STANDARD, STANDARD); }
+
+  /* ---------- 사람에게 보여 줄 것 ---------- */
+  var NAME = ['', '폰', '나이트', '비숍', '룩', '퀸', '왕'];
+  function bat(w) { return (w.charCodeAt(w.length - 1) - 0xAC00) % 28 !== 0; }
+  function eul(t) { return NAME[t] + (bat(NAME[t]) ? '을' : '를'); }
+  function iga(t) { return NAME[t] + (bat(NAME[t]) ? '이' : '가'); }
+  function wa(t) { return NAME[t] + (bat(NAME[t]) ? '과' : '와'); }
+  function hitSq(e, m) { var t = mTo(m); return mEp(m) ? (e.turn() ? t + 16 : t - 16) : t; } // 잡히는 말이 있는 칸
+  /* 둘 차례인 쪽의 말 가운데, 가만두면 손해를 보며 잡히는 말. mate는 상대가 다음 수에 끝낼 수 있는 수 */
+  function threats(e) {
+    var out = { at: [], by: [], mate: 0 }; if (e.inCheck()) return out;
+    e.nullMake();
+    var L = e.legal();
+    for (var i = 0; i < L.length; i++) {
+      var m = L[i], t = hitSq(e, m);
+      if (e.at(t) && e.see(m) > 0) { var k = out.at.indexOf(t); if (k < 0) { out.at.push(t); out.by.push(mFrom(m)); } }
+      if (!out.mate) { e.make(m); if (!e.legal().length) out.mate = m; e.unmake(m); }
+    }
+    e.nullUnmake(); return out;
+  }
+  /* 이 수로 간 말이 바로 잡힐 만한가 (상대가 잡아도 손해가 아닐 때) */
+  function danger(e, m) {
+    var t = mTo(m), r = false; e.make(m);
+    var L = e.legal(); for (var i = 0; i < L.length; i++) if (e.at(hitSq(e, L[i])) && hitSq(e, L[i]) === t && e.see(L[i]) >= 0) { r = true; break; }
+    e.unmake(m); return r;
+  }
+  /* 두고 나서 거저 잡히는 내 말이 없는 수들 (힌트가 어려운 맞공격보다 쉬운 수를 먼저 고르게) */
+  function calm(e) {
+    return e.legal().filter(function (m) {
+      e.make(m); var L = e.legal(), ok = true; for (var i = 0; i < L.length && ok; i++) if (e.at(hitSq(e, L[i])) && e.see(L[i]) > 0) ok = false; e.unmake(m); return ok;
+    });
+  }
+  /* 힌트 수의 까닭 한 줄. 모두 판에서 확인한 사실만 말한다. at은 함께 짚어 줄 칸 */
+  function explain(e, m, score) {
+    var f = mFrom(m), t = mTo(m), op = e.turn() ^ 8, pc = e.at(f) & 7, hs = hitSq(e, m), cap = e.at(hs) & 7, pr = mPromo(m);
+    var chk = e.inCheck(), th = threats(e), net = cap || pr ? e.see(m) : 0, i, k, before = e.legal().length;
+    var checker = -1; if (chk) checker = e.lva(e.kingAt(e.turn() >> 3), op);
+    var already = wins(e);                           // 움직이기 전부터 노리던 것
+    e.make(m);
+    var reply = e.legal(), gives = e.inCheck(), lost = [], again = false, still = false, aim = [], after = 0;
+    for (i = 0; i < reply.length; i++) {
+      var q = reply[i], h = hitSq(e, q); if (e.at(h)) { if (h === t) again = true; if (e.see(q) > 0 && lost.indexOf(h) < 0) lost.push(h); }
+      if (th.mate && !still) { e.make(q); if (!e.legal().length) still = true; e.unmake(q); }
+    }
+    if (reply.length) { e.nullMake(); if (!gives) { aim = wins(e).filter(function (x) { return already.indexOf(x) < 0; }); after = e.legal().length; } e.nullUnmake(); }
+    e.unmake(m);
+    function say(s, at) { return { text: s, at: at || [] }; }
+    function worst(list) { return list.sort(function (a, b) { return SV[e.at(b) & 7] - SV[e.at(a) & 7]; })[0]; }
+    if (!reply.length) return gives ? say('외통이다. 상대 왕이 피할 곳이 없다.', [e.kingAt(op >> 3)]) : say('상대가 움직일 수 있는 말이 없어진다. 그러면 이긴다.');
+    if (score > WINS) { k = (MATE - score + 1) >> 1; return say('이 수부터 몰면 ' + k + '수 안에 이긴다.', [e.kingAt(op >> 3)]); }
+    if (chk) {
+      if (pc === K) return say(cap ? '장군을 받았다. 왕이 ' + eul(cap) + ' 잡으며 피한다.' : '장군을 받았다. 왕이 안전한 칸으로 피한다.', [checker]);
+      if (hs === checker) return say('장군을 건 ' + eul(cap) + ' 잡는다.', [checker]);
+      return say('장군을 받았다. ' + iga(pc) + ' 사이를 막는다.', [checker]);
+    }
+    if (th.mate && !still) return say('그냥 두면 다음 수에 왕이 잡힌다. 막아야 한다.', [mFrom(th.mate), e.kingAt(e.turn() >> 3)]);
+    if (pr) return say(iga(P) + ' 끝 줄에 닿아 ' + NAME[pr] + '으로 바뀐다.');
+    if (cap && net >= 60) return say(again ? eul(cap) + ' 잡는다. 되잡혀도 이득이다.' : eul(cap) + ' 거저 잡을 수 있다.', [hs]);
+    k = th.at.indexOf(f);
+    if (k >= 0 && lost.indexOf(t) < 0) return say('가만두면 ' + iga(pc) + ' 잡힌다. 안전한 칸으로 피한다.', [th.by[k]]);
+    var saved = th.at.filter(function (x) { return x !== f && lost.indexOf(x) < 0; });
+    if (saved.length) { var w = worst(saved); k = th.at.indexOf(w); return hs === th.by[k] && cap ? say(eul(e.at(w) & 7) + ' 노리던 ' + eul(cap) + ' 잡는다.', [w]) : say('가만두면 ' + iga(e.at(w) & 7) + ' 잡힌다. 막아야 한다.', [w, th.by[k]]); }
+    if (cap) return say(net < 0 ? '지금은 손해로 보여도, 몇 수 뒤에 더 얻는다.' : pc === cap ? iga(pc) + ' 서로 하나씩 맞바뀐다.' : wa(pc) + ' ' + eul(cap) + ' 맞바꾼다.', [hs]);
+    if (aim.length > 1) { worst(aim); k = e.at(aim[0]) & 7; i = e.at(aim[1]) & 7; return say((k === i ? NAME[k] + ' 둘을' : wa(k) + ' ' + eul(i)) + ' 한꺼번에 노린다.', aim.slice(0, 2)); }
+    if (gives) return say('장군이다. 왕을 몰아붙인다.', [e.kingAt(op >> 3)]);
+    if (aim.length) return say('다음에 ' + eul(e.at(aim[0]) & 7) + ' 잡으려고 노린다.', aim);
+    if (pc === P && (e.turn() ? 7 - (t >> 4) : t >> 4) >= 4) return say('폰을 끝 줄로 보낸다. 닿으면 퀸으로 바뀐다.');
+    if (after > before) return say('내 말들이 갈 수 있는 칸이 ' + before + '개에서 ' + after + '개로 는다.');
+    return say('잡히는 말 없이 자리를 다진다.');
+  }
+  // 둘 차례인 쪽이 이득을 보며 잡을 수 있는 칸들
+  function wins(e) {
+    var out = [], L = e.legal(); for (var i = 0; i < L.length; i++) { var h = hitSq(e, L[i]); if (e.at(h) && e.see(L[i]) > 0 && out.indexOf(h) < 0) out.push(h); } return out;
+  }
+
+  return {
+    NAME: NAME, threats: threats, danger: danger, calm: calm, explain: explain,
+    STAGES: STAGES, LEVELS: LEVELS, deal: deal, standard: standard, drawArmy: drawArmy, placeArmy: placeArmy, boardOf: boardOf,
+    P: P, N: N, B: B, R: R, Q: Q, K: K, BL: BL, POINT: POINT, MATE: MATE, WINS: WINS, Engine: Engine,
+    from: mFrom, to: mTo, promo: mPromo, isEp: mEp
+  };
+})();
+if (typeof module !== 'undefined') module.exports = Chess;
+</script>
+<script>
+'use strict';
+(function () {
+  STDG.init('mixed-chess');
+  var C = Chess, $ = function (id) { return document.getElementById(id); };
+  var LS = 'stdg:mixed-chess:';
+  function lsGet(k, d) { try { var v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } }
+  function lsDel(k) { try { localStorage.removeItem(LS + k); } catch (e) { /* 저장이 막힌 브라우저 */ } }
+  var HOW = ['',
+    '앞으로 한 칸 간다. 잡을 때만 비스듬히 한 칸 간다. 둘째 줄에서는 두 칸도 간다.',
+    'ㄴ자로 뛴다. 사이에 있는 말도 넘는다.',
+    '비스듬한 길로 끝까지 간다.',
+    '가로와 세로로 끝까지 간다.',
+    '가로, 세로, 비스듬히 어디로든 끝까지 간다.',
+    '어느 쪽이든 한 칸 간다. 잡히면 지니 지켜야 한다.'];
+
+  var opt = lsGet('opt', null) || {}; opt.rule = opt.rule === 'old' ? 'old' : 'new'; opt.help = opt.help !== false;
+  opt.stage = opt.stage || {}; ['new', 'old'].forEach(function (r) { var s = opt.stage[r] | 0; opt.stage[r] = s >= 1 && s <= 10 ? s : 1; });
+  // U는 화면이 쓰는 판, A는 컴퓨터가 생각하는 판. 생각하는 동안에도 화면이 제 판을 볼 수 있게 나눈다.
+  var U = C.Engine(8), A = C.Engine(17);
+  var start = null, hist = [], seq = [], last = null, st = { over: false }, lost = { w: [], b: [] };
+  var sel = -1, moves = [], foe = -1, hint = null, busy = false, hinting = false, gen = 0, undos = 0, hints = 0, counted = false, warn = { at: [], mate: 0 };
+
+  /* ---------- 판 그리기 ---------- */
+  var SQ = {}, MK = {}, pcs = {}, layer = $('layer');
+  for (var r = 7; r >= 0; r--) for (var f = 0; f < 8; f++) {
+    var a = document.createElement('div'), b = document.createElement('div'), s = r * 16 + f;
+    a.className = 'sq ' + ((r + f) & 1 ? 'l' : 'd'); b.className = 'mk'; $('grid').appendChild(a); $('marks').appendChild(b); SQ[s] = a; MK[s] = b;
+  }
+  function art(pc) { return '<svg class="pc ' + (pc & 8 ? 'b' : 'w') + '"><use href="#pc' + (pc & 7) + '"/></svg>'; }
+  function place(el, s) { el.style.transform = 'translate(' + (s & 7) * 100 + '%,' + (7 - (s >> 4)) * 100 + '%)'; }
+  function addPiece(pc, s) { var el = document.createElement('div'); el.className = 'pz'; el.innerHTML = art(pc); place(el, s); layer.appendChild(el); pcs[s] = el; }
+  function drawAll() { layer.textContent = ''; pcs = {}; for (var s = 0; s < 120; s++) if (!(s & 0x88) && U.at(s)) addPiece(U.at(s), s); }
+  // 한 수를 움직여 보인다
+  function slide(m, by) {
+    var f = C.from(m), t = C.to(m), el = pcs[f], cs = C.isEp(m) ? (by ? t + 16 : t - 16) : t, dead = pcs[cs], pr = C.promo(m);
+    if (dead) { dead.classList.add('gone'); setTimeout(function () { dead.remove(); }, 180); delete pcs[cs]; }
+    delete pcs[f]; pcs[t] = el; layer.appendChild(el); void el.offsetWidth; place(el, t);
+    if (pr) setTimeout(function () { el.innerHTML = art(by | pr); }, 150);
+  }
+  function caps(el, list) { el.innerHTML = list.slice().sort(function (a, b) { return (b & 7) - (a & 7); }).map(art).join(''); }
+
+  function paint() {
+    var s, k, i, risky = false;
+    for (k in SQ) { SQ[k].className = SQ[k].className.slice(0, 4); MK[k].className = 'mk'; }
+    if (last) { SQ[last[0]].classList.add('last'); SQ[last[1]].classList.add('last'); }
+    if (U.inCheck()) SQ[U.kingAt(U.turn() >> 3)].classList.add('chk');
+    if (opt.help && !st.over && U.turn() === 0 && !busy) warn.at.forEach(function (s) { MK[s].classList.add('thr'); });
+    if (sel >= 0) {
+      SQ[sel].classList.add('sel');
+      for (i = 0; i < moves.length; i++) {
+        s = C.to(moves[i].m); MK[s].classList.add(U.at(s) ? 'cap' : 'go');
+        if (opt.help && moves[i].risk) { MK[s].classList.add('risk'); risky = true; }
+      }
+    }
+    if (foe >= 0) { SQ[foe].classList.add('sel'); foeMoves(foe).forEach(function (s) { MK[s].classList.add('foe'); if (U.at(s)) MK[s].classList.add('hit'); }); }
+    var ar = $('arrow');
+    if (hint) {
+      SQ[hint.to].classList.add('ht'); hint.at.forEach(function (s) { if (s !== hint.to && s !== hint.from) SQ[s].classList.add('why'); });
+      var x1 = (hint.from & 7) + .5, y1 = 7.5 - (hint.from >> 4), x2 = (hint.to & 7) + .5, y2 = 7.5 - (hint.to >> 4), d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+      var hx = x2 - ux * .12, hy = y2 - uy * .12, bx = hx - ux * .36, by = hy - uy * .36;
+      ar.innerHTML = '<line x1="' + (x1 + ux * .3) + '" y1="' + (y1 + uy * .3) + '" x2="' + bx + '" y2="' + by + '"/><path d="M' + hx + ' ' + hy + 'L' + (bx - uy * .24) + ' ' + (by + ux * .24) + 'L' + (bx + uy * .24) + ' ' + (by - ux * .24) + 'z"/>';
+    }
+    ar.style.display = hint ? '' : 'none';
+    return risky;
+  }
+  // 상대 말이 지금 갈 수 있는 칸 (상대 차례라고 치고)
+  function foeMoves(s) {
+    var out = []; if (U.inCheck()) return out;
+    U.nullMake(); U.legal().forEach(function (m) { if (C.from(m) === s) out.push(C.to(m)); }); U.nullUnmake(); return out;
+  }
+
+  function tip(html) { $('tip').innerHTML = html; }
+  function ui() {
+    var risky = paint(), mine = U.turn() === 0;
+    $('ptB').textContent = U.points(8); $('ptW').textContent = U.points(0);
+    caps($('capB'), lost.w); caps($('capW'), lost.b);
+    $('think').hidden = !busy;
+    $('stNow').textContent = '단계 ' + opt.stage[opt.rule]; $('stDown').disabled = opt.stage[opt.rule] <= 1; $('stUp').disabled = opt.stage[opt.rule] >= 10;
+    Array.prototype.forEach.call($('ruleSeg').children, function (b) { b.classList.toggle('on', b.dataset.v === opt.rule); });
+    $('undoBtn').disabled = !hist.length; $('hintBtn').disabled = st.over || busy || hinting;
+    $('hintBtn').textContent = hinting ? '찾는 중' : '힌트';
+    $('helpBtn').textContent = opt.help ? '도움 켬' : '도움 끔'; $('helpBtn').setAttribute('aria-pressed', opt.help);
+    var rc = lsGet('rec', {}), x = rc[opt.rule] || { w: 0, l: 0, d: 0, top: 0 };
+    $('rec').textContent = (opt.rule === 'new' ? '새 규칙' : '원래 규칙') + ' 기록: ' + x.w + '승 ' + x.l + '패' + (x.d ? ' ' + x.d + '무' : '') + (x.top ? ' · 이긴 가장 높은 단계 ' + x.top : '');
+    if (st.over) tip('<b>' + endTitle() + '</b><br><span class="sub">' + endWhy() + '</span>');
+    else if (hint) tip('<span class="good">힌트</span> ' + C.NAME[U.at(hint.from) & 7] + (U.at(hint.from) & 7 ? ': ' : '') + hint.text);
+    else if (sel >= 0) {
+      var t = U.at(sel) & 7;
+      tip('<b>' + C.NAME[t] + '</b>' + (t < 6 ? ' <span class="sub">' + C.POINT[t] + '점</span> ' : ' ') + HOW[t] +
+        (!moves.length ? '<br><span class="sub">지금은 갈 수 있는 칸이 없다.</span>' : risky ? '<br><span class="sub"><span class="ring"></span> 여기로 가면 잡힐 수 있다.</span>' : ''));
+    } else if (foe >= 0) { t = U.at(foe) & 7; tip('<b>상대 ' + C.NAME[t] + '</b>' + (t < 6 ? ' <span class="sub">' + C.POINT[t] + '점</span> ' : ' ') + HOW[t] + (foeMoves(foe).length ? '<br><span class="sub"><span class="dia"></span> 이 말이 갈 수 있는 칸</span>' : '')); }
+    else if (!mine) tip('<span class="sub">상대가 둘 차례다.</span>');
+    else if (U.inCheck()) tip('<span class="hot">장군!</span> 왕이 공격받고 있다. 피하거나, 막거나, 공격한 말을 잡는다.');
+    else if (opt.help && warn.mate) tip('<span class="hot">조심!</span> 그냥 두면 상대가 다음 수에 왕을 잡는다.');
+    else if (opt.help && warn.at.length) tip('내 차례. <span class="bang">!</span> 붙은 말은 지금 잡힐 수 있다.');
+    else if (!seq.length) tip('흰 말이 내 군대다. 말을 누르면 갈 수 있는 칸이 보인다.' + (opt.rule === 'new' ? '<br><span class="sub">군대 점수 ' + U.points(0) + ' 대 ' + U.points(8) + '</span>' : ''));
+    else tip('<span class="sub">내 차례. 움직일 말을 누른다.</span>');
+  }
+
+  /* ---------- 흐름 ---------- */
+  function save() { lsSet('game', { v: 1, rule: opt.rule, stage: opt.stage[opt.rule], b: Array.from(start.b), seq: seq, undos: undos, hints: hints, counted: counted }); }
+  function begin(pos, keep) {
+    gen++; busy = hinting = false; start = pos; hist = []; seq = []; last = null; sel = foe = -1; moves = []; hint = null; lost = { w: [], b: [] }; undos = hints = 0; counted = false;
+    U.load({ b: Int8Array.from(pos.b), side: 0, ep: -1, half: 0, L: [], H: [] }); A.wipe(); st = U.status(); closePromo();
+    if (!keep) { STDG.start(); STDG.hideOverlay(); save(); }
+    drawAll(); look(); ui();
+  }
+  function newGame() { begin(opt.rule === 'old' ? C.standard() : C.deal(opt.stage.new, Math.random, U)); }
+  function look() { warn = st.over || U.turn() !== 0 ? { at: [], mate: 0 } : C.threats(U); }
+  function ask(go) {
+    if (seq.length < 8 || st.over) { go(); return; }
+    STDG.overlay('새 판을 시작할까?', '두던 판은 사라진다.', [{ label: '계속 두기' }, { label: '새 판', primary: true, onClick: go }]);
+  }
+  function play(m, quiet) {
+    var by = U.turn(), f = C.from(m), t = C.to(m), cs = C.isEp(m) ? (by ? t + 16 : t - 16) : t, dead = U.at(cs);
+    hist.push({ snap: U.snapshot(), last: last, lw: lost.w.slice(), lb: lost.b.slice() });
+    if (dead) lost[dead & 8 ? 'b' : 'w'].push(dead);
+    U.make(m); seq.push(m); last = [f, t]; sel = foe = -1; moves = []; hint = null; st = U.status();
+    if (quiet) return;
+    slide(m, by); look(); save();
+    if (st.over) { finish(); ui(); } else if (U.turn() === 8) think(); else ui();
+  }
+  var chan = typeof MessageChannel !== 'undefined' ? new MessageChannel() : null, jobs = [];
+  if (chan) chan.port1.onmessage = function () { var j = jobs.shift(); if (j) j(); };
+  function soon(fn) { if (chan) { jobs.push(fn); chan.port2.postMessage(0); } else setTimeout(fn, 0); }
+  // 생각을 10ms씩 잘라 한다. 화면이 멈추지 않는다.
+  function run(o, done) {
+    var g = gen, t0 = performance.now(), it; A.load(U.snapshot()); it = A.think(o);
+    (function step() { if (g !== gen) return; var r = A.slice(it, 10); if (r === undefined) soon(step); else done(r, performance.now() - t0); })();
+  }
+  function think() {
+    busy = true; ui();
+    run(C.LEVELS[opt.stage[opt.rule]], function (r, ms) {
+      var g = gen; setTimeout(function () { if (g !== gen) return; busy = false; play(r.move); }, Math.max(0, 300 - ms));
+    });
+  }
+  function askHint() {
+    if (st.over || busy || hinting || U.turn() !== 0) return;
+    hinting = true; hints++; sel = foe = -1; moves = []; hint = null; ui();
+    function tell(r) { hinting = false; var x = C.explain(U, r.move, r.score); hint = { from: C.from(r.move), to: C.to(r.move), text: x.text, at: x.at }; save(); ui(); }
+    run({ time: 340, full: true }, function (r) {
+      var easy = r.score > C.WINS || U.inCheck() ? [] : C.calm(U);
+      if (!easy.length || easy.indexOf(r.move) >= 0) { tell(r); return; }
+      // 가장 센 수가 내 말을 걸어 둔 채 맞서는 수라면, 값이 비슷한 쉬운 수를 알려 준다
+      run({ time: 160, full: true, only: easy }, function (q) { tell(q && q.score >= r.score - 80 ? q : r); });
+    });
+  }
+  function undo() {
+    if (!hist.length) return;
+    gen++; busy = hinting = false; var h;
+    do { h = hist.pop(); seq.pop(); } while (h.snap.side !== 0 && hist.length);
+    U.load(h.snap); last = h.last; lost = { w: h.lw, b: h.lb }; st = U.status(); sel = foe = -1; moves = []; hint = null; undos++;
+    closePromo(); STDG.hideOverlay(); drawAll(); look(); save(); ui();
+  }
+  function endTitle() { return st.winner === 1 ? '이겼다' : st.winner === 2 ? '졌다' : '비겼다'; }
+  function endWhy() {
+    if (st.why === 'mate') return st.winner === 1 ? '상대 왕이 꼼짝 못 한다.' : '내 왕이 빠져나갈 곳이 없다.';
+    if (st.why === 'stuck') return st.winner === 1 ? '상대가 움직일 수 있는 말이 없다.' : '내가 움직일 수 있는 말이 없다.';
+    return st.why === 'bare' ? '둘 다 왕만 남았다.' : st.why === 'repeat' ? '같은 모양이 세 번 나왔다.' : '쉰 수 동안 잡은 말도, 움직인 폰도 없었다.';
+  }
+  function finish() {
+    var win = st.winner === 1, stage = opt.stage[opt.rule], top = false;
+    if (!counted) { // 되돌려 다시 끝내도 한 판은 한 번만 센다
+      counted = true; STDG.finish({ win: win, score: stage });
+      var rc = lsGet('rec', {}), x = rc[opt.rule] || { w: 0, l: 0, d: 0, top: 0 };
+      if (win) x.w++; else if (st.winner === 2) x.l++; else x.d++;
+      rc[opt.rule] = x; lsSet('rec', rc);
+    }
+    if (win) { rc = lsGet('rec', {}); x = rc[opt.rule] || { w: 1, l: 0, d: 0, top: 0 }; if (stage > (x.top || 0)) { x.top = stage; top = true; rc[opt.rule] = x; lsSet('rec', rc); if (opt.rule === 'new') STDG.best(stage, 'high'); } }
+    lsDel('game');
+    var line = '단계 ' + stage + ' · ' + Math.ceil(seq.length / 2) + '수' + (undos ? ' · 되돌리기 ' + undos : '') + (hints ? ' · 힌트 ' + hints : ''), btn;
+    if (win && stage < 10) btn = [{ label: '판 보기' }, { label: '단계 ' + (stage + 1) + '로', primary: true, onClick: function () { setStage(stage + 1); } }];
+    else if (win) { btn = [{ label: '판 보기' }, { label: '새 군대', primary: true, onClick: newGame }]; line += '\n마지막 단계까지 이겼다.'; }
+    else btn = [{ label: '되돌리기', onClick: undo }, { label: '같은 군대', onClick: function () { begin(start); } }, { label: opt.rule === 'old' ? '다시' : '새 군대', primary: true, onClick: newGame }];
+    if (!win && opt.rule === 'old') btn.splice(1, 1);
+    var g = gen; setTimeout(function () { if (g === gen) STDG.overlay(endTitle(), endWhy() + '\n' + line + (top && stage > 1 ? '\n가장 높이 이긴 단계다.' : ''), btn); }, 450);
+  }
+  function setStage(n) { opt.stage[opt.rule] = n; lsSet('opt', opt); newGame(); }
+
+  /* ---------- 손대기 ---------- */
+  function sqAt(e) { var q = $('bd').getBoundingClientRect(), f = Math.floor((e.clientX - q.left) / q.width * 8), r = 7 - Math.floor((e.clientY - q.top) / q.height * 8); return f < 0 || f > 7 || r < 0 || r > 7 ? -1 : r * 16 + f; }
+  function pickUp(s) { sel = s; foe = -1; hint = null; moves = U.legal().filter(function (m) { return C.from(m) === s; }).map(function (m) { return { m: m, risk: opt.help && C.danger(U, m) }; }); }
+  function tryTo(s) {
+    var L = moves.filter(function (x) { return C.to(x.m) === s; }); if (!L.length) return false;
+    if (L.length > 1) openPromo(L); else play(L[0].m); return true;
+  }
+  var drag = null;
+  $('bd').addEventListener('pointerdown', function (e) {
+    if (e.button || $('promo').classList.contains('show')) return; e.preventDefault();
+    var s = sqAt(e); if (s < 0 || st.over || busy) return;
+    if (sel >= 0 && s !== sel && tryTo(s)) return;
+    var p = U.at(s);
+    if (p && !(p & 8)) { var again = sel === s; pickUp(s); ui(); drag = { id: e.pointerId, s: s, x: e.clientX, y: e.clientY, on: false, again: again, el: pcs[s] }; try { $('bd').setPointerCapture(e.pointerId); } catch (x) { /* 흉내 낸 손가락 */ } }
+    else { sel = -1; moves = []; hint = null; foe = p && foe !== s ? s : -1; ui(); }
+  });
+  $('bd').addEventListener('pointermove', function (e) {
+    if (!drag || drag.id !== e.pointerId) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.on && dx * dx + dy * dy > 64) { drag.on = true; drag.el.classList.add('drag'); layer.appendChild(drag.el); }
+    if (drag.on) { var q = $('bd').getBoundingClientRect(), c = q.width / 8; drag.el.style.transform = 'translate(' + (e.clientX - q.left - c / 2) + 'px,' + (e.clientY - q.top - c * (e.pointerType === 'mouse' ? .5 : .9)) + 'px)'; }
+  });
+  function drop(e) {
+    if (!drag || drag.id !== e.pointerId) return; var d = drag; drag = null;
+    if (!d.on) { if (d.again) { sel = -1; moves = []; ui(); } return; }
+    d.el.classList.remove('drag'); d.el.classList.add('still'); setTimeout(function () { d.el.classList.remove('still'); }, 30);
+    var s = e.type === 'pointerup' ? sqAt(e) : -1; place(d.el, s >= 0 && s !== d.s && moves.some(function (x) { return C.to(x.m) === s; }) ? s : d.s);
+    if (s >= 0 && s !== d.s) tryTo(s);
+  }
+  $('bd').addEventListener('pointerup', drop); $('bd').addEventListener('pointercancel', drop);
+
+  function openPromo(L) {
+    var row = $('promoRow'); row.textContent = '';
+    L.sort(function (a, b) { return C.promo(b.m) - C.promo(a.m); }).forEach(function (x) {
+      var b = document.createElement('button'); b.innerHTML = art(C.promo(x.m)) + C.NAME[C.promo(x.m)];
+      b.onclick = function () { closePromo(); play(x.m); }; row.appendChild(b);
+    });
+    $('promo').classList.add('show');
+  }
+  function closePromo() { $('promo').classList.remove('show'); }
+  $('promo').addEventListener('pointerdown', function (e) { if (e.target === $('promo')) { closePromo(); if (sel >= 0 && pcs[sel]) place(pcs[sel], sel); ui(); } e.stopPropagation(); });
+
+  $('newBtn').onclick = function () { ask(newGame); };
+  $('undoBtn').onclick = undo; $('hintBtn').onclick = askHint;
+  $('helpBtn').onclick = function () { opt.help = !opt.help; lsSet('opt', opt); if (sel >= 0) pickUp(sel); ui(); };
+  $('stDown').onclick = function () { ask(function () { setStage(opt.stage[opt.rule] - 1); }); };
+  $('stUp').onclick = function () { ask(function () { setStage(opt.stage[opt.rule] + 1); }); };
+  $('ruleSeg').onclick = function (e) { var b = e.target.closest('button'); if (!b || b.dataset.v === opt.rule) return; ask(function () { opt.rule = b.dataset.v; lsSet('opt', opt); newGame(); }); };
+  $('whoTable').innerHTML = [6, 5, 4, 3, 2, 1].map(function (t) { return art(t) + '<span><b>' + C.NAME[t] + '</b>' + (t < 6 ? ' ' + C.POINT[t] + '점' : '') + ' · ' + HOW[t] + '</span>'; }).join('');
+
+  // 두던 판이 남아 있으면 이어서 둔다
+  (function () {
+    var g = lsGet('game', null), ok = false;
+    if (g && g.v === 1 && g.seq && g.seq.length && g.b && g.b.length === 128) {
+      try {
+        opt.rule = g.rule === 'old' ? 'old' : 'new'; opt.stage[opt.rule] = g.stage;
+        begin({ b: Int8Array.from(g.b) }, true); ok = true;
+        for (var i = 0; i < g.seq.length && ok; i++) { if (U.legal().indexOf(g.seq[i]) < 0) ok = false; else play(g.seq[i], true); }
+        if (ok) { undos = g.undos | 0; hints = g.hints | 0; counted = !!g.counted; drawAll(); look(); ui(); if (st.over) ok = false; else if (U.turn() === 8) think(); }
+      } catch (e) { ok = false; }
+    }
+    if (!ok) newGame();
+  })();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>틈 사이 날기 · STDGames</title>
+<meta name="claude:search" content="틈 사이 날기: 손 빠르기 아케이드. 규칙: 누를 때마다 떠오른다. 기둥 사이 틈을 지나간다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  #cv { border-radius: 14px; box-shadow: var(--shadow); cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>틈 사이 날기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">누를 때마다 떠오른다. 기둥 사이 틈을 지나간다.</p>
+  <div class="hud">
+    <div class="stat"><b id="score">0</b><span>지난 틈</span></div>
+    <div class="stat"><b id="best">-</b><span>최고</span></div>
+    <div class="stat"><b id="runs">0</b><span>판 수</span></div>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>종이비행기가 대나무 숲을 날아갑니다. 판을 누를 때마다(스페이스, 위 화살표도 됨) 위로 톡 떠오르고, 가만두면 떨어집니다.</li>
+      <li>대나무 사이 틈을 하나 지날 때마다 1점. 대나무나 땅에 닿으면 끝입니다. 위쪽 끝에 닿으면 튕겨 나올 뿐 끝나지 않습니다.</li>
+      <li>처음 몇 개 틈은 넓고 높낮이 차이도 작습니다. 지날수록 틈이 좁아지고 빨라지며, 틈의 높이 차이도 커집니다.</li>
+      <li>떨어진 뒤 잠깐 있다가 다시 누르면 바로 새 판이 시작됩니다.</li>
+      <li>P나 Esc를 누르면 멈춘다. 다른 탭으로 가도 멈추고, 누르면 이어 한다.</li>
+      <li>요령: 길게 연타하기보다 떨어지는 걸 기다렸다가 한 번씩 톡톡 누르세요.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+var GF = (function () {
+  const WW = 400, WH = 640, GROUND = 596, PX = 120, PR = 11;
+  const G = 1750, FLAP = -510, MAXFALL = 720, COLW = 62;
+  const lerp = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
+  // i번째 틈의 크기, 간격, 빠르기
+  const gapSize = i => lerp(215, 148, i / 35);
+  const spacing = i => lerp(255, 215, i / 30);
+  const speed = i => lerp(160, 225, i / 40);
+  const maxShift = i => lerp(85, 165, i / 25);
+  function create(rng) {
+    const st = { rng, y: WH * 0.45, vy: 0, cols: [], made: 0, score: 0, over: false, started: false, t: 0, bonk: 0 };
+    addCol(st, WW + 120);
+    return st;
+  }
+  function addCol(st, x) {
+    const i = st.made++, gap = gapSize(i), prev = st.cols.length ? st.cols[st.cols.length - 1].gy : WH * 0.45;
+    const lo = gap / 2 + 50, hi = GROUND - gap / 2 - 40, m = maxShift(i);
+    let gy = i === 0 ? WH * 0.45 : prev + (st.rng() * 2 - 1) * m;
+    gy = Math.max(lo, Math.min(hi, gy));
+    st.cols.push({ x, gy, gap, i, passed: false });
+  }
+  function flap(st) {
+    if (st.over) return false;
+    st.started = true; st.vy = FLAP;
+    return true;
+  }
+  function circRect(px, py, r, x0, y0, x1, y1) {
+    const cx = Math.max(x0, Math.min(x1, px)), cy = Math.max(y0, Math.min(y1, py));
+    return (px - cx) ** 2 + (py - cy) ** 2 < r * r;
+  }
+  function hitCol(st, c) {
+    const top = c.gy - c.gap / 2, bot = c.gy + c.gap / 2;
+    return circRect(PX, st.y, PR, c.x, -1000, c.x + COLW, top) || circRect(PX, st.y, PR, c.x, bot, c.x + COLW, GROUND + 100);
+  }
+  // 고정 시간 한 걸음. 돌려주는 값: 'pass' | 'die' | null
+  function step(st, dt) {
+    st.t += dt;
+    if (!st.started) { st.y = WH * 0.45 + Math.sin(st.t * 3) * 8; return null; }
+    st.vy = Math.min(MAXFALL, st.vy + G * dt);
+    st.y += st.vy * dt;
+    if (st.y < PR) { st.y = PR; st.vy = Math.max(0, st.vy); st.bonk = 0.2; }
+    if (st.over) { if (st.y > GROUND - PR) { st.y = GROUND - PR; st.vy = 0; } return null; }
+    const v = speed(st.score);
+    let ev = null;
+    for (const c of st.cols) {
+      c.x -= v * dt;
+      if (!c.passed && c.x + COLW < PX - PR) { c.passed = true; st.score++; ev = 'pass'; }
+      if (c.x < PX + PR && c.x + COLW > PX - PR && hitCol(st, c)) { st.over = true; return 'die'; }
+    }
+    if (st.y > GROUND - PR) { st.y = GROUND - PR; st.over = true; return 'die'; }
+    st.cols = st.cols.filter(c => c.x + COLW > -20);
+    const last = st.cols[st.cols.length - 1];
+    if (last.x < WW + 40 - spacing(last.i)) addCol(st, last.x + spacing(last.i));
+    return ev;
+  }
+  return { WW, WH, GROUND, PX, PR, COLW, FLAP, create, flap, step, gapSize, spacing, speed, maxShift };
+})();
+if (typeof module !== 'undefined') module.exports = GF;
+</script>
+<script>
+'use strict';
+STDG.init('gap-flyer');
+const $ = id => document.getElementById(id);
+const cv = $('cv'), area = $('area'), ctx = cv.getContext('2d');
+let C = {}, S = 1, st = null, acc = 0, last = 0, shake = 0, parts = [], trail = [], deadAt = 0, time = 0, runs = 0, flash = 0, pulse = 0, rot = 0, newBest = false, hills = [];
+let skyGrad = null, bestV = null, paused = false, cw = 0, ch = 0;
+const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+// 배열을 새로 만들지 않고 살아 있는 것만 남긴다 (한 장면마다 쓰레기를 만들지 않게)
+function prune(a, alive) { let k = 0; for (let i = 0; i < a.length; i++) if (alive(a[i])) a[k++] = a[i]; a.length = k; }
+const DT = 1 / 120;
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  ['--panel', '--ink', '--muted', '--line', '--bad', '--bg'].forEach(k => C[k.slice(2)] = cs.getPropertyValue(k).trim());
+  C.dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  C.sky = C.dark ? ['#16233a', '#2b3c56'] : ['#fbe3c8', '#cfe3ef'];
+  C.hill = C.dark ? ['#1f3a3a', '#24463f'] : ['#b9d8c4', '#9cc7aa'];
+  C.bam = C.dark ? '#4f9a5a' : '#5fae63'; C.bamD = C.dark ? '#3a7a44' : '#468f4d'; C.bamL = C.dark ? '#a6d08a' : '#cfe9a8';
+  C.ground = C.dark ? '#2c3b2a' : '#a8c98a'; C.groundD = C.dark ? '#22301f' : '#8db36f';
+  C.plane = '#ffffff'; C.planeD = C.dark ? '#c7cdd6' : '#d6dbe2';
+  skyGrad = ctx.createLinearGradient(0, 0, 0, GF.WH);
+  skyGrad.addColorStop(0, C.sky[0]); skyGrad.addColorStop(1, C.sky[1]);
+}
+function resize() {
+  const w = Math.min(area.clientWidth, 520), hMax = window.innerHeight * 0.68;
+  S = Math.min(w / GF.WW, hMax / GF.WH);
+  cw = Math.floor(GF.WW * S); ch = Math.floor(GF.WH * S); const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function newRun() {
+  st = GF.create(STDG.rng((Date.now() ^ (Math.random() * 1e9)) >>> 0));
+  parts.length = 0; trail.length = 0; shake = 0; flash = 0; rot = 0; newBest = false; acc = 0; paused = false;
+  hud();
+}
+function hud() {
+  $('score').textContent = st.score;
+  try { bestV = STDG.stats().best; } catch (e) { bestV = null; }
+  $('best').textContent = bestV === null ? '-' : bestV;
+  $('runs').textContent = runs;
+}
+function press() {
+  if (paused) { paused = false; last = 0; }
+  if (st.over) {
+    if (time - deadAt < 0.45) return;
+    newRun();
+  }
+  if (!st.started) { runs++; STDG.start(); hud(); }
+  GF.flap(st);
+  pulse = 1;
+  for (let i = 0; i < 4; i++) parts.push({ x: GF.PX - 10, y: st.y + 6, vx: -60 - Math.random() * 60, vy: 40 + Math.random() * 60, t: 0, life: 0.35, col: C.dark ? 'rgba(255,255,255,.5)' : 'rgba(255,255,255,.9)', r: 2.5 });
+}
+function die() {
+  shake = RM.matches ? 0 : 1; flash = RM.matches ? 0.4 : 1; deadAt = time;
+  for (let i = 0; i < 18; i++) { const a = Math.random() * 6.283, s = 80 + Math.random() * 220; parts.push({ x: GF.PX, y: st.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 80, t: 0, life: 0.6 + Math.random() * 0.5, col: i % 2 ? C.plane : C.planeD, r: 3 + Math.random() * 3, paper: true, rot: Math.random() * 6 }); }
+  newBest = STDG.best(st.score, 'high');
+  STDG.finish({ win: false, score: st.score });
+  hud();
+}
+function step(dt) {
+  time += dt;
+  const ev = GF.step(st, dt);
+  if (ev === 'pass') { hud(); pulse = Math.max(pulse, 0.6); const c = st.cols.find(c => c.passed && c.i === st.score - 1); if (c) for (let i = 0; i < 8; i++) parts.push({ x: c.x + GF.COLW / 2, y: c.gy + (Math.random() - 0.5) * c.gap * 0.6, vx: (Math.random() - 0.5) * 80, vy: (Math.random() - 0.5) * 80, t: 0, life: 0.5, col: C.bamL, r: 2.5, leaf: true, rot: Math.random() * 6 }); }
+  if (ev === 'die') die();
+  const target = st.over ? 1.4 : st.started ? Math.max(-0.45, Math.min(1.1, st.vy / 650)) : Math.sin(st.t * 3) * 0.08;
+  rot += (target - rot) * Math.min(1, dt * (st.vy < 0 ? 18 : 7));
+  if (st.started && !st.over && Math.floor(time * 60) % 3 === 0) trail.push({ x: GF.PX - 12, y: st.y + 2, t: 0 });
+  const v = st.started && !st.over ? GF.speed(st.score) : 0;
+  for (const p of trail) { p.t += dt; p.x -= v * dt; }
+  prune(trail, p => p.t < 0.45);
+  for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.paper ? 300 : 0) * dt; p.vx *= 0.97; if (p.rot !== undefined) p.rot += dt * 6; }
+  prune(parts, p => p.t < p.life);
+  shake = Math.max(0, shake - dt * 2.5); flash = Math.max(0, flash - dt * 4); pulse = Math.max(0, pulse - dt * 4);
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function bamboo(x, y0, y1, capTop) {
+  const w = GF.COLW;
+  if (y1 - y0 < 1) return;
+  ctx.fillStyle = C.bam; ctx.fillRect(x + 4, y0, w - 8, y1 - y0);
+  ctx.fillStyle = C.bamD; ctx.fillRect(x + w - 16, y0, 8, y1 - y0);
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x + 12, y0, 6, y1 - y0);
+  // 마디: 틈에서부터 같은 간격
+  const edge = capTop ? y0 : y1, dir = capTop ? 1 : -1;
+  for (let k = 1; k < 12; k++) {
+    const ny = edge + dir * (k * 78 - 20);
+    if (ny < y0 || ny > y1) continue;
+    ctx.fillStyle = C.bamD; rr(x, ny - 4, w, 8, 4); ctx.fill();
+    ctx.fillStyle = C.bamL; ctx.fillRect(x + 6, ny - 1.5, w - 12, 2);
+  }
+  // 잘린 끝
+  ctx.fillStyle = C.bamD; rr(x, edge - (capTop ? 0 : 10), w, 10, 4); ctx.fill();
+  ctx.fillStyle = C.bamL; ctx.beginPath(); ctx.ellipse(x + w / 2, edge + (capTop ? 4 : -4), w / 2 - 7, 3, 0, 0, 7); ctx.fill();
+  // 잎 한 장
+  ctx.fillStyle = C.bam; ctx.save(); ctx.translate(x + w - 4, edge + dir * 30); ctx.rotate(dir * 0.5);
+  ctx.beginPath(); ctx.ellipse(14, 0, 16, 4.5, 0, 0, 7); ctx.fill(); ctx.restore();
+}
+function draw() {
+  ctx.save();
+  ctx.scale(S, S);
+  const sh = shake * shake * 10;
+  ctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
+  ctx.fillStyle = skyGrad; ctx.fillRect(-20, -20, GF.WW + 40, GF.WH + 40);
+  // 먼 언덕 (느린 흐름)
+  const far = (time * (st.started && !st.over ? 18 : 6)) % 400, near = (time * (st.started && !st.over ? 40 : 12)) % 300;
+  ctx.fillStyle = C.hill[0];
+  ctx.beginPath(); ctx.moveTo(-20, GF.GROUND);
+  for (let x = -20; x <= GF.WW + 40; x += 20) ctx.lineTo(x, GF.GROUND - 120 - Math.sin((x + far) / 70) * 30 - Math.sin((x + far) / 33) * 12);
+  ctx.lineTo(GF.WW + 40, GF.GROUND); ctx.fill();
+  ctx.fillStyle = C.hill[1];
+  ctx.beginPath(); ctx.moveTo(-20, GF.GROUND);
+  for (let x = -20; x <= GF.WW + 40; x += 20) ctx.lineTo(x, GF.GROUND - 55 - Math.sin((x + near) / 48) * 18);
+  ctx.lineTo(GF.WW + 40, GF.GROUND); ctx.fill();
+  // 대나무
+  for (const c of st.cols) {
+    bamboo(c.x, -10, c.gy - c.gap / 2, false);
+    bamboo(c.x, c.gy + c.gap / 2, GF.GROUND, true);
+  }
+  // 땅
+  ctx.fillStyle = C.ground; ctx.fillRect(-20, GF.GROUND, GF.WW + 40, GF.WH - GF.GROUND + 20);
+  ctx.fillStyle = C.groundD;
+  const go = (st.started && !st.over ? time * GF.speed(st.score) : 0) % 24;
+  for (let x = -go; x < GF.WW + 24; x += 24) ctx.fillRect(x, GF.GROUND + 4, 12, 4);
+  // 꼬리 자국
+  for (const p of trail) { ctx.globalAlpha = 0.5 * (1 - p.t / 0.45); ctx.fillStyle = C.plane; ctx.beginPath(); ctx.arc(p.x, p.y, 2.2 * (1 - p.t / 0.45) + 0.5, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  // 종이비행기
+  ctx.save(); ctx.translate(GF.PX, st.y); ctx.rotate(rot);
+  const sc = 1.35 * (1 + pulse * 0.12); ctx.scale(sc, sc);
+  ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.moveTo(17, 3); ctx.lineTo(-13, -6); ctx.lineTo(-7, 3); ctx.lineTo(-13, 11); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = C.planeD; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-7, 1); ctx.lineTo(-14, 9); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = C.plane; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-14, -10); ctx.lineTo(-7, 1); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = C.planeD; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-10, -4); ctx.stroke();
+  ctx.restore();
+  for (const p of parts) {
+    ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.col;
+    if (p.paper || p.leaf) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); if (p.leaf) { ctx.beginPath(); ctx.ellipse(0, 0, p.r * 2, p.r * 0.7, 0, 0, 7); ctx.fill(); } else ctx.fillRect(-p.r, -p.r * 0.6, p.r * 2, p.r * 1.2); ctx.restore(); }
+    else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 - p.t / p.life), 0, 7); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+  if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (flash * 0.5) + ')'; ctx.fillRect(-20, -20, GF.WW + 40, GF.WH + 40); }
+  // 글자
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const ink = C.dark ? '#f2f4f7' : '#2a2f36';
+  if (st.started) {
+    ctx.font = '800 ' + (54 + pulse * 8) + 'px system-ui, sans-serif';
+    ctx.fillStyle = C.dark ? 'rgba(0,0,0,.25)' : 'rgba(255,255,255,.6)'; ctx.fillText(st.score, GF.WW / 2 + 2, 74);
+    ctx.fillStyle = ink; ctx.fillText(st.score, GF.WW / 2, 72);
+  } else {
+    ctx.fillStyle = ink; ctx.font = '700 26px system-ui, sans-serif'; ctx.fillText('누르면 날아오릅니다', GF.WW / 2, 170);
+    ctx.font = '500 17px system-ui, sans-serif'; ctx.globalAlpha = 0.75; ctx.fillText('대나무 사이 틈을 지나가세요', GF.WW / 2, 205); ctx.globalAlpha = 1;
+  }
+  if (st.over && time - deadAt > 0.35) {
+    const a = Math.min(1, (time - deadAt - 0.35) * 5);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = C.dark ? 'rgba(20,24,30,.82)' : 'rgba(255,255,255,.88)'; rr(60, 230, GF.WW - 120, 150, 18); ctx.fill();
+    ctx.fillStyle = ink; ctx.font = '700 24px system-ui, sans-serif'; ctx.fillText(newBest ? '새 최고 기록!' : '부딪혔습니다', GF.WW / 2, 268);
+    ctx.font = '500 18px system-ui, sans-serif';
+    ctx.fillText('틈 ' + st.score + '개 · 최고 ' + (bestV === null ? st.score : bestV), GF.WW / 2, 305);
+    ctx.globalAlpha = a * (0.6 + 0.4 * Math.sin(time * 5));
+    ctx.font = '700 17px system-ui, sans-serif'; ctx.fillText('누르면 바로 다시', GF.WW / 2, 344);
+    ctx.globalAlpha = 1;
+  }
+  if (paused) {
+    ctx.fillStyle = C.dark ? 'rgba(20,24,30,.82)' : 'rgba(255,255,255,.88)'; rr(60, 240, GF.WW - 120, 120, 18); ctx.fill();
+    ctx.fillStyle = ink; ctx.font = '700 26px system-ui, sans-serif'; ctx.fillText('멈춤', GF.WW / 2, 282);
+    ctx.font = '500 18px system-ui, sans-serif'; ctx.fillText('누르면 이어 한다', GF.WW / 2, 322);
+  }
+  ctx.restore();
+}
+function frame(t) {
+  const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
+  if (!paused) { acc += dt; while (acc >= DT) { step(DT); acc -= DT; } }
+  draw();
+  requestAnimationFrame(frame);
+}
+cv.addEventListener('pointerdown', e => { e.preventDefault(); press(); });
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') { e.preventDefault(); if (!e.repeat) press(); }
+  else if ((e.code === 'KeyP' || e.code === 'Escape') && st.started && !st.over) { e.preventDefault(); paused = !paused; last = 0; }
+});
+// 다른 탭으로 가면 멈춘다. 돌아와서 누르면 이어 한다
+document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden && st.started && !st.over) paused = true; });
+$('newBtn').addEventListener('click', () => { newRun(); });
+window.addEventListener('resize', resize);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', readColors);
+readColors(); resize(); newRun();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

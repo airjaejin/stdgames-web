@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>행성 합치기 · STDGames</title>
+<meta name="claude:search" content="행성 합치기: 손 빠르기 게임. 규칙: 떨어뜨린 것이 같은 것과 닿으면 한 단계 커진다. 통이 넘치면 끝. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .wrap { padding-bottom: 12px; }
+  .hud { margin: 4px 0 8px; }
+  .hud .stat.next { display: flex; align-items: center; gap: 6px; padding: 2px 10px; }
+  .hud .stat.next canvas { width: 34px; height: 34px; }
+  #cv { border-radius: 16px; box-shadow: var(--shadow); cursor: crosshair; }
+  #strip { display: block; margin: 8px auto 0; }
+  .hud .snd { min-width: 44px; min-height: 44px; align-self: center; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow); cursor: pointer; font-size: 18px; padding: 0 8px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>행성 합치기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">떨어뜨린 것이 같은 것과 닿으면 한 단계 커진다. 통이 넘치면 끝.</p>
+  <div class="hud">
+    <div class="stat"><b id="score">0</b><span>점수</span></div>
+    <div class="stat"><b id="best">-</b><span>최고</span></div>
+    <div class="stat next"><canvas id="nextCv" width="68" height="68"></canvas><span>다음</span></div>
+    <button class="snd" id="soundBtn" aria-label="소리 끔">🔇</button>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <canvas id="strip"></canvas>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>통 위에서 손가락(마우스)을 좌우로 움직여 겨누고, 떼면(클릭하면) 떨어집니다.</li>
+      <li>같은 천체 둘이 닿으면 하나로 합쳐져 다음 단계가 됩니다: 먼지 → 운석 → 달 → 화성 → 지구 → 해왕성 → 토성 → 목성 → 태양 → 블랙홀. 블랙홀 둘이 만나면 함께 사라지며 큰 점수.</li>
+      <li>떨어뜨리는 것은 앞의 다섯 단계 중에서 나옵니다. 위 칸의 '다음'을 보고 계획하세요.</li>
+      <li>통 위쪽 점선 위로 천체가 2초 넘게 머물면 끝납니다. 위험하면 선이 빨갛게 깜박입니다.</li>
+      <li>점수: 합쳐서 생긴 단계가 높을수록 많이 받습니다.</li>
+      <li>키보드: ← → 로 겨누고 스페이스로 떨어뜨립니다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 행성 합치기 물리 (DOM 없음, Node 시험용). 단위: 통 너비 360, 높이 560, 아래가 +y */
+var PlanetCore = (function () {
+  const W = 360, H = 560, DANGER_Y = 96, DROP_Y = 44;
+  const TIERS = [
+    { name: '먼지',   r: 12 },
+    { name: '운석',   r: 16.5 },
+    { name: '달',     r: 22 },
+    { name: '화성',   r: 28.5 },
+    { name: '지구',   r: 36 },
+    { name: '해왕성', r: 44.5 },
+    { name: '토성',   r: 54 },
+    { name: '목성',   r: 64.5 },
+    { name: '태양',   r: 76 },
+    { name: '블랙홀', r: 89 },
+  ];
+  const POINTS = [0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55];
+  const P = {
+    gravity: 1500, substeps: 4, iters: 5, slop: 0.35, beta: 0.45, maxCorr: 3,
+    restitution: 0.12, bounceMin: 90, mu: 0.35, linDamp: 0.9995, angDamp: 0.996, rollDamp: 0.9985,
+    maxSpeed: 1600, sleepV: 7, sleepW: 0.6, sleepTime: 0.45, wakeV: 35, wakePen: 1.6, mergeGap: 1.0,
+    cell: 48,
+    // 위치 바로잡기에서는 무게 차를 massCap 배까지만 본다. 무거운 것 밑의 먼지가 혼자 다 밀려 파묻히지 않게 한다.
+    massCap: 3, posIters: 4, posBeta: 0.6,
+  };
+  function World() {
+    return { bodies: [], nextId: 1, time: 0, score: 0, events: [], pairs: [], mergeOn: true };
+  }
+  function addBody(w, tier, x, y, vx, vy, opts) {
+    const r = TIERS[tier].r;
+    const b = {
+      id: w.nextId++, tier, x, y, vx: vx || 0, vy: vy || 0, a: (opts && opts.a) || 0, w: 0,
+      r: (opts && opts.r0) || r, rT: r, m: r * r, inv: 1 / (r * r),
+      sleep: false, still: 0, born: w.time, dead: false, danger: 0, contact: false,
+    };
+    w.bodies.push(b);
+    return b;
+  }
+  // 넓은 단계: x로 정렬해 쓸어 본다 (거의 정렬된 채라 끼워 넣기 정렬이 빠르다). 짝 배열을 다시 써서 새 메모리를 거의 쓰지 않는다
+  const order = [];
+  function broadphase(w) {
+    const bs = w.bodies, M = 2;
+    if (order.length !== bs.length || order.some(b => b.dead)) { order.length = 0; for (const b of bs) order.push(b); }
+    for (let i = 1; i < order.length; i++) {
+      const b = order[i], x = b.x - b.r; let j = i - 1;
+      while (j >= 0 && order[j].x - order[j].r > x) { order[j + 1] = order[j]; j--; }
+      order[j + 1] = b;
+    }
+    const pairs = w.pairs; pairs.length = 0;
+    for (let i = 0; i < order.length; i++) {
+      const a = order[i], ax1 = a.x + a.r + M, ay0 = a.y - a.r - M, ay1 = a.y + a.r + M;
+      for (let j = i + 1; j < order.length; j++) {
+        const b = order[j];
+        if (b.x - b.r > ax1) break;
+        if (a.sleep && b.sleep) continue;
+        if (b.y + b.r < ay0 || b.y - b.r > ay1) continue;
+        pairs.push(a, b);
+      }
+    }
+    return pairs;
+  }
+  function wake(b) { if (b.sleep) { b.sleep = false; b.still = 0; } }
+  function wakeNear(w, x, y, rad) {
+    for (const b of w.bodies) if (b.sleep && Math.hypot(b.x - x, b.y - y) < rad + b.r) wake(b);
+  }
+  // 두 몸(또는 몸과 벽) 접촉 풀기. b가 null이면 벽: n은 a에서 벽 쪽, pen은 겹친 깊이
+  function solveContact(a, b, nx, ny, pen, h) {
+    const ia = a.sleep ? 0 : a.inv, ib = b ? (b.sleep ? 0 : b.inv) : 0;
+    const isum = ia + ib; if (isum === 0) return;
+    // 깨우기: 움직이는 몸이 자는 몸을 세게 밀면
+    const rvx = (b ? b.vx : 0) - a.vx, rvy = (b ? b.vy : 0) - a.vy;
+    let vn = rvx * nx + rvy * ny;
+    if (b && (a.sleep !== b.sleep) && (vn < -P.wakeV || pen > P.wakePen)) { wake(a); wake(b); return solveContact(a, b, nx, ny, pen, h); }
+    a.contact = true; if (b) b.contact = true;
+    // 위치 바로잡기 (무게 차를 줄여 나눈다)
+    let pa = ia, pb = ib;
+    if (pa > 0 && pb > 0) { if (pa > pb * P.massCap) pa = pb * P.massCap; else if (pb > pa * P.massCap) pb = pa * P.massCap; }
+    const corr = Math.min(P.maxCorr, Math.max(pen - P.slop, 0) * P.beta) / (pa + pb);
+    a.x -= nx * corr * pa; a.y -= ny * corr * pa;
+    if (b) { b.x += nx * corr * pb; b.y += ny * corr * pb; }
+    // 속도: 법선 충격
+    let jn = 0;
+    if (vn < 0) {
+      const e = vn < -P.bounceMin ? P.restitution : 0;
+      jn = -(1 + e) * vn / isum;
+      a.vx -= jn * nx * ia; a.vy -= jn * ny * ia;
+      if (b) { b.vx += jn * nx * ib; b.vy += jn * ny * ib; }
+    }
+    // 마찰(굴림 포함): 접선 t = (-ny, nx)
+    const tx = -ny, ty = nx;
+    const rb = b ? b.r : 0, wb = b ? b.w : 0;
+    const vt = ((b ? b.vx : 0) - a.vx) * tx + ((b ? b.vy : 0) - a.vy) * ty - wb * rb - a.w * a.r;
+    const k = 3 * isum;
+    let jt = -vt / k;
+    const support = pen > 0 ? P.gravity * h / isum : 0; // 쉬는 접촉의 무게 몫
+    const lim = P.mu * Math.max(jn, support);
+    if (jt > lim) jt = lim; else if (jt < -lim) jt = -lim;
+    a.vx -= jt * tx * ia; a.vy -= jt * ty * ia; a.w -= 2 * jt * ia / a.r;
+    if (b) { b.vx += jt * tx * ib; b.vy += jt * ty * ib; b.w -= 2 * jt * ib / b.r; }
+  }
+  function substep(w, h) {
+    const bs = w.bodies;
+    for (const b of bs) {
+      if (b.r < b.rT) b.r = Math.min(b.rT, b.r + b.rT * h / 0.12);
+      if (b.sleep) continue;
+      b.vy += P.gravity * h;
+      b.vx *= P.linDamp; b.vy *= P.linDamp; b.w *= P.angDamp;
+      if (b.contact) { b.vx *= P.rollDamp; b.w *= P.rollDamp; }
+      const sp = Math.hypot(b.vx, b.vy);
+      if (sp > P.maxSpeed) { b.vx *= P.maxSpeed / sp; b.vy *= P.maxSpeed / sp; }
+      b.x += b.vx * h; b.y += b.vy * h; b.a += b.w * h;
+      b.contact = false;
+    }
+    const pairs = broadphase(w);
+    for (let it = 0; it < P.iters; it++) {
+      for (let p = 0; p < pairs.length; p += 2) {
+        const a = pairs[p], b = pairs[p + 1];
+        const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= rr * rr) continue;
+        let d = Math.sqrt(d2), nx, ny;
+        if (d < 1e-6) { nx = 0; ny = 1; d = 0; } else { nx = dx / d; ny = dy / d; }
+        solveContact(a, b, nx, ny, rr - d, h);
+      }
+      for (const b of bs) {
+        if (b.sleep) continue;
+        if (b.x - b.r < 0) solveContact(b, null, -1, 0, b.r - b.x, h);
+        if (b.x + b.r > W) solveContact(b, null, 1, 0, b.x + b.r - W, h);
+        if (b.y + b.r > H) solveContact(b, null, 0, 1, b.y + b.r - H, h);
+      }
+    }
+    // 위치만 몇 번 더 바로잡는다 (속도는 건드리지 않음). 쌓인 더미가 서로 파고들지 않게 한다.
+    for (let it = 0; it < P.posIters; it++) {
+      for (let p = 0; p < pairs.length; p += 2) {
+        const a = pairs[p], b = pairs[p + 1];
+        let pa = a.sleep ? 0 : a.inv, pb = b.sleep ? 0 : b.inv;
+        if (pa + pb === 0) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r, d2 = dx * dx + dy * dy;
+        if (d2 >= rr * rr || d2 < 1e-12) continue;
+        const d = Math.sqrt(d2), pen = rr - d - P.slop;
+        if (pen <= 0) continue;
+        if (pa > 0 && pb > 0) { if (pa > pb * P.massCap) pa = pb * P.massCap; else if (pb > pa * P.massCap) pb = pa * P.massCap; }
+        const c = Math.min(P.maxCorr, pen * P.posBeta) / ((pa + pb) * d);
+        a.x -= dx * c * pa; a.y -= dy * c * pa; b.x += dx * c * pb; b.y += dy * c * pb;
+      }
+      clampWalls(bs);
+    }
+    clampWalls(bs);
+  }
+  // 벽 밖으로 나간 것은 바로 밀어 넣는다(빠져나감 방지)
+  function clampWalls(bs) {
+    for (const b of bs) {
+      if (b.x < b.r) b.x = b.r; if (b.x > W - b.r) b.x = W - b.r;
+      if (b.y > H - b.r) b.y = H - b.r;
+    }
+  }
+  function updateSleep(w, dt) {
+    for (const b of w.bodies) {
+      if (b.sleep) continue;
+      if (b.contact && b.r >= b.rT && Math.hypot(b.vx, b.vy) < P.sleepV && Math.abs(b.w) < P.sleepW) {
+        b.still += dt;
+        if (b.still > P.sleepTime) { b.sleep = true; b.vx = b.vy = b.w = 0; }
+      } else b.still = 0;
+    }
+  }
+  function doMerges(w) {
+    const pairs = w.pairs;
+    for (let p = 0; p < pairs.length; p += 2) {
+      const a = pairs[p], b = pairs[p + 1];
+      if (a.dead || b.dead || a.tier !== b.tier) continue;
+      const d = Math.hypot(b.x - a.x, b.y - a.y);
+      if (d > a.r + b.r + P.mergeGap) continue;
+      a.dead = b.dead = true;
+      const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
+      if (a.tier === TIERS.length - 1) {
+        w.score += 100;
+        w.events.push({ type: 'vanish', x, y, tier: a.tier, pts: 100 });
+        wakeNear(w, x, y, a.r * 2 + 60);
+        continue;
+      }
+      const t = a.tier + 1, nb = addBody(w, t, x, y, (a.vx + b.vx) / 2, (a.vy + b.vy) / 2 - 40, { r0: Math.max(a.r, b.r), a: a.a });
+      nb.born = w.time;
+      const pts = POINTS[t];
+      w.score += pts;
+      w.events.push({ type: 'merge', x, y, tier: t, pts, id: nb.id });
+      wakeNear(w, x, y, TIERS[t].r * 2 + 40);
+    }
+    if (w.bodies.some(b => b.dead)) w.bodies = w.bodies.filter(b => !b.dead);
+  }
+  // 한 고정 단계 (1/60초)
+  function step(w, dt) {
+    const h = dt / P.substeps;
+    for (let s = 0; s < P.substeps; s++) substep(w, h);
+    w.time += dt;
+    updateSleep(w, dt);
+    if (w.mergeOn) doMerges(w);
+  }
+  // 위험선: 떨어뜨린 지 1.2초 지난 몸이 선 위에 2초 머물면 끝
+  function dangerUpdate(w, dt) {
+    let worst = 0;
+    for (const b of w.bodies) {
+      if (w.time - b.born > 1.2 && b.y - b.r < DANGER_Y) b.danger += dt; else b.danger = 0;
+      worst = Math.max(worst, b.danger);
+    }
+    return worst;
+  }
+  // 겨눈 줄에서 반지름 r 몸이 처음 닿는 높이(중심 y)
+  function landingY(w, x, r) {
+    let best = H - r;
+    for (const b of w.bodies) {
+      const dx = Math.abs(b.x - x), rr = b.r + r;
+      if (dx >= rr) continue;
+      const y = b.y - Math.sqrt(rr * rr - dx * dx);
+      if (y < best) best = y;
+    }
+    return best;
+  }
+  return { W, H, DANGER_Y, DROP_Y, TIERS, POINTS, P, World, addBody, step, dangerUpdate, landingY, wakeNear };
+})();
+if (typeof module !== 'undefined') module.exports = PlanetCore;
+</script>
+<script>
+'use strict';
+STDG.init('planet-merge');
+const PC = PlanetCore, T = PC.TIERS;
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
+const nextCv = $('nextCv'), nctx = nextCv.getContext('2d');
+const strip = $('strip'), sctx = strip.getContext('2d');
+
+/* ---------- 천체 모양 (평면 벡터) ---------- */
+// 단계마다: 바탕색, 테두리색, 무늬(돌아감)
+const LOOK = [
+  { base: '#b7a48b', rim: '#8d7b63', deco(c, r) { dots(c, r, '#d8c8ae', [[-.35, -.2, .18], [.3, .25, .14], [.05, -.45, .1], [-.1, .4, .12]]); } },
+  { base: '#76706b', rim: '#55504c', deco(c, r) { craters(c, r, '#5e5955', '#8a847e', [[-.3, -.25, .26], [.35, .3, .2], [.25, -.4, .12]]); } },
+  { base: '#d8d5cd', rim: '#aeaaa0', deco(c, r) { craters(c, r, '#bdb9ae', '#ebe9e3', [[-.3, -.2, .24], [.32, .18, .3], [-.05, .5, .14], [.2, -.48, .12]]); } },
+  { base: '#d4552b', rim: '#a73d1c', deco(c, r) {
+      c.fillStyle = '#f7efe6'; c.beginPath(); c.ellipse(0, -r * .82, r * .48, r * .2, 0, 0, Math.PI * 2); c.fill();
+      blob(c, r, '#b0411e', [[-.3, .1, .3, .16], [.3, .35, .22, .12]]); } },
+  { base: '#2e7fd4', rim: '#1f5ea3', deco(c, r) {
+      blob(c, r, '#3fae5f', [[-.32, -.2, .34, .26], [.35, .25, .28, .34], [-.15, .52, .2, .1]]);
+      c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = r * .1; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-r * .55, r * .05); c.quadraticCurveTo(-r * .1, -r * .1, r * .25, r * .02); c.stroke(); } },
+  { base: '#3b56cc', rim: '#2a3f9b', deco(c, r) {
+      bands(c, r, '#5a78e6', [[-.35, .14], [.25, .1]]);
+      c.fillStyle = '#25358a'; c.beginPath(); c.ellipse(r * .25, -r * .05, r * .2, r * .11, 0, 0, Math.PI * 2); c.fill(); } },
+  { base: '#e2bf7c', rim: '#b99550', ring: '#f1dca8', deco(c, r) { bands(c, r, '#cfa560', [[-.45, .12], [-.1, .1], [.35, .14]]); } },
+  { base: '#d98a4c', rim: '#ad6633', deco(c, r) {
+      bands(c, r, '#f1c690', [[-.55, .12], [-.2, .14], [.18, .12], [.55, .1]]);
+      c.fillStyle = '#b8432c'; c.beginPath(); c.ellipse(r * .3, r * .32, r * .22, r * .12, 0, 0, Math.PI * 2); c.fill(); } },
+  { base: '#ffc531', rim: '#f39a12', glow: 'rgba(255,190,40,', deco(c, r) {
+      dots(c, r, '#f7a91c', [[-.3, -.2, .14], [.28, .3, .1], [.35, -.3, .08], [-.2, .42, .09]]); } },
+  { base: '#1b1530', rim: '#0b0814', hole: true, deco(c, r) {} },
+];
+function dots(c, r, col, list) { c.fillStyle = col; for (const [x, y, s] of list) { c.beginPath(); c.arc(x * r, y * r, s * r, 0, Math.PI * 2); c.fill(); } }
+function craters(c, r, dark, light, list) {
+  for (const [x, y, s] of list) {
+    c.fillStyle = light; c.beginPath(); c.arc(x * r + s * r * .15, y * r + s * r * .15, s * r, 0, Math.PI * 2); c.fill();
+    c.fillStyle = dark; c.beginPath(); c.arc(x * r, y * r, s * r * .85, 0, Math.PI * 2); c.fill();
+  }
+}
+function blob(c, r, col, list) { c.fillStyle = col; for (const [x, y, w, h] of list) { c.beginPath(); c.ellipse(x * r, y * r, w * r, h * r, .3, 0, Math.PI * 2); c.fill(); } }
+function bands(c, r, col, list) { c.fillStyle = col; for (const [y, h] of list) c.fillRect(-r, (y - h / 2) * r, 2 * r, h * r); }
+
+// 그림판 하나에 천체를 그린다(r은 화면 픽셀). rot는 무늬 회전
+function drawBody(c, tier, r, rot, shadeOnly) {
+  const L = LOOK[tier];
+  if (L.glow && !shadeOnly) {
+    const g = c.createRadialGradient(0, 0, r * .8, 0, 0, r * 1.22);
+    g.addColorStop(0, L.glow + '.55)'); g.addColorStop(1, L.glow + '0)');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 1.22, 0, Math.PI * 2); c.fill();
+  }
+  if (L.hole) {
+    c.save(); c.rotate(rot);
+    const g = c.createRadialGradient(0, 0, r * .35, 0, 0, r);
+    g.addColorStop(0, '#000'); g.addColorStop(.55, '#2a1650'); g.addColorStop(.8, '#c2410c'); g.addColorStop(1, '#fbbf24');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(255,220,150,.8)'; c.lineWidth = r * .07;
+    c.beginPath(); c.ellipse(0, 0, r * .9, r * .28, .35, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = '#000'; c.beginPath(); c.arc(0, 0, r * .36, 0, Math.PI * 2); c.fill();
+    c.restore();
+    return;
+  }
+  c.save();
+  c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.closePath();
+  c.fillStyle = L.base; c.fill();
+  c.save(); c.clip(); c.rotate(rot); L.deco(c, r); c.restore();
+  // 그늘(돌지 않음): 오른쪽 아래 어둡게, 왼쪽 위 밝게
+  const g = c.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r);
+  g.addColorStop(0, 'rgba(255,255,255,.28)'); g.addColorStop(.55, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.22)');
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
+  c.lineWidth = Math.max(1, r * .07); c.strokeStyle = L.rim; c.beginPath(); c.arc(0, 0, r - c.lineWidth / 2, 0, Math.PI * 2); c.stroke();
+  if (L.ring) {
+    c.rotate(rot);
+    c.strokeStyle = L.ring; c.lineWidth = r * .12;
+    c.beginPath(); c.ellipse(0, 0, r * 1.16, r * .3, -.35, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke(); // 앞쪽 반
+    c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = r * .03;
+    c.beginPath(); c.ellipse(0, 0, r * 1.16, r * .3, -.35, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+  }
+  c.restore();
+}
+// 단계마다 미리 그린 그림 (무늬는 회전하므로 회전각 0으로 그리고 drawImage에서 돌린다 → 그늘도 돌게 됨)
+// 그늘이 돌지 않게 하려고 몸 그림과 그늘을 나눠 그린다.
+let sprites = [], scale = 1, dpr = 1;
+function buildSprites() {
+  sprites = T.map((t, k) => {
+    const r = t.r * scale, pad = Math.ceil(r * .3) + 2, size = Math.ceil((r + pad) * 2 * dpr);
+    const mk = () => { const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'); x.scale(dpr, dpr); x.translate(size / dpr / 2, size / dpr / 2); return [c, x]; };
+    const [body, bx] = mk();
+    const L = LOOK[k];
+    if (L.hole) drawBody(bx, k, r, 0);
+    else {
+      bx.beginPath(); bx.arc(0, 0, r, 0, Math.PI * 2); bx.fillStyle = L.base; bx.fill();
+      bx.save(); bx.clip(); L.deco(bx, r); bx.restore();
+      if (L.ring) {
+        bx.strokeStyle = L.ring; bx.lineWidth = r * .12;
+        bx.beginPath(); bx.ellipse(0, 0, r * 1.16, r * .3, -.35, 0.15 * Math.PI, 0.85 * Math.PI); bx.stroke();
+      }
+    }
+    const [shade, sx] = mk();
+    if (!L.hole) {
+      if (L.glow) {
+        const g0 = sx.createRadialGradient(0, 0, r * .8, 0, 0, r * 1.22);
+        g0.addColorStop(0, L.glow + '.5)'); g0.addColorStop(1, L.glow + '0)');
+        sx.fillStyle = g0; sx.beginPath(); sx.arc(0, 0, r * 1.22, 0, Math.PI * 2); sx.arc(0, 0, r - 1, 0, Math.PI * 2, true); sx.fill();
+      }
+      const g = sx.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r);
+      g.addColorStop(0, 'rgba(255,255,255,.3)'); g.addColorStop(.55, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.24)');
+      sx.fillStyle = g; sx.beginPath(); sx.arc(0, 0, r, 0, Math.PI * 2); sx.fill();
+      sx.lineWidth = Math.max(1, r * .07); sx.strokeStyle = L.rim; sx.beginPath(); sx.arc(0, 0, r - sx.lineWidth / 2, 0, Math.PI * 2); sx.stroke();
+    }
+    return { body, shade, half: size / dpr / 2 };
+  });
+}
+
+/* ---------- 배경 별 ---------- */
+let stars = [];
+function makeStars() {
+  const r = STDG.rng(7); stars = [];
+  for (let i = 0; i < 70; i++) stars.push({ x: r() * PC.W, y: r() * PC.H, s: r() * 1.3 + .3, p: r() * 6.28 });
+}
+
+/* ---------- 상태 ---------- */
+let world, aimX = PC.W / 2, cur = 0, next = 0, cooldown = 0, over = false, best = null;
+let acc = 0, last = 0, fx = [], shake = 0, dangerT = 0, started = false, dropRng = Math.random;
+const COOLDOWN = 0.5;
+const WEIGHTS = [30, 26, 21, 14, 9];
+function randTier() {
+  let s = WEIGHTS.reduce((a, b) => a + b, 0), x = dropRng() * s;
+  for (let i = 0; i < WEIGHTS.length; i++) { x -= WEIGHTS[i]; if (x < 0) return i; }
+  return 0;
+}
+function newGame() {
+  STDG.hideOverlay();
+  world = PC.World();
+  cur = randTier(); next = randTier(); cooldown = 0; over = false; fx = []; shake = 0; dangerT = 0;
+  started = false; aimX = PC.W / 2;
+  best = STDG.stats().best;
+  hud(); drawNext();
+}
+function hud() {
+  $('score').textContent = world.score;
+  $('best').textContent = best == null ? '-' : Math.max(best, 0);
+}
+function drawNext() {
+  const s = nextCv.width; nctx.setTransform(1, 0, 0, 1, 0, 0); nctx.clearRect(0, 0, s, s);
+  const rr = Math.min(T[next].r, 28) / 28 * (s * .4);
+  nctx.translate(s / 2, s / 2); drawBody(nctx, next, rr, 0); nctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+function drawStrip() {
+  const W = cv.clientWidth, h = 30, d = window.devicePixelRatio || 1;
+  strip.style.width = W + 'px'; strip.style.height = h + 'px'; strip.width = W * d; strip.height = h * d;
+  sctx.setTransform(d, 0, 0, d, 0, 0); sctx.clearRect(0, 0, W, h);
+  const n = T.length, step = W / n;
+  for (let i = 0; i < n; i++) {
+    const r = 4 + i * 1.05;
+    sctx.save(); sctx.translate(step * i + step / 2, h / 2); drawBody(sctx, i, r, 0); sctx.restore();
+  }
+}
+
+/* ---------- 크기 ---------- */
+let bgGrad = null;
+const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function layout() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const maxW = Math.min(area.clientWidth || 360, 520);
+  // 판과 아래 단계 줄(30px)까지 한 화면에 들도록 남은 높이로 정한다
+  const top = area.getBoundingClientRect().top + window.scrollY;
+  const maxH = Math.max(320, window.innerHeight - top - 44);
+  bgGrad = null;
+  let w = maxW, h = w * PC.H / PC.W;
+  if (h > maxH) { h = maxH; w = h * PC.W / PC.H; }
+  w = Math.floor(w); h = Math.floor(w * PC.H / PC.W);
+  scale = w / PC.W;
+  cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  buildSprites(); drawStrip();
+}
+
+/* ---------- 소리 (기본 끔) ---------- */
+let audio = null, soundOn = false;
+try { soundOn = localStorage.getItem('stdg:planet-merge:sound') === '1'; } catch (e) {}
+function blip(freq, dur, vol, type) {
+  if (!soundOn) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * 1.5, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) {}
+}
+function soundLabel() { const b = $('soundBtn'); b.textContent = soundOn ? '🔊' : '🔇'; b.setAttribute('aria-label', soundOn ? '소리 켬' : '소리 끔'); b.title = b.getAttribute('aria-label'); }
+
+/* ---------- 떨어뜨리기 ---------- */
+function clampAim(x) { const r = T[cur].r; return Math.max(r + 1, Math.min(PC.W - r - 1, x)); }
+function drop() {
+  if (over || cooldown > 0) return;
+  if (!started) { started = true; STDG.start(); }
+  const x = clampAim(aimX);
+  PC.addBody(world, cur, x, PC.DROP_Y, 0, 60, { a: Math.random() * 6.28 });
+  blip(220, .06, .04, 'triangle');
+  cur = next; next = randTier(); cooldown = COOLDOWN;
+  drawNext();
+}
+
+/* ---------- 효과 ---------- */
+function onEvents() {
+  for (const e of world.events) {
+    const col = LOOK[Math.min(e.tier, LOOK.length - 1)].base;
+    const n = 10 + e.tier * 2, R = T[Math.min(e.tier, T.length - 1)].r;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * (120 + e.tier * 25);
+      fx.push({ k: 'p', x: e.x + Math.cos(a) * R * .6, y: e.y + Math.sin(a) * R * .6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: .45 + Math.random() * .3, col, s: 1.5 + Math.random() * 2.5 });
+    }
+    fx.push({ k: 'ring', x: e.x, y: e.y, r: R, t: 0, life: .35, col: e.type === 'vanish' ? '#fbbf24' : '#ffffff' });
+    fx.push({ k: 'txt', x: e.x, y: e.y - R * .3, t: 0, life: .8, txt: '+' + e.pts });
+    if (e.type === 'merge' && e.tier >= 6) shake = Math.max(shake, 2 + e.tier - 6);
+    if (e.type === 'vanish') { shake = 8; STDG.toast('블랙홀 둘이 사라졌다! +100'); }
+    if (e.type === 'merge' && e.tier >= 7) STDG.toast(T[e.tier].name + ' 탄생!');
+    blip(260 * Math.pow(1.12, e.tier), .12, .06);
+    if (navigator.vibrate && e.tier >= 5) try { navigator.vibrate(12); } catch (err) {}
+  }
+  if (world.events.length) hud();
+  world.events.length = 0;
+}
+
+/* ---------- 그리기 ---------- */
+const popAge = new Map(); // id → 태어난 시각(시각 효과)
+function render(now) {
+  const s = scale;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const Wp = PC.W * s, Hp = PC.H * s;
+  // 우주 배경
+  if (!bgGrad) { bgGrad = ctx.createLinearGradient(0, 0, 0, Hp); bgGrad.addColorStop(0, '#0d1230'); bgGrad.addColorStop(1, '#1d1846'); }
+  ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, Wp, Hp);
+  for (const st of stars) {
+    ctx.globalAlpha = .35 + .35 * Math.sin(now / 900 + st.p);
+    ctx.fillStyle = '#fff'; ctx.fillRect(st.x * s, st.y * s, st.s, st.s);
+  }
+  ctx.globalAlpha = 1;
+  let ox = 0, oy = 0;
+  if (shake > 0) { ox = (Math.random() - .5) * shake; oy = (Math.random() - .5) * shake; }
+  ctx.translate(ox, oy);
+  // 위험선
+  const dl = PC.DANGER_Y * s;
+  const flash = dangerT > 0 ? (Math.sin(now / 70) > 0 ? 1 : .35) : 0;
+  ctx.strokeStyle = flash ? `rgba(255,80,70,${flash})` : 'rgba(255,255,255,.25)';
+  ctx.lineWidth = flash ? 2.5 : 1.5; ctx.setLineDash([8, 6]);
+  ctx.beginPath(); ctx.moveTo(0, dl); ctx.lineTo(Wp, dl); ctx.stroke();
+  ctx.setLineDash([]);
+  if (dangerT > 0) {
+    ctx.fillStyle = `rgba(255,60,50,${.08 + .1 * flash})`; ctx.fillRect(0, 0, Wp, dl);
+    ctx.fillStyle = '#ff8a80'; ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText('넘침 ' + Math.max(0, 2 - dangerT).toFixed(1) + '초', Wp - 8, dl - 6);
+  }
+  // 겨눔 줄과 다음 몸
+  if (!over) {
+    const x = clampAim(aimX), r = T[cur].r;
+    const ly = PC.landingY(world, x, r);
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 6]);
+    ctx.beginPath(); ctx.moveTo(x * s, (PC.DROP_Y + r) * s); ctx.lineTo(x * s, ly * s); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.arc(x * s, ly * s, r * s, 0, Math.PI * 2); ctx.stroke();
+    const sp = sprites[cur], k = cooldown > 0 ? 1 - cooldown / COOLDOWN : 1;
+    ctx.globalAlpha = cooldown > 0 ? .25 + .5 * k : 1;
+    const sc = cooldown > 0 ? .6 + .4 * k : 1;
+    ctx.save(); ctx.translate(x * s, PC.DROP_Y * s); ctx.scale(sc, sc);
+    ctx.drawImage(sp.body, -sp.half, -sp.half, sp.half * 2, sp.half * 2);
+    ctx.drawImage(sp.shade, -sp.half, -sp.half, sp.half * 2, sp.half * 2);
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+  // 천체
+  for (const b of world.bodies) {
+    const sp = sprites[b.tier];
+    let born = popAge.get(b.id); if (born === undefined) { born = b.born > 0 && world.time - b.born < .1 && b.r < b.rT ? now : -1; popAge.set(b.id, born); }
+    let vs = b.r / b.rT;
+    if (born > 0) { const t = (now - born) / 260; if (t < 1) vs *= 1 + .22 * Math.sin(t * Math.PI); }
+    ctx.save(); ctx.translate(b.x * s, b.y * s);
+    if (b.danger > 0) { ctx.shadowColor = 'rgba(255,60,50,.9)'; ctx.shadowBlur = 12; }
+    ctx.scale(vs, vs);
+    ctx.save(); ctx.rotate(b.a); ctx.drawImage(sp.body, -sp.half, -sp.half, sp.half * 2, sp.half * 2); ctx.restore();
+    ctx.shadowBlur = 0;
+    ctx.drawImage(sp.shade, -sp.half, -sp.half, sp.half * 2, sp.half * 2);
+    ctx.restore();
+  }
+  // 효과
+  for (const f of fx) {
+    const p = f.t / f.life;
+    if (f.k === 'p') { ctx.globalAlpha = 1 - p; ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(f.x * s, f.y * s, f.s * (1 - p * .5), 0, Math.PI * 2); ctx.fill(); }
+    else if (f.k === 'ring') { ctx.globalAlpha = (1 - p) * .8; ctx.strokeStyle = f.col; ctx.lineWidth = 3 * (1 - p) + .5; ctx.beginPath(); ctx.arc(f.x * s, f.y * s, f.r * s * (1 + p * .8), 0, Math.PI * 2); ctx.stroke(); }
+    else if (f.k === 'txt') { ctx.globalAlpha = 1 - p * p; ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.round(16 + 4 * (1 - p)) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(f.txt, f.x * s, (f.y - p * 40) * s); }
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- 고리 ---------- */
+const DT = 1 / 60;
+function frame(t) {
+  requestAnimationFrame(frame);
+  if (!last) last = t;
+  let el = (t - last) / 1000; last = t;
+  if (el > .1) el = .1;
+  if (!over) {
+    acc += el;
+    let n = 0;
+    while (acc >= DT && n < 5) {
+      PC.step(world, DT);
+      dangerT = PC.dangerUpdate(world, DT);
+      cooldown = Math.max(0, cooldown - DT);
+      acc -= DT; n++;
+      if (dangerT >= 2) { gameOver(); break; }
+    }
+    if (n === 5) acc = 0;
+    onEvents();
+  }
+  for (const f of fx) { f.t += el; if (f.k === 'p') { f.x += f.vx * el; f.y += f.vy * el; f.vy += 400 * el; } }
+  fx = fx.filter(f => f.t < f.life);
+  shake = reduceMotion ? 0 : Math.max(0, shake - el * 30);
+  if (popAge.size > 400) popAge.clear();
+  render(t);
+}
+function gameOver() {
+  over = true; dangerT = 2;
+  const sc = world.score;
+  const isBest = STDG.best(sc, 'high');
+  best = STDG.stats().best;
+  if (!started) STDG.start();
+  STDG.finish({ win: false, score: sc });
+  hud();
+  let top = 0; for (const b of world.bodies) top = Math.max(top, b.tier);
+  if (navigator.vibrate) try { navigator.vibrate(80); } catch (e) {}
+  setTimeout(() => STDG.overlay(isBest ? '새 기록!' : '통이 넘쳤다', `점수 ${sc}\n가장 큰 천체: ${T[top].name}`,
+    [{ label: '다시', primary: true, onClick: newGame }, { label: '판 보기' }]), 600);
+}
+
+/* ---------- 입력 ---------- */
+function toWorldX(e) { const rc = cv.getBoundingClientRect(); return (e.clientX - rc.left) / scale; }
+let down = false;
+cv.addEventListener('pointerdown', e => { e.preventDefault(); down = true; aimX = toWorldX(e); try { cv.setPointerCapture(e.pointerId); } catch (err) {} });
+cv.addEventListener('pointermove', e => { if (down || e.pointerType === 'mouse') aimX = toWorldX(e); });
+cv.addEventListener('pointerup', e => { if (!down) return; down = false; aimX = toWorldX(e); drop(); });
+cv.addEventListener('pointercancel', () => { down = false; });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+const keys = {};
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); drop(); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); keys[e.key] = true; }
+});
+window.addEventListener('keyup', e => { keys[e.key] = false; });
+setInterval(() => { if (keys.ArrowLeft) aimX = clampAim(aimX) - 6; if (keys.ArrowRight) aimX = clampAim(aimX) + 6; }, 16);
+$('newBtn').onclick = newGame;
+$('soundBtn').onclick = () => { soundOn = !soundOn; try { localStorage.setItem('stdg:planet-merge:sound', soundOn ? '1' : '0'); } catch (e) {} soundLabel(); blip(440, .05, .04); };
+let rsz; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(layout, 120); });
+document.addEventListener('visibilitychange', () => { last = 0; });
+
+soundLabel(); makeStars(); layout(); newGame();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

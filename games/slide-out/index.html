@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>길 내기 · STDGames</title>
+<meta name="claude:search" content="길 내기: 생각하는 퍼즐. 규칙: 막힌 블록을 밀어 빨간 블록이 나갈 길을 연다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .modes { display: flex; justify-content: center; margin: 0 0 8px; }
+  .info { text-align: center; font-size: 13px; color: var(--muted); margin: -2px 0 6px; min-height: 37px; line-height: 1.4; display: flex; align-items: center; justify-content: center; word-break: keep-all; }
+  .info.hint { color: var(--ink); font-weight: 600; }
+  .rule { margin-bottom: 6px; }
+  .modes { margin-bottom: 6px !important; }
+  .hud { gap: 6px; margin: 4px 0 8px; flex-wrap: nowrap; }
+  .hud .stat { min-width: 0; flex: 1 1 0; max-width: 84px; padding: 2px 4px; }
+  .hud .stat b { font-size: 17px; font-variant-numeric: tabular-nums; }
+  .controls { margin: 8px 0; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>길 내기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">막힌 블록을 밀어 빨간 블록이 나갈 길을 연다.</p>
+  <div class="modes">
+    <div class="seg" id="diffSeg">
+      <button data-d="easy" class="on">쉬움</button>
+      <button data-d="normal">보통</button>
+      <button data-d="hard">어려움</button>
+    </div>
+  </div>
+  <div class="hud">
+    <div class="stat"><b id="num">-</b><span>판 번호</span></div>
+    <div class="stat"><b id="moves">0</b><span>수</span></div>
+    <div class="stat"><b id="min">?</b><span>최소</span></div>
+    <div class="stat"><b id="solved">0</b><span>푼 판</span></div>
+  </div>
+  <div class="info" id="info"></div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="resetBtn">처음부터</button>
+    <button class="btn" id="hintBtn">힌트</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>블록을 끌어서 민다. 가로 블록은 옆으로만, 세로 블록은 위아래로만 움직이고, 다른 블록을 넘지 못한다.</li>
+      <li>빨간 블록을 오른쪽 출구(화살표)까지 밀면 풀린다.</li>
+      <li>블록 하나를 한 번 끌어 놓으면 몇 칸을 가든 1수다. 가장 적은 수(최소)는 풀고 나면 보여 준다.</li>
+      <li>쉬움은 최소 5~10수, 보통 11~20수, 어려움 21수 이상인 판이다. 난이도마다 40판씩 있다. 판은 모두 컴퓨터가 만들고 풀어 본 것이다.</li>
+      <li>「새 판」은 아직 안 푼 판 가운데 하나를 고른다. 되돌리기는 마지막 수부터 하나씩 되돌린다.</li>
+      <li>힌트는 지금 자리에서 가장 짧은 풀이의 다음 한 수를 점선으로 보여 주고, 남은 최소 수를 알려 준다. 키보드: Z 되돌리기, H 힌트.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script>
+'use strict';
+// 판 모음: 36글자(6×6, 위에서부터 한 줄씩. '.' 빈 칸, A 빨간 블록, 다른 글자는 블록 하나) + 최소 수.
+// 만든 법: 무작위 판 → 이어진 모든 상태를 너비 우선 탐색 → 풀린 상태들에서 거꾸로 거리를 잼 → 거리가 띠 안인 상태를 고름 (Node로 미리 만들어 넣음)
+const POOL = /*POOL-START*/{"easy":[".D..KKID..FFIDAAGHE..CGHELLCJHBBBCJ.5","G.FFLLGJJDDNGAAI.N.BBI..HM.KK.HMEECC5","G.CC..GEEFF.AA..J.IIIHJ....HDDKK.BB.5","KC....KCEJBDAAEJBDFLHHH.FL..II.GG...5","..GB..IIGBJL.AAHJLCCCHFF...HKK..EEDD5","....HH.FFEE.AA..G.B.JJG.B.IIKKCCDDD.5","..DD.LCCBGGLAABF...EEFKKHJ.F..HJII..5","KHH.EEKJJ.G.BAA.G.B.DCCC.FD....FII..5",".LLDD.KKCCFF..AAHGEEBBHG...JJG...III5",".H..IIMH.FF.M.AANJ.CKKNJ.CGGEDLLBBED5","NFFFLLNKBBBI.KAA.IEEEMMG.HHCCGJJOODD5",".BBII.LLLMGGAAHM.F.JHDDFEJ.NN.EJKKCC5","CCNNDHOJJ.DHOGAA.IBG.LLIBEEF.I.KKFMM7","GIKKCCGIJJHD.IAAHD....F..EEBF....BF.7","..BB..I..DDEI.AA.ECCC..EFKJJGGFK.HHH7","GG...K..JJIK.AACIF.LECDF.LEBDFHH.BMM7","B.CCDDBEE.L.AA..LJ.IIHHJ..GGFF..KKK.7",".FF.KKGGEEBJAA..BJ.CCCBIL..D.IL..DHH7","EE..IIHKGGFFHK.AAD.BBB.D..LCCC..LJJJ7","...HGGC..HKKC..AAIBBB.FID.JJFED....E7","OJ.HHHOJLLMNEAADMNEFIDBKEFI.BKCC..GG7","...BDDJJJBG...AAGEHHHFFEC.I.K.C.I.K.7","FBB.JJFDDDKHAAGEKHC.GE..C.G..L..II.L7","LLL.FFCCCHHE.AA.BEJK.DB.JK.DGGJMM.II7","KH.E..KHIEG.AAIEGBJ.C..BJDC..B.D.FF.7","F.IIKKFGCCDD.GAA.J.G...JE.HHBLE...BL7",".LLCCMHHH.DM.AA.DBEEEFFB..KKIIGGJJ..7","..E...I.EKK.I.AAHJ.F.CHJDF.CB.DGG.B.7","E..GLLECCGJBMAAIJBMFFIDDMHN..K.HN..K7",".KBBCC.KII.D.AA.JD....JFHG.EEFHG....7","..F.GG..FCJKAA.CJKIIEEDD.B.LMM.B.LHH7",".LL.EE.FFBBICHAAKICH..K..GGDDD...JJ.7","G..J..GIIJE.AAKJE.FFKDD...CCB...HHB.7","DMMGG.DLLEEEAABJH.FFBJH..NNJ.I.CCKKI7",".BGG...B..EK.AAHEKCC.H.FIJJJLFIDD.L.7","..BBEEMNNCCDMAAL.DKIILGGKFFFJJ.HHHOO8","H..KKDHFJJJDIFAABGILLMBGI.EMCG..E.C.8","..FFII..GJJJAAG..HDDGBBH.KKCCE..LL.E8",".KKLL.GGBHHHAAB..MDDIC.M..ICFFEEE.JJ9","IE.HHHIE..CCIAAL..J..LBBJFFDDGJMMKKG9"],"normal":["GBBNNIG.MMCIJAAEC.JFFE..KL.HHHKL..DD11","KKLL.FBBDDIF..AAIF...CHH...CEE..GGJJ11",".D.....DIIEEAAC...J.CG.FJKKG.F.HH.BB11","C..BHHCIIB.DAAJ..D..JEFD..GEF...GKK.11","......HHHIIDEAAKCDE..KC.JG..C.JGFFBB11","JBNNFFJBI.HHAAI..CEEDDKC..GGKM..LL.M11","LIIGBBLNNG.EAA..KECCFFK.H.DDM.HJJ.M.11",".DDK.L.EEKGLAA..GIHHFFGIBBM.NNCCM.JJ11","LNGGJJLNHHCC.AA.IM.DDDIMF..EEKF.BB.K11","CCJJK.FFGGKEBAAN.EBDDN..L..IMMLHHI..11","NDMMEENDCCCIAAK.HIOOK.HJFF.LLJBB.GGJ11",".DDMBBKKKMFGL.AAFGL.....LHHHEIJJCCEI11",".I..F..I.JF.AACJFD..CLLDGHHEEBG..KKB11","HHMMBIEENNBIJ.AADGJ.FCDG.LFCD..LFCKK11","....KH.GD.KH.GDAAJ.BBC.J..FCEE..FCII11","..MMJJEECCGKAAFIGKLDFIGHLDB..HLDB.NN11",".LL.BE..H.BEAAH.JDGGG.JDFMMCKKFIICNN11","EELLLNMMHDDNAAH.ICGG..ICK..BBBKJJFFF11","...JII...JC.DAAJC.DHHHGG.BB..EKK.FFE11","GGFF..DD.B..AA.B..HH.BKKCC.EEJ..II.J11",".D..KK.D...BAA.HFBJJJHFBIEEEC.IGG.C.11",".IJJ..HIMM..HAAGLCKKOGLCN.OBDDNFFBEE12","BLL.KKB.NMMMAANFGOCHHFGOCI..DE.IJJDE12","..KIIIDDKH..EAAHB.E..GBFJJ.G.F.CCC..13","JLLHHEJBFFCEJBAACE.B.KII.D.K...D.GG.13","..LMIIDDLM..KAAB..K..BECGGJJECNNHHFF15","JMMHIIJCCH..KGAAFLKGOOFL.GB.ENDDB.EN15","OGJJDDOGFF..BAACENBKKCENB.I.HHMMILL.15",".DGGL..DBMLJAABM.JKNN.EEK.IHH.CCIFFF15",".KKFF.NNBBBC.AAG.CEEJG.LI.JMMLI.DDHH15","..BIFF..BI.CAAB.GCHD..GJHDEEEJ..KK..15","KFFJJJK..CC.AA..G.HHEEG..BL.II.BLDDD15",".LDD.B.L.JGBAAHJGB..H.K.E.CIK.E.CIFF16",".ILLLC.IH.DCAAHBD.MNNB..MFF.EKGGJJEK16","G.JJ.CG.DHICAADHIC.BE.FF.BEKKK...LL.16","FB..DDFBHHEEAAG..CK.G..CKLLMJ.II.MJ.16","FEEKGCF..KGCAAD.BJ.MD.BJ.MIIB..LL.HH17","IIIGG.BB.JJJAAK.H.FFK.HCDMML.CD..LEE17","..B.IIGGB.EHLFAAEHLF.CDK.F.CDKMM.JJK17","KIIFF.KG.CCE.GAAMEDJJJMED.LBBBNNLHH.19"],"hard":["HHBBJ.NN.EJLAA.E.LODDGGIO.MCCIKKMFFF22","JJ..EDNII.EDNH.AADKHBBB.KFFCGGLL.CMM22","DDL...BMLHHCBMAA.C.J.IIC.JKGFFEEKG..23","ELLGMMEKKGFFAABG.I..BCCI.NB.HJ.NDDHJ23","K.BBLLK.GEEMAAGC.M...CJJFFDDH...IIH.24","E..FMMELLF.GAAD..G..DCCG.IJJKK.IBBHH24","DD.FM.KIIFM.K.BAAJCCB..J.GEEEJ.GHHLL24",".BBBLF..CMLFAACM....EGGJKDE..JKDIIHH24","LNNK..LI.KBB.IAAJDHHC.JDMMC..GFFFEEG25","KKGGGIFN.LLIFNAAECF.HHEC..DBBBJJD.MM25","GGDDJLII.HJLMAAH..M.ECFFKKEC...BBBNN25","JIMBBBJIMDDHKIAA.HKGGE.H...EFFLL.CC.25","LLHHDI.MMMDIAAG.D.E.GFFKEJJB.KCCCB..26","L..CCHLI..JHLIAAJMKKBDJM..BDGGFFEE..26","..EBBBJ.EFHHJAAF.D..NLLDCIN.GGCIKKMM26",".HHB...N.BCCJNAA.KJMMMGKLFF.GELDDIIE27","BB.CLLJMMC..JAAD..E.HDIIE.HGGF...KKF27",".JJ.HDCFE.HDCFEAABIINL.B..NLKK.MMGG.27",".HEEBI.H.KBIAA.K.CLMMDDCL.NFFFGGNJJJ27","...KLLDHHK.JDEAABJDE..BICCF.BIMMFGG.28","KCCIINK.JM.NAAJM..D.GGBBD.HH.FEELLLF28","CCBBBLGGKKDL..AADN..JEENM.JFHHMIIFOO28","EED..H..DCCHLAA.IGLBBBIGLM.FJJ.M.FKK28","LLI..M..IDDMEAA.FHEBBBFHEG.JCC.G.JKK28",".BGGKK.B.DNNLAAD..L.JCCIF.JMMIFHHEEI28","FIIJKLF.HJKLAAH.GN.BEEGNMB.D..MB.DCC28","...CEEBLLCDHBAAMDHK.IM.GK.IJJGNNFF..29","LLDDD.II.NMMKAAN.FK.EBBFJ.EGGFJCCHH.29","HH.L..D..LFFDMAAGCDMJJGCKKN..IBBNEEI30","NGDDLLNGFFK..AA.KIMMBBKI..JCEEHHJC..30",".LLJ..NH.JFFNHAAIBEMM.IBE.CKKBDDCGG.30","FFB.L...BELGAAIE.G..IDDGHMMC..HKKCJJ30","HFFBBBH.MDDIAAMG.IEEEG...LCC...LJJKK30","JJ...KG...HKGAA.HD.BBBHDCCLIEE..LIFF30","B.DDMMB.ICFFAAIC.E.KKJHEGGGJHE.LLL..31","FFFHHK.IIMMKAACD..B.CDEEB.JJNGLL..NG32","F.LLDDFBBG.JAAEG.J..EHHK.CCCIK.MMMI.32","IIICCDKKGG.DAAFB..E.FBHHE.LLL..JJJ..32","J...DGJEEEDGAA.BHMIILBHM..LKFF...KCC36",".CBBJ.DCHHJMDAA.JMK.FIIGK.FL.GEEEL..37"]}/*POOL-END*/;
+/*CORE-START*/
+const SZ = 6, EXIT_ROW = 2, GOAL = 4;
+// 글자판 → 블록 목록 [{h, len, fix, pos}] (0번이 빨간 블록)
+function parsePuzzle(code) {
+  const grid = code.slice(0, 36), min = parseInt(code.slice(36), 10);
+  const letters = [];
+  for (const ch of grid) if (ch !== '.' && !letters.includes(ch)) letters.push(ch);
+  letters.sort((a, b) => (a === 'A' ? -1 : b === 'A' ? 1 : a < b ? -1 : 1));
+  const blocks = letters.map(ch => {
+    const cells = []; for (let i = 0; i < 36; i++) if (grid[i] === ch) cells.push(i);
+    const r0 = Math.floor(cells[0] / 6), c0 = cells[0] % 6;
+    const h = cells.every(i => Math.floor(i / 6) === r0);
+    return h ? { h: true, len: cells.length, fix: r0, pos: c0 } : { h: false, len: cells.length, fix: c0, pos: r0 };
+  });
+  return { blocks, min };
+}
+function cellsOf(b, pos) { const out = []; for (let k = 0; k < b.len; k++) out.push(b.h ? b.fix * 6 + pos + k : (pos + k) * 6 + b.fix); return out; }
+function occupancy(blocks, pos) { const o = new Array(36).fill(-1); blocks.forEach((b, i) => cellsOf(b, pos[i]).forEach(c => { o[c] = i; })); return o; }
+// 블록 i가 갈 수 있는 [가장 작은 위치, 가장 큰 위치]
+function range(blocks, pos, i) {
+  const o = occupancy(blocks, pos), b = blocks[i]; let lo = pos[i], hi = pos[i];
+  const at = p => b.h ? b.fix * 6 + p : p * 6 + b.fix;
+  while (lo - 1 >= 0 && o[at(lo - 1)] === -1) lo--;
+  while (hi + b.len <= 5 && o[at(hi + b.len)] === -1) hi++;
+  return [lo, hi];
+}
+// 너비 우선 탐색으로 최소 수 (검사용)
+function solveMin(blocks, start) {
+  const key = p => p.join(',');
+  const seen = new Set([key(start)]); let frontier = [start], d = 0;
+  while (frontier.length) {
+    const next = [];
+    for (const p of frontier) {
+      if (p[0] === GOAL) return d;
+      for (let i = 0; i < blocks.length; i++) {
+        const [lo, hi] = range(blocks, p, i);
+        for (let q = lo; q <= hi; q++) { if (q === p[i]) continue; const np = p.slice(); np[i] = q; const k = key(np); if (!seen.has(k)) { seen.add(k); next.push(np); } }
+      }
+    }
+    frontier = next; d++;
+  }
+  return -1;
+}
+// 지금 자리에서 가장 짧은 풀이의 첫 수 {i, q, d}. d: 남은 최소 수 (풀렸으면 0, 못 풀면 null)
+// 상태마다 칸 차지 표를 한 번만 만들고, 자리 묶음을 수 하나(6진수)로 적어 빠르게 너비 우선으로 찾는다
+function nextMove(blocks, start) { const it = nextMoveSteps(blocks, start); let r; while (!(r = it.next()).done); return r.value; }
+function* nextMoveSteps(blocks, start) {
+  const B = blocks.length, enc = p => { let k = 0; for (let j = 0; j < B; j++) k = k * 6 + p[j]; return k; };
+  if (start[0] === GOAL) return { i: -1, q: -1, d: 0 };
+  const first = new Map([[enc(start), -1]]), o = new Int8Array(36);
+  let frontier = [start], d = 0;
+  while (frontier.length) {
+    const next = []; d++;
+    let n = 0;
+    for (const p of frontier) {
+      if (++n % 1500 === 0) yield; // 화면이 멈추지 않게 조금씩
+      const f0 = first.get(enc(p));
+      o.fill(-1);
+      for (let j = 0; j < B; j++) { const b = blocks[j]; for (let k = 0; k < b.len; k++) o[b.h ? b.fix * 6 + p[j] + k : (p[j] + k) * 6 + b.fix] = j; }
+      for (let i = 0; i < B; i++) {
+        const b = blocks[i], at = b.h ? (x => b.fix * 6 + x) : (x => x * 6 + b.fix);
+        let lo = p[i], hi = p[i];
+        while (lo - 1 >= 0 && o[at(lo - 1)] === -1) lo--;
+        while (hi + b.len <= 5 && o[at(hi + b.len)] === -1) hi++;
+        for (let q = lo; q <= hi; q++) {
+          if (q === p[i]) continue; const np = p.slice(); np[i] = q; const k = enc(np);
+          if (first.has(k)) continue;
+          const f = f0 >= 0 ? f0 : i * 6 + q; first.set(k, f);
+          if (np[0] === GOAL) return { i: (f / 6) | 0, q: f % 6, d };
+          next.push(np);
+        }
+      }
+    }
+    frontier = next;
+  }
+  return null;
+}
+/*CORE-END*/
+
+STDG.init('slide-out');
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), area = document.getElementById('area');
+const $ = id => document.getElementById(id);
+const PROG_KEY = 'stdg:slide-out:solved';
+function loadProg() { try { return JSON.parse(localStorage.getItem(PROG_KEY)) || {}; } catch (e) { return {}; } }
+function saveProg(p) { try { localStorage.setItem(PROG_KEY, JSON.stringify(p)); } catch (e) {} }
+
+let diff = 'easy', idx = 0, puzzle, blocks, pos, startPos, moves, history, won, drag = null, exitAnim = null, hintMv = null, hints = 0;
+const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function pickNext() {
+  const list = POOL[diff], prog = loadProg();
+  const unsolved = []; for (let i = 0; i < list.length; i++) if (!prog[diff + ':' + i]) unsolved.push(i);
+  if (unsolved.length) { const after = unsolved.filter(i => i > idx); return after.length ? after[0] : unsolved[0]; }
+  return (idx + 1) % list.length;
+}
+function loadPuzzle(i) {
+  idx = i; puzzle = parsePuzzle(POOL[diff][i]);
+  blocks = puzzle.blocks; startPos = blocks.map(b => b.pos);
+  reset(); STDG.start();
+}
+function reset() {
+  pos = startPos.slice(); moves = 0; history = []; won = false; drag = null; exitAnim = null; hintMv = null; hints = 0;
+  hud(); draw();
+}
+function hud() {
+  $('num').textContent = (idx + 1) + '/' + POOL[diff].length;
+  $('moves').textContent = moves;
+  const prog = loadProg(), rec = prog[diff + ':' + idx];
+  $('min').textContent = (won || rec) ? puzzle.min : '?';
+  $('solved').textContent = Object.keys(prog).filter(k => k.startsWith(diff + ':')).length;
+  const info = $('info');
+  info.classList.toggle('hint', !!hintMv);
+  info.textContent = hintMv ? hintMv.text : rec ? '이미 푼 판 · 내 기록 ' + rec + '수' : moves ? '' : '블록을 끌어 민다. 빨간 블록을 오른쪽 출구로 뺀다.';
+  $('undoBtn').disabled = !history.length || won;
+}
+function commitMove(i, np) {
+  if (np === pos[i]) return;
+  hintMv = null;
+  history.push(pos.slice()); pos[i] = np; moves++;
+  if (i === 0 && np === GOAL) win();
+  hud();
+}
+function win() {
+  won = true;
+  const prog = loadProg(), k = diff + ':' + idx, old = prog[k];
+  if (!old || moves < old) prog[k] = moves; saveProg(prog);
+  STDG.finish({ win: true, score: moves });
+  STDG.best(Object.keys(prog).length, 'high');
+  exitAnim = { t0: performance.now() }; loop();
+  const perfect = moves <= puzzle.min;
+  setTimeout(() => STDG.overlay(perfect ? '최소 수로 풀었습니다!' : '풀었습니다!',
+    moves + '수 · 최소 ' + puzzle.min + '수' + (perfect ? '' : '\n' + (moves - puzzle.min) + '수 더 줄일 수 있다.') + (hints ? '\n힌트 ' + hints + '번' : ''), [
+      { label: '다시', onClick: () => { STDG.start(); reset(); } },
+      { label: '다음 판', primary: true, onClick: () => loadPuzzle(pickNext()) },
+    ]), 600);
+}
+
+// ---------- 그리기 ----------
+let colors = {}, S = 300, dpr = 1;
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  ['--panel', '--line', '--ink', '--muted', '--bg', '--c1', '--c2', '--c3', '--c4', '--c5', '--c7', '--good'].forEach(k => colors[k] = cs.getPropertyValue(k).trim());
+}
+function resize() {
+  const w = Math.min(area.clientWidth || 320, 520);
+  S = Math.max(240, w); dpr = window.devicePixelRatio || 1;
+  cv.style.width = S + 'px'; cv.style.height = S + 'px';
+  cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
+  draw();
+}
+function geom() { const pad = S * 0.05, cell = (S - pad * 2) / 6; return { pad, cell }; }
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+const OTHER = ['--c2', '--c3', '--c4', '--c5', '--c7'];
+function draw() {
+  if (!blocks) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, S, S);
+  const { pad, cell } = geom();
+  // 판
+  ctx.fillStyle = colors['--line']; rr(pad * 0.4, pad * 0.4, S - pad * 0.8, S - pad * 0.8, pad * 0.5); ctx.fill();
+  ctx.fillStyle = colors['--panel']; ctx.fillRect(pad, pad, cell * 6, cell * 6);
+  ctx.strokeStyle = colors['--line']; ctx.lineWidth = 1;
+  for (let k = 1; k < 6; k++) {
+    ctx.beginPath(); ctx.moveTo(pad + k * cell, pad); ctx.lineTo(pad + k * cell, pad + 6 * cell); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad, pad + k * cell); ctx.lineTo(pad + 6 * cell, pad + k * cell); ctx.stroke();
+  }
+  // 출구
+  const ey = pad + EXIT_ROW * cell;
+  ctx.fillStyle = colors['--panel']; ctx.fillRect(pad + 6 * cell - 1, ey + 2, pad + 2, cell - 4);
+  ctx.fillStyle = colors['--c1']; ctx.globalAlpha = 0.7;
+  ctx.beginPath(); ctx.moveTo(S - pad * 0.15, ey + cell / 2); ctx.lineTo(S - pad * 0.75, ey + cell * 0.3); ctx.lineTo(S - pad * 0.75, ey + cell * 0.7); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
+  const m = cell * 0.07;
+  blocks.forEach((b, i) => {
+    let p = pos[i];
+    if (drag && drag.i === i) p = drag.cur;
+    if (i === 0 && exitAnim) p = GOAL + (reduceMotion ? 3 : Math.min(3, (performance.now() - exitAnim.t0) / 70));
+    const x = pad + (b.h ? p : b.fix) * cell, y = pad + (b.h ? b.fix : p) * cell;
+    const w = (b.h ? b.len : 1) * cell, h = (b.h ? 1 : b.len) * cell;
+    ctx.save();
+    if (i === 0 && exitAnim) { ctx.beginPath(); ctx.rect(0, 0, S, S); ctx.clip(); }
+    ctx.fillStyle = i === 0 ? colors['--c1'] : colors[OTHER[(i - 1) % OTHER.length]];
+    if (i !== 0) ctx.globalAlpha = 0.85;
+    rr(x + m, y + m, w - 2 * m, h - 2 * m, cell * 0.16); ctx.fill();
+    ctx.globalAlpha = 1;
+    // 움직이는 방향 표시 (가는 줄)
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = Math.max(2, cell * 0.06); ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (b.h) { ctx.moveTo(x + cell * 0.35, y + h / 2); ctx.lineTo(x + w - cell * 0.35, y + h / 2); }
+    else { ctx.moveTo(x + w / 2, y + cell * 0.35); ctx.lineTo(x + w / 2, y + h - cell * 0.35); }
+    ctx.stroke();
+    if ((drag && drag.i === i) || (hintMv && !drag && hintMv.i === i)) { ctx.strokeStyle = colors['--ink']; ctx.lineWidth = hintMv && !drag ? 4 : 2; rr(x + m, y + m, w - 2 * m, h - 2 * m, cell * 0.16); ctx.stroke(); }
+    ctx.restore();
+  });
+  // 힌트: 옮길 블록의 새 자리를 점선으로
+  if (hintMv && !drag && !won) {
+    const b = blocks[hintMv.i], q = hintMv.q;
+    const x = pad + (b.h ? q : b.fix) * cell, y = pad + (b.h ? b.fix : q) * cell, w = (b.h ? b.len : 1) * cell, h = (b.h ? 1 : b.len) * cell;
+    ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = colors['--ink']; ctx.lineWidth = 3; rr(x + m, y + m, w - 2 * m, h - 2 * m, cell * 0.16); ctx.stroke(); ctx.restore();
+  }
+}
+let raf = 0;
+function loop() {
+  if (raf) return;
+  const step = () => { raf = 0; draw(); if (exitAnim && performance.now() - exitAnim.t0 < 400) raf = requestAnimationFrame(step); };
+  raf = requestAnimationFrame(step);
+}
+
+// ---------- 끌기 ----------
+function hit(e) {
+  const rect = cv.getBoundingClientRect(); const { pad, cell } = geom();
+  const c = Math.floor((e.clientX - rect.left - pad) / cell), r = Math.floor((e.clientY - rect.top - pad) / cell);
+  if (r < 0 || r > 5 || c < 0 || c > 5) return -1;
+  return occupancy(blocks, pos)[r * 6 + c];
+}
+area.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (won || drag) return;
+  const i = hit(e); if (i < 0) return;
+  const [lo, hi] = range(blocks, pos, i);
+  drag = { i, id: e.pointerId, sx: e.clientX, sy: e.clientY, start: pos[i], cur: pos[i], lo, hi };
+  try { area.setPointerCapture(e.pointerId); } catch (_) {}
+  draw();
+});
+area.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const { cell } = geom(); const b = blocks[drag.i];
+  const d = (b.h ? e.clientX - drag.sx : e.clientY - drag.sy) / cell;
+  drag.cur = Math.max(drag.lo, Math.min(drag.hi, drag.start + d));
+  draw();
+});
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const i = drag.i, np = Math.round(drag.cur);
+  drag = null;
+  commitMove(i, np); draw();
+}
+area.addEventListener('pointerup', endDrag);
+area.addEventListener('pointercancel', endDrag);
+area.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+$('undoBtn').onclick = () => { if (!history.length || won) return; pos = history.pop(); moves--; hintMv = null; hud(); draw(); };
+let hintJob = 0;
+function hint() {
+  if (won || !blocks || drag) return;
+  const job = ++hintJob, at = pos.slice(), it = nextMoveSteps(blocks, at);
+  (function step() {
+    if (job !== hintJob || won || pos.join() !== at.join()) return; // 그사이 블록을 옮겼다
+    const t0 = performance.now(); let r;
+    while (!(r = it.next()).done) if (performance.now() - t0 > 12) { if (!hintMv) { $('info').textContent = '힌트를 찾는 중…'; } setTimeout(step, 0); return; }
+    showHint(r.value);
+  })();
+}
+function showHint(r) {
+  if (!r || r.i < 0) return;
+  hints++;
+  const b = blocks[r.i], dir = b.h ? (r.q > pos[r.i] ? '오른쪽' : '왼쪽') : (r.q > pos[r.i] ? '아래' : '위');
+  const steps = Math.abs(r.q - pos[r.i]);
+  hintMv = { i: r.i, q: r.q, text: '힌트: 테두리 친 ' + (r.i === 0 ? '빨간 ' : '') + '블록을 ' + dir + '으로 ' + steps + '칸, 점선 자리까지 민다. 그러면 남은 최소 수가 ' + (r.d - 1) + '수다.' };
+  hud(); draw();
+}
+$('hintBtn').onclick = hint;
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey && (e.key === 'z' || e.key === 'Z')) { $('undoBtn').onclick(); e.preventDefault(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'z' || e.key === 'Z') $('undoBtn').onclick();
+  else if (e.key === 'h' || e.key === 'H') hint();
+});
+$('resetBtn').onclick = () => { if (won) return; reset(); };
+$('newBtn').onclick = () => loadPuzzle(pickNext());
+document.querySelectorAll('#diffSeg button').forEach(b => b.onclick = () => {
+  diff = b.dataset.d;
+  document.querySelectorAll('#diffSeg button').forEach(x => x.classList.toggle('on', x === b));
+  idx = -1; loadPuzzle(pickNext());
+});
+
+readColors();
+if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); const f = () => { readColors(); draw(); }; mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }
+window.addEventListener('resize', resize);
+idx = -1;
+resize();
+loadPuzzle(pickNext());
+</script>
+</body>
+</html>

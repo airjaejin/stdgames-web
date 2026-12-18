@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STDGames 웹 시연판</title>
+<meta name="claude:search" content="작은 게임 83개를 그림 카드로 골라 여는 목록 화면이다. 생각 퀴즈, 스테디 게임에 규칙을 더한 게임, 퍼즐, 손 빠르기 게임, 컴퓨터와 두는 판 놀이가 있다. 기록은 이 브라우저에만 남는다. 미니게임 모음이다.">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  header { max-width: 760px; margin: 0 auto; padding: 20px 16px 4px; }
+  header h1 { margin: 0; font-size: 24px; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .filters { max-width: 760px; margin: 12px auto 0; padding: 0 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+  main { max-width: 760px; margin: 0 auto; padding: 12px 16px 40px; }
+  h2.group { font-size: 15px; color: var(--muted); margin: 18px 0 8px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  a.card {
+    display: block; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 10px 12px; text-decoration: none; color: inherit; box-shadow: var(--shadow);
+  }
+  a.card, header p { word-break: keep-all; overflow-wrap: anywhere; }
+  a.card:hover { border-color: var(--accent); }
+  a.card { overflow: hidden; }
+  a.card picture { display: block; margin: -10px -12px 8px; aspect-ratio: 4 / 3; background: var(--bg); border-bottom: 1px solid var(--line); }
+  a.card picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  a.card .t { font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; line-height: 1.3; }
+  a.card .m { font-size: 12px; line-height: 1.35; color: var(--accent); margin-top: 3px; }
+  a.card .r { font-size: 13px; line-height: 1.4; color: var(--muted); margin-top: 4px; }
+  a.card .s { font-size: 12px; color: var(--muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .tag { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 6px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+  .tag.think { color: var(--c2); } .tag.hand { color: var(--c6); } .tag.board { color: var(--c5); } .tag.luck { color: var(--c3); }
+  .jump { max-width: 760px; margin: 8px auto 0; padding: 0 16px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .jump a { flex: none; font-size: 13px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); text-decoration: none; }
+  .count { font-size: 13px; color: var(--muted); margin: 0; }
+  footer { max-width: 760px; margin: 0 auto; padding: 0 16px 32px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>STDGames 웹 시연판</h1>
+  <p>조사 문서에 나온 후보 57개와, 스테디 게임·생각 퀴즈를 조사해 새로 만든 25개를 바로 해 보는 시연판입니다. 광고·가입 없음. 기록은 이 브라우저에만 남습니다.</p>
+</header>
+<div class="filters">
+  <div class="seg" id="kindSeg">
+    <button data-k="" class="on">전체</button>
+    <button data-k="think">생각</button>
+    <button data-k="hand">손</button>
+    <button data-k="board">판 놀이</button>
+    <button data-k="luck">운</button>
+  </div>
+</div>
+<nav class="jump" id="jump"></nav>
+<main id="list"></main>
+<footer>카드 아래 숫자: 시작한 판 / 끝낸 판 / 연 날 수. 게임성 판단(정리 6-3)의 첫 근거로 씁니다.</footer>
+<script src="shared/stdg.js"></script>
+<script src="games.js"></script>
+<script>
+  const KIND = { think: '생각', hand: '손', board: '판 놀이', luck: '운' };
+  let kind = '';
+  function card(g) {
+    const s = STDG.statsFor(g.slug), a = document.createElement('a');
+    a.className = 'card'; a.href = 'games/' + g.slug + '/index.html';
+    a.innerHTML = '<picture><source media="(prefers-color-scheme: dark)" srcset="games/' + g.slug + '/thumb-dark.webp"><img src="games/' + g.slug + '/thumb.webp" alt="" width="360" height="270" loading="lazy" decoding="async"></picture><div class="t"></div>' + (g.mix ? '<div class="m"></div>' : '') + '<div class="r"></div><div class="s"></div>';
+    const t = a.querySelector('.t'), tag = document.createElement('span');
+    t.textContent = g.title + ' '; tag.className = 'tag ' + g.kind; tag.textContent = KIND[g.kind]; t.appendChild(tag);
+    if (g.mix) a.querySelector('.m').textContent = g.mix;
+    a.querySelector('.r').textContent = g.rule;
+    a.querySelector('.s').textContent = s.starts || s.days.length ? `시작 ${s.starts} · 끝냄 ${s.finishes} · ${s.days.length}일` : '아직 안 해 봄';
+    return a;
+  }
+  // 맨 위에는 먼저 해 볼 것(games.js의 first 순서), 그 아래는 문서에서 나온 묶음 차례
+  function sections() {
+    const on = g => !kind || g.kind === kind, out = [{ name: '먼저 해 볼 것', items: STDG_GAMES.filter(g => g.first && on(g)).sort((a, b) => a.first - b.first) }];
+    for (const g of STDG_GAMES) if (!out.some(x => x.name === g.group)) out.push({ name: g.group, items: STDG_GAMES.filter(x => x.group === g.group && on(x)) });
+    return out.filter(x => x.items.length);
+  }
+  function render() {
+    const main = document.getElementById('list'), nav = document.getElementById('jump'); main.innerHTML = ''; nav.innerHTML = '';
+    for (const sec of sections()) {
+      const h = document.createElement('h2'), grid = document.createElement('div'), a = document.createElement('a');
+      h.className = 'group'; h.textContent = sec.name + ' ' + sec.items.length; grid.className = 'grid'; sec.items.forEach(g => grid.appendChild(card(g))); main.append(h, grid);
+      a.href = '#'; a.textContent = sec.name; a.onclick = e => { e.preventDefault(); h.scrollIntoView({ behavior: 'smooth' }); }; nav.appendChild(a);
+    }
+  }
+  document.getElementById('kindSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    kind = b.dataset.k;
+    document.querySelectorAll('#kindSeg button').forEach(x => x.classList.toggle('on', x === b));
+    render();
+  });
+  render();
+</script>
+</body>
+</html>

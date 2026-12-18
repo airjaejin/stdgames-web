@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>규칙 카드 주사위 · STDGames</title>
+<meta name="claude:search" content="규칙 카드 주사위: 운과 생각을 섞은 주사위 놀이. 규칙: 주사위 다섯 개로 족보를 만들어 목표 점수를 넘긴다. 판마다 규칙을 바꾸는 카드를 하나씩 얻는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  :root { --felt: #2f7a5c; --felt2: #266a4f; --pocket: rgba(0,0,0,.2); --on-felt: #f3f8f4; --die: #fffdf7; --die-line: #d9d2c0; --dot: #262a2f; --dot1: #cf3030;
+    --t-shape: #2f6fde; --t-turn: #8e4ec6; --t-add: #1f8a4c; --t-mul: #c2570c; }
+  @media (prefers-color-scheme: dark) { :root { --felt: #1f4b3a; --felt2: #193e30; --pocket: rgba(0,0,0,.28); --on-felt: #e6efe9; --die: #ece6d6; --die-line: #b8b09a; --t-shape: #6c9cf5; --t-turn: #b98ae6; --t-add: #4fbb7c; --t-mul: #f0924a; } }
+  .rule { margin-bottom: 8px; word-break: keep-all; }
+  .bar { display: flex; justify-content: center; margin: 0 0 8px; }
+  .bar .seg button { padding: 8px 15px; font-size: 15px; }
+
+  .st { display: flex; align-items: center; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 5px 12px; min-height: 46px; font-variant-numeric: tabular-nums; }
+  .st .a { flex: none; text-align: center; line-height: 1.15; } .st .a b { font-size: 19px; } .st .a span { font-size: 13px; color: var(--muted); }
+  .st .m { flex: 1; min-width: 0; } .st .m div:first-child { font-size: 14px; line-height: 1.3; display: flex; justify-content: space-between; } .st .m b { font-size: 16px; }
+  .st .m small { font-size: 13px; color: var(--muted); align-self: center; }
+  .gauge { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: 3px; } .gauge i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 4px; transition: width .25s; } .gauge i.ok { background: var(--good); }
+  .st .z { flex: none; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.3; } .st .z i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--muted); margin: 0 1.5px; } .st .z i.on { background: var(--accent); border-color: var(--accent); } .st .z i.now { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); border-color: var(--accent); }
+
+  .rack { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 6px 0; }
+  .slot { height: 50px; border-radius: 9px; border: 1.5px dashed var(--line); background: transparent; padding: 0 2px; font-size: 13px; line-height: 1.22; font-weight: 600; word-break: keep-all; display: flex; align-items: center; justify-content: center; text-align: center; position: relative; color: var(--muted); }
+  .slot.has { background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--tc); box-shadow: var(--shadow); cursor: pointer; color: var(--ink); }
+  .slot.lit { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 15%, var(--panel)); }
+  .slot.open { outline: 2px solid var(--accent); }
+
+  .table { position: relative; height: 130px; border-radius: 14px; background: linear-gradient(var(--felt), var(--felt2)); color: var(--on-felt); overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .pocket { position: absolute; left: 6px; right: 6px; bottom: 5px; height: 59px; border-radius: 11px; background: var(--pocket); display: flex; align-items: center; justify-content: center; font-size: 13px; color: color-mix(in srgb, var(--on-felt) 72%, transparent); }
+  .die { position: absolute; top: 0; left: 0; padding: 0; border: 0; background: none; cursor: pointer; transition: transform .14s ease-out, opacity .12s; border-radius: 12px; }
+  .die svg { display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,.28)); }
+  .die.kept svg { filter: drop-shadow(0 0 0 rgba(0,0,0,0)); } .die .face { transition: stroke .12s; }
+  .die.kept .face { stroke: #ffd34d; stroke-width: 3; }
+  .die.tip .face { stroke: #7fc0ff; stroke-width: 3.5; stroke-dasharray: 6 4; }
+  .die.roll svg { animation: tum .3s linear; } @keyframes tum { from { transform: translateY(-9px) rotate(-200deg) scale(.86); } 70% { transform: translateY(2px) rotate(8deg) scale(1.03); } to { transform: none; } }
+  .die:focus-visible { outline: 3px solid #ffd34d; }
+  .table.idle .die { opacity: 0; pointer-events: none; } .table.idle .pocket { opacity: 0; }
+  .res { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px 12px; text-align: center; word-break: keep-all; }
+  .table.idle .res { display: flex; }
+  .res .t1 { font-size: 13.5px; opacity: .9; line-height: 1.35; } .res .t2 { font-size: 21px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; } .res .t3 { font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+  .res .t3.long { font-size: 13px; line-height: 1.3; } .table.pk .res { gap: 2px; }
+  .res .mini { display: flex; gap: 4px; } .res .mini svg.off { opacity: .38; }
+  .res .back { position: absolute; right: 6px; top: 6px; border: 1px solid color-mix(in srgb, var(--on-felt) 45%, transparent); background: transparent; border-radius: 9px; min-height: 40px; padding: 0 10px; font-size: 13px; cursor: pointer; }
+
+  #msg { min-height: 38px; margin: 3px 2px 0; font-size: 13.5px; line-height: 1.38; text-align: center; display: flex; align-items: center; justify-content: center; word-break: keep-all; color: var(--muted); } #msg.say { color: var(--ink); } #msg.warn { color: var(--bad); font-weight: 600; }
+  .act { display: flex; gap: 8px; margin: 3px 0 7px; } .act .btn { min-height: 46px; } #rollBtn { flex: 1; font-size: 17px; padding: 0 6px; } #rollBtn small { font-size: 13px; font-weight: 500; opacity: .9; white-space: nowrap; } .act.tri #rollBtn { height: 46px; line-height: 1.15; } .act.tri #rollBtn small { display: block; font-size: 13px; } .act .btn:not(#rollBtn) { padding: 0 13px; } #flipBtn.on { background: var(--warn); border-color: var(--warn); color: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .cb { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; height: 46px; padding: 2px 2px; cursor: pointer; line-height: 1.18; font-variant-numeric: tabular-nums; box-shadow: var(--shadow); color: var(--ink); position: relative; }
+  .cb span { display: block; font-size: 13px; } .cb span small { font-size: 13px; color: var(--muted); } .cb b { font-size: 17px; } .cb em { font-style: normal; font-size: 13px; color: var(--muted); }
+  .cb.best { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); } .cb.best b { color: var(--accent); }
+  .cb.none b { color: var(--muted); font-weight: 400; } .cb.none span { color: var(--muted); }
+  .cb.used { background: transparent; box-shadow: none; border-style: dashed; cursor: default; } .cb.used span, .cb.used b { color: var(--muted); } .cb.used b { font-weight: 600; font-size: 14px; }
+
+  #pickArea { margin-top: 6px; } .ph { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 6px; } .ph h2 { font-size: 16px; margin: 0; word-break: keep-all; line-height: 1.3; } .ph .btn { min-height: 40px; padding: 0 12px; font-size: 14px; flex: none; }
+  .offer { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1px solid var(--line); border-left: 5px solid var(--tc); background: var(--panel); border-radius: 12px; min-height: 60px; padding: 7px 12px; margin-bottom: 7px; cursor: pointer; box-shadow: var(--shadow); color: var(--ink); }
+  .offer:hover { border-color: var(--tc); } .offer .k { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--tc); color: var(--panel); display: flex; align-items: center; justify-content: center; } .offer .k svg { width: 56%; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .offer .w { flex: 1; min-width: 0; } .offer b { display: block; font-size: 15.5px; line-height: 1.3; } .offer span { font-size: 13.5px; line-height: 1.35; color: var(--muted); display: block; word-break: keep-all; }
+  .offer.sm { min-height: 48px; padding: 4px 12px; margin-bottom: 5px; } .offer.sm .k { width: 26px; height: 26px; } .offer.sm b { display: inline; font-size: 14.5px; } .offer.sm span { font-size: 13px; }
+  .table.old { margin-top: 8px; }
+  @media (min-height: 760px) { .grid { gap: 7px; } .cb { height: 54px; } .cb span { font-size: 13.5px; } .act { margin-bottom: 9px; } }
+  @media (max-height: 740px) { .table.pk { height: 104px; } .table.pk .mini { display: none; } .offer { min-height: 56px; padding: 5px 12px; margin-bottom: 6px; } }
+  @media (prefers-reduced-motion: reduce) { .die, .gauge i { transition: none; } .die.roll svg { animation: none; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>규칙 카드 주사위</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule" id="rule">주사위 다섯 개로 족보를 만들어 목표 점수를 넘긴다. 판마다 규칙을 바꾸는 카드를 하나씩 얻는다.</p>
+  <div class="bar"><div class="seg" id="modeSeg" role="group" aria-label="놀이 고르기"><button data-m="new">새 규칙</button><button data-m="day">오늘의 판</button><button data-m="old">원래 규칙</button></div></div>
+  <div class="st" id="st"></div>
+  <div class="rack" id="rack"></div>
+  <div class="table idle" id="table"><div class="pocket" id="pocket"></div><div class="res" id="res"></div></div>
+  <div id="playArea">
+    <div id="msg" aria-live="polite"></div>
+    <div class="act"><button class="btn primary" id="rollBtn"></button><button class="btn" id="flipBtn"></button><button class="btn" id="hintBtn">힌트</button></div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div id="pickArea" hidden></div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>한 차례에 세 번까지 굴린다. 남길 주사위를 누르면 아래 칸에 모이고, 나머지만 다시 굴린다.</li>
+      <li>아홉 족보 가운데 하나를 눌러 점수를 낸다. 같은 족보는 한 판에 한 번만 낸다. 다음에 굴리기 전이면 무를 수 있다.</li>
+      <li>점수 = (기본점 + 쓴 눈의 합 + 더하기 카드) × 족보 배수 × 곱하기 카드. 더하기를 모두 한 뒤에 곱한다.</li>
+      <li>네 차례 안에 목표 점수를 넘기면 카드 셋 가운데 하나를 얻고 다음 판으로 간다. 못 넘기면 끝난다.</li>
+      <li>카드는 다섯 장까지 든다. 누르면 뜻이 보이고, 지금 가장 높은 족보에 보탬이 되면 색이 켜진다.</li>
+      <li>여덟 판을 넘기면 이긴다. 그다음은 끝없이 이어 할 수 있다.</li>
+      <li>오늘의 판은 날마다 바뀌며, 누가 하든 같은 주사위와 같은 카드가 나온다. 원래 규칙은 카드 없이 아홉 족보를 한 번씩 내는 놀이다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 규칙 카드 주사위의 셈 부분: 족보, 카드, 점수 셈, 기댓값(힌트와 시험용 컴퓨터).
+ * 점수 = (족보 기본점 + 쓴 눈의 합 + 더하기 카드) × 족보 배수 × 곱하기 카드.
+ * 더하기를 모두 끝낸 뒤에 곱하므로 카드의 차례는 결과를 바꾸지 않는다. */
+const RD = (function () {
+  // 족보: 이름, 기본점, 배수
+  const COMBOS = [
+    { id: 'pair', name: '같은 눈 둘', base: 10, mul: 1 },
+    { id: 'two', name: '둘 두 쌍', base: 20, mul: 1 },
+    { id: 'three', name: '같은 눈 셋', base: 20, mul: 2 },
+    { id: 'small', name: '작은 줄', base: 25, mul: 2 },
+    { id: 'house', name: '풀하우스', base: 30, mul: 2 },
+    { id: 'big', name: '큰 줄', base: 40, mul: 3 },
+    { id: 'four', name: '같은 눈 넷', base: 40, mul: 3 },
+    { id: 'five', name: '다섯 모두', base: 50, mul: 5 },
+    { id: 'any', name: '아무거나', base: 0, mul: 1 },
+  ];
+  const K = {}; COMBOS.forEach((c, i) => { K[c.id] = i; });
+  const SAME = [K.three, K.four, K.five], RUNS = [K.small, K.big], LOW = [K.pair, K.two, K.any];
+  const has = (L, k) => L.indexOf(k) >= 0;
+
+  /* 카드. flag = 족보나 차례를 바꾸는 것, add(x) = 더할 점수, mul(x) = 곱할 수.
+   * x = { k 족보, f 쓴 주사위의 셈(n 수, s 눈 합, rest 안 쓴 눈 합, ev 짝수, od 홀수, c1, c6), t 몇째 차례, T 차례 수, r 굴린 수, R 굴릴 수 있는 수, hold 카드 수, grow 족보마다 낸 횟수, prev 앞 차례 점수, dice } */
+  const CARDS = [
+    // 족보의 조건을 바꾸는 카드
+    { id: 'wild1', name: '만능 1', tag: '1 하나는 만능', text: '1 하나를 아무 눈으로나 쓸 수 있다. 눈의 합에는 1로 센다.', flag: { wild1: 1 } },
+    { id: 'cyc', name: '둥근 줄', tag: '6 다음 1', text: '줄에서 6 다음에 1이 이어진다. 5-6-1-2도 작은 줄이다. 줄은 +15.', flag: { cyc: 1 }, add: x => (has(RUNS, x.k) ? 15 : 0) },
+    { id: 'short', name: '짧은 줄', tag: '줄 하나 짧게', text: '작은 줄은 셋, 큰 줄은 넷만 이어져도 된다.', flag: { small3: 1, big4: 1 } },
+    { id: 'less', name: '하나 모자라도', tag: '셋·넷 하나 적게', text: '같은 눈이 둘이면 ‘같은 눈 셋’, 셋이면 ‘같은 눈 넷’으로 낼 수 있다.', flag: { pair3: 1, three4: 1 } },
+    { id: 'four5', name: '넷도 다섯', tag: '넷도 다섯', text: '같은 눈이 넷만 있어도 ‘다섯 모두’로 낼 수 있다.', flag: { four5: 1 } },
+    { id: 'fh22', name: '두 쌍 집', tag: '두 쌍도 풀하우스', text: '둘 두 쌍만 있어도 ‘풀하우스’로 낼 수 있고, 풀하우스는 ×1.5.', flag: { fh22: 1 }, mul: x => (x.k === K.house ? 1.5 : 1) },
+    // 차례와 굴리기를 바꾸는 카드
+    { id: 'roll', name: '굴리기 하나 더', tag: '굴리기 +1', text: '차례마다 한 번 더 굴릴 수 있다.', flag: { rolls: 1 } },
+    { id: 'turn', name: '차례 하나 더', tag: '차례 +1', text: '판마다 차례가 하나 더 있다.', flag: { turns: 1 } },
+    { id: 'twice', name: '족보 두 번', tag: '족보 두 번', text: '한 판에 같은 족보를 두 번까지 낼 수 있다.', flag: { twice: 1 } },
+    { id: 'flip', name: '뒤집기', tag: '하나 뒤집기', text: '한 판에 두 번, 주사위 하나를 뒤집을 수 있다. 1과 6, 2와 5, 3과 4가 맞바뀐다.', flag: { flip: 2 } },
+    { id: 'sixes2', name: '6으로 시작', tag: '첫 굴림 6 둘', text: '차례마다 첫 굴림에서 주사위 둘은 늘 6이다.', flag: { six2: 1 } },
+    { id: 'start', name: '앞서 출발', tag: '목표 20% 먼저', text: '판을 시작할 때 목표 점수의 20%를 먼저 받는다.', flag: { start: 0.2 } },
+    { id: 'safe', name: '한 번 봐주기', tag: '한 번 봐주기', text: '목표의 75%만 넘어도 판을 넘긴다. 한 번 쓰면 사라진다.', flag: { safe: 0.75 } },
+    // 더하기 카드
+    { id: 'even', name: '짝수 좋아', tag: '짝수마다 +6', text: '쓴 짝수 눈 하나마다 +6.', add: x => 6 * x.f.ev },
+    { id: 'odd', name: '홀수 좋아', tag: '홀수마다 +7', text: '쓴 홀수 눈 하나마다 +7.', add: x => 7 * x.f.od },
+    { id: 'six', name: '6의 힘', tag: '6마다 +12', text: '쓴 6 하나마다 +12.', add: x => 12 * x.f.c6 },
+    { id: 'one', name: '1의 반란', tag: '1마다 +20', text: '쓴 1 하나마다 +20.', add: x => 20 * x.f.c1 },
+    { id: 'rest', name: '남은 눈도', tag: '남은 눈 두 배', text: '족보에 쓰지 않은 주사위의 눈을 두 배로 더한다.', add: x => 2 * x.f.rest },
+    { id: 'save', name: '아낀 굴리기', tag: '아끼면 +15', text: '쓰지 않은 굴리기 한 번마다 +15.', add: x => 15 * (x.R - x.r) },
+    { id: 'late', name: '갈수록', tag: '차례마다 +12', text: '둘째 차례는 +12, 셋째는 +24, 넷째는 +36.', add: x => 12 * (x.t - 1) },
+    { id: 'grow', name: '손에 익은 족보', tag: '낼수록 +8', text: '족보를 낼 때마다 그 족보는 다음부터 +8씩 오른다. 판이 바뀌어도 이어진다.', add: x => 8 * x.grow[x.k] },
+    { id: 'all5', name: '다섯 개 다', tag: '다섯 다 쓰면 +40', text: '주사위 다섯 개를 모두 쓰면 +40.', add: x => (x.f.n === 5 ? 40 : 0) },
+    { id: 'echo', name: '메아리', tag: '앞 점수 10%', text: '바로 앞 차례에 얻은 점수의 10%를 더한다.', add: x => Math.floor(x.prev * 0.1) },
+    { id: 'stack', name: '카드 부자', tag: '카드마다 +4', text: '들고 있는 카드 한 장마다 +4.', add: x => 4 * x.hold },
+    { id: 'allroll', name: '끝까지 굴려', tag: '다 굴리면 +20', text: '굴리기를 남기지 않고 다 쓰면 +20.', add: x => (x.r === x.R ? 20 : 0) },
+    { id: 'high', name: '큰 눈 모으기', tag: '합 20부터 +35', text: '쓴 눈의 합이 20 이상이면 +35.', add: x => (x.f.s >= 20 ? 35 : 0) },
+    // 곱하기 카드
+    { id: 'evenx', name: '짝수만', tag: '짝수만 ×1.5', text: '짝수 눈만 쓰면 ×1.5.', mul: x => (x.f.ev === x.f.n ? 1.5 : 1) },
+    { id: 'oddx', name: '홀수만', tag: '홀수만 ×2', text: '홀수 눈만 쓰면 ×2.', mul: x => (x.f.od === x.f.n ? 2 : 1) },
+    { id: 'last', name: '마지막 한 방', tag: '마지막 ×3', text: '판의 마지막 차례는 ×3.', mul: x => (x.t === x.T ? 3 : 1) },
+    { id: 'first', name: '첫 단추', tag: '첫 차례 ×2', text: '판의 첫 차례는 ×2.', mul: x => (x.t === 1 ? 2 : 1) },
+    { id: 'quick', name: '단번에', tag: '한 번 굴려 ×2', text: '한 번만 굴리고 내면 ×2.', mul: x => (x.r === 1 ? 2 : 1) },
+    { id: 'runx', name: '줄 세우기', tag: '줄 ×2', text: '작은 줄과 큰 줄은 ×2.', mul: x => (has(RUNS, x.k) ? 2 : 1) },
+    { id: 'samex', name: '같은 눈 모으기', tag: '셋·넷·다섯 ×1.5', text: '같은 눈 셋, 같은 눈 넷, 다섯 모두는 ×1.5.', mul: x => (has(SAME, x.k) ? 1.5 : 1) },
+    { id: 'lowx', name: '작은 족보의 힘', tag: '작은 족보 ×2.5', text: '같은 눈 둘, 둘 두 쌍, 아무거나는 ×2.5.', mul: x => (has(LOW, x.k) ? 2.5 : 1) },
+    { id: 'housex', name: '풀하우스 사랑', tag: '풀하우스 ×2', text: '풀하우스는 ×2.', mul: x => (x.k === K.house ? 2 : 1) },
+    { id: 'low10', name: '작은 눈의 힘', tag: '합 10까지 ×2', text: '쓴 눈의 합이 10 이하면 ×2.', mul: x => (x.f.s <= 10 ? 2 : 1) },
+    { id: 'no5', name: '5는 싫어', tag: '5 없으면 ×1.5', text: '주사위 다섯 개에 5가 하나도 없으면 ×1.5.', mul: x => (x.dice.indexOf(5) < 0 ? 1.5 : 1) },
+    { id: 'ten', name: '딱 떨어지게', tag: '합 5의 배수 ×1.5', text: '쓴 눈의 합이 5의 배수면 ×1.5.', mul: x => (x.f.s % 5 === 0 ? 1.5 : 1) },
+  ];
+  const CARD = {}; CARDS.forEach(c => { CARD[c.id] = c; });
+  const MAXHOLD = 5, ROUNDS = 8, TURNS = 4, ROLLS = 3;
+  const TARGETS = [170, 250, 350, 490, 670, 880, 1100, 1330];
+  const target = p => (p <= ROUNDS ? TARGETS[p - 1] : Math.round(TARGETS[ROUNDS - 1] * Math.pow(1.25, p - ROUNDS) / 10) * 10);
+
+  // 들고 있는 카드가 켜는 것들
+  function flagsOf(cards) { const f = {}; for (const id of cards) { const c = CARD[id]; if (c.flag) Object.assign(f, c.flag); } return f; }
+  const shapeKey = f => (f.wild1 ? 1 : 0) | (f.cyc ? 2 : 0) | (f.small3 ? 4 : 0) | (f.big4 ? 8 : 0) | (f.pair3 ? 16 : 0) | (f.three4 ? 32 : 0) | (f.four5 ? 64 : 0) | (f.fh22 ? 128 : 0);
+
+  // ---------- 족보로 낼 수 있는 길 모두 ----------
+  function subsets(L, n) { const o = []; (function go(i, c) { if (c.length === n) { o.push(c); return; } if (L.length - i < n - c.length) return; go(i + 1, c.concat(L[i])); go(i + 1, c); })(0, []); return o; }
+  function ways(k, d, f) { // d = 눈 다섯, 되돌려 주는 것: [{u:[주사위 번호], a:[그 주사위를 친 눈]}]
+    const id = COMBOS[k].id, all = [0, 1, 2, 3, 4], out = [], W = f.wild1 || 0;       // W = 다른 눈으로 쓸 수 있는 1의 수
+    const pool = (v, from, w) => from.filter(i => d[i] === v || (w > 0 && d[i] === 1));
+    const bent = (u, v) => (v === 1 ? 0 : u.filter(i => d[i] === 1).length);           // u를 모두 v로 칠 때 바꾼 1의 수
+    const kind = ns => { for (let v = 1; v <= 6; v++) { const p = pool(v, all, W); for (const n of ns) if (p.length >= n) for (const u of subsets(p, n)) if (bent(u, v) <= W) out.push({ u, a: u.map(() => v) }); } };
+    const split = (n1, n2) => { for (let v = 1; v <= 6; v++) for (const u1 of subsets(pool(v, all, W), n1)) { const b1 = bent(u1, v); if (b1 > W) continue; const left = all.filter(i => u1.indexOf(i) < 0); for (let w = 1; w <= 6; w++) { if (n1 === n2 && w < v) continue; for (const u2 of subsets(pool(w, left, W - b1), n2)) if (b1 + bent(u2, w) <= W) out.push({ u: u1.concat(u2), a: u1.map(() => v).concat(u2.map(() => w)) }); } } };
+    const run = len => { for (let s = 1; s <= (f.cyc ? 6 : 7 - len); s++) (function go(q, u, a, w) { if (q === len) { out.push({ u, a }); return; } const v = (s - 1 + q) % 6 + 1; let nat = false, wild = false; for (const i of all) { if (u.indexOf(i) >= 0) continue; if (d[i] === v && !nat) { nat = true; go(q + 1, u.concat(i), a.concat(v), w); } else if (w > 0 && d[i] === 1 && v !== 1 && !wild) { wild = true; go(q + 1, u.concat(i), a.concat(v), w - 1); } } })(0, [], [], W); };
+    if (id === 'pair') kind([2]);
+    else if (id === 'three') kind(f.pair3 ? [3, 2] : [3]);
+    else if (id === 'four') kind(f.three4 ? [4, 3] : [4]);
+    else if (id === 'five') kind(f.four5 ? [5, 4] : [5]);
+    else if (id === 'two') split(2, 2);
+    else if (id === 'house') { split(3, 2); if (f.fh22) split(2, 2); }
+    else if (id === 'small') { run(4); if (f.small3) run(3); }
+    else if (id === 'big') { run(5); if (f.big4) run(4); }
+    else (function go(i, a, w) { if (i === 5) { out.push({ u: all, a }); return; } go(i + 1, a.concat(d[i]), w); if (w > 0 && d[i] === 1) for (let v = 2; v <= 6; v++) go(i + 1, a.concat(v), w - 1); })(0, [], W);
+    return out;
+  }
+  // 쓴 주사위의 셈. 만능 1은 1이면서 다른 눈이기도 하므로 어느 쪽으로든 맞으면 세어 준다
+  function feat(d, w) {
+    const f = { n: w.u.length, s: 0, rest: 0, ev: 0, od: 0, c1: 0, c6: 0 };
+    for (let i = 0; i < 5; i++) { const q = w.u.indexOf(i); if (q < 0) { f.rest += d[i]; continue; } const a = w.a[q], p = d[i]; f.s += p; if (a % 2 === 0 || p % 2 === 0) f.ev++; if (a % 2 || p % 2) f.od++; if (a === 1 || p === 1) f.c1++; if (a === 6 || p === 6) f.c6++; }
+    return f;
+  }
+  const wayCache = new Map();
+  function waysOf(k, d, f) { // 같은 셈이 되는 길은 하나만 남긴다
+    const key = ((((shapeKey(f) * 9 + k) * 6 + d[0] - 1) * 6 + d[1] - 1) * 6 + d[2] - 1) * 36 + (d[3] - 1) * 6 + d[4] - 1;
+    let r = wayCache.get(key); if (r) return r;
+    const seen = new Set(); r = [];
+    for (const w of ways(k, d, f)) { const g = feat(d, w), q = g.n + '|' + g.s + '|' + g.rest + '|' + g.ev + '|' + g.od + '|' + g.c1 + '|' + g.c6; if (!seen.has(q)) { seen.add(q); r.push({ f: g, u: w.u, a: w.a }); } }
+    wayCache.set(key, r); return r;
+  }
+
+  /* 점수. env = { cards, t, T, r, R, grow, prev }. 낼 수 없으면 null.
+   * full이면 셈 과정을 함께 준다 */
+  function score(env, d, k, full) {
+    const C = env.defs || (env.defs = env.cards.map(id => CARD[id])), fl = env.fl || (env.fl = flagsOf(env.cards)), W = waysOf(k, d, fl); if (!W.length) return null;
+    const c = COMBOS[k], x = { k, f: null, t: env.t, T: env.T, r: env.r, R: env.R, hold: env.cards.length, grow: env.grow, prev: env.prev, dice: d };
+    let best = -1, bw = null;
+    for (const w of W) { x.f = w.f; let s = c.base + w.f.s, m = c.mul; for (const q of C) { if (q.add) s += q.add(x); if (q.mul) m *= q.mul(x); } const v = Math.floor(s * m + 1e-9); if (v > best) { best = v; bw = w; } }
+    if (!full) return best;
+    x.f = bw.f; const adds = [], muls = []; let sum = c.base + bw.f.s;
+    for (const q of C) { if (q.add) { const v = q.add(x); if (v) { adds.push({ id: q.id, v }); sum += v; } } if (q.mul) { const v = q.mul(x); if (v !== 1) muls.push({ id: q.id, v }); } }
+    return { score: best, base: c.base, eyes: bw.f.s, adds, sum, mul: c.mul, muls, used: bw.u, as: bw.a };
+  }
+
+  // ---------- 기댓값: 남길 주사위를 고르는 셈 ----------
+  // 눈 모음(0~5개)에 번호를 붙여 두고, 하나 더 굴렸을 때의 평균을 아래에서 위로 채운다
+  const SETS = [[]], IDX = new Map([['', 0]]); let from5 = 0;
+  for (let n = 1; n <= 5; n++) { if (n === 5) from5 = SETS.length; (function go(min, c) { if (c.length === n) { IDX.set(c.join(''), SETS.length); SETS.push(c); return; } for (let v = min; v <= 6; v++) go(v, c.concat(v)); })(1, []); }
+  const NEXT = SETS.map(c => (c.length === 5 ? null : [1, 2, 3, 4, 5, 6].map(v => IDX.get(c.concat(v).sort().join('')))));
+  const FIVES = SETS.slice(from5);
+  const KEEPS = FIVES.map(c => { const s = new Set(); for (let m = 0; m < 32; m++) s.add(IDX.get(c.filter((_, i) => (m >> i) & 1).join(''))); return [...s]; });
+  const idx5 = d => IDX.get(d.slice().sort().join('')) - from5;
+  // V[252] → 남긴 것마다의 평균 E[462]
+  function expect(V) {
+    const E = new Float64Array(SETS.length); for (let i = 0; i < 252; i++) E[from5 + i] = V[i];
+    for (let i = from5 - 1; i >= 0; i--) { const q = NEXT[i]; E[i] = (E[q[0]] + E[q[1]] + E[q[2]] + E[q[3]] + E[q[4]] + E[q[5]]) / 6; }
+    return E;
+  }
+  // 지금 낼 수 있는 족보 가운데 가장 높은 점수. open[k] = 아직 낼 수 있는가
+  function bestNow(env, d, open) { let b = -1, bk = -1; for (let k = 0; k < 9; k++) if (open[k]) { const v = score(env, d, k); if (v !== null && v > b) { b = v; bk = k; } } return { v: Math.max(0, b), k: bk }; }
+  const flipOf = v => 7 - v;
+  const tabCache = new Map();
+  function wayTable(f) { const key = shapeKey(f); let t = tabCache.get(key); if (!t) { t = COMBOS.map((_, k) => FIVES.map(c => waysOf(k, c, f))); tabCache.set(key, t); } return t; }
+  const FLIPS = FIVES.map(c => { const s = new Set(); for (let q = 0; q < 5; q++) { const e = c.slice(); e[q] = flipOf(e[q]); s.add(idx5(e)); } return [...s]; });
+  // 굴린 횟수가 env.r일 때 주사위 모음 252가지마다의 값 (뒤집기 카드가 있으면 하나 뒤집는 것까지)
+  function valueTable(env, open, cap) {
+    const fl = env.fl || (env.fl = flagsOf(env.cards)), T = wayTable(fl), V = new Float64Array(252);
+    const A = [], M = []; for (const id of env.cards) { if (CARD[id].add) A.push(CARD[id].add); if (CARD[id].mul) M.push(CARD[id].mul); }
+    const x = { k: 0, f: null, t: env.t, T: env.T, r: env.r, R: env.R, hold: env.cards.length, grow: env.grow, prev: env.prev, dice: null };
+    for (let k = 0; k < 9; k++) { if (!open[k]) continue; const base = COMBOS[k].base, mul = COMBOS[k].mul, Tk = T[k]; x.k = k;
+      for (let i = 0; i < 252; i++) { const W = Tk[i]; if (!W.length) continue; x.dice = FIVES[i];
+        for (let j = 0; j < W.length; j++) { const f = W[j].f; x.f = f; let s = base + f.s, m = mul; for (let q = 0; q < A.length; q++) s += A[q](x); for (let q = 0; q < M.length; q++) m *= M[q](x); const v = Math.floor(s * m + 1e-9); if (v > V[i]) V[i] = v; } } }
+    let R = V; if (fl.flip && env.canFlip !== false) { R = new Float64Array(252); for (let i = 0; i < 252; i++) { let m = V[i]; for (const q of FLIPS[i]) if (V[q] > m) m = V[q]; R[i] = m; } }
+    if (cap) for (let i = 0; i < 252; i++) if (R[i] > cap) R[i] = cap;
+    return R;
+  }
+
+  // ---------- 씨앗에서 나오는 주사위와 카드 ----------
+  function hash(a, b, c, d, e) { let h = a >>> 0; for (const v of [b, c, d, e]) { h = Math.imul(h ^ (v + 0x9e37), 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; } return h >>> 0; }
+  // 같은 씨앗이면 누가 굴려도 같은 눈이 나온다: 판, 차례, 몇 번째 굴림, 주사위 자리로 정해진다
+  const die = (seed, p, t, r, i) => hash(seed, p * 16 + t, r, i, 7) % 6 + 1;
+  function offer(seed, p, held, n) { // 이 판을 넘기면 나오는 카드 (이미 든 것은 건너뛴다)
+    const L = CARDS.map((c, i) => [hash(seed, p, i, 3, 11), c.id]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    return L.filter(id => held.indexOf(id) < 0).slice(0, n || 3);
+  }
+  return { COMBOS, K, CARDS, CARD, MAXHOLD, ROUNDS, TURNS, ROLLS, TARGETS, target, flagsOf, ways, waysOf, feat, score, bestNow, valueTable, expect, SETS, IDX, FIVES, KEEPS, from5, idx5, flipOf, hash, die, offer };
+})();
+if (typeof module !== 'undefined') module.exports = RD;
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const SLUG = 'rule-dice', KEY = 'stdg:rule-dice:';
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem(KEY + k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } },
+};
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const SUB = { small: '넷', house: '셋+둘', big: '다섯' }, BOT_OLD = 650;
+const TYPE = c => (c.flag && !c.add ? (c.flag.rolls || c.flag.turns || c.flag.twice || c.flag.flip || c.flag.six2 || c.flag.start || c.flag.safe ? 'turn' : 'shape') : c.flag ? 'shape' : c.add ? 'add' : 'mul');
+const SIGN = { shape: 'M10 2.5 17.5 10 10 17.5 2.5 10Z', turn: 'M15.8 7.2A6.6 6.6 0 1 0 16.6 11M16.6 3.2V7.6H12.2', add: 'M10 3.5V16.5M3.5 10H16.5', mul: 'M5 5 15 15M15 5 5 15' };
+const table = $('table'), msgEl = $('msg');
+let S = null, tab = 'new', back = null, rolling = 0, warn = -1, flipping = false, tips = null, swap = null, size = 54, dice = [];
+
+// ---------- 놀이 상태 ----------
+const isNew = () => S.mode === 'new', fl = () => RD.flagsOf(S.cards);
+const turns = () => (isNew() ? RD.TURNS + (fl().turns || 0) : 9), rolls = () => RD.ROLLS + (fl().rolls || 0);
+const goal = () => RD.target(S.p), open = k => S.cnt[k] < (fl().twice ? 2 : 1), opens = () => S.cnt.map((_, k) => open(k));
+const env = r => ({ cards: S.cards, t: S.t, T: turns(), r: r || Math.max(1, S.r), R: rolls(), grow: S.grow, prev: S.prev, canFlip: S.flips > 0 });
+const won = v => isNew() && S.tot + v >= goal();
+const nm = k => RD.COMBOS[k].name, num = n => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
+function fresh(m) {
+  const day = m === 'day' ? STDG.todaySeed() : null;
+  let seed = (Math.random() * 4294967296) >>> 0; if (day) { seed = 7; for (const c of day) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) >>> 0; }
+  STDG.start();
+  return { mode: m === 'old' ? 'old' : 'new', day, seed, p: 1, t: 1, r: 0, d: [1, 2, 3, 4, 5], kept: [0, 0, 0, 0, 0], cnt: new Array(9).fill(0), got: new Array(9).fill(0), grow: new Array(9).fill(0), tot: 0, prev: 0, cards: [], flips: 0, phase: 'play', offer: [], last: null, top: null, won: false };
+}
+function enter(m, again) {
+  settle(); tab = m; back = null; warn = -1; flipping = false; tips = null; swap = null; STDG.hideOverlay();
+  const old = again ? null : store.get('run:' + m, null);
+  S = old && old.d && old.phase !== 'over' && (m !== 'day' || old.day === STDG.todaySeed()) ? old : fresh(m);
+  store.set('tab', m); save(); draw(); hello();
+}
+const save = () => store.set('run:' + tab, S);
+function say(t, c) { msgEl.textContent = t || ''; msgEl.className = c || ''; }
+function hello() { // 이 차례에 할 일
+  if (S.phase !== 'play') return say('');
+  if (S.r === 0) return say(S.t === 1 && S.p === 1 ? '굴리기를 누르자.' : '');
+  if (S.r >= rolls()) return say('다 굴렸다. 족보를 하나 골라 점수를 낸다.', 'say');
+  say(S.kept.some(Boolean) ? '' : S.p === 1 && S.t <= 2 ? '남길 주사위를 누르고 다시 굴리거나, 아래에서 족보를 골라 점수를 낸다.' : '', 'say');
+}
+
+// ---------- 굴리기 ----------
+function roll() {
+  if (rolling) return settle();
+  if (S.phase !== 'play' || S.r >= rolls() || (S.r && S.kept.every(Boolean))) return;
+  back = null; warn = -1; flipping = false; tips = null; S.last = null;
+  if (!S.r) S.kept = [0, 0, 0, 0, 0];
+  S.r++; const six = S.r === 1 && fl().six2, moved = [];
+  for (let i = 0; i < 5; i++) if (!S.kept[i]) { S.d[i] = six && i < 2 ? 6 : RD.die(S.seed, S.p, S.t, S.r, i); moved.push(i); }
+  save();
+  if (calm.matches) { draw(); hello(); return; }
+  table.classList.remove('idle'); place();
+  let n = 0; moved.forEach(i => { dice[i].classList.remove('roll'); void dice[i].offsetWidth; dice[i].classList.add('roll'); });
+  const step = () => { n++; if (n >= 6) return settle(); moved.forEach(i => paint(i, 1 + (Math.random() * 6 | 0))); rolling = setTimeout(step, 50); };
+  step();
+}
+function settle() { if (!rolling) return; clearTimeout(rolling); rolling = 0; dice.forEach(e => e.classList.remove('roll')); draw(); hello(); }
+function tapDie(i) {
+  if (rolling) settle(); if (S.phase !== 'play' || !S.r) return;
+  warn = -1;
+  if (flipping) { S.d[i] = RD.flipOf(S.d[i]); S.flips--; flipping = false; tips = null; save(); draw(); return say(S.flips ? '뒤집기가 한 번 남았다.' : '이 판의 뒤집기를 다 썼다.'); }
+  if (S.r >= rolls()) return say('다 굴렸다. 족보를 하나 골라 점수를 낸다.', 'say');
+  S.kept[i] = S.kept[i] ? 0 : 1; save(); place(); buttons(); if (!tips) hello();
+}
+
+// ---------- 점수 내기 ----------
+function choose(k) {
+  if (rolling) settle(); if (S.phase !== 'play') return;
+  if (!S.r) return say('먼저 굴리자.', 'say');
+  if (!open(k)) return say(nm(k) + '는 이 판에 이미 냈다.'.replace(/^는/, BATCHIM(nm(k)) ? '은' : '는'));
+  const q = RD.score(env(), S.d, k, true), v = q ? q.score : 0, b = RD.bestNow(env(), S.d, opens());
+  const end = S.t >= turns(), lim = isNew() ? (fl().safe ? Math.ceil(goal() * fl().safe) : goal()) : 0;
+  if (warn !== k && isNew() && end && S.tot + v < lim && S.tot + b.v >= lim) { warn = k; return say('‘' + nm(b.k) + '’' + (BATCHIM(nm(b.k)) ? '을' : '를') + ' 내면 판을 넘긴다. 그래도 이것을 내려면 한 번 더 누르자.', 'warn'); }
+  if (warn !== k && !v && b.v > 0) { warn = k; return say('0점이다. 그래도 내려면 한 번 더 누르자.', 'warn'); }
+  warn = -1; flipping = false; tips = null; back = JSON.stringify(S);
+  S.tot += v; S.prev = v; S.cnt[k]++; S.got[k] += v; S.grow[k]++;
+  S.last = { k, v, q, d: S.d.slice() }; if (!S.top || v > S.top.v) S.top = { k, v };
+  S.r = 0; S.kept = [0, 0, 0, 0, 0];
+  if (!isNew()) { if (end) finishOld(); else S.t++; }
+  else if (S.tot >= goal()) clear('');
+  else if (end) { if (fl().safe && S.tot >= lim) { S.cards = S.cards.filter(c => c !== 'safe'); clear('‘한 번 봐주기’를 써서 넘겼다. 이 카드는 사라진다.'); } else lose(); }
+  else S.t++;
+  save(); draw(); hello();
+}
+const BATCHIM = w => (w.charCodeAt(w.length - 1) - 0xac00) % 28 > 0;
+function undo() { if (!back) return; S = JSON.parse(back); back = null; save(); draw(); say('방금 낸 것을 물렀다.'); }
+function clear(note) {
+  back = null; S.note = note; S.phase = 'pick'; S.offer = RD.offer(S.seed, S.p, S.cards, 3);
+  record();
+  if (S.p === RD.ROUNDS && !S.won) {
+    S.won = true; STDG.finish({ win: true, score: S.p });
+    later(() => STDG.overlay('여덟 판을 모두 넘겼다', '마지막 판은 ' + num(S.tot) + '점.\n가장 높은 한 차례는 ' + nm(S.top.k) + ' ' + num(S.top.v) + '점.', [{ label: '끝없이 이어 하기', primary: true }, { label: '새로 시작', onClick: () => enter(tab, true) }]));
+  }
+}
+function lose() {
+  back = null; S.phase = 'over'; const r = record();
+  if (!S.won) STDG.finish({ win: false, score: S.p - 1 });
+  const lack = goal() - S.tot;
+  later(() => STDG.overlay(S.p + '판에서 멈췄다', '목표 ' + num(goal()) + '점에 ' + num(S.tot) + '점, ' + num(lack) + '점 모자랐다.\n' + (S.top ? '가장 높은 한 차례는 ' + nm(S.top.k) + ' ' + num(S.top.v) + '점.\n' : '') + (r.fresh ? '새 기록이다: ' : '최고 기록: ') + (r.best ? r.best + '판 통과' : '아직 없음'), [{ label: '다시', primary: true, onClick: () => enter(tab, true) }, { label: '판 보기' }]));
+}
+function finishOld() {
+  S.phase = 'over'; back = null; const b = store.get('best:old', 0), n = S.tot > b; if (n) store.set('best:old', S.tot); STDG.finish({ win: S.tot >= BOT_OLD, score: S.tot });
+  later(() => STDG.overlay('합계 ' + num(S.tot) + '점', (n ? '새 기록이다.' : '최고 기록은 ' + num(b) + '점.') + '\n늘 가장 높은 쪽만 고르는 컴퓨터는 평균 ' + BOT_OLD + '점이다.', [{ label: '다시', primary: true, onClick: () => enter(tab, true) }, { label: '판 보기' }]));
+}
+function record() { // 몇 판을 넘겼는가
+  const done = S.phase === 'over' ? S.p - 1 : S.p, key = S.day ? 'best:day' : 'best:new', o = store.get(key, null);
+  const prev = S.day ? (o && o.day === S.day ? o.n : 0) : o || 0, first = S.b0 === undefined ? (S.b0 = prev) : S.b0;
+  if (done > prev) store.set(key, S.day ? { day: S.day, n: done } : done);
+  STDG.best(done, 'high'); return { best: Math.max(done, prev), fresh: done > first && done > 0 };
+}
+function later(f) { const s = S; setTimeout(() => { if (S === s) f(); }, calm.matches ? 60 : 450); }
+
+// ---------- 카드 고르기 ----------
+function take(id) {
+  if (S.cards.length < RD.MAXHOLD) { S.cards.push(id); return next(); }
+  swap = id; pickView();
+}
+function drop(i) { S.cards[i] = swap; swap = null; next(); }
+function next() {
+  S.p++; S.t = 1; S.r = 0; S.cnt = new Array(9).fill(0); S.got = new Array(9).fill(0); S.kept = [0, 0, 0, 0, 0]; S.prev = 0; S.last = null; S.note = ''; S.offer = []; S.phase = 'play';
+  S.tot = Math.floor(goal() * (fl().start || 0)); S.flips = fl().flip || 0; swap = null; save(); draw(); hello();
+}
+function cardRow(id, small, i) { const c = RD.CARD[id], t = TYPE(c); return `<button class="offer${small ? ' sm' : ''}" data-${small ? 'i' : 'id'}="${small ? i : id}" style="--tc:var(--t-${t})"><i class="k"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${SIGN[t]}"/></svg></i><div class="w"><b>${c.name}</b><span>${c.text}</span></div></button>`; }
+function pickView() {
+  const el = $('pickArea'), on = S.phase === 'pick'; el.hidden = !on; $('playArea').hidden = on; table.classList.toggle('pk', on); table.style.display = on && swap ? 'none' : ''; if (!on) return;
+  if (swap) el.innerHTML = `<div class="ph"><h2>‘${RD.CARD[swap].name}’ 대신 버릴 카드는?</h2><button class="btn" id="pBack">뒤로</button></div>` + S.cards.map((id, i) => cardRow(id, true, i)).join('');
+  else el.innerHTML = `<div class="ph"><h2>카드 하나를 고르자</h2><button class="btn" id="pSkip">받지 않기</button></div>` + S.offer.map(id => cardRow(id)).join('');
+  el.querySelectorAll('.offer').forEach(b => { b.onclick = () => (swap ? drop(+b.dataset.i) : take(b.dataset.id)); });
+  if ($('pBack')) $('pBack').onclick = () => { swap = null; pickView(); }; if ($('pSkip')) $('pSkip').onclick = next;
+}
+
+// ---------- 힌트: 끝까지 굴렸을 때의 평균을 셈해 본다 ----------
+const BAT1 = v => /[136]$/.test(v);                            // 일, 삼, 육은 받침이 있다
+function keepWords(L) { // [4,4,2,2] → '2 둘과 4 둘을', [3,4] → '3, 4를'
+  const c = {}; L.forEach(v => { c[v] = (c[v] || 0) + 1; }); const K = Object.keys(c), bat = w => (/\d$/.test(w) ? BAT1(w) : true);
+  const W = K.map(v => v + (c[v] > 1 ? ' ' + ['', '', '둘', '셋', '넷', '다섯'][c[v]] : ''));
+  const t = K.every(v => c[v] === 1) ? W.join(', ') : W.reduce((p, w) => p + (bat(p) ? '과 ' : '와 ') + w);
+  return t + (bat(t) ? '을' : '를');
+}
+function hint() {
+  if (rolling) settle(); if (S.phase !== 'play') return; if (!S.r) return say('굴린 다음에 물어보자.', 'say');
+  const R = rolls(), O = opens(), now = RD.bestNow(env(), S.d, O), left = goal() - S.tot; flipping = false; warn = -1; tips = null;
+  const name = k => '‘' + nm(k) + '’' + (BATCHIM(nm(k)) ? '을' : '를');
+  if (isNew() && now.v >= left) { draw(); return say('지금 ' + name(now.k) + ' 내면 ' + num(now.v) + '점, 목표를 넘는다.', 'say'); }
+  // 뒤집으면 더 좋은가
+  let f = null; if (S.flips > 0) for (let i = 0; i < 5; i++) { const e = S.d.slice(); e[i] = 7 - e[i]; const c = RD.bestNow(env(), e, O); if (c.v > now.v * 1.25 + 8 && (!f || c.v > f.v)) f = { i, v: c.v, k: c.k }; }
+  if (S.r < R) {
+    let W = RD.valueTable(env(R), O), E = null; for (let r = R - 1; r >= S.r; r--) { E = RD.expect(W); if (r === S.r) break; const V = RD.valueTable(env(r), O), N = new Float64Array(252); for (let i = 0; i < 252; i++) { let m = V[i]; for (const q of RD.KEEPS[i]) if (RD.SETS[q].length < 5 && E[q] > m) m = E[q]; N[i] = m; } W = N; }
+    let bq = -1, b = -1; for (const q of RD.KEEPS[RD.idx5(S.d)]) if (RD.SETS[q].length < 5 && E[q] > b) { b = E[q]; bq = q; }
+    const cur = Math.max(now.v, f ? f.v : 0);
+    if (b > cur) {
+      const want = RD.SETS[bq].slice(); tips = S.d.map(v => { const j = want.indexOf(v); if (j < 0) return false; want.splice(j, 1); return true; }); draw();
+      return say((RD.SETS[bq].length ? keepWords(RD.SETS[bq]) + ' 남기고 굴리자. ' : '모두 다시 굴리자. ') + '끝까지 잘 고르면 평균 ' + Math.round(b) + '점쯤 된다.' + (now.v ? ' 지금은 ' + now.v + '점.' : ''), 'say');
+    }
+    if (!f) { draw(); return say('지금 ' + name(now.k) + ' 내자. ' + num(now.v) + '점이고, 더 굴려도 평균 ' + Math.round(b) + '점이다.', 'say'); }
+  }
+  if (f) { tips = S.d.map((_, i) => i === f.i); draw(); return say('뒤집기로 표시한 ' + S.d[f.i] + (BAT1(S.d[f.i]) ? '을' : '를') + ' ' + (7 - S.d[f.i]) + (/[36]/.test(7 - S.d[f.i]) ? '으로' : '로') + ' 바꾸면 ‘' + nm(f.k) + '’ ' + num(f.v) + '점이 된다.', 'say'); }
+  draw(); say(now.v ? name(now.k) + ' 내는 것이 가장 높다. ' + num(now.v) + '점.' : '낼 만한 족보가 없다. 아무것이나 하나 내고 넘기자.', 'say');
+}
+
+// ---------- 그리기 ----------
+const DOT = { 1: [[27, 27]], 2: [[15.5, 15.5], [38.5, 38.5]], 3: [[15, 15], [27, 27], [39, 39]], 4: [[16, 16], [38, 16], [16, 38], [38, 38]], 5: [[15, 15], [39, 15], [27, 27], [15, 39], [39, 39]], 6: [[16.5, 14.5], [37.5, 14.5], [16.5, 27], [37.5, 27], [16.5, 39.5], [37.5, 39.5]] };
+const face = (v, px, cls) => `<svg width="${px}" height="${px}" viewBox="0 0 54 54" class="${cls || ''}" aria-hidden="true"><rect class="face" x="2" y="2" width="50" height="50" rx="11" fill="var(--die)" stroke="var(--die-line)" stroke-width="1.5"/>${DOT[v].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="${v === 1 ? 8 : 5}" fill="var(--${v === 1 || v === 4 ? 'dot1' : 'dot'})"/>`).join('')}</svg>`;
+function paint(i, v) { dice[i].innerHTML = face(v, size); }
+function place() {
+  const W = table.clientWidth || 351; size = Math.min(56, Math.floor((W - 12 - 4 * 8) / 5)); const gap = Math.min(18, (W - 12 - 5 * size) / 4.6), x0 = (W - 5 * size - 4 * gap) / 2;
+  dice.forEach((e, i) => {
+    e.style.transform = `translate(${Math.round(x0 + i * (size + gap))}px, ${S.kept[i] ? 130 - 5 - 59 + (59 - size) / 2 : 5}px)`;
+    e.classList.toggle('kept', !!S.kept[i]); e.classList.toggle('tip', !!(tips && tips[i] && !S.kept[i])); e.setAttribute('aria-label', S.d[i] + (S.kept[i] ? ', 남김' : '')); e.setAttribute('aria-pressed', !!S.kept[i]);
+  });
+  const any = S.kept.some(Boolean); $('pocket').textContent = any ? '' : S.r >= rolls() ? '' : '남길 주사위를 누르면 여기에 모인다';
+}
+function buttons() {
+  const R = rolls(), left = R - S.r, all = S.r && S.kept.every(Boolean), b = $('rollBtn');
+  b.disabled = S.phase !== 'play' || !left || all;
+  b.innerHTML = S.phase === 'over' ? '끝났다' : !S.r ? (S.t === 1 && !S.last ? '굴리기' : '다음 차례 굴리기') : !left ? '족보를 고르자' : all ? '모두 남겼다' : (S.kept.some(Boolean) ? S.kept.filter(k => !k).length + '개만 다시 굴리기' : '모두 다시 굴리기') + ` <small>${left}번 남음</small>`;
+  const f = $('flipBtn'); f.style.display = fl().flip ? '' : 'none'; f.parentNode.classList.toggle('tri', !!fl().flip); f.textContent = flipping ? '그만두기' : '뒤집기 ' + S.flips; f.disabled = !S.flips || !S.r || S.phase !== 'play'; f.classList.toggle('on', flipping);
+  $('hintBtn').disabled = S.phase !== 'play' || !S.r;
+}
+function formula(q) { // (기본 30 + 눈 18 + 짝수 좋아 12) × 2 = 120
+  const _ = '\u00a0', a = ['기본' + _ + q.base, '눈' + _ + q.eyes, ...q.adds.map(x => RD.CARD[x.id].name.replace(/ /g, _) + _ + x.v)], m = [q.mul, ...q.muls.map(x => x.v)].filter(x => x !== 1);
+  const s = a.join(' +' + _); return (m.length ? '(' + s + ') ' + m.map(v => '×' + _ + v).join(' ') : s) + ' =' + _ + num(q.score);
+}
+function result() {
+  const L = S.last, el = $('res');
+  if (!L) {
+    const b = tab === 'new' ? store.get('best:new', 0) : tab === 'old' ? store.get('best:old', 0) : (store.get('best:day', null) || {}).day === S.day ? store.get('best:day').n : 0;
+    if (!isNew()) el.innerHTML = `<div class="t2">아홉 차례, 아홉 족보</div><div class="t1">차례마다 하나씩 골라 모두 한 번씩 낸다.</div>${b ? `<div class="t1">최고 ${num(b)}점</div>` : ''}`;
+    else el.innerHTML = `<div class="t1">${S.day ? +S.day.slice(5, 7) + '월 ' + +S.day.slice(8) + '일의 판 · ' : ''}${S.p}판</div><div class="t2">목표 ${num(goal())}점</div><div class="t1">${turns()}차례 안에 넘기자.${S.tot ? ' ' + num(S.tot) + '점을 안고 시작한다.' : b && S.p === 1 ? ' 최고 기록은 ' + b + '판 통과.' : ''}</div>`;
+    return;
+  }
+  const used = L.q ? L.q.used : [], order = [0, 1, 2, 3, 4].sort((a, b) => (used.includes(b) - used.includes(a)) || L.d[a] - L.d[b]);
+  const head = S.phase === 'pick' ? `<div class="t1">${S.note || S.p + '판을 넘겼다. ' + num(S.tot) + ' / ' + num(goal()) + '점'}</div>` : '';
+  el.innerHTML = head + `<div class="t2">${nm(L.k)} ${num(L.v)}점</div><div class="mini">${order.map(i => face(L.d[i], 24, used.includes(i) ? '' : 'off')).join('')}</div><div class="t3${L.q && formula(L.q).length > 58 ? ' long' : ''}">${L.q ? formula(L.q) : '맞는 주사위가 없어 0점'}</div>` + (back ? '<button class="back" id="undoBtn">무르기</button>' : '');
+  if (back) $('undoBtn').onclick = undo;
+}
+function status() {
+  const el = $('st');
+  if (!isNew()) { el.innerHTML = `<div class="a"><b>${Math.min(S.t, 9)}</b><span>/9</span></div><div class="m"><div><span><b>${num(S.tot)}</b>점</span><small>${store.get('best:old', 0) ? '최고 ' + num(store.get('best:old', 0)) : ''}</small></div><div class="gauge"><i style="width:${(S.t - (S.phase === 'over' ? 0 : 1)) / 9 * 100}%"></i></div></div>`; return; }
+  const g = goal(), T = turns(), ok = S.tot >= g, n = S.phase === 'play' ? S.t : 99, past = S.phase === 'play' ? S.t - 1 : S.t;
+  const html = `<div class="a"><b>${S.p}</b><span>${S.p > RD.ROUNDS ? '판' : '/8판'}</span></div><div class="m"><div><span><b>${num(S.tot)}</b> / ${num(g)}점</span><small>${ok ? '넘겼다' : num(g - S.tot) + '점 남음'}</small></div><div class="gauge"><i class="${ok ? 'ok' : ''}"></i></div></div><div class="z">차례<br>${Array.from({ length: T }, (_, i) => `<i class="${i < past ? 'on' : i + 1 === n ? 'now' : ''}"></i>`).join('')}</div>`;
+  const was = el.querySelector('.gauge i'), w0 = was ? was.style.width : '0%'; el.innerHTML = html; const b = el.querySelector('.gauge i'); b.style.width = w0; void b.offsetWidth; b.style.width = Math.min(100, S.tot / g * 100) + '%';
+}
+function rack(lit) {
+  const el = $('rack'); el.style.display = isNew() ? '' : 'none'; if (!isNew()) return;
+  el.innerHTML = [0, 1, 2, 3, 4].map(i => { const id = S.cards[i]; if (!id) return `<div class="slot">${i === 0 && !S.cards.length ? '카드 자리' : ''}</div>`; const c = RD.CARD[id]; return `<button class="slot has${lit.includes(id) ? ' lit' : ''}" data-id="${id}" style="--tc:var(--t-${TYPE(c)})" aria-label="${c.name}. ${c.text}">${c.tag}</button>`; }).join('');
+  el.querySelectorAll('.has').forEach(b => { b.onclick = () => { const c = RD.CARD[b.dataset.id]; el.querySelectorAll('.open').forEach(x => x.classList.remove('open')); b.classList.add('open'); if (S.phase === 'pick') STDG.toast(c.text); else say(c.name + ': ' + c.text, 'say'); }; });
+}
+function draw() {
+  if (rolling) return; const live = S.phase === 'play' && S.r > 0;
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === tab));
+  $('rule').textContent = isNew() ? RULE : '주사위 다섯 개를 세 번까지 굴려 아홉 족보를 한 번씩 낸다. 합계 점수를 겨룬다.';
+  table.classList.toggle('idle', !live); table.classList.toggle('old', !isNew());
+  for (let i = 0; i < 5; i++) paint(i, S.d[i]); place(); status(); result();
+  // 족보 아홉 칸
+  let best = -1, bv = 0, lit = []; const val = RD.COMBOS.map((c, k) => { if (!live || !open(k)) return null; const q = RD.score(env(), S.d, k, true); if (q && q.score > bv) { bv = q.score; best = k; lit = [...q.adds, ...q.muls].map(x => x.id); } return q; });
+  if (live && best >= 0 && S.cards.length) { const W = shapeUsed(best); lit = lit.concat(W); }
+  $('grid').innerHTML = RD.COMBOS.map((c, k) => {
+    const sub = SUB[c.id] ? ` <small>${SUB[c.id]}</small>` : '', g = S.grow[k] && S.cards.includes('grow') ? S.grow[k] * 8 : 0;
+    if (!open(k)) return `<button class="cb used" data-k="${k}"><span>${c.name}</span><b>✓ ${num(S.got[k])}점</b></button>`;
+    if (!live) return `<button class="cb" data-k="${k}"><span>${c.name}${sub}</span><em>${c.base + g ? (c.mul > 1 ? `(${c.base + g}+눈)×${c.mul}` : `${c.base + g}+눈`) : '눈 합'}</em></button>`;
+    const v = val[k] ? val[k].score : 0; return `<button class="cb${k === best ? ' best' : ''}${v ? '' : ' none'}" data-k="${k}" aria-label="${c.name} ${v}점${k === best ? ', 지금 가장 높다' : ''}"><span>${c.name}${sub}</span><b>${v ? (k === best ? '★ ' : '') + num(v) : '-'}</b></button>`;
+  }).join('');
+  rack(lit); buttons(); pickView();
+}
+// 족보의 조건을 바꾸는 카드가 지금 족보에 정말 쓰였는가: 그 카드를 빼면 점수가 달라지는지 본다 (장수를 세는 '카드 부자'는 빼고 견준다)
+function shapeUsed(k) { const C = S.cards.filter(c => c !== 'stack'), at = cards => RD.score({ ...env(), cards }, S.d, k), full = at(C); return C.filter(id => { if (TYPE(RD.CARD[id]) !== 'shape') return false; const v = at(C.filter(c => c !== id)); return v === null || v < full; }); }
+
+// ---------- 연결 ----------
+const RULE = $('rule').textContent;
+for (let i = 0; i < 5; i++) { const b = document.createElement('button'); b.className = 'die'; b.onclick = () => tapDie(i); table.insertBefore(b, $('res')); dice.push(b); }
+$('grid').addEventListener('click', e => { const b = e.target.closest('.cb'); if (b) choose(+b.dataset.k); });
+$('grid').addEventListener('pointerover', e => { if (e.pointerType !== 'mouse' || rolling || S.phase !== 'play' || !S.r || warn >= 0 || flipping) return; const b = e.target.closest('.cb'); if (!b || !open(+b.dataset.k)) return; const q = RD.score(env(), S.d, +b.dataset.k, true); if (q) say(nm(+b.dataset.k) + ': ' + formula(q), 'say'); });
+$('rollBtn').onclick = roll; $('hintBtn').onclick = hint;
+$('flipBtn').onclick = () => { if (rolling) settle(); flipping = !flipping; tips = null; buttons(); place(); say(flipping ? '뒤집을 주사위를 누르자. 1과 6, 2와 5, 3과 4가 맞바뀐다.' : '', 'say'); };
+$('modeSeg').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.m !== tab) { save(); enter(b.dataset.m); } };
+$('newBtn').onclick = () => {
+  if (S.phase === 'over' || (S.p === 1 && S.t === 1 && !S.r)) return enter(tab, true);
+  STDG.overlay('새로 시작할까?', tab === 'day' ? '오늘의 판을 처음부터 다시 한다. 주사위와 카드는 같다.' : '지금 하던 것은 사라진다.', [{ label: '새로 시작', primary: true, onClick: () => enter(tab, true) }, { label: '이어 하기' }]);
+};
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.overlay.show')) return; const a = document.activeElement;
+  if ((e.key === ' ' || e.key === 'Enter') && (!a || a === document.body || a.classList.contains('die'))) { if (S.phase === 'play') { e.preventDefault(); roll(); } }
+  else if (/^[1-5]$/.test(e.key)) tapDie(+e.key - 1); else if (e.key === 'h' || e.key === 'ㅗ') hint(); else if (e.key === 'z' || e.key === 'ㅋ') undo();
+});
+let rz = 0; window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { if (!rolling) draw(); }); });
+
+STDG.init(SLUG);
+{ const t = store.get('tab', 'new'); enter(['new', 'day', 'old'].includes(t) ? t : 'new'); }
+setTimeout(() => RD.expect(RD.valueTable(env(), opens())), 350); // 힌트 셈에 쓰는 표를 미리 데워 둔다
+</script>
+</body>
+</html>

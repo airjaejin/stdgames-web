@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>숫자 차례 찾기 · STDGames</title>
+<meta name="claude:search" content="숫자 차례 찾기: 손 빠르기 게임. 규칙: 흩어진 숫자를 1부터 차례대로 빨리 누른다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .modes { display: flex; justify-content: center; margin: 0 0 8px; }
+  .boardbox { position: relative; width: 100%; max-width: 420px; margin: 0 auto; }
+  .ng { display: grid; gap: 6px; width: 100%; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .ng button {
+    aspect-ratio: 1 / 1; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow);
+    font-weight: 800; font-variant-numeric: tabular-nums; cursor: pointer; padding: 0; touch-action: manipulation;
+    transition: background .1s, opacity .15s;
+  }
+  .ng button.done { opacity: .18; box-shadow: none; }
+  .ng button.wrong { background: var(--bad); color: #fff; border-color: var(--bad); }
+  @media (prefers-reduced-motion: reduce) { .ng button { transition: none; } }
+  .ng.hide button { color: transparent; }
+  .cover { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .cover[hidden] { display: none; }
+  .next { text-align: center; margin: 0 0 8px; font-size: 15px; color: var(--muted); min-height: 24px; }
+  .next b { color: var(--accent); font-size: 18px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>숫자 차례 찾기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">흩어진 숫자를 1부터 차례대로 빨리 누른다.</p>
+  <div class="modes">
+    <div class="seg" id="sizeSeg">
+      <button data-s="4">4×4</button>
+      <button data-s="5" class="on">5×5</button>
+      <button data-s="6">6×6</button>
+    </div>
+  </div>
+  <div class="hud">
+    <div class="stat"><b id="time">0.00</b><span>초</span></div>
+    <div class="stat"><b id="miss">0</b><span>잘못 누름</span></div>
+    <div class="stat"><b id="best">-</b><span>최고(초)</span></div>
+  </div>
+  <p class="next" id="next">다음: <b>1</b></p>
+  <div class="board-area"><div class="boardbox"><div class="ng hide" id="ng"></div><div class="cover" id="cover"><button class="btn primary" id="startBtn">시작</button></div></div></div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>시작을 누르면 숫자가 보이고 시간이 흐른다. 1부터 차례대로 누른다(5×5면 25까지).</li>
+      <li>차례가 아닌 숫자를 누르면 빨갛게 깜빡이고 잘못 누름이 하나 는다. 시간 벌칙은 없다.</li>
+      <li>4×4는 1~16, 6×6은 1~36. 최고 기록은 크기마다 따로 적는다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+const NH = (function () {
+  function layout(n, rnd) {
+    const a = []; for (let i = 1; i <= n * n; i++) a.push(i);
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  // 누름 판정: {next, done}
+  function tap(s, v) {
+    if (s.next > s.total) return 'over';
+    if (v === s.next) { s.next++; return s.next > s.total ? 'finish' : 'ok'; }
+    if (v < s.next) return 'old';
+    s.miss++; return 'wrong';
+  }
+  return { layout, tap };
+})();
+if (typeof module !== 'undefined') module.exports = NH;
+</script>
+<script>
+'use strict';
+STDG.init('number-hunt');
+const $ = id => document.getElementById(id);
+const ng = $('ng');
+const lsGet = k => { try { return localStorage.getItem('stdg:number-hunt:' + k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem('stdg:number-hunt:' + k, v); } catch (e) {} };
+let n = Number(lsGet('size')) || 5; if (![4, 5, 6].includes(n)) n = 5;
+let s = null, els = {}, t0 = 0, raf = 0;
+
+function bestOf() { const v = lsGet('best:' + n); return v === null || isNaN(Number(v)) ? null : Number(v); }
+function showBest() { const b = bestOf(); $('best').textContent = b === null ? '-' : (b / 1000).toFixed(2); }
+function build(show) {
+  cancelAnimationFrame(raf); STDG.hideOverlay();
+  const arr = NH.layout(n, Math.random);
+  s = { next: 1, total: n * n, miss: 0, running: false };
+  ng.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
+  ng.style.gap = n === 6 ? '4px' : '6px';
+  const fs = n === 4 ? 30 : n === 5 ? 26 : 21;
+  ng.innerHTML = ''; els = {};
+  arr.forEach(v => {
+    const b = document.createElement('button');
+    b.textContent = v; b.style.fontSize = fs + 'px';
+    b.addEventListener('pointerdown', e => { e.preventDefault(); onTap(v); });
+    ng.appendChild(b); els[v] = b;
+  });
+  ng.classList.toggle('hide', !show);
+  $('cover').hidden = show;
+  $('time').textContent = '0.00'; $('miss').textContent = '0';
+  $('next').innerHTML = '다음: <b>1</b>';
+  showBest();
+}
+function start() {
+  build(true);
+  STDG.start();
+  s.running = true; t0 = performance.now(); tick();
+}
+function tick() {
+  if (!s.running) return;
+  $('time').textContent = ((performance.now() - t0) / 1000).toFixed(2);
+  raf = requestAnimationFrame(tick);
+}
+function onTap(v) {
+  if (!s || !s.running) return;
+  const r = NH.tap(s, v);
+  if (r === 'ok' || r === 'finish') {
+    els[v].classList.add('done');
+    if (r === 'finish') finish();
+    else $('next').innerHTML = '다음: <b>' + s.next + '</b>';
+  } else if (r === 'wrong') {
+    const b = els[v]; b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 220);
+    $('miss').textContent = s.miss;
+    $('next').innerHTML = '<span style="color:var(--bad)">✗ ' + v + '</span> 아니고, 다음: <b>' + s.next + '</b>';
+  }
+}
+function finish() {
+  s.running = false;
+  const ms = Math.round(performance.now() - t0);
+  $('time').textContent = (ms / 1000).toFixed(2);
+  $('next').textContent = '끝!';
+  const old = bestOf();
+  const isBest = old === null || ms < old;
+  if (isBest) lsSet('best:' + n, String(ms));
+  if (n === 5) STDG.best(ms, 'low');
+  STDG.finish({ win: true, score: ms });
+  showBest();
+  STDG.overlay(isBest ? '새 최고 기록!' : '다 찾았다!',
+    n + '×' + n + ' · ' + (ms / 1000).toFixed(2) + '초\n잘못 누름 ' + s.miss + '번' + (old !== null && !isBest ? '\n최고 ' + (old / 1000).toFixed(2) + '초' : ''),
+    [{ label: '다시', primary: true, onClick: start }, { label: '닫기' }]);
+}
+document.querySelectorAll('#sizeSeg button').forEach(b => {
+  b.classList.toggle('on', Number(b.dataset.s) === n);
+  b.onclick = () => {
+    n = Number(b.dataset.s); lsSet('size', String(n));
+    document.querySelectorAll('#sizeSeg button').forEach(x => x.classList.toggle('on', x === b));
+    build(false);
+  };
+});
+$('startBtn').onclick = start;
+$('newBtn').onclick = start;
+build(false);
+</script>
+</body>
+</html>

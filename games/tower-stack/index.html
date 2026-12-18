@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>탑 쌓기 · STDGames</title>
+<meta name="claude:search" content="탑 쌓기: 손 빠르기 게임. 규칙: 오가는 판을 눌러 멈춰 쌓는다. 어긋난 만큼 판이 좁아진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  #cv { border-radius: 16px; box-shadow: var(--shadow); cursor: pointer; }
+  .hud { margin: 4px 0 8px; }
+  .controls { margin: 8px 0; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>탑 쌓기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">오가는 판을 눌러 멈춰 쌓는다. 어긋난 만큼 판이 좁아진다.</p>
+  <div class="hud">
+    <div class="stat"><b id="score">0</b><span>층</span></div>
+    <div class="stat"><b id="best">-</b><span>최고</span></div>
+    <div class="stat"><b id="combo">-</b><span>완벽 연속</span></div>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="controls">
+    <button class="btn" id="soundBtn">소리 끔</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>판이 탑 위를 오갑니다. 화면을 누르거나 스페이스를 누르면 그 자리에 떨어집니다.</li>
+      <li>아래 판보다 삐져나온 부분은 잘려 떨어지고, 남은 크기로 다음 판이 나옵니다. 아주 빗나가면 끝.</li>
+      <li>거의 딱 맞게(몇 픽셀 안) 놓으면 <b>완벽</b>: 크기가 그대로입니다. 완벽이 3번 이어지면 그때부터 판이 조금씩 다시 넓어집니다.</li>
+      <li>층이 오를수록 판이 빨라지고 하늘 색이 바뀝니다. 점수는 쌓은 층 수.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 탑 쌓기 규칙 (DOM 없음, Node 시험용). 판 바닥 크기 10×10, 판 높이 1.5 */
+var TowerCore = (function () {
+  const SIZE = 10, HGT = 1.5, RANGE = 13, TOL = 0.3, GROW = 0.6, GROW_AFTER = 3;
+  function create() {
+    const s = { top: { x0: -SIZE / 2, x1: SIZE / 2, z0: -SIZE / 2, z1: SIZE / 2 }, level: 0, combo: 0, over: false, cur: null };
+    spawn(s);
+    return s;
+  }
+  function speed(s) { return Math.min(10.5 + s.level * 0.16, 21); }
+  function spawn(s) {
+    const axis = s.level % 2 === 0 ? 'x' : 'z';
+    const dir = (Math.floor(s.level / 2) % 2 === 0) ? 1 : -1; // 들어오는 쪽을 번갈아
+    s.cur = { axis, off: -RANGE * dir, dir };
+  }
+  function update(s, dt) {
+    if (s.over) return;
+    const c = s.cur;
+    c.off += c.dir * speed(s) * dt;
+    if (c.off > RANGE) { c.off = 2 * RANGE - c.off; c.dir = -1; }
+    if (c.off < -RANGE) { c.off = -2 * RANGE - c.off; c.dir = 1; }
+  }
+  // 움직이는 판의 현재 상자
+  function curBox(s) {
+    const t = s.top, c = s.cur, b = { x0: t.x0, x1: t.x1, z0: t.z0, z1: t.z1 };
+    b[c.axis + '0'] += c.off; b[c.axis + '1'] += c.off;
+    return b;
+  }
+  // 떨어뜨림. 결과: {type:'perfect'|'cut'|'miss', keep, cut, y, grew}
+  function place(s) {
+    if (s.over) return null;
+    const c = s.cur, A = c.axis, t = s.top;
+    const y = s.level * HGT;
+    const a0 = t[A + '0'], a1 = t[A + '1'];
+    const d = c.off;
+    let res;
+    if (Math.abs(d) <= TOL) {
+      s.combo++;
+      const keep = Object.assign({}, t);
+      let grew = 0;
+      if (s.combo >= GROW_AFTER) {
+        const size = a1 - a0, g = Math.min(GROW, SIZE - size);
+        if (g > 0.001) { keep[A + '0'] -= g / 2; keep[A + '1'] += g / 2; grew = g; }
+      }
+      res = { type: 'perfect', keep, cut: null, y, grew };
+    } else {
+      const m0 = a0 + d, m1 = a1 + d;
+      const k0 = Math.max(a0, m0), k1 = Math.min(a1, m1);
+      if (k1 - k0 <= 0.001) {
+        s.over = true;
+        return { type: 'miss', keep: null, cut: curBox(s), y };
+      }
+      s.combo = 0;
+      const keep = Object.assign({}, t); keep[A + '0'] = k0; keep[A + '1'] = k1;
+      const cut = Object.assign({}, t);
+      if (d > 0) { cut[A + '0'] = k1; cut[A + '1'] = m1; } else { cut[A + '0'] = m0; cut[A + '1'] = k0; }
+      res = { type: 'cut', keep, cut, y, grew: 0 };
+    }
+    s.top = res.keep;
+    s.level++;
+    spawn(s);
+    return res;
+  }
+  return { SIZE, HGT, RANGE, TOL, GROW_AFTER, create, speed, update, place, curBox };
+})();
+if (typeof module !== 'undefined') module.exports = TowerCore;
+</script>
+<script>
+'use strict';
+STDG.init('tower-stack');
+const TC = TowerCore;
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
+let s, placed = [], chunks = [], fx = [], camY = 0, camZoom = 1, Wp = 360, Hp = 520, S = 10, dpr = 1;
+let skyKey = '', skyGrad = null, skyNight = 0, idle = 0;
+let started = false, endT = 0, best = null, last = 0, acc = 0, flashT = 0, hueBase = 0, landBounce = 0;
+const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
+
+function layout() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  Wp = Math.floor(Math.min(area.clientWidth || 360, 520));
+  // 아래 소리 단추까지 한 화면에 들도록 남은 높이로 정한다
+  const top = area.getBoundingClientRect().top + window.scrollY;
+  Hp = Math.floor(Math.min(Wp * 1.45, Math.max(300, window.innerHeight - top - 66)));
+  skyKey = '';
+  cv.style.width = Wp + 'px'; cv.style.height = Hp + 'px';
+  cv.width = Math.round(Wp * dpr); cv.height = Math.round(Hp * dpr);
+  S = Wp / 30;
+}
+function newGame() {
+  STDG.hideOverlay();
+  s = TC.create(); placed = []; chunks = []; fx = []; camY = 0; camZoom = 1; started = false; endT = 0; flashT = 0; idle = 0;
+  hueBase = Math.floor(Math.random() * 360);
+  best = STDG.stats().best;
+  hud();
+}
+function hud() {
+  $('score').textContent = s.level;
+  $('best').textContent = best == null ? '-' : best;
+  $('combo').textContent = s.combo >= 2 ? '×' + s.combo : '-';
+}
+
+/* ---------- 색: 층마다 색상환을 천천히 돈다 ---------- */
+function layerColor(i) { return (hueBase + i * 9) % 360; }
+const faceCache = new Map();
+function faceColors(h) {
+  let f = faceCache.get(h);
+  if (!f) { f = { top: `hsl(${h},62%,68%)`, left: `hsl(${h},55%,54%)`, right: `hsl(${h},52%,42%)`, edge: `hsla(${h},40%,92%,.6)` }; faceCache.set(h, f); }
+  return f;
+}
+// 하늘: 높이에 따라 새벽 → 낮 → 노을 → 밤
+const SKY = [
+  [0, [205, 60, 86], [190, 55, 72]],
+  [25, [200, 70, 70], [175, 60, 80]],
+  [50, [25, 85, 70], [330, 55, 60]],
+  [80, [265, 45, 30], [300, 45, 45]],
+  [120, [235, 50, 12], [255, 45, 24]],
+];
+function lerp(a, b, t) { return a + (b - a) * t; }
+function lerpHue(a, b, t) { let d = ((b - a + 540) % 360) - 180; return (a + d * t + 360) % 360; }
+function skyAt(level) {
+  let i = 0; while (i < SKY.length - 2 && level > SKY[i + 1][0]) i++;
+  const [l0, t0, b0] = SKY[i], [l1, t1, b1] = SKY[i + 1];
+  const t = Math.max(0, Math.min(1, (level - l0) / (l1 - l0)));
+  const mix = (p, q) => `hsl(${lerpHue(p[0], q[0], t)},${lerp(p[1], q[1], t)}%,${lerp(p[2], q[2], t)}%)`;
+  return [mix(t0, t1), mix(b0, b1), Math.max(0, Math.min(1, (level - 70) / 40))];
+}
+const stars = []; { const r = STDG.rng(11); for (let i = 0; i < 60; i++) stars.push([r(), r(), r() * 1.4 + .4, r() * 6]); }
+
+/* ---------- 투영 ---------- */
+function P(x, y, z) {
+  const k = S * camZoom;
+  return [Wp / 2 + (x - z) * C30 * k, Hp * 0.62 + (x + z) * S30 * k - (y - camY) * k];
+}
+function poly(pts, fill) { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+function box(b, y0, y1, hue, opts) {
+  const f = faceColors(hue);
+  const T = [P(b.x0, y1, b.z0), P(b.x1, y1, b.z0), P(b.x1, y1, b.z1), P(b.x0, y1, b.z1)];
+  const R = [P(b.x1, y1, b.z0), P(b.x1, y1, b.z1), P(b.x1, y0, b.z1), P(b.x1, y0, b.z0)];
+  const L = [P(b.x0, y1, b.z1), P(b.x1, y1, b.z1), P(b.x1, y0, b.z1), P(b.x0, y0, b.z1)];
+  let pts = [T, R, L];
+  if (opts && opts.rot) { // 화면에서 돌리기(잘려 떨어지는 조각)
+    const [cx, cy] = opts.center, c = Math.cos(opts.rot), sn = Math.sin(opts.rot);
+    pts = pts.map(face => face.map(([x, y]) => [cx + (x - cx) * c - (y - cy) * sn, cy + (x - cx) * sn + (y - cy) * c]));
+  }
+  ctx.globalAlpha = opts && opts.alpha != null ? opts.alpha : 1;
+  poly(pts[1], f.right); poly(pts[2], f.left); poly(pts[0], f.top);
+  ctx.strokeStyle = f.edge; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pts[0][3][0], pts[0][3][1]); ctx.lineTo(pts[0][2][0], pts[0][2][1]); ctx.lineTo(pts[0][1][0], pts[0][1][1]); ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+function boxCenter(b, y0, y1) { return P((b.x0 + b.x1) / 2, (y0 + y1) / 2, (b.z0 + b.z1) / 2); }
+
+/* ---------- 소리 (기본 끔) ---------- */
+let audio = null, soundOn = false;
+try { soundOn = localStorage.getItem('stdg:tower-stack:sound') === '1'; } catch (e) {}
+const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function blip(freq, dur, vol) {
+  if (!soundOn) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.type = 'sine'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) {}
+}
+function soundLabel() { $('soundBtn').textContent = soundOn ? '소리 켬' : '소리 끔'; }
+
+/* ---------- 놓기 ---------- */
+function tap() {
+  if (s.over) return;
+  if (!started) { started = true; STDG.start(); }
+  const hue = layerColor(s.level);
+  const res = TC.place(s);
+  if (!res) return;
+  const y0 = res.y, y1 = res.y + TC.HGT;
+  if (res.type === 'miss') {
+    const behind = s.cur.off < 0;
+    chunks.push({ b: res.cut, y0, y1, hue, vy: 0, dy: 0, rot: 0, vr: (Math.random() - .5) * 3, vx: 0, t: 0, behind });
+    gameOver();
+    return;
+  }
+  placed.push({ b: res.keep, y0, y1, hue });
+  landBounce = reduceMotion ? 0 : 1;
+  if (res.type === 'perfect') {
+    flashT = reduceMotion ? 0 : 1;
+    fx.push({ k: 'ring', b: res.keep, y: y1, t: 0, life: .5 });
+    fx.push({ k: 'txt', txt: s.combo >= 2 ? '완벽 ×' + s.combo : '완벽!', t: 0, life: .9 });
+    if (res.grew) fx.push({ k: 'txt2', txt: '넓어짐', t: 0, life: .9 });
+    blip(520 * Math.pow(1.0595, Math.min(s.combo, 12) * 2), .15, .05);
+    if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+  } else {
+    const axis = res.keep.x0 !== res.cut.x0 || res.keep.x1 !== res.cut.x1 ? 'x' : 'z';
+    const side = (axis === 'x' ? res.cut.x0 > res.keep.x0 : res.cut.z0 > res.keep.z0) ? 1 : -1;
+    // 잘린 조각: 화면에서 바깥쪽으로 밀려 떨어지며 돈다
+    const sx = (axis === 'x' ? 1 : -1) * side;
+    chunks.push({ b: res.cut, y0, y1, hue, vy: 0, dy: 0, vx: sx * 40, dx: 0, rot: 0, vr: sx * (1.5 + Math.random() * 1.5), t: 0, behind: side < 0 });
+    blip(220, .08, .04);
+  }
+  hud();
+}
+function gameOver() {
+  endT = performance.now();
+  const sc = s.level;
+  const isBest = STDG.best(sc, 'high');
+  best = STDG.stats().best;
+  STDG.finish({ win: false, score: sc });
+  hud();
+  if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
+  setTimeout(() => STDG.overlay(isBest && sc > 0 ? '새 기록!' : '탑이 멈췄다', `${sc}층`,
+    [{ label: '다시', primary: true, onClick: newGame }, { label: '탑 보기' }]), 1100);
+}
+
+/* ---------- 고리 ---------- */
+const DT = 1 / 120;
+function frame(t) {
+  requestAnimationFrame(frame);
+  if (!last) last = t;
+  let el = Math.min(.1, (t - last) / 1000); last = t;
+  acc += el;
+  while (acc >= DT) { TC.update(s, DT); acc -= DT; }
+  // 카메라: 맨 위 층이 화면 40% 높이쯤 오도록
+  const topY = s.level * TC.HGT;
+  let targetY = Math.max(0, topY - 6), targetZ = 1;
+  if (s.over) { // 끝나면 탑 전체가 보이게 물러난다
+    const need = topY + 8;
+    targetZ = Math.min(1, (Hp * 0.55) / (need * S));
+    targetY = topY * 0.5 - 2;
+  }
+  camY += (targetY - camY) * Math.min(1, el * (s.over ? 2 : 6));
+  camZoom += (targetZ - camZoom) * Math.min(1, el * 2);
+  for (const c of chunks) { c.t += el; c.vy -= 42 * el; c.dy += c.vy * el; c.dx = (c.dx || 0) + c.vx * el; c.rot += c.vr * el; }
+  chunks = chunks.filter(c => c.t < 3);
+  for (const f of fx) f.t += el;
+  fx = fx.filter(f => f.t < f.life);
+  flashT = Math.max(0, flashT - el * 3);
+  landBounce = Math.max(0, landBounce - el * 6);
+  // 끝난 뒤 카메라도 멈추고 움직일 것이 없으면 그리지 않는다
+  if (s.over && !chunks.length && !fx.length && Math.abs(targetY - camY) < 0.01 && Math.abs(targetZ - camZoom) < 0.001 && skyNight === 0) { if (idle++ > 2) return; } else idle = 0;
+  render(t);
+}
+function render(now) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const lvl = camY / TC.HGT;
+  // 하늘 그라데이션은 높이가 조금 바뀔 때만 새로 만든다
+  const sk = Math.round(lvl * 4) + ':' + Hp;
+  if (sk !== skyKey) {
+    skyKey = sk; const [top, bot, night] = skyAt(Math.round(lvl * 4) / 4);
+    skyGrad = ctx.createLinearGradient(0, 0, 0, Hp); skyGrad.addColorStop(0, top); skyGrad.addColorStop(1, bot); skyNight = night;
+  }
+  const night = skyNight;
+  ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, Wp, Hp);
+  if (night > 0) {
+    for (const [x, y, r, p] of stars) { ctx.globalAlpha = night * (.5 + .5 * Math.sin(now / 700 + p)); ctx.fillStyle = '#fff'; ctx.fillRect(x * Wp, y * Hp, r, r); }
+    ctx.globalAlpha = 1;
+  }
+  // 뒤쪽 조각 먼저
+  const drawChunk = c => {
+    const cc = boxCenter(c.b, c.y0, c.y1);
+    const k = S * camZoom;
+    const ox = c.dx * k * 0.2, oy = -c.dy * k;
+    ctx.save(); ctx.translate(ox, oy);
+    box(c.b, c.y0, c.y1, c.hue, { rot: c.rot, center: cc, alpha: Math.max(0, 1 - c.t / 3) });
+    ctx.restore();
+  };
+  for (const c of chunks) if (c.behind) drawChunk(c);
+  // 받침대
+  const base = { x0: -TC.SIZE / 2, x1: TC.SIZE / 2, z0: -TC.SIZE / 2, z1: TC.SIZE / 2 };
+  box(base, -30, 0, (hueBase + 200) % 360);
+  // 쌓인 판 (화면 밖 아래는 건너뜀)
+  for (let i = 0; i < placed.length; i++) {
+    const p = placed[i];
+    const yTop = P(0, p.y1, 0)[1];
+    if (yTop > Hp + 200) continue;
+    let y0 = p.y0, y1 = p.y1;
+    if (i === placed.length - 1 && landBounce > 0) { const d = Math.sin(landBounce * Math.PI) * 0.12; y1 -= d; }
+    box(p.b, y0, y1, p.hue);
+  }
+  // 완벽 반짝임
+  for (const f of fx) {
+    const p = f.t / f.life;
+    if (f.k === 'ring') {
+      const m = 0.6 + p * 1.6;
+      const b = f.b, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
+      const hw = (b.x1 - b.x0) / 2 + m, hd = (b.z1 - b.z0) / 2 + m;
+      const pts = [P(cx - hw, f.y, cz - hd), P(cx + hw, f.y, cz - hd), P(cx + hw, f.y, cz + hd), P(cx - hw, f.y, cz + hd)];
+      ctx.strokeStyle = `rgba(255,255,255,${1 - p})`; ctx.lineWidth = 3 * (1 - p) + 1;
+      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.stroke();
+    }
+  }
+  // 움직이는 판
+  if (!s.over) {
+    const b = TC.curBox(s), y0 = s.level * TC.HGT;
+    box(b, y0, y0 + TC.HGT, layerColor(s.level));
+  }
+  for (const c of chunks) if (!c.behind) drawChunk(c);
+  // 글자
+  ctx.textAlign = 'center';
+  for (const f of fx) {
+    const p = f.t / f.life;
+    if (f.k === 'txt' || f.k === 'txt2') {
+      ctx.globalAlpha = 1 - p * p;
+      ctx.font = (f.k === 'txt' ? '800 22px' : '700 15px') + ' system-ui, sans-serif';
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 3;
+      const y = Hp * 0.2 - p * 24 + (f.k === 'txt2' ? 24 : 0);
+      ctx.strokeText(f.txt, Wp / 2, y); ctx.fillText(f.txt, Wp / 2, y);
+    }
+  }
+  ctx.globalAlpha = 1;
+  // 큰 층 수
+  ctx.font = '800 44px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.fillText(String(s.level), Wp / 2, 58);
+  if (!started && !s.over) {
+    ctx.font = '600 15px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.fillText('판을 누르면 떨어진다', Wp / 2, Hp - 24);
+  }
+  if (flashT > 0) { ctx.fillStyle = `rgba(255,255,255,${flashT * 0.18})`; ctx.fillRect(0, 0, Wp, Hp); }
+}
+
+/* ---------- 입력 ---------- */
+cv.addEventListener('pointerdown', e => { e.preventDefault(); if (e.button === 0 || e.pointerType !== 'mouse') tap(); });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'Enter') {
+    e.preventDefault();
+    if (e.repeat) return;
+    if (s.over && performance.now() - endT > 1200) { newGame(); return; }
+    tap();
+  }
+});
+$('newBtn').onclick = newGame;
+$('soundBtn').onclick = () => { soundOn = !soundOn; try { localStorage.setItem('stdg:tower-stack:sound', soundOn ? '1' : '0'); } catch (e) {} soundLabel(); blip(440, .05, .04); };
+let rsz; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { layout(); idle = 0; }, 120); });
+document.addEventListener('visibilitychange', () => { last = 0; });
+soundLabel(); layout(); newGame();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

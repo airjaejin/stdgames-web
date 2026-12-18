@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>혼자 잡기 체스 · STDGames</title>
+<meta name="claude:search" content="혼자 잡기 체스: 생각하는 퍼즐. 규칙: 움직일 때마다 다른 말을 잡아야 한다. 말 하나만 남기면 성공. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .topbar a, .topbar .icon-btn { height: 40px; }
+  :root {
+    --sl: #f1ebde; --sd: #cdbd9f; --last: #f0cf4a; --risk: #cf3b26; --go: #1f8a4c;
+    --pw: #fffdf8; --pws: #33302b; --pwl: #33302b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --sl: #5b626c; --sd: #3f454e; --last: #b89a2a; --risk: #ff8068; --go: #5fd08d; --pw: #f4f1e9; --pws: #15171a; --pwl: #33302b; }
+  }
+  .rule span { display: inline-block; } .tip, .overlay p { text-wrap: balance; }
+  .tip, .who-table span { word-break: keep-all; overflow-wrap: anywhere; }
+  .toast { width: max-content; max-width: calc(100vw - 32px); text-align: center; }
+  .opts { display: flex; justify-content: center; margin: 0 0 8px; }
+  .opts .seg button { padding: 6px 14px; font-size: 14px; }
+  .line { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin: 0 0 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .line .l { text-align: left; } .line .r { text-align: right; color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .line .l b { font-size: 17px; }
+  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; }
+  .stepper button { border: 0; background: transparent; width: 42px; height: 40px; font-size: 20px; line-height: 1; cursor: pointer; }
+  .stepper button:disabled { opacity: .3; cursor: default; }
+  .stepper b { min-width: 68px; text-align: center; font-size: 15px; }
+
+  .play { --bs: min(100%, 440px, max(280px, calc(100vh - 346px))); width: var(--bs); margin: 0 auto; }
+  @supports (height: 100dvh) { .play { --bs: min(100%, 440px, max(280px, calc(100dvh - 346px))); } }
+  .play.s4 { max-width: 336px; }
+
+  .pc { stroke-linejoin: round; stroke-linecap: round; stroke-width: 1.5; overflow: visible; fill: var(--pw); stroke: var(--pws); --f: var(--pw); --l: var(--pwl); }
+  .pc .ln, .ln { fill: none; stroke: var(--l); } .dot { fill: var(--l); stroke: none; }
+  .co { fill: none; stroke-width: 4.8; } .ci { fill: none; stroke: var(--f); stroke-width: 2; }
+
+  .bd { position: relative; width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: var(--shadow); }
+  .grid, .marks { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: repeat(var(--n), 1fr); }
+  .marks { pointer-events: none; z-index: 3; }
+  .sq { position: relative; } .sq.l { background: var(--sl); } .sq.d { background: var(--sd); }
+  .sq.last::before { content: ''; position: absolute; inset: 0; background: var(--last); opacity: .45; }
+  .sq.sel::before { content: ''; position: absolute; inset: 0; background: var(--accent); opacity: .5; }
+  .sq.ht::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--go); border-radius: 4px; }
+  .layer { position: absolute; inset: 0; z-index: 2; }
+  .pz { position: absolute; left: 0; top: 0; width: calc(100% / var(--n)); height: calc(100% / var(--n)); display: flex; align-items: center; justify-content: center; transition: transform .17s ease-out, opacity .15s; will-change: transform; cursor: pointer; }
+  .pz svg { width: 84%; height: 84%; display: block; }
+  .pz.gone { opacity: 0; } .pz.still { transition: none; } .pz.drag { transition: none; z-index: 9; } .pz.drag svg { transform: scale(1.12); }
+  .pz.tired svg { opacity: .62; }
+  .pz.lim svg { margin-top: -7%; }
+  .pips { position: absolute; bottom: 5%; left: 0; right: 0; display: flex; justify-content: center; gap: 12%; height: 10%; }
+  .pips i { height: 100%; aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--ink); box-shadow: 0 0 0 1px var(--panel); }
+  .pips i.off { background: transparent; box-shadow: none; opacity: .55; }
+  .mk { position: relative; }
+  .mk.cap::after { content: ''; position: absolute; inset: 4%; border-radius: 50%; border: 4px solid var(--accent); }
+  .mk.way::after { content: ''; position: absolute; inset: 0; background: var(--accent); opacity: .2; }
+  .arrow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+  .arrow line { stroke: var(--go); stroke-linecap: round; opacity: .85; stroke-width: .13; } .arrow path { fill: var(--go); opacity: .95; }
+
+  .tip { margin: 8px auto 0; min-height: 63px; font-size: 14px; line-height: 1.5; text-align: center; max-width: 420px; }
+  .tip .sub { color: var(--muted); font-size: 13px; } .tip .hot { color: var(--risk); font-weight: 700; } .tip .good { color: var(--go); font-weight: 700; }
+  .controls { margin: 4px 0 10px; }
+  .btn.call { border-color: var(--risk); color: var(--risk); box-shadow: 0 0 0 2px var(--risk); }
+  .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 6px; max-width: 480px; margin: 12px auto 0; }
+  .levels button { position: relative; min-height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 14px; font-weight: 600; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .levels button.done::after { content: '✓'; position: absolute; right: 4px; top: 0; font-size: 12px; color: var(--go); font-weight: 800; }
+  .levels button.now { border: 2px solid var(--accent); color: var(--accent); }
+  .lvnote { text-align: center; font-size: 13px; color: var(--muted); margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+  .who-table { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; margin: 10px 0 4px; }
+  .who-table svg { width: 34px; height: 34px; background: var(--sd); border-radius: 6px; padding: 2px; }
+  .who-table span { line-height: 1.4; }
+  @media (max-height: 720px) { .topbar { padding: 4px 12px; } .rule { margin-bottom: 6px; line-height: 1.4; } .opts { margin-bottom: 6px; } .line { margin-bottom: 6px; } .tip { margin-top: 5px; } }
+  @media (prefers-reduced-motion: reduce) { .pz { transition: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="pc1" viewBox="0 0 40 40"><path d="M20 8.4a5.4 5.4 0 0 1 3.3 9.65c2 .3 2.7 2.4.7 2.95.3 3.7 1.9 6.1 4.5 7.8 1.7 1.1 2.3 2.2 2.3 4.4H9.2c0-2.2.6-3.3 2.3-4.4 2.6-1.7 4.2-4.1 4.5-7.8-2-.55-1.3-2.65.7-2.95A5.4 5.4 0 0 1 20 8.4z"/></symbol>
+  <symbol id="pc2" viewBox="0 0 40 40"><path d="M18.2 5.8l1.5 3.4c7 .8 11 6.4 11.1 14.4.1 3.7-.3 6.5-.5 9.6H11.9c-.4-4.6 1.9-7.3 4.8-9.6 1.4-1.1 2.4-2.2 2.6-3.8-1.7 1.2-3.3 1.6-5 1.9-1.4.3-1.9 2.1-3.4 2.3-1.8.2-3.5-1.8-3.4-3.5.1-1.5 1.9-3.3 3.1-5.3.9-1.5.9-2.9 1.8-4.3.8-1.2 2-2 3.3-2.5z"/><circle class="dot" cx="16.2" cy="14.3" r="1.3"/><path class="ln" d="M22.6 12.6c3 1.5 4.9 5 5.1 9.9"/></symbol>
+  <symbol id="pc3" viewBox="0 0 40 40"><path d="M20 4.4a2.3 2.3 0 0 1 1.5 4.05c3.9 2.9 6.2 6.2 6.2 9.55 0 2.4-1 4.2-2.6 5.4.3 2.5 1.5 4 3.5 5.2 1.7 1 2.4 2.3 2.4 4.6H9c0-2.3.7-3.6 2.4-4.6 2-1.2 3.2-2.7 3.5-5.2-1.6-1.2-2.6-3-2.6-5.4 0-3.35 2.3-6.65 6.2-9.55A2.3 2.3 0 0 1 20 4.4z"/><path class="ln" d="M22.9 12.4l-3.7 6.3M15.2 23.6h9.6"/></symbol>
+  <symbol id="pc4" viewBox="0 0 40 40"><path d="M10.2 7.6h4.5v3h3v-3h4.6v3h3v-3h4.5v6.8l-3 2.8.9 9.6 3.2 2.4v4H9.1v-4l3.2-2.4.9-9.6-3-2.8z"/><path class="ln" d="M13.4 17.2h13.2M12.4 26.8h15.2"/></symbol>
+  <symbol id="pc5" viewBox="0 0 40 40"><path d="M7.4 13.2l6 7.6.5-10.4 4 9.2L20 8.6l2.1 11 4-9.2.5 10.4 6-7.6-3.2 13.6c1.3 1.1 1.9 2.8 1.9 6.4H8.7c0-3.6.6-5.3 1.9-6.4z"/><circle cx="7.2" cy="12" r="2"/><circle cx="13.6" cy="9" r="2"/><circle cx="20" cy="7.2" r="2.1"/><circle cx="26.4" cy="9" r="2"/><circle cx="32.8" cy="12" r="2"/><path class="ln" d="M10.8 26.8c5.8-1.5 12.6-1.5 18.4 0"/></symbol>
+  <symbol id="pc6" viewBox="0 0 40 40"><path class="co" d="M20 3.2v9M16.4 6.4h7.2"/><path class="ci" d="M20 3.2v9M16.4 6.4h7.2"/><path d="M20 15.2c2-3.6 5.6-5 8.6-4.1 4 1.2 5 5.2 3.2 8.7-1.2 2.4-2.9 4.2-3.6 6.9 1.8 1.2 2.6 2.9 2.6 6.5H9.2c0-3.6.8-5.3 2.6-6.5-.7-2.7-2.4-4.5-3.6-6.9-1.8-3.5-.8-7.5 3.2-8.7 3-.9 6.6.5 8.6 4.1z"/><path class="ln" d="M11.8 26.7c5.2-1.4 11.2-1.4 16.4 0M20 15.2v7"/></symbol>
+</svg>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>혼자 잡기 체스</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule"><span>움직일 때마다 다른 말을 잡아야 한다.</span> <span>말 하나만 남기면 성공.</span></p>
+  <div class="opts"><div class="seg" id="seg"><button data-v="e">쉬움</button><button data-v="m">보통</button><button data-v="h">어려움</button><button data-v="d">오늘</button></div></div>
+  <div class="line">
+    <span class="l">남은 말 <b id="left">0</b></span>
+    <div class="stepper" id="stepper"><button id="prev" aria-label="앞 판">‹</button><b id="now">1 / 20</b><button id="next" aria-label="다음 판">›</button></div>
+    <span class="r" id="limit"></span>
+  </div>
+  <div class="play" id="play">
+    <div class="bd" id="bd" aria-label="체스판">
+      <div class="grid" id="grid"></div>
+      <div class="layer" id="layer"></div>
+      <div class="marks" id="marks"></div>
+      <svg class="arrow" id="arrow" style="display:none"></svg>
+    </div>
+  </div>
+  <p class="tip" id="tip" aria-live="polite"></p>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="resetBtn">처음부터</button>
+    <button class="btn" id="hintBtn">힌트</button>
+  </div>
+  <div class="levels" id="levels"></div>
+  <p class="lvnote" id="lvnote"></p>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>모든 말이 내 말이다. 말을 누르고, 고리가 뜬 말을 누르면 그 말을 잡으며 그 칸으로 간다. 빈칸으로는 갈 수 없다.</li>
+      <li>잡고 잡아서 말이 <b>하나만</b> 남으면 성공이다. 아무도 잡을 수 없는데 둘 이상 남으면 막힌 것이다. 되돌리면 된다.</li>
+      <li><b>왕은 잡을 수 없다.</b> 왕이 있는 판에서는 왕이 끝까지 남는다.</li>
+      <li>말 아래 점이 있는 판에서는 <b>말마다 두 번까지만</b> 움직인다. 채워진 점이 남은 횟수다.</li>
+      <li>폰은 위쪽으로만, 비스듬히 한 칸 앞의 말을 잡는다. 맨 윗줄에 닿아도 바뀌지 않는다.</li>
+      <li>힌트는 지금 자리에서 다음 한 수와 까닭을 알려 준다. 이미 막혔으면 몇 수를 되돌려야 하는지 알려 준다.</li>
+    </ul>
+    <div class="who-table" id="whoTable"></div>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 혼자 잡기 체스: 규칙과 풀이. 화면과 떨어져 있어 Node에서도 시험할 수 있다.
+ * 칸 하나 = 말 종류(1 폰 2 나이트 3 비숍 4 룩 5 퀸 6 왕) | 남은 횟수<<3 (3이면 제한 없음). 0번 칸은 왼쪽 위. */
+var Solo = (function () {
+  var P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6, FREE = 3, LET = '.pnbrqk';
+  var NAME = ['', '폰', '나이트', '비숍', '룩', '퀸', '왕'];
+  var DIAG = [[-1, -1], [-1, 1], [1, -1], [1, 1]], ORTH = [[-1, 0], [1, 0], [0, -1], [0, 1]], ALL = DIAG.concat(ORTH);
+  var JUMP = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
+
+  /* 'r1n1/.../...' 글자판을 판으로. 뒤에 '+'가 붙으면 말마다 두 번까지만 움직인다 */
+  function parse(str) {
+    var lim = str.charAt(str.length - 1) === '+', rows = (lim ? str.slice(0, -1) : str).split('/'), cells = [], w = 0;
+    rows.forEach(function (row) {
+      var n = 0;
+      for (var i = 0; i < row.length; i++) {
+        var ch = row.charAt(i);
+        if (ch >= '1' && ch <= '9') { for (var k = 0; k < +ch; k++) { cells.push(0); n++; } }
+        else { cells.push(LET.indexOf(ch) | (lim ? 2 : FREE) << 3); n++; }
+      }
+      w = n;
+    });
+    return { w: w, h: rows.length, lim: lim, c: Int8Array.from(cells) };
+  }
+  function encode(b) {
+    var out = [];
+    for (var r = 0; r < b.h; r++) { var s = '', gap = 0; for (var i = 0; i < b.w; i++) { var v = b.c[r * b.w + i]; if (!v) { gap++; continue; } if (gap) { s += gap; gap = 0; } s += LET.charAt(v & 7); } if (gap) s += gap; out.push(s); }
+    return out.join('/') + (b.lim ? '+' : '');
+  }
+  function clone(b) { return { w: b.w, h: b.h, lim: b.lim, c: b.c.slice() }; }
+  function count(b) { var n = 0; for (var i = 0; i < b.c.length; i++) if (b.c[i]) n++; return n; }
+  /* 한 말이 지금 잡을 수 있는 칸들. 왕은 잡을 수 없다 */
+  function reach(b, s) {
+    var v = b.c[s], t = v & 7, out = []; if (!v || v >> 3 === 0) return out;
+    var r = (s / b.w) | 0, f = s % b.w, i, k, y, x, q;
+    function hit(y, x) { if (y < 0 || x < 0 || y >= b.h || x >= b.w) return; var q = b.c[y * b.w + x]; if (q && (q & 7) !== K) out.push(y * b.w + x); }
+    if (t === P) { hit(r - 1, f - 1); hit(r - 1, f + 1); return out; }
+    if (t === N) { for (i = 0; i < 8; i++) hit(r + JUMP[i][0], f + JUMP[i][1]); return out; }
+    if (t === K) { for (i = 0; i < 8; i++) hit(r + ALL[i][0], f + ALL[i][1]); return out; }
+    var D = t === B ? DIAG : t === R ? ORTH : ALL;
+    for (i = 0; i < D.length; i++) for (k = 1; ; k++) {
+      y = r + D[i][0] * k; x = f + D[i][1] * k; if (y < 0 || x < 0 || y >= b.h || x >= b.w) break;
+      q = b.c[y * b.w + x]; if (q) { if ((q & 7) !== K) out.push(y * b.w + x); break; }
+    }
+    return out;
+  }
+  function moves(b) { var out = []; for (var s = 0; s < b.c.length; s++) if (b.c[s]) { var L = reach(b, s); for (var i = 0; i < L.length; i++) out.push([s, L[i]]); } return out; }
+  function apply(b, m) { var v = b.c[m[0]], left = v >> 3; b.c[m[1]] = (v & 7) | (left === FREE ? FREE : left - 1) << 3; b.c[m[0]] = 0; return b; }
+  function key(b) { return String.fromCharCode.apply(null, b.c); }
+  /* 빠짐없이 풀기. ways = 끝까지 가는 차례의 수, p = 아무렇게나 둘 때 성공할 확률 */
+  function solver() {
+    var memo = new Map();
+    function go(b) {
+      var k = key(b), e = memo.get(k); if (e) return e;
+      if (count(b) === 1) e = { ways: 1, p: 1 };
+      else {
+        var L = moves(b), w = 0, p = 0;
+        for (var i = 0; i < L.length; i++) { var c = go(apply(clone(b), L[i])); w += c.ways; p += c.p; }
+        e = { ways: w, p: L.length ? p / L.length : 0 };
+      }
+      memo.set(k, e); return e;
+    }
+    go.size = function () { return memo.size; };
+    return go;
+  }
+  function good(b, go) { return moves(b).filter(function (m) { return go(apply(clone(b), m)).ways > 0; }); }
+
+  /* ---------- 사람에게 보여 줄 말 ---------- */
+  function bat(w) { return (w.charCodeAt(w.length - 1) - 0xAC00) % 28 !== 0; }
+  function eul(t) { return NAME[t] + (bat(NAME[t]) ? '을' : '를'); }
+  function iga(t) { return NAME[t] + (bat(NAME[t]) ? '이' : '가'); }
+  function hunters(b, s) { return moves(b).filter(function (m) { return m[1] === s; }).map(function (m) { return m[0]; }); }
+  /* 지금 자리에서 다음 한 수와 까닭. 이미 막혔으면 move가 없다 */
+  function hint(b, go) {
+    var ok = good(b, go), all = moves(b); if (!ok.length) return null;
+    var best = null, i;
+    for (i = 0; i < ok.length; i++) {
+      var m = ok[i], a = b.c[m[0]] & 7, t = b.c[m[1]] & 7, text = '', rank = 0;
+      var onT = hunters(b, m[1]), onA = hunters(b, m[0]);
+      if (onT.length === 1) { text = '지금 ' + eul(t) + ' 잡을 수 있는 말은 ' + NAME[a] + '뿐이다.'; rank = 3; }
+      else if (!onA.length && a !== K) { text = iga(a) + ' 선 칸에는 지금 아무도 못 간다. 그래서 ' + iga(a) + ' 먼저 움직인다.'; rank = 2; }
+      else { text = eul(t) + ' 잡으면 남은 말을 끝까지 이을 수 있다.'; rank = 1; }
+      if (ok.length === 1 && all.length > 1) text = '둘 수 있는 ' + all.length + '가지 가운데 이 수만 끝까지 간다.' + (rank > 1 ? ' ' + text : '');
+      if (!best || rank > best.rank) best = { move: m, text: text, rank: rank, only: ok.length === 1 };
+    }
+    return best;
+  }
+  /* 막혔을 때 왜 막혔는지 */
+  function stuckWhy(b) {
+    var n = count(b), tired = 0, list = [], i;
+    for (i = 0; i < b.c.length; i++) if (b.c[i]) { list.push(b.c[i]); if (b.c[i] >> 3 === 0) tired++; }
+    if (tired === n) return '남은 말이 모두 두 번씩 움직였다.';
+    if (tired) return '더 움직일 수 있는 말이 남은 말에 닿지 않는다.';
+    return '남은 말 ' + n + '개가 서로 잡을 수 없는 자리에 있다.';
+  }
+
+  return { P: P, N: N, B: B, R: R, Q: Q, K: K, FREE: FREE, NAME: NAME, LET: LET, parse: parse, encode: encode, clone: clone, count: count, reach: reach, moves: moves, apply: apply, solver: solver, good: good, hint: hint, stuckWhy: stuckWhy, key: key };
+})();
+if (typeof module !== 'undefined') module.exports = Solo;
+</script>
+<script>
+'use strict';
+(function () {
+  STDG.init('solo-capture');
+  var S = Solo, $ = function (id) { return document.getElementById(id); };
+  // 빠짐없이 풀어 본 판들. 글자 하나가 말 하나(p 폰, n 나이트, b 비숍, r 룩, q 퀸, k 왕), 숫자는 빈칸, 끝의 +는 '말마다 두 번까지', 맨 뒤 숫자 앞의 ':'는 푸는 길의 수
+  var LV = {
+    e: 'r2r/r3/4/4:4 1b1b/4/3r/4:1 4/n2r/4/n1n1:1 4/1p2/p3/1b1p:1 1kp1/3r/4/2r1:1 3n/3q/p2n/4:1 r3/3n/q3/2b1:2 2r1/4/n2p/2q1:1 4/2b1/1n1p/2r1:1 2b1/p2q/4/2n1:1 r2n/4/n2p/2b1:1 knpb/4/1n2/4:1 1rpp/k3/4/b3:1 3p/2b1/1n1p/2r1:1 n2p/2rb/2k1/4:1 2pb/1q1n/1k2/4:1 2q1/nr2/3p/b3:1 2r1/1n1r/4/1b1p:1 2bk/2p1/3n/3b:1 3p/1b2/nr2/2b1:1',
+    m: '1k2/p3/n1b1/1r1p:2 nn1n/4/2q1/2bp:1 2p1/p1r1/4/1pbn:1 p3/bnpn/4/2r1:1 4b/4p/1b2n/2n1k/5:1 5/2b2/5/1r1b1/1p1np:1 b2p1/1n3/n1p2/3r1/p4:1 1q3/3p1/p4/2b1r/pn3:1 p2b1/1r2n/n1n2/k4/5:1 3rr/1p2n/5/1n3/1b2p:1 npk1/4/n3/b1r1+:1 q2n/2r1/3n/1kp1+:1 1k2/2p1/prbp/4+:1 k2q/n3/b3/pnn1+:2 2rr/r3/n1p1/p2b+:2 1n2/rp1b/4/1ppk+:2 n4/p1b2/p4/1k2b/3r1+:1 2r1b/5/b1k2/3p1/2r1n+:1 2k2/nb2p/1n3/p4/4q+:1 2p2/1n1b1/b2k1/4p/4p+:1',
+    h: '2b1r/2n2/q4/5/krp2+:1 4n/n1p1n/3r1/1b2p/5+:1 kn2p/1q3/4n/2b1r/5+:1 1q3/2b2/2b1p/1r3/2kn1+:1 1p2k/2bp1/2n1r/5/r3b+:1 2pp1/2r2/5/q1n1k/3pb+:1 3k1/4b/1nnbp/2b2/3r1+:1 3r2/4b1/3b2/5k/3p1b/2p2p+:1 2n2/kb1b1/4r/q2p1/1p3+:1 3p2/1nr3/4r1/1r1nb1/2k3/6+:1 5/1n2k/p1np1/1b3/2br1+:1 1n4/pqn3/6/1b4/3p2/4pk+:1 n2nr/1q2r/5/k4/pp3+:1 n1r2/1b1b1/1n3/3rp/3k1+:1 n5/p4b/rqk3/6/n5/1n4+:1 4k/4p/bn1pr/3p1/n1n2+:1 2b1p/4p/n1rk1/2b2/3rp+:2 p1k3/rr4/2r2q/3b2/2p3/n5+:1 3r2/2bnr1/3n2/k5/b1p3/p5+:1 5/n1kbp/3rb/1b2p/3p1+:2',
+    d: '1n1r/2p1/4/1bbk+:1 5/5/1k3/1n3/p1bpp:1 4r/4n/4r/1p2k/2b2:1 2b2/4r/4r/5/pppk1:1 2pn/2rb/1p2/2r1+:1 3q/1nkb/4/r2p+:1 4/1q1k/1n1b/p2p+:1 3b/r3/4/bbnk+:1 5/1r1b1/5/2p1p/1k1b1:1 3n1/r3p/3p1/2p2/4n:1 2r2/r4/pk1n1/n4/5:1 1k2/2np/3b/1bp1+:1 5/4r/3nr/3p1/p3q:1 b2n1/1pn2/1r3/5/3b1:1 4/2k1/3n/prpp+:1 2r2/2p2/4n/1bn2/4q:2 1b1k/3n/2nn/1p2+:1 3p1/1n3/1b1kb/4b/5:1 b1k1/bpn1/4/1q2+:1 5/4b/5/2k2/bqbn1:1 2b1/1n1p/n1k1/1p2+:1 b2b1/5/5/nrr2/2p2:2 5/4b/3kb/4r/3bp:2 1k1n1/2r2/1b3/3q1/n4:2 5/2q2/k4/1n3/2ppp:1 rn3/3pr/1r3/2p2/5:1 5/1bbnk/pn3/1r3/5+:1 1nk1/b2q/2pn/4+:1 1p1n/r2q/4/b1b1+:2 pn2/r1r1/2k1/r3+:2 5/3k1/2r2/1p1r1/3bp:2 2r1/p3/1n1b/p1q1+:2 3pk/2b2/2b2/2r2/b3n:1 4/pb2/4/nnnr+:1 2n1/4/k2r/pqp1+:1 4/2pb/1n1n/1p1n+:2 2r3/4b1/1n2n1/5q/3p2/4n1+:2 1r1q1/2r2/b2n1/5/1r3:2 p3/n1r1/k3/2rb+:1 2pn/1kpn/2p1/4+:1 4/br2/nnn1/2k1+:1 1r3/1b3/2rb1/1k1p1/5:1 n3/1n2/1p2/1rnp+:2 r5/6/p5/p1b3/1n3p/5r+:2 1pn1/r1k1/r3/p3+:2 1p2/3p/n1pb/2b1+:2 1p2/3n/n2p/1nk1+:1 1b2/b1pk/3p/3p+:1 2k3/1n1p2/1br1p1/r5/6/6+:1 n2p/b1p1/k2r/4+:1 2rp/2n1/1k2/2pn+:2 3p1/2r1k/3r1/3p1/3p1:2 4k/2q1p/2bn1/4r/3p1+:2 2n2/4q/bbn2/1b3/5:1 4/bb2/r3/knr1+:1 rbr1/r2k/b3/4+:1 4b/1pr2/3b1/n1b2/5:2 3q2/6/2r1p1/4p1/1n3n/5n+:2 k1p1/1n1p/b3/1p2+:1 2rr1/2b1n/4n/5/1r3:2 rp1b/k1q1/4/3b+:2 1nr1/2k1/1b1n/1b2+:1 nr3/4r/1k1q1/n4/1p3+:1 1n2/p3/1nb1/2pp+:2 2n2/5/1q2n/n1p2/1k3:2 r4/1r3/2qk1/n4/4b:3 r4/2r2/1p1p1/p4/n4:2 5/2k2/3q1/r3r/b3p:2 2r1p/4q/5/2k2/1pp2:1 3p1k/2n1n1/3p1b/4p1/6/6+:1 4/r3/b1pb/1rr1+:2 4/1n1p/1bb1/1np1+:2 3r/1rp1/1n2/br2+:2 2r1/1r1r/3b/1pp1+:2 3nr/5/5/1k3/rbnb1+:1 2r2k/5b/b3n1/6/6/3r1b+:1 5/3n1/1n3/4q/2kpp:1 n1n1/4/np2/2rk+:2 5/p4/1rr2/2n1n/3p1:2 2nn/1p1p/1n1p/4+:2 r1n1/4/2br/2pn+:2 bn3/2bn1/1k3/1n3/5:1 5/1r1b1/5/n1kr1/2n2:1 1r1p/r1bk/r3/4+:1 2r2/pn3/1n3/2b2/3p1:2 5/4p/2r2/1b1n1/1pp2:1 2q1p/4r/2p2/5/1n1p1:3 1p3/3n1/r4/1nq2/p3b:2 r1p3/6/5r/6/1kn3/2p2p+:1 2r3/n3p1/3k1n/4p1/5p/6+:1 4/1b2/p2b/1pbk+:1 1n3/4b/p4/2b2/1pb1p:2 5/2n2/bn1b1/r3n/5:2 3n1/1n3/1bb1b/5/3r1:2 2pr1/kr3/5/3r1/3p1:2 4/4/bqp1/pn1p+:2 5/1n3/2bnb/bk2r/5+:1 b5/6/6/6/nk3r/pp3n+:1 k1r2/nn3/1p3/4b/3r1+:2 5/2n2/2kbb/4n/4b:2 1r4/b4n/4n1/2k1n1/3q2/6+:2 5/b1nn1/5/1bn2/1b3:2 1r2/2q1/n2r/kp2+:2 4p1/5p/4r1/6/2k1b1/3bp1+:1 5/1kb2/2q2/3p1/bpn2:2 2r2/1r1n1/1k2r/1b3/5:3 1n1k1/3rp/3r1/5/2n2:1 p2r1/5/5/b2b1/1pp2:2 1n3/4p/r2n1/2p2/3p1:1 3q2/1p4/n1b1n1/1n4/4b1/6+:2 1bq1/4/b3/kpp1+:2 5/2n2/3qb/1r1k1/1b3:2 1n1b1/5/2n1p/3n1/3pp:2 rr3/n4/b4/3n1/1p1b1+:3 4/r1k1/1q1b/p2p+:3 3rn/n4/1p3/5/q2n1:2 2pp2/1k2p1/4q1/4r1/3n2/6+:2 1b3b/6/n3bk/2p1n1/6/6+:1 4n/5/2n1p/1n1bp/2b2:1 4/n2b/2pb/r2k+:2 1pq2/k4/b4/p4/1p3:3 2b1/n1nb/1p2/3b+:2 3kn/b3q/5/2nn1/5:2 n2n/1q1n/pp2/4+:2 1pnpp/r2k1/5/5/5:1 2r1/p2p/bb2/1q2+:2 pnn1/b3/1b2/1q2+:3 1r3/5/1b3/4q/p1n1n:2 2p2/1r1r1/p3r/3p1/5:2 5/2b1q/3r1/p4/1ppk1+:2 5/4r/1rnp1/3p1/b4:1 p2n/1q2/n1p1/2b1+:2 2nn/4/1nr1/rk2+:1 6/2k3/2n3/1p4/n1n3/pp4+:2 4r/4r/2b1b/4q/3p1:3 1r4/1b1r2/6/1p4/5r/1n3b+:2 r4/2b1p/1n2b/3r1/4p:2 3n/1q2/n2p/1pp1+:2 2p1/n2b/2bb/2p1+:2 3k2/3pn1/b1p3/1n4/6/b5+:1 1p2/1rp1/4/1pbr+:3 3p/1bb1/3k/1nn1+:1 5/qk3/1b3/2r2/2p1n:2 r2p/2pb/1b1b/4+:3 6/6/1n1q2/p5/3n2/2p1nk+:2 1rrp/1bb1/4/p3+:2 r2q/2p1/4/1rbr+:2 b3r/1bb2/3r1/1n3/5:4 n1k1r/1p2b/5/2n2/5:2 n4/2n2/1n2p/1r3/3r1:3 4n/5/b4/1n1b1/n1p2:2 4n/2bq1/5/p4/pnk2+:1 4q/3b1/3b1/1k2b/2pn1+:2 b3p/2n2/1rb2/5/p1n2+:2 3r2/6/6/2np2/2n1n1/1k3p+:3 1n1b1/k4/r4/n4/p1n2:2 1bn3/1b4/4n1/3knp/6/6+:2 pn2/nbk1/1p2/4+:1 2b2/p1r1b/5/2nn1/5:1 5p/n5/1b4/2r3/4n1/1b3q+:2 q4p/n3b1/3pp1/6/3n2/6+:2 5/pp3/2k2/b4/br3:2 2b1/1kpb/3b/2n1+:2 rn1n1/p4/4r/2r2/1b3:3 3pk1/3b2/1r3p/2b3/6/2b3+:2 p4/1n1r1/p4/q1n2/1k3:3 5/5/3p1/1pkq1/r1r2:2 6/6/4n1/1p2b1/1q1k1p/3p2+:2 1b1n/1b2/3p/2kp+:2 n4/5/2n2/1n1r1/p2p1:2 2qr/b2n/p1b1/4+:2 n5/bp2q1/p1b3/3r2/6/6+:3 5/3k1/b1p2/2np1/1rnp1+:2 1bp1p/3b1/2r2/2b2/p4:2 4r/5/5/1n1p1/1rpbq+:2 2b3/1k1r2/1p4/1n4/n5/1b4+:2 3b2/2n3/2n3/4p1/4n1/4kp+:3 6/6/r5/6/3knb/n3nb+:2 nn1n1/1p3/1k3/3r1/r4+:2 6/4n1/4n1/5r/b4k/1r2n1+:2 3n2/1r4/6/2r3/3n2/2bp1q+:2 3p2/2n1r1/1b4/4b1/1b4/r5+:2 1n2/4/ppn1/k2q+:2 2p1/nn1k/2r1/3p+:2 3q/1np1/r3/1p1n+:3 1k1r2/p5/1r4/2p1b1/3b2/6+:2 3p2/5b/1b2kn/6/3p2/2b3+:2 4/q3/1k1b/bbp1+:2 6/6/6/rbb2p/3b2/2pr2+:2 1p3/2n2/3n1/1bp2/3n1:2 rb3/5/5/kp3/n2r1:1 4p/1n3/3q1/r3p/3r1:2 4/bq2/4/nkpp+:2 5/3b1/b4/b1k2/rp3:1 4k1/3n2/2p1n1/1r2r1/p5/6+:2 3r2/2p1nb/1b4/6/5b/1q4+:2 5/p4/1p1p1/1b2n/2b2:2 5/3b1/n4/1rk2/2nb1:2 bbk1/r3/4/q1r1+:3 3p/rnbn/3n/4+:2 2b2/1n3/1b1p1/1r3/n2n1+:2 1b2/1rb1/k1b1/3r+:2 4b/1np2/3r1/1q3/3p1:1 3br/3p1/b4/3r1/2r2:2 3b/rk2/p3/pp2+:2 4/r3/2r1/nppk+:2 5/4b/2n1p/2n2/1p1bp:2 6/5n/b4b/5k/2rb2/1p4+:1 n1qk/2b1/b3/3n+:2 6/6/q4b/2b1p1/6/n2n1p+:2 5/4n/1n3/2pr1/1k1n1:2 nn2/n3/k1p1/2b1+:2 2r2/k1p2/1n2p/3b1/5:1 6/3n2/1q3n/1n1p2/4r1/3k2+:3 3bn1/4nb/3k1n/b5/6/6+:2 6/5r/2b3/6/nk4/2pp1b+:1 2rk/3q/3p/1nn1+:1 1n3/5/n3p/b3q/k4:3 1b3/3k1/1n2p/4p/n1p2:2 3b1/5/3rr/p4/1pp1b:3 r2n1/1p1p1/5/r3r/5:2 6/6/n3bb/3rr1/r4k/6+:2 r4/1r1b1/pq1b1/p4/5+:3 1r4/6/3b2/2qn2/n4b/3b2+:2 4/nn1p/2p1/1pb1+:2 2n1/1p2/p1np/2k1+:2 b3p/3n1/r3p/n4/2n2:2 2r1/1n2/r2n/1n1b+:3 2p2/3b1/rb2r/3r1/3k1+:2 kp2/1b2/1rrb/4+:1 1p3/3q1/kpn1p/5/5:1 5/5/4r/1bn2/rp1r1:3 5/p2r1/3b1/p1n2/p4:1 r1rk/1r2/b3/1p2+:2 p3/1b2/b3/rn1p+:2 r3/1nnr/1q1p/4+:3 1r1br/5/3pp/r3b/5+:2 3p/2rr/1k2/2bp+:1 1nbk/nb2/3b/4+:2 5/1n3/n1p2/1p1n1/2p2:2 n3/q1r1/4/1ppk+:3 1b2/rn2/2k1/2rb+:2 1r4/1b1b2/5r/3r2/6/3n1n+:3 3p2/1r3n/6/p5/1rn3/2p3+:2 6/4pp/3r1b/3pn1/6/5b+:2 1r3/r1rbk/5/5/3b1:3 1p2/k1r1/n2r/2q1+:3 3r1/4p/2r2/np3/2p2:2 2kr/nrn1/4/r3+:3 n1r2/5/1n1b1/4r/3b1:3 6/4b1/1r2k1/r4p/1n3b/6+:1 6/5n/r3b1/1k4/2p3/r1p3+:1 5/1b2r/3pn/rn3/2p2:3 5/2p2/5/1pk1q/1bp2:3 1nnn/4/2rb/1k2+:2 2b2/5/1n1b1/5/p1prb:3 3q1/3r1/3k1/4r/1ppp1:3 3n1p/4n1/6/4rr/1b2n1/6+:3 6/6/6/b4p/p3nr/1k1p2+:1 1nn1/3r/2p1/1rb1+:3 pn2/k3/2qb/1b2+:3 3kr/4p/5/b4/bn3:1 4r1/2p3/3q1n/p4n/6/2b3+:2 2nr1/1q3/k1b1n/5/5:3 5/bb1qk/5/r4/b4:3 1b3k/q4p/5b/3nn1/6/6+:2 2n2/5/3qn/4n/3pk:3 5/2n2/3n1/1p2b/1b2p:2 1p1b/k1r1/1q2/1b2+:3 2n3/1p4/bb4/1p4/2n3/3b2+:3 5/2b2/1p3/b3p/3kp:2 5q/5p/4p1/4n1/3p1k/3n2+:2 p5/r5/6/3p2/2rrb1/4p1+:2 1bb1/2k1/b3/1n1q+:3 5/1b3/3pn/1n3/2nq1:4 2p2/1b3/2kbb/4p/5:2 1pnn1/3kp/5/3n1/5:2 r1b1n/2b2/5/1b3/p4:2 r2nn/1p2r/5/2n1p/5+:2 2p2/rp3/pnn2/5/3n1+:2 3r1/1n2n/3kr/n4/5:3 5/2n2/r4/2bp1/2knp:3 n2p1/1p1p1/2n1k/r4/5+:2 n2q/3k/b1r1/1r2+:3 rbr1/r2k/1n2/4+:2 5/1r3/1rp2/p2rn/2k2+:2 4b/bn1kb/5/2r2/5:1 r2n/4/2kb/1n1p+:2 2b1/2bn/1pn1/2k1+:2 3b/r3/1bbn/1n2+:2 2b1/4/n1kn/nb2+:2 1b1r/1qnb/k3/4+:2 2kr/2p1/r3/2nr+:1 4q/k4/1n3/nb2b/pp3+:2 r3/3p/p1pk/n3+:2 2krpp/4b1/1b4/6/5r/6+:3 1n4/b3p1/3n1n/2p1p1/6/6+:2 3rn/2k1p/2b1n/1r3/5+:2 1r4/2q1n1/4k1/5b/5n/4p1+:2 1p1b2/1p4/n1pn2/6/1r4/6+:1 3r2/3rp1/2k1pr/4p1/6/6+:2 1k2/2p1/n1p1/1p1b+:2 3n/1r2/n2p/1pp1+:2 2n2/5/p2q1/1p2b/p4:3 r2n/3r/2nn/3p+:3 5/1nn2/3r1/1r3/2p1p:2 2r1/4/p1b1/kqp1+:2 1p3/2q2/4p/3nn/2p1r+:3 3b1/1p3/1qn2/k2p1/5:3 1nnk2/6/6/1rb1p1/5b/6+:2 1n1b1/5/1pb2/4k/3pp+:2 6/6/1n2b1/b1p1nn/6/3p2+:2 2pb1/5/2kqp/3b1/5:2 1nbk1/5/5/4p/r1qp1:2 n1p2/4p/1pqn1/nb3/5+:2 r4/4n/2r1k/4p/p2p1+:3 4/1np1/p1nk/b3+:2 1pq1/p3/3p/2kr+:3 p4/nn3/b4/1p3/r4:2 1nb1/p3/bb2/2p1+:2 4n1/6/2kq2/2b3/1n4/1nb3+:2 1nn1/2kr/3b/2r1+:1 p4/1p1n1/1bp2/5/3b1:2 2r2/3n1/5/1n2p/1kr2:2 5/r4/1pbr1/2n2/3p1:2 p2r/1rk1/2q1/3p+:3 3n/1bb1/3p/2nn+:2 rr2/2k1/r3/2qb+:3 2q1b1/4b1/6/1p1n1b/6/3p2+:3 1bqp1/5/4p/5/2rn1:3 5k/4b1/2np1n/4n1/5p/6+:3 2n1/2b1/nq2/p2b+:3 5/5/r2kb/n1b1n/3r1+:2 6/4b1/6/r1p2n/2nb2/1r4+:2 6/3n2/2qp2/4r1/6/1kpr2+:3 4b1/6/6/p4q/r2b2/1rn3+:3 4/b3/1np1/k1bp+:2 5/1b3/3pn/2b2/r1q2:3 1b1b/n3/1r2/n1p1+:2 5n/3bb1/6/k5/n5/pb4+:2 6/6/6/2pnqp/1r1p2/k5+:2 n3nb/5r/1pb3/6/b5/6+:3 3r/1q2/kp2/2rr+:3 1pk1/1p2/2n1/1pn1+:2 1r2/3n/pk2/np2+:2 5/4k/2np1/4r/1b2p:1 5/5/4r/b3p/pk1p1:2 1n2b/3b1/4r/n4/2n2:2 2b1/pp1n/q1n1/4+:2 1kn2n/3rn1/6/6/1r1r2/6+:2 5/1b3/1n1n1/q4/1pk2:3 1p3/r4/1b3/3rp/4k:3 2b3/6/p1b3/1r4/3k2/2pp2+:3 5/2n1n/pn3/p2b1/5:1 1br1/p2b/1b2/1p2+:2 3b/1r2/p3/1bnr+:2 1n1r2/4np/2rk2/6/5r/6+:3 1nk1/n3/1rn1/2p1+:3 4/nk1n/b3/1np1+:2 p3/2b1/pn2/1p1n+:2 5/5/r4/n1nkr/p2n1:3 2p1/1b1q/4/rb1p+:3 4/2rq/p2b/rk2+:2 2p2q/n3r1/6/2p3/1p4/2b3+:2 5/5/5/bb2n/1k1nr:3'
+  };
+  Object.keys(LV).forEach(function (d) { LV[d] = LV[d].split(' '); });
+  var LS = 'stdg:solo-capture:';
+  function lsGet(k, d) { try { var v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } }
+  var DN = { e: '쉬움', m: '보통', h: '어려움', d: '오늘' };
+  var HOW = ['', '위쪽으로 비스듬히 한 칸 앞의 말을 잡는다.', 'ㄴ자로 뛰어 잡는다. 사이에 있는 말도 넘는다.', '비스듬한 길로 쭉 가서 처음 만나는 말을 잡는다.', '가로나 세로로 쭉 가서 처음 만나는 말을 잡는다.', '가로, 세로, 비스듬히 쭉 가서 처음 만나는 말을 잡는다.', '둘레 한 칸에 있는 말을 잡는다. 왕은 잡히지 않는다.'];
+  var opt = lsGet('opt', null) || {}; if (!DN[opt.d]) opt.d = 'e'; opt.i = opt.i || {};
+  ['e', 'm', 'h'].forEach(function (d) { var i = opt.i[d] | 0; opt.i[d] = i >= 0 && i < LV[d].length ? i : 0; });
+  var done = lsGet('done', null) || {}; ['e', 'm', 'h'].forEach(function (d) { done[d] = done[d] || {}; }); done.d = done.d || {};
+  var b, start, hist = [], sel = -1, caps = [], last = null, hint = null, won = false, go = null, undos = 0, hints = 0, gen = 0, counted = false, paths = 1;
+  var SQ = [], MK = [], pcs = {}, layer = $('layer');
+
+  function dayNo() { var t = STDG.todaySeed().split('-'); return Math.round((Date.UTC(+t[0], +t[1] - 1, +t[2]) - Date.UTC(2026, 0, 1)) / 864e5); }
+  function current() { var d = opt.d, n = LV[d].length; return LV[d][d === 'd' ? ((dayNo() % n) + n) % n : opt.i[d]].split(':'); }
+  function art(t) { return '<svg class="pc"><use href="#pc' + t + '"/></svg>'; }
+  function place(el, s) { el.style.transform = 'translate(' + (s % b.w) * 100 + '%,' + ((s / b.w) | 0) * 100 + '%)'; }
+  function dress(el, v) {
+    el.className = 'pz' + (b.lim ? ' lim' : '') + (b.lim && v >> 3 === 0 ? ' tired' : ''); var p = '';
+    if (b.lim) p = '<span class="pips"><i' + (v >> 3 < 1 ? ' class="off"' : '') + '></i><i' + (v >> 3 < 2 ? ' class="off"' : '') + '></i></span>';
+    el.innerHTML = art(v & 7) + p;
+  }
+  function build() {
+    var n = b.w; $('bd').style.setProperty('--n', n); $('play').className = 'play s' + n; $('grid').textContent = ''; $('marks').textContent = ''; SQ = []; MK = [];
+    for (var i = 0; i < n * n; i++) { var a = document.createElement('div'), m = document.createElement('div'); a.className = 'sq ' + ((((i / n) | 0) + i % n) & 1 ? 'd' : 'l'); m.className = 'mk'; $('grid').appendChild(a); $('marks').appendChild(m); SQ.push(a); MK.push(m); }
+  }
+  function drawAll() { layer.textContent = ''; pcs = {}; for (var i = 0; i < b.c.length; i++) if (b.c[i]) { var el = document.createElement('div'); dress(el, b.c[i]); place(el, i); layer.appendChild(el); pcs[i] = el; } }
+  // 말이 닿는 빈칸. 갈 수 있는 칸이 아니라 길이 어디로 뻗는지만 옅게 칠한다
+  function ways(s) {
+    if (b.c[s] >> 3 === 0) return [];
+    var t = b.c[s] & 7, n = b.w, r = (s / n) | 0, f = s % n, out = [], c = { w: n, h: n, c: new Int8Array(n * n) };
+    if (t === S.P) return [[r - 1, f - 1], [r - 1, f + 1]].filter(function (q) { return q[0] >= 0 && q[1] >= 0 && q[1] < n; }).map(function (q) { return q[0] * n + q[1]; }).filter(function (i) { return !b.c[i]; });
+    for (var i = 0; i < n * n; i++) if (!b.c[i]) { c.c = b.c.slice(); c.c[i] = S.P | S.FREE << 3; c.c[s] = t | S.FREE << 3; if (S.reach(c, s).indexOf(i) >= 0) out.push(i); }
+    return out;
+  }
+  function paint() {
+    var i, n = b.w; for (i = 0; i < n * n; i++) { SQ[i].className = SQ[i].className.slice(0, 4); MK[i].className = 'mk'; }
+    if (last) { SQ[last[0]].classList.add('last'); SQ[last[1]].classList.add('last'); }
+    if (sel >= 0) { SQ[sel].classList.add('sel'); ways(sel).forEach(function (s) { MK[s].classList.add('way'); }); caps.forEach(function (s) { MK[s].classList.add('cap'); }); }
+    var ar = $('arrow'); ar.style.display = hint ? '' : 'none';
+    if (hint) {
+      SQ[hint.move[1]].classList.add('ht'); ar.setAttribute('viewBox', '0 0 ' + n + ' ' + n);
+      var x1 = hint.move[0] % n + .5, y1 = ((hint.move[0] / n) | 0) + .5, x2 = hint.move[1] % n + .5, y2 = ((hint.move[1] / n) | 0) + .5, d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+      var hx = x2 - ux * .2, hy = y2 - uy * .2, bx = hx - ux * .28, by = hy - uy * .28;
+      ar.innerHTML = '<line x1="' + (x1 + ux * .3) + '" y1="' + (y1 + uy * .3) + '" x2="' + bx + '" y2="' + by + '"/><path d="M' + hx + ' ' + hy + 'L' + (bx - uy * .19) + ' ' + (by + ux * .19) + 'L' + (bx + uy * .19) + ' ' + (by - ux * .19) + 'z"/>';
+    }
+  }
+  function solvedIn(d) { var n = 0; for (var k in done[d]) if (done[d][k]) n++; return n; }
+  function total() { return solvedIn('e') + solvedIn('m') + solvedIn('h'); }
+  function ui() {
+    paint();
+    var n = S.count(b), stuck = n > 1 && !S.moves(b).length, d = opt.d;
+    $('left').textContent = n; $('limit').textContent = b.lim ? '말마다 두 번' : '';
+    Array.prototype.forEach.call($('seg').children, function (x) { x.classList.toggle('on', x.dataset.v === d); });
+    $('now').textContent = d === 'd' ? '오늘의 판' : opt.i[d] + 1 + ' / ' + LV[d].length;
+    $('prev').style.visibility = $('next').style.visibility = d === 'd' ? 'hidden' : ''; $('prev').disabled = d !== 'd' && opt.i[d] === 0; $('next').disabled = d !== 'd' && opt.i[d] === LV[d].length - 1;
+    $('undoBtn').disabled = !hist.length; $('resetBtn').disabled = !hist.length; $('hintBtn').disabled = won; $('undoBtn').classList.toggle('call', stuck);
+    var t = $('tip');
+    if (won) t.innerHTML = '<span class="good">성공</span> 말 하나만 남았다.';
+    else if (hint) t.innerHTML = '<span class="good">힌트</span> ' + hint.text;
+    else if (stuck) t.innerHTML = '<span class="hot">막혔다.</span> ' + S.stuckWhy(b) + '<br><span class="sub">되돌리기를 누르면 바로 앞으로 간다.</span>';
+    else if (sel >= 0) {
+      var p = b.c[sel] & 7, tired = b.lim && b.c[sel] >> 3 === 0;
+      t.innerHTML = '<b>' + S.NAME[p] + '</b> ' + HOW[p] + '<br><span class="sub">' + (tired ? '두 번 다 움직여서 더는 못 간다.' : caps.length ? '고리가 뜬 말을 누르면 잡는다.' : '지금 잡을 수 있는 말이 없다.') + '</span>';
+    } else t.innerHTML = !hist.length ? (b.lim ? '말마다 <b>두 번까지만</b> 움직인다. 말 아래 채워진 점이 남은 횟수다.' : '말을 누르면 잡을 수 있는 말에 고리가 뜬다.') : '<span class="sub">남은 말로 계속 잡는다.</span>';
+    levels();
+  }
+  function levels() {
+    var box = $('levels'), d = opt.d; box.textContent = '';
+    if (d === 'd') { $('lvnote').textContent = done.d[STDG.todaySeed()] ? '오늘의 판을 풀었다. 내일 새 판이 나온다.' : '날마다 새 판이 하나씩 나온다.'; return; }
+    LV[d].forEach(function (x, i) { var q = document.createElement('button'); q.textContent = i + 1; q.className = (done[d][i] ? 'done' : '') + (i === opt.i[d] ? ' now' : ''); q.setAttribute('aria-label', DN[d] + ' ' + (i + 1) + '판' + (done[d][i] ? ' 풂' : '')); q.onclick = function () { opt.i[d] = i; load(); }; box.appendChild(q); });
+    $('lvnote').textContent = DN[d] + ' ' + solvedIn(d) + ' / ' + LV[d].length + ' · 모두 ' + total() + ' / ' + (LV.e.length + LV.m.length + LV.h.length);
+  }
+  function load() {
+    gen++; var q = current(); start = q[0]; paths = +q[1]; b = S.parse(start); go = null; undos = hints = 0; counted = false; lsSet('opt', opt); build(); reset(); STDG.hideOverlay(); STDG.start();
+  }
+  function reset() { gen++; b = S.parse(start); hist = []; sel = -1; caps = []; last = null; hint = null; won = false; drawAll(); ui(); }
+  function play(m, snap) {
+    hist.push({ c: b.c.slice(), last: last }); var el = pcs[m[0]], dead = pcs[m[1]];
+    dead.classList.add('gone'); setTimeout(function () { dead.remove(); }, 180);
+    S.apply(b, m); delete pcs[m[0]]; pcs[m[1]] = el; layer.appendChild(el); dress(el, b.c[m[1]]);
+    if (snap) { el.classList.add('still'); setTimeout(function () { el.classList.remove('still'); }, 30); } else void el.offsetWidth;
+    place(el, m[1]); last = m; sel = -1; caps = []; hint = null;
+    if (S.count(b) === 1) finish(); ui();
+  }
+  function finish() {
+    won = true; var d = opt.d, i = opt.i[d], first;
+    if (d === 'd') { first = !done.d[STDG.todaySeed()]; done.d[STDG.todaySeed()] = hints ? 1 : 2; } else { first = !done[d][i]; done[d][i] = Math.max(done[d][i] | 0, hints ? 1 : 2); }
+    lsSet('done', done); if (!counted) { counted = true; STDG.finish({ win: true, score: total() }); } STDG.best(total(), 'high');
+    var txt = hist.length + '번 잡고 끝냈다.' + (paths === 1 && hist.length > 2 ? '\n차례는 달라도 누가 누구를 잡는지는 한 가지뿐인 판이었다.' : '') + (undos || hints ? '\n' + (undos ? '되돌리기 ' + undos + '번' : '') + (undos && hints ? ' · ' : '') + (hints ? '힌트 ' + hints + '번' : '') : ''), btn = [{ label: '다시', onClick: again }];
+    if (d === 'd') { txt += '\n내일 새 판이 나온다.'; btn.push({ label: '어려움 판으로', primary: true, onClick: function () { opt.d = 'h'; load(); } }); }
+    else if (i + 1 < LV[d].length) btn.push({ label: '다음 판', primary: true, onClick: function () { opt.i[d]++; load(); } });
+    else { var nx = d === 'e' ? 'm' : d === 'm' ? 'h' : 'd'; txt += '\n' + DN[d] + ' 마지막 판이다.'; btn.push({ label: nx === 'd' ? '오늘의 판' : DN[nx] + '으로', primary: true, onClick: function () { opt.d = nx; load(); } }); }
+    var g = gen; setTimeout(function () { if (g === gen && won) STDG.overlay(first ? '성공' : '또 성공', txt, btn); }, 380);
+  }
+  function again() { undos = hints = 0; counted = false; STDG.start(); reset(); }
+  function undo() { if (!hist.length) return; gen++; var h = hist.pop(); b.c = h.c; last = h.last; sel = -1; caps = []; hint = null; won = false; undos++; STDG.hideOverlay(); drawAll(); ui(); }
+  function askHint() {
+    if (won) return; go = go || S.solver(); hints++; sel = -1; caps = []; hint = S.hint(b, go);
+    if (hint) { ui(); return; }
+    // 이미 막힌 길이다. 몇 수를 되돌리면 풀리는지 센다
+    var k = hist.length, n = 0; while (k > 0) { k--; n++; if (go({ w: b.w, h: b.h, lim: b.lim, c: hist[k].c }).ways > 0) break; }
+    ui(); $('undoBtn').classList.add('call');
+    $('tip').innerHTML = '<span class="hot">이 길은 이미 막혔다.</span> ' + (n === 1 ? '한 수' : n === 2 ? '두 수' : n === 3 ? '세 수' : n + '수') + ' 되돌려 보자. 거기서는 끝까지 가는 길이 있다.';
+  }
+
+  /* ---------- 손대기 ---------- */
+  function sqAt(e) { var q = $('bd').getBoundingClientRect(), x = Math.floor((e.clientX - q.left) / q.width * b.w), y = Math.floor((e.clientY - q.top) / q.height * b.h); return x < 0 || y < 0 || x >= b.w || y >= b.h ? -1 : y * b.w + x; }
+  var drag = null, bd = $('bd');
+  function choose(s) { sel = s; caps = S.reach(b, s); hint = null; ui(); }
+  bd.addEventListener('pointerdown', function (e) {
+    if (e.button || won) return; e.preventDefault(); var s = sqAt(e); if (s < 0) return;
+    if (b.c[s]) {
+      // 고리가 뜬 말을 누른 것이면 손을 뗄 때 잡는다. 그대로 끌면 그 말을 고른 것으로 본다
+      var hit = sel >= 0 && s !== sel && caps.indexOf(s) >= 0; drag = { id: e.pointerId, s: s, x: e.clientX, y: e.clientY, on: false, again: sel === s, hit: hit ? [sel, s] : null, el: pcs[s] };
+      if (!hit) choose(s); try { bd.setPointerCapture(e.pointerId); } catch (x) { /* 흉내 낸 손가락 */ }
+    }
+    else { if (sel >= 0 && MK[s].classList.contains('way')) STDG.toast('빈칸으로는 갈 수 없다. 꼭 다른 말을 잡아야 한다.'); sel = -1; caps = []; ui(); }
+  });
+  bd.addEventListener('pointermove', function (e) {
+    if (!drag || drag.id !== e.pointerId) return; var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.on && dx * dx + dy * dy > 64) { drag.on = true; if (drag.hit) { drag.hit = null; choose(drag.s); } drag.el.classList.add('drag'); layer.appendChild(drag.el); }
+    if (drag.on) { var q = bd.getBoundingClientRect(), c = q.width / b.w; drag.el.style.transform = 'translate(' + (e.clientX - q.left - c / 2) + 'px,' + (e.clientY - q.top - c * (e.pointerType === 'mouse' ? .5 : .75)) + 'px)'; }
+  });
+  function drop(e) {
+    if (!drag || drag.id !== e.pointerId) return; var d = drag; drag = null;
+    if (!d.on) { if (d.hit) { if (e.type === 'pointerup') play(d.hit); } else if (d.again) { sel = -1; caps = []; ui(); } return; }
+    d.el.classList.remove('drag'); var s = e.type === 'pointerup' ? sqAt(e) : -1;
+    if (s >= 0 && s !== d.s && caps.indexOf(s) >= 0) play([d.s, s], true); else place(d.el, d.s);
+  }
+  bd.addEventListener('pointerup', drop); bd.addEventListener('pointercancel', drop);
+
+  $('seg').onclick = function (e) { var x = e.target.closest('button'); if (!x || x.dataset.v === opt.d) return; opt.d = x.dataset.v; load(); };
+  $('prev').onclick = function () { opt.i[opt.d]--; load(); }; $('next').onclick = function () { opt.i[opt.d]++; load(); };
+  $('undoBtn').onclick = undo; $('hintBtn').onclick = askHint; $('resetBtn').onclick = function () { undos++; reset(); };
+  // 새 판: 아직 못 푼 다음 판으로 간다
+  $('newBtn').onclick = function () {
+    var d = opt.d; if (d === 'd') { STDG.toast('오늘의 판은 하루에 하나다.'); return; }
+    for (var k = 1; k <= LV[d].length; k++) { var i = (opt.i[d] + k) % LV[d].length; if (!done[d][i]) { opt.i[d] = i; load(); return; } }
+    opt.i[d] = (opt.i[d] + 1) % LV[d].length; load();
+  };
+  $('whoTable').innerHTML = [6, 5, 4, 3, 2, 1].map(function (t) { return art(t) + '<span><b>' + S.NAME[t] + '</b> · ' + HOW[t] + '</span>'; }).join('');
+  load();
+})();
+</script>
+</body>
+</html>

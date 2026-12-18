@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>함정 퀴즈 · STDGames</title>
+<meta name="claude:search" content="함정 퀴즈: 생각하는 퍼즐. 규칙: 문제를 잘 읽어야 풀리는 함정 문제를 푼다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .qcard { max-width: 480px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+  .qnum { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .qtext { font-size: 18px; font-weight: 600; line-height: 1.55; word-break: keep-all; }
+  .choices { display: grid; gap: 8px; max-width: 480px; margin: 12px auto 0; }
+  .choices button {
+    text-align: left; min-height: 52px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel);
+    box-shadow: var(--shadow); font-size: 16px; cursor: pointer; word-break: keep-all; display: flex; gap: 10px; align-items: center;
+  }
+  .choices button i { font-style: normal; color: var(--muted); font-weight: 700; min-width: 16px; }
+  .choices button.right { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--panel)); }
+  .choices button.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, var(--panel)); }
+  .choices.locked button:not(.right):not(.wrong) { opacity: .5; }
+  .choices button span { flex: 1; }
+  .choices button.right::after, .choices button.wrong::after { font-weight: 800; font-size: 18px; }
+  .choices button.right::after { content: '✓'; color: var(--good); }
+  .choices button.wrong::after { content: '✗'; color: var(--bad); }
+  .exp { max-width: 480px; margin: 10px auto 0; font-size: 15px; line-height: 1.6; word-break: keep-all; min-height: 0; }
+  .exp .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .exp .row .btn { flex: none; }
+  .exp p { margin: 6px 0 0; }
+  .exp b.good { color: var(--good); } .exp b.bad { color: var(--bad); }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>함정 퀴즈</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">문제를 잘 읽어야 풀리는 함정 문제를 푼다.</p>
+  <div class="hud">
+    <div class="stat"><b id="qn">1/10</b><span>문제</span></div>
+    <div class="stat"><b id="score">0</b><span>맞힘</span></div>
+    <div class="stat"><b id="best">-</b><span>최고</span></div>
+  </div>
+  <div class="qcard"><div class="qnum" id="qnum"></div><div class="qtext" id="qtext"></div></div>
+  <div class="choices" id="choices"></div>
+  <div class="exp">
+    <div class="row"><span id="verdict"></span><button class="btn primary" id="nextBtn" hidden>다음 문제</button></div>
+    <p id="exp"></p>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>한 판에 10문제. 넷 중 하나를 고르면 바로 정답과 풀이를 보여 준다. 한 문제에 한 번만 고를 수 있다.</li>
+      <li>문제는 낱말 하나, 숫자 하나에 함정이 있다. 서두르지 말고 끝까지 읽자.</li>
+      <li>최근에 나온 문제는 되도록 다시 내지 않는다. 키보드 1~4로 고르고 Enter로 넘어간다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+const TQ = (function () {
+  // a: 정답 번호(0부터, 아래 c 순서 기준). 보기는 화면에서 섞는다.
+  const Q = [
+    { q: '달리기 경주에서 2등으로 달리던 사람을 내가 앞질렀다. 지금 나는 몇 등일까?', c: ['1등', '2등', '3등', '알 수 없다'], a: 1, e: '2등을 앞지르면 그 사람 자리, 곧 2등이 된다. 1등은 아직 앞에 있다.' },
+    { q: '울타리 안에 양이 15마리 있었다. 9마리만 빼고 모두 달아났다. 울타리에 남은 양은?', c: ['6마리', '9마리', '15마리', '0마리'], a: 1, e: '"9마리만 빼고" 달아났으니 남은 것은 9마리다.' },
+    { q: '1층에서 3층까지 걸어 올라가는 데 30초가 걸린다. 같은 빠르기로 1층에서 6층까지는?', c: ['60초', '75초', '90초', '45초'], a: 1, e: '1층→3층은 계단 두 층 분량이라 한 층에 15초. 1층→6층은 다섯 층 분량이니 75초.' },
+    { q: '긴 통나무를 다섯 토막으로 나누려면 몇 번 잘라야 할까?', c: ['4번', '5번', '6번', '3번'], a: 0, e: '한 번 자를 때마다 토막이 하나씩 는다. 1토막에서 5토막이 되려면 4번.' },
+    { q: '길이 10m인 길에 처음부터 끝까지 2m마다 나무를 심는다. 양 끝에도 심는다면 모두 몇 그루?', c: ['5그루', '6그루', '4그루', '10그루'], a: 1, e: '0, 2, 4, 6, 8, 10m 자리. 간격은 5개지만 나무는 6그루다.' },
+    { q: '1년 열두 달 가운데 "28일"이라는 날이 들어 있는 달은 몇 개일까?', c: ['1개', '4개', '11개', '12개'], a: 3, e: '어느 달이든 28일은 있다. 28일로 끝나는 달을 묻는 문제가 아니다.' },
+    { q: '민수는 외아들이다. "민수 아버지의 하나뿐인 아들"의 아버지는 누구일까?', c: ['민수', '민수 아버지', '민수 할아버지', '민수 삼촌'], a: 1, e: '민수 아버지의 하나뿐인 아들은 민수. 민수의 아버지는 민수 아버지다. 한 바퀴 돌아 제자리.' },
+    { q: '지금은 오전 10시다. 50시간 뒤는 몇 시일까?', c: ['오전 10시', '낮 12시', '오후 2시', '오전 8시'], a: 1, e: '48시간(이틀)이 지나면 다시 오전 10시. 거기에 2시간을 더하면 낮 12시.' },
+    { q: '서랍에 흰 양말 6짝과 검은 양말 6짝이 섞여 있다. 보지 않고 꺼낼 때, 같은 색 두 짝을 반드시 얻으려면 최소 몇 짝을 꺼내야 할까?', c: ['2짝', '3짝', '7짝', '12짝'], a: 1, e: '색이 두 가지뿐이라 3짝을 꺼내면 그중 두 짝은 반드시 같은 색이다.' },
+    { q: '바구니에 사과가 5개 있다. 네가 그중 3개를 가져갔다. 너에게는 사과가 몇 개 있을까?', c: ['2개', '3개', '5개', '8개'], a: 1, e: '바구니에 남은 것이 아니라 네가 가진 것을 물었다. 가져간 3개.' },
+    { q: '머릿속으로만 셈하자. 1000에 40을 더하고, 1000을 더하고, 30을 더하고, 1000을 더하고, 20을 더하고, 1000을 더하고, 10을 더하면?', c: ['5000', '4100', '4010', '4200'], a: 1, e: '1000이 넷이라 4000, 40+30+20+10 = 100. 모두 4100. 마지막에 4090+10을 5000으로 착각하기 쉽다.' },
+    { q: '어떤 수에 2를 곱했더니 처음 수보다 작아졌다. 그 수가 될 수 있는 것은?', c: ['−3', '0', '½', '2'], a: 0, e: '−3 × 2 = −6으로 더 작아진다. 0은 그대로, ½과 2는 커진다.' },
+    { q: '"30분마다 한 알씩 드세요"라며 약 3알을 받았다. 첫 알을 먹은 때부터 마지막 알까지 걸리는 시간은?', c: ['30분', '1시간', '1시간 30분', '2시간'], a: 1, e: '0분, 30분, 60분에 한 알씩. 마지막 알은 1시간 뒤.' },
+    { q: '오전 9시, 서울에서 부산으로 시속 100km 기차가 떠나고, 같은 시각 부산에서 서울로 시속 80km 기차가 떠난다. 두 기차가 만나는 순간, 서울에 더 가까운 기차는?', c: ['서울에서 떠난 기차', '부산에서 떠난 기차', '둘이 같다', '알 수 없다'], a: 2, e: '만나는 순간 두 기차는 같은 곳에 있다. 서울까지 거리도 같다.' },
+    { q: '1부터 100까지의 수를 모두 쓸 때, 숫자 9는 몇 번 쓰게 될까?', c: ['10번', '11번', '19번', '20번'], a: 3, e: '일의 자리 9가 10번(9, 19, … 99), 십의 자리 9가 10번(90~99). 99에는 9가 두 번 들어간다. 모두 20번.' },
+    { q: '다음 중 거꾸로 읽으면 다른 말이 되는 것은?', c: ['기러기', '토마토', '스위스', '바나나'], a: 3, e: '바나나를 거꾸로 읽으면 "나나바". 나머지는 거꾸로 읽어도 같다.' },
+    { q: '"어제"의 내일의 내일은 언제일까?', c: ['어제', '오늘', '내일', '모레'], a: 2, e: '어제의 내일은 오늘, 오늘의 내일은 내일.' },
+    { q: '그저께의 모레는 언제일까?', c: ['어제', '오늘', '내일', '모레'], a: 1, e: '그저께는 이틀 전, 그로부터 이틀 뒤(모레)는 오늘.' },
+    { q: '수탉이 뾰족한 지붕 꼭대기에서 알을 낳았다. 알은 어느 쪽으로 굴러 떨어질까?', c: ['바람 부는 쪽', '해 뜨는 쪽', '양쪽으로 반씩', '굴러 떨어질 알이 없다'], a: 3, e: '수탉은 수컷이라 알을 낳지 않는다.' },
+    { q: '전기로 달리는 기차가 북쪽으로 가고, 바람은 남쪽으로 분다. 기차 연기는 어느 쪽으로 날릴까?', c: ['북쪽', '남쪽', '위로 곧게', '연기가 나지 않는다'], a: 3, e: '전기 기차는 연기를 내뿜지 않는다.' },
+    { q: '솜 1kg과 쇠 1kg 중 더 무거운 것은?', c: ['쇠', '솜', '둘이 같다', '날씨에 따라 다르다'], a: 2, e: '둘 다 1kg이다. 부피가 다를 뿐 무게는 같다.' },
+    { q: '종이를 반으로 접고, 또 반으로 접었다. 접힌 선이 아닌 곳에 구멍을 하나 뚫고 종이를 펴면 구멍은 몇 개일까?', c: ['1개', '2개', '4개', '8개'], a: 2, e: '두 번 접으면 4겹. 한 번 뚫으면 4겹을 모두 지나가 구멍이 4개 생긴다.' },
+    { q: '네모난 케이크를 곧은 칼질 세 번으로 자른다. 조각을 옮기거나 겹치지 않을 때, 가장 많이 나오는 조각 수는?', c: ['6조각', '7조각', '8조각', '9조각'], a: 2, e: '세로로 열십자 두 번에 4조각, 그다음 가로로 눕혀 높이 가운데를 한 번 자르면 8조각.' },
+    { q: '세 사람이 국수 세 그릇을 먹는 데 3분이 걸린다. 같은 빠르기로 아홉 사람이 아홉 그릇을 먹으려면?', c: ['3분', '9분', '1분', '27분'], a: 0, e: '한 사람이 한 그릇을 3분에 먹는다. 아홉 명이 동시에 한 그릇씩 먹으면 여전히 3분.' },
+    { q: '빵 위의 곰팡이가 날마다 넓이가 두 배로 늘어, 20일째에 빵 전체를 덮었다. 빵의 절반을 덮은 날은?', c: ['10일째', '15일째', '19일째', '18일째'], a: 2, e: '하루 만에 두 배가 되니, 다 덮기 하루 전인 19일째에 절반이었다.' },
+    { q: '아버지는 아들보다 30살 많다. 10년 뒤에 아버지는 아들보다 몇 살 많을까?', c: ['20살', '30살', '40살', '알 수 없다'], a: 1, e: '둘 다 똑같이 나이를 먹으니 차이는 언제나 30살.' },
+    { q: '공책과 연필을 합쳐 1100원이다. 공책은 연필보다 1000원 비싸다. 연필은 얼마일까?', c: ['100원', '50원', '1000원', '150원'], a: 1, e: '연필이 100원이면 공책은 1100원, 합이 1200원이 된다. 연필 50원, 공책 1050원이어야 합이 1100원.' },
+    { q: '세 자리 수 가운데 가장 작은 수에서 두 자리 수 가운데 가장 큰 수를 빼면?', c: ['1', '0', '10', '901'], a: 0, e: '100 − 99 = 1.' },
+    { q: '한 줄로 선 사람들 가운데 민지는 앞에서 7번째이고 뒤에서 5번째다. 줄에 선 사람은 모두 몇 명일까?', c: ['12명', '11명', '13명', '10명'], a: 1, e: '7 + 5 − 1 = 11. 민지를 두 번 세면 안 된다.' },
+    { q: '바늘 시계가 3시 15분을 가리킨다. 시침과 분침 사이의 작은 각은?', c: ['0°', '7.5°', '15°', '90°'], a: 1, e: '분침은 정확히 3을 가리키지만, 시침은 15분 동안 3에서 4 쪽으로 30°의 ¼, 곧 7.5°를 움직였다.' },
+    { q: '깊이 10m 우물 바닥의 개구리가 낮에 3m 올라가고 밤에 2m 미끄러진다. 며칠째 낮에 우물 밖으로 나올까?', c: ['10일째', '9일째', '8일째', '7일째'], a: 2, e: '7일째 밤까지 7m. 8일째 낮에 3m 올라 10m, 그대로 밖으로 나간다.' },
+    { q: '늘 참말만 하는 사람과 늘 거짓말만 하는 사람이 사는 마을이 있다. 누구에게든 "당신은 거짓말쟁이입니까?"라고 물으면 어떤 대답이 나올까?', c: ['누구든 "예"', '누구든 "아니요"', '참말쟁이만 "예"', '거짓말쟁이만 "예"'], a: 1, e: '참말쟁이는 사실대로 "아니요", 거짓말쟁이는 거짓으로 "아니요". 누구든 "아니요"라고 답한다.' },
+    { q: '미국 달력에도 10월 3일이 있을까?', c: ['있다', '없다', '4년에 한 번만 있다', '9월 다음이 11월이라 없다'], a: 0, e: '개천절은 우리나라 공휴일이지만, 10월 3일이라는 날짜는 어느 나라 달력에나 있다.' },
+    { q: '3, 5, 7, 9 가운데 나머지 셋과 성질이 다른 하나는?', c: ['3', '5', '7', '9'], a: 3, e: '3, 5, 7은 1과 자기 자신으로만 나누어지는 수(소수)다. 9는 3으로도 나누어진다.' },
+    { q: '0부터 9까지의 수를 모두 곱하면?', c: ['362880', '0', '45', '3628800'], a: 1, e: '0이 끼어 있으니 무엇을 곱해도 0.' },
+    { q: '6 ÷ 2 × 3 은?', c: ['1', '9', '6', '18'], a: 1, e: '곱셈과 나눗셈은 앞에서부터 차례로 한다. 6 ÷ 2 = 3, 3 × 3 = 9.' },
+    { q: '외동딸 수진이가 사진을 보며 말했다. "이 아이의 엄마는 우리 엄마의 하나뿐인 딸이야." 사진 속 아이는 수진이에게 누구일까?', c: ['수진이 자신', '수진이의 아이', '수진이의 조카', '수진이의 동생'], a: 1, e: '수진이 엄마의 하나뿐인 딸은 수진이. 사진 속 아이의 엄마가 수진이니, 수진이의 아이다.' },
+    { q: '책에 쪽 번호를 1쪽부터 매기는 데 숫자 글자를 모두 15개 썼다. 이 책은 몇 쪽일까?', c: ['15쪽', '12쪽', '10쪽', '13쪽'], a: 1, e: '1~9쪽에 9개, 10·11·12쪽에 두 개씩 6개. 9 + 6 = 15이니 12쪽.' },
+    { q: '버스에 7명이 타고 있었다. 첫 정류장에서 3명이 내리고 2명이 탔다. 다음 정류장에서 4명이 탔다. 그다음 정류장에서 1명이 내렸다. 버스는 정류장에 몇 번 섰을까?', c: ['3번', '9번', '4번', '6번'], a: 0, e: '사람 수가 아니라 정류장 수를 물었다. 세 번 섰다.' },
+    { q: '철수 어머니에게는 자녀가 셋 있다. 첫째는 봄이, 둘째는 여름이다. 셋째의 이름은?', c: ['가을이', '겨울이', '철수', '알 수 없다'], a: 2, e: '"철수 어머니"의 자녀이니 셋째는 철수다.' },
+    { q: '빨간 집은 빨간 벽돌로, 파란 집은 파란 벽돌로 지었다. 그럼 온실은 무엇으로 지을까?', c: ['초록 벽돌', '유리', '빨간 벽돌', '흙'], a: 1, e: '온실은 햇빛이 들어오도록 유리(나 비닐)로 짓는다. 색 이야기에 끌려가면 틀린다.' },
+    { q: '다음 중 맞춤법이 바른 것은?', c: ['왠지 기분이 좋다', '웬지 기분이 좋다', '몇일 뒤에 보자', '왠만하면 같이 가자'], a: 0, e: '"왠지"는 "왜인지"를 줄인 말이라 바르다. "며칠", "웬만하면"이 바른 말이다.' },
+    { q: '다음 중 바르게 쓴 문장은?', c: ['그러면 안 돼요', '그러면 안 되요', '그러면 않 돼요', '그러면 안 됀요'], a: 0, e: '"되어요"를 줄이면 "돼요". "안"은 띄어 쓴다. "않"은 "아니하"의 준말이라 여기에 맞지 않는다.' },
+    { q: '"모든 고양이는 동물이다. 나비는 동물이다." 여기서 반드시 맞다고 할 수 있는 것은?', c: ['나비는 고양이다', '나비는 고양이가 아니다', '나비가 고양이인지는 알 수 없다', '모든 동물은 고양이다'], a: 2, e: '고양이가 동물이라고 해서 동물이 모두 고양이인 것은 아니다. 나비는 고양이일 수도, 아닐 수도 있다.' },
+    { q: '"비가 오면 길이 젖는다." 오늘 아침 길이 젖어 있었다. 반드시 맞는 것은?', c: ['비가 왔다', '비가 오지 않았다', '비가 왔는지는 이것만으로 알 수 없다', '내일도 길이 젖는다'], a: 2, e: '길은 물청소나 눈 때문에도 젖는다. 결과만 보고 원인을 단정할 수 없다.' },
+    { q: '아버지 두 명과 아들 두 명이 빵 세 개를 하나씩 나눠 가졌는데, 쪼개지 않고도 모자라지 않았다. 어떻게 된 일일까?', c: ['한 명이 굶었다', '할아버지, 아버지, 아들 세 사람이었다', '빵이 사실 네 개였다', '두 명이 하나를 나눴다'], a: 1, e: '가운데 아버지는 누군가의 아버지이자 누군가의 아들이다. 세 사람이면 아버지 둘, 아들 둘이 된다.' },
+    { q: '동전 두 개를 합치면 600원이다. 그중 하나는 500원짜리가 아니다. 두 동전은?', c: ['300원 두 개', '500원 하나와 100원 하나', '그런 동전은 없다', '100원 여섯 개'], a: 1, e: '"하나는 500원짜리가 아니다" — 그 하나는 100원짜리이고, 다른 하나가 500원짜리다.' },
+    { q: '두께 0.1mm 종이를 반으로 접을 때마다 두께가 두 배가 된다. 10번 접을 수 있다면 두께는 대략 얼마일까?', c: ['1mm', '1cm', '10cm', '1m'], a: 2, e: '2를 10번 곱하면 1024. 0.1mm × 1024 ≈ 102mm, 약 10cm.' },
+    { q: '하루(24시간) 동안 시계의 시침과 분침이 정확히 겹치는 것은 몇 번일까?', c: ['24번', '23번', '22번', '12번'], a: 2, e: '12시간에 11번 겹친다(12시 정각에 겹친 다음은 1시 5분쯤, … 11시대에는 겹치지 않고 12시에 겹친다). 하루면 22번.' },
+    { q: '1분마다 둘로 나뉘는 세균 한 마리를 병에 넣으면 꼭 1시간 만에 병이 가득 찬다. 처음부터 두 마리를 넣으면 가득 차는 데 얼마나 걸릴까?', c: ['30분', '59분', '1시간', '58분'], a: 1, e: '한 마리는 1분 뒤 두 마리가 된다. 두 마리로 시작하면 1분 앞서 가니 59분.' },
+    { q: '켜 둔 초 5개 가운데 바람에 2개가 꺼졌다. 다시 켜지 않았고, 나머지는 끝까지 다 타 버렸다. 마지막에 남은 초는 몇 개일까?', c: ['3개', '2개', '5개', '0개'], a: 1, e: '켜진 초 3개는 다 타서 없어지고, 꺼진 2개만 남는다.' },
+    { q: '0.5, 0.45, 0.405, 0.4999 가운데 가장 큰 수는?', c: ['0.5', '0.45', '0.405', '0.4999'], a: 0, e: '자릿수가 많다고 큰 것이 아니다. 0.5는 0.5000이니 0.4999보다 크다.' },
+    { q: '어떤 길을 갈 때는 시속 60km, 같은 길로 돌아올 때는 시속 30km로 달렸다. 왕복 평균 속력은?', c: ['시속 45km', '시속 40km', '시속 50km', '시속 35km'], a: 1, e: '편도 60km라 치면 갈 때 1시간, 올 때 2시간. 120km를 3시간에 갔으니 시속 40km.' },
+    { q: '값을 10% 올렸다가, 오른 값에서 다시 10%를 내렸다. 처음 값과 비교하면?', c: ['처음과 같다', '1% 싸다', '1% 비싸다', '10% 싸다'], a: 1, e: '100원 → 110원 → 99원. 처음보다 1% 싸다.' },
+    { q: '2월 29일까지 따질 때, 생일이 같은 두 사람이 반드시 있으려면 최소 몇 명이 모여야 할까?', c: ['23명', '365명', '366명', '367명'], a: 3, e: '생일은 366가지. 367명이 모이면 반드시 둘은 겹친다. (23명은 "겹칠 확률이 절반을 넘는" 수다.)' },
+  ];
+  function pickSet(n, rnd, recent) {
+    const rec = new Set(recent || []);
+    const ids = Q.map((_, i) => i);
+    const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const fresh = shuffle(ids.filter(i => !rec.has(i))), old = shuffle(ids.filter(i => rec.has(i)));
+    return fresh.concat(old).slice(0, n);
+  }
+  // 보기 순서 섞기: {order:[원래 번호...], answer: 섞인 뒤 정답 자리}
+  function shuffleChoices(q, rnd) {
+    const order = [0, 1, 2, 3];
+    for (let i = 3; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    return { order, answer: order.indexOf(q.a) };
+  }
+  return { Q, pickSet, shuffleChoices };
+})();
+if (typeof module !== 'undefined') module.exports = TQ;
+</script>
+<script>
+'use strict';
+STDG.init('trick-quiz');
+const $ = id => document.getElementById(id);
+const N = 10;
+const lsGet = k => { try { return localStorage.getItem('stdg:trick-quiz:' + k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem('stdg:trick-quiz:' + k, v); } catch (e) {} };
+let set = [], qi = 0, score = 0, cur = null, answered = false;
+
+function recent() { try { return JSON.parse(lsGet('recent')) || []; } catch (e) { return []; } }
+function showBest() { const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b + '/' + N; }
+function newGame() {
+  STDG.hideOverlay(); STDG.start();
+  set = TQ.pickSet(N, Math.random, recent());
+  lsSet('recent', JSON.stringify(recent().filter(i => !set.includes(i)).concat(set).slice(-30)));
+  qi = 0; score = 0; showBest(); load();
+}
+function load() {
+  const q = TQ.Q[set[qi]];
+  cur = Object.assign({ q }, TQ.shuffleChoices(q, Math.random));
+  answered = false;
+  $('qn').textContent = (qi + 1) + '/' + N; $('score').textContent = score;
+  $('qnum').textContent = '문제 ' + (qi + 1);
+  $('qtext').textContent = q.q;
+  const box = $('choices'); box.innerHTML = ''; box.classList.remove('locked');
+  cur.order.forEach((oi, k) => {
+    const b = document.createElement('button');
+    b.innerHTML = '<i>' + (k + 1) + '</i><span></span>';
+    b.querySelector('span').textContent = q.c[oi];
+    b.onclick = () => choose(k);
+    box.appendChild(b);
+  });
+  $('exp').textContent = ''; $('verdict').innerHTML = '<span style="color:var(--muted)">끝까지 읽고 하나를 누른다.</span>';
+  $('nextBtn').hidden = true;
+}
+function choose(k) {
+  if (answered) return;
+  answered = true;
+  const ok = k === cur.answer;
+  if (ok) score++;
+  $('score').textContent = score;
+  const btns = $('choices').children;
+  btns[cur.answer].classList.add('right');
+  if (!ok) btns[k].classList.add('wrong');
+  $('choices').classList.add('locked');
+  $('verdict').innerHTML = ok ? '<b class="good">✓ 맞았다!</b>' : '<b class="bad">✗ 함정에 걸렸다.</b>';
+  $('exp').textContent = cur.q.e;
+  $('nextBtn').hidden = false;
+  $('nextBtn').textContent = qi + 1 < N ? '다음 문제' : '결과 보기';
+}
+function next() {
+  qi++;
+  if (qi >= N) { finish(); return; }
+  load();
+  window.scrollTo(0, 0);
+}
+function finish() {
+  $('nextBtn').hidden = true;
+  STDG.finish({ win: score >= 7, score });
+  const isBest = score > 0 && STDG.best(score, 'high');
+  showBest();
+  const word = score === 10 ? '함정을 모두 피했다!' : score >= 7 ? '꼼꼼하게 읽었다.' : score >= 4 ? '몇 개는 걸렸다.' : '함정이 많았다. 다시 해 보자.';
+  STDG.overlay(isBest ? '새 최고 기록!' : '10문제 끝', score + ' / ' + N + ' 맞힘\n' + word,
+    [{ label: '다시', primary: true, onClick: newGame }, { label: '닫기' }]);
+}
+document.addEventListener('keydown', e => {
+  if (document.querySelector('.overlay.show')) return;
+  if (/^[1-4]$/.test(e.key) && !answered) choose(Number(e.key) - 1);
+  else if (e.key === 'Enter' && answered && !$('nextBtn').hidden) { e.preventDefault(); next(); }
+});
+$('nextBtn').onclick = next;
+$('newBtn').onclick = newGame;
+newGame();
+</script>
+</body>
+</html>

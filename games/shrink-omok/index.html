@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>좁아지는 오목 · STDGames</title>
+<meta name="claude:search" content="좁아지는 오목: 컴퓨터와 두는 판 놀이. 규칙: 다섯 줄을 먼저 만든다. 몇 수마다 판 가장자리가 닫힌다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .opts { display: flex; gap: 6px; justify-content: center; margin: 0 0 6px; }
+  .opts select { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 15px; padding: 0 6px; cursor: pointer; min-width: 0; }
+  .opts select:disabled { opacity: .45; }
+  .warnline { text-align: center; font-size: 14px; margin: 0 0 6px; color: var(--muted); min-height: 21px; font-variant-numeric: tabular-nums; }
+  .warnline.hot { color: var(--warn); font-weight: 700; }
+  .status { text-align: center; font-size: 15px; font-weight: 600; margin: 6px 0 0; min-height: 42px; line-height: 21px; display: flex; align-items: center; justify-content: center; word-break: keep-all; font-variant-numeric: tabular-nums; }
+  .status.why { font-size: 14px; color: var(--accent); }
+  .controls { margin: 8px 0; }
+  .stone-ic { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; border: 1px solid var(--muted); }
+  .stone-ic.b { background: #1d1f22; } .stone-ic.w { background: #f4f4f2; }
+  .rec { text-align: center; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>좁아지는 오목</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">다섯 줄을 먼저 만든다. 몇 수마다 판 가장자리가 닫힌다.</p>
+  <div class="opts">
+    <select id="modeSel" aria-label="상대와 내 돌"><option value="cpu1">컴퓨터와 · 내가 흑</option><option value="cpu2">컴퓨터와 · 내가 백</option><option value="pvp">둘이서</option></select>
+    <select id="lvSel" aria-label="컴퓨터 수준"><option value="1">쉬움</option><option value="2">보통</option><option value="3">어려움</option></select>
+    <select id="ivSel" aria-label="닫히는 간격"><option value="8">8수마다</option><option value="10">10수마다</option><option value="12">12수마다</option></select>
+  </div>
+  <p class="warnline" id="warn"></p>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <p class="status" id="status"></p>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="advBtn">추천 수</button>
+  </div>
+  <p class="rec" id="rec"></p>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>13×13 판에서 흑이 먼저 둡니다. 가로·세로·대각선으로 내 돌 <b>다섯 개 이상</b>을 잇달아 놓으면 이깁니다. 여섯 이상(장목)도 이깁니다.</li>
+      <li>둘이 합쳐 정해진 수(기본 10수, 8·12수로 바꿀 수 있음)를 둘 때마다 판의 <b>바깥 한 겹이 닫힙니다</b>. 닫힌 칸은 벽이 되고, 그 위에 있던 돌은 사라집니다. 판은 13×13 → 11×11 → 9×9 → 7×7까지 줄고, 7×7에서 멈춥니다.</li>
+      <li>다음에 닫힐 겹은 주황빛으로 미리 칠해집니다. 위쪽 "닫힘까지"가 남은 수입니다. 닫히는 수에 다섯을 완성하면 그 다섯이 먼저 인정됩니다.</li>
+      <li>7×7 판이 다 차도 다섯이 없으면, 판 위에서 <b>가장 길게 이은 줄</b>이 긴 쪽이 이깁니다. 길이가 같으면 비깁니다.</li>
+      <li>금수(렌주 규칙: 삼삼, 사사, 장목 금지)는 <b>없습니다</b>. 흑이 조금 유리할 수 있습니다.</li>
+      <li>추천 수는 둘 곳 하나를 판에 표시하고 까닭을 한 줄로 알려 준다 (이기는 자리, 막아야 할 자리, 그 밖에는 보통 수준 컴퓨터의 수).</li>
+      <li>조작: 마우스는 누르면 바로 놓입니다. 손가락은 한 번 눌러 자리를 고르고, 같은 자리를 한 번 더 누르면 놓입니다.</li>
+      <li>되돌리기는 내 마지막 수 앞으로 돌아갑니다 (닫힘과 사라진 돌도 되돌아옵니다). 설정을 바꾸면 새 판이 시작됩니다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="logic">
+'use strict';
+/* 좁아지는 오목 규칙과 컴퓨터 상대. 화면과 떨어져 있어 Node에서도 시험할 수 있다. */
+var Omok = (function () {
+  var N = 13, E = 0, B = 1, W = 2, X = 3, MAXRING = 3, BIG = 1e9;
+  var RING = new Int8Array(N * N);
+  for (var i = 0; i < N * N; i++) { var r = (i / N) | 0, c = i % N; RING[i] = Math.min(r, c, N - 1 - r, N - 1 - c); }
+  var DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  // 다섯 칸 창. 창 하나가 한 색으로만 채워지면 다섯이다.
+  var WINS = [], WMIN = [], CELLWIN = [];
+  for (i = 0; i < N * N; i++) CELLWIN.push([]);
+  for (var r0 = 0; r0 < N; r0++) for (var c0 = 0; c0 < N; c0++) for (var d = 0; d < 4; d++) {
+    var dr = DIRS[d][0], dc = DIRS[d][1], er = r0 + 4 * dr, ec = c0 + 4 * dc;
+    if (er < 0 || er >= N || ec < 0 || ec >= N) continue;
+    var w = [], mn = 99;
+    for (var k = 0; k < 5; k++) { var idx = (r0 + k * dr) * N + (c0 + k * dc); w.push(idx); mn = Math.min(mn, RING[idx]); }
+    var wi = WINS.length; WINS.push(w); WMIN.push(mn);
+    for (k = 0; k < 5; k++) CELLWIN[w[k]].push(wi);
+  }
+  var WV = [0, 2, 12, 80, 700, 100000];
+
+  function create(interval) {
+    return { b: new Int8Array(N * N), ring: 0, placed: 0, interval: interval || 10, turn: B,
+      over: false, winner: 0, reason: '', last: -1, line: null, longB: 0, longW: 0 };
+  }
+  function clone(s) {
+    return { b: s.b.slice(), ring: s.ring, placed: s.placed, interval: s.interval, turn: s.turn,
+      over: s.over, winner: s.winner, reason: s.reason, last: s.last, line: s.line, longB: s.longB, longW: s.longW };
+  }
+  function size(s) { return N - 2 * s.ring; }
+  function movesToClose(s) { return s.ring >= MAXRING ? Infinity : s.interval - (s.placed % s.interval); }
+  function runAt(b, i, p, dr, dc) {
+    var r = (i / N) | 0, c = i % N, cells = [i];
+    for (var k = 1; ; k++) { var rr = r + dr * k, cc = c + dc * k; if (rr < 0 || rr >= N || cc < 0 || cc >= N || b[rr * N + cc] !== p) break; cells.push(rr * N + cc); }
+    for (k = 1; ; k++) { rr = r - dr * k; cc = c - dc * k; if (rr < 0 || rr >= N || cc < 0 || cc >= N || b[rr * N + cc] !== p) break; cells.push(rr * N + cc); }
+    return cells;
+  }
+  function fiveAt(b, i, p) {
+    for (var d = 0; d < 4; d++) { var cs = runAt(b, i, p, DIRS[d][0], DIRS[d][1]); if (cs.length >= 5) return cs; }
+    return null;
+  }
+  function longest(b, p) {
+    var best = 0;
+    for (var i = 0; i < N * N; i++) if (b[i] === p)
+      for (var d = 0; d < 4; d++) { var l = runAt(b, i, p, DIRS[d][0], DIRS[d][1]).length; if (l > best) best = l; }
+    return best;
+  }
+  function hasEmpty(s) { for (var i = 0; i < N * N; i++) if (s.b[i] === E) return true; return false; }
+  function legal(s, i) { return !s.over && i >= 0 && i < N * N && s.b[i] === E; }
+
+  // 한 수를 둔다. 돌려주는 값: 닫힘으로 사라진 돌 [{i, p}]
+  function play(s, i) {
+    var p = s.turn, removed = [];
+    s.b[i] = p; s.placed++; s.last = i;
+    var five = fiveAt(s.b, i, p);
+    if (five) { s.over = true; s.winner = p; s.reason = 'five'; s.line = five; s.turn = 3 - p; return removed; }
+    if (s.ring < MAXRING && s.placed % s.interval === 0) {
+      for (var k = 0; k < N * N; k++) if (RING[k] === s.ring) {
+        if (s.b[k] === B || s.b[k] === W) removed.push({ i: k, p: s.b[k] });
+        s.b[k] = X;
+      }
+      s.ring++;
+    }
+    s.turn = 3 - p;
+    if (!hasEmpty(s)) {
+      s.over = true; s.reason = 'full';
+      s.longB = longest(s.b, B); s.longW = longest(s.b, W);
+      s.winner = s.longB > s.longW ? B : s.longW > s.longB ? W : 3;
+    }
+    return removed;
+  }
+
+  /* ---------- 컴퓨터 상대 ---------- */
+  // 창이 다음 닫힘 겹에 걸렸는데, 닫히기 전에 다섯을 채울 수 없으면 값어치를 거의 없앤다.
+  function doomF(s, wi, p, cnt) {
+    if (s.ring >= MAXRING || WMIN[wi] !== s.ring) return 1;
+    var m = movesToClose(s);
+    var avail = s.turn === p ? Math.ceil(m / 2) : Math.floor(m / 2);
+    return (5 - cnt) > avail ? 0.05 : 1;
+  }
+  function winCells(s, p) {
+    var out = [], o = 3 - p;
+    for (var wi = 0; wi < WINS.length; wi++) {
+      if (WMIN[wi] < s.ring) continue;
+      var w = WINS[wi], cp = 0, emp = -1, bad = false;
+      for (var k = 0; k < 5; k++) { var v = s.b[w[k]]; if (v === p) cp++; else if (v === E) emp = w[k]; else { bad = true; break; } }
+      if (!bad && cp === 4 && out.indexOf(emp) < 0) out.push(emp);
+    }
+    return out;
+  }
+  function moveScore(s, i, p, defW) {
+    var o = 3 - p, att = 0, def = 0, ws = CELLWIN[i];
+    for (var j = 0; j < ws.length; j++) {
+      var wi = ws[j]; if (WMIN[wi] < s.ring) continue;
+      var w = WINS[wi], cp = 0, co = 0;
+      for (var k = 0; k < 5; k++) { var v = s.b[w[k]]; if (v === p) cp++; else if (v === o) co++; }
+      if (co === 0) att += (WV[cp + 1] - WV[cp]) * doomF(s, wi, p, cp + 1);
+      if (cp === 0) def += (WV[co + 1] - WV[co]) * doomF(s, wi, o, co + 1);
+    }
+    // 곧 닫힐 칸에 두는 돌은 사라질 돌이다.
+    if (s.ring < MAXRING && RING[i] === s.ring && movesToClose(s) <= 4) { att *= 0.3; def *= 0.6; }
+    return att + defW * def;
+  }
+  function candidates(s) {
+    var out = [], b = s.b, any = false;
+    for (var i = 0; i < N * N; i++) {
+      if (b[i] !== E) { if (b[i] !== X) any = true; continue; }
+      var r = (i / N) | 0, c = i % N, near = false;
+      for (var dr = -2; dr <= 2 && !near; dr++) for (var dc = -2; dc <= 2; dc++) {
+        var rr = r + dr, cc = c + dc;
+        if (rr < 0 || rr >= N || cc < 0 || cc >= N) continue;
+        var v = b[rr * N + cc]; if (v === B || v === W) { near = true; break; }
+      }
+      if (near) out.push(i);
+    }
+    if (!out.length) { // 판에 돌이 없다: 가운데 가까운 빈칸
+      var best = -1, bd = 1e9;
+      for (i = 0; i < N * N; i++) if (b[i] === E) { var rr2 = ((i / N) | 0) - 6, cc2 = i % N - 6, dd = rr2 * rr2 + cc2 * cc2; if (dd < bd) { bd = dd; best = i; } }
+      if (best >= 0) out.push(best);
+    }
+    return out;
+  }
+  function ordered(s, K) {
+    var p = s.turn, o = 3 - p;
+    var mine = winCells(s, p); if (mine.length) return [mine[0]];
+    var theirs = winCells(s, o); if (theirs.length) return theirs.slice(0, 2);
+    var cs = candidates(s), sc = [];
+    for (var j = 0; j < cs.length; j++) sc.push([moveScore(s, cs[j], p, 1.0), cs[j]]);
+    sc.sort(function (a, b) { return b[0] - a[0]; });
+    var out = [];
+    for (j = 0; j < sc.length && j < K; j++) out.push(sc[j][1]);
+    return out;
+  }
+  // 둘 차례인 쪽에서 본 판의 값
+  function evaluate(s) {
+    var p = s.turn, o = 3 - p, sp = 0, so = 0, p4 = false, o4 = {} , o4n = 0, part = {}, p3win = false;
+    for (var wi = 0; wi < WINS.length; wi++) {
+      if (WMIN[wi] < s.ring) continue;
+      var w = WINS[wi], cp = 0, co = 0, bad = false, emp = -1, emp2 = -1;
+      for (var k = 0; k < 5; k++) { var v = s.b[w[k]]; if (v === p) cp++; else if (v === o) co++; else if (v === X) { bad = true; break; } else { emp2 = emp; emp = w[k]; } }
+      if (bad) continue;
+      if (co === 0 && cp > 0) {
+        var f = doomF(s, wi, p, cp); sp += WV[cp] * f; if (cp === 4) p4 = true;
+        if (cp === 3 && f === 1 && !p3win) { // 한 수로 이길 자리가 둘 생기는가 (열린 넷)
+          var A = part[emp] || (part[emp] = []), Bq = part[emp2] || (part[emp2] = []);
+          if (A.indexOf(emp2) < 0) A.push(emp2); if (Bq.indexOf(emp) < 0) Bq.push(emp);
+          if (A.length >= 2 || Bq.length >= 2) p3win = true;
+        }
+      }
+      else if (cp === 0 && co > 0) { so += WV[co] * doomF(s, wi, o, co); if (co === 4 && !o4[emp]) { o4[emp] = 1; o4n++; } }
+    }
+    if (p4) return 1e8;
+    if (o4n >= 2) return -1e8;
+    if (o4n === 0 && p3win) return 5e7;
+    return sp * 1.15 - so;
+  }
+  var deadline = 0, aborted = false, nodes = 0;
+  function negamax(s, depth, alpha, beta, K) {
+    if (s.over) return s.winner === 3 ? 0 : -(BIG + depth); // 둘 차례인 쪽이 졌다
+    if (depth === 0) return evaluate(s);
+    if ((++nodes & 63) === 0 && Date.now() > deadline) aborted = true;
+    if (aborted) return 0;
+    var ms = ordered(s, K[depth] || 4), best = -Infinity;
+    for (var j = 0; j < ms.length; j++) {
+      var c = clone(s); play(c, ms[j]);
+      var v = -negamax(c, depth - 1, -beta, -alpha, K);
+      if (aborted) return 0;
+      if (v > best) best = v;
+      if (v > alpha) alpha = v;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+  // level 1 쉬움, 2 보통, 3 어려움. rand는 0~1 난수 함수, budget은 생각할 시간(ms)
+  function aiMove(s, level, rand, budget) {
+    rand = rand || Math.random;
+    var p = s.turn, o = 3 - p;
+    var mine = winCells(s, p);
+    if (mine.length && (level > 1 || rand() < 0.9)) return mine[0];
+    var theirs = winCells(s, o);
+    if (theirs.length && (level > 1 || rand() < 0.75)) return theirs[0];
+    var cs = candidates(s);
+    if (level <= 2) {
+      var defW = level === 1 ? 0.6 : 1.05, sc = [];
+      for (var j = 0; j < cs.length; j++) sc.push([moveScore(s, cs[j], p, defW) * (level === 1 ? 0.7 + 0.6 * rand() : 1 + 0.03 * rand()), cs[j]]);
+      sc.sort(function (a, b) { return b[0] - a[0]; });
+      if (level === 1) { var top = Math.min(3, sc.length); return sc[(rand() * top) | 0][1]; }
+      return sc[0][1];
+    }
+    // 어려움: 반복 깊이 늘리기 + 알파베타, 시간 안에서
+    deadline = Date.now() + (budget || 350); aborted = false; nodes = 0;
+    var root = ordered(s, 12), bestMove = root[0];
+    if (root.length === 1) return bestMove;
+    var Ks = { 1: 10, 2: 8, 3: 7, 4: 6, 5: 5 };
+    for (var depth = 2; depth <= 5; depth++) {
+      var bestV = -Infinity, bm = root[0], scores = [];
+      for (j = 0; j < root.length; j++) {
+        var c = clone(s); play(c, root[j]);
+        var v = -negamax(c, depth - 1, -Infinity, -bestV + 1, Ks);
+        if (aborted) break;
+        v += rand() * 0.5; // 같은 값이면 조금씩 다르게
+        scores.push([v, root[j]]);
+        if (v > bestV) { bestV = v; bm = root[j]; }
+      }
+      if (aborted) break;
+      bestMove = bm;
+      scores.sort(function (a, b) { return b[0] - a[0]; });
+      root = scores.map(function (x) { return x[1]; }); // 좋은 수부터 다시 본다
+      if (bestV > BIG / 2) break; // 이기는 길을 찾음
+    }
+    return bestMove;
+  }
+  return { N: N, E: E, B: B, W: W, X: X, MAXRING: MAXRING, RING: RING, create: create, clone: clone, play: play,
+    legal: legal, size: size, movesToClose: movesToClose, longest: longest, aiMove: aiMove, candidates: candidates };
+})();
+if (typeof module !== 'undefined') module.exports = Omok;
+</script>
+<script>
+'use strict';
+(function () {
+  STDG.init('shrink-omok');
+  var N = Omok.N;
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d'), area = document.getElementById('area');
+  var $ = function (id) { return document.getElementById(id); };
+  var LS = 'stdg:shrink-omok:';
+  function lsGet(k, d) { try { var v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} }
+  var opt = lsGet('opt', { mode: 'cpu', side: 1, level: 2, interval: 10 });
+  var st, hist, busy = false, gen = 0, sel = -1, hover = -1, fades = [], ended = false;
+  var C = {};
+  function readColors() {
+    var cs = getComputedStyle(document.documentElement);
+    ['--panel', '--ink', '--line', '--muted', '--warn', '--accent', '--bad', '--good', '--bg'].forEach(function (k) { C[k.slice(2)] = cs.getPropertyValue(k).trim(); });
+  }
+  readColors();
+  if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); (mq.addEventListener ? mq.addEventListener('change', function () { readColors(); draw(); }) : mq.addListener(function () { readColors(); draw(); })); }
+
+  var modeSel = $('modeSel'), lvSel = $('lvSel'), ivSel = $('ivSel');
+  function syncOpts() { modeSel.value = opt.mode === 'pvp' ? 'pvp' : 'cpu' + opt.side; lvSel.value = String(opt.level); ivSel.value = String(opt.interval); lvSel.disabled = opt.mode !== 'cpu'; }
+  modeSel.addEventListener('change', function () { var v = modeSel.value; if (v === 'pvp') opt.mode = 'pvp'; else { opt.mode = 'cpu'; opt.side = +v.slice(3); } lsSet('opt', opt); syncOpts(); newGame(); });
+  lvSel.addEventListener('change', function () { opt.level = +lvSel.value; lsSet('opt', opt); syncOpts(); newGame(); });
+  ivSel.addEventListener('change', function () { opt.interval = +ivSel.value; lsSet('opt', opt); syncOpts(); newGame(); });
+  syncOpts();
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, FADE_MS = reduce ? 1 : 240;
+
+  var S = 300, cell = 20, dpr = 1;
+  function resize() {
+    var top = area.getBoundingClientRect().top + window.scrollY, below = 6 + 42 + 8 + 44 + 10;
+    S = Math.floor(Math.min(area.clientWidth || 360, 520, Math.max(260, window.innerHeight - top - below))); cell = S / N; dpr = window.devicePixelRatio || 1;
+    cv.style.width = S + 'px'; cv.style.height = S + 'px';
+    cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
+    draw();
+  }
+  window.addEventListener('resize', resize);
+
+  function stoneDraw(x, y, rad, p, alpha) {
+    ctx.globalAlpha = alpha;
+    ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2);
+    ctx.fillStyle = p === 1 ? '#1d1f22' : '#f4f4f2'; ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = p === 1 ? '#5a5f66' : '#8a8f96'; ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  function draw() {
+    if (!st) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = C.panel; ctx.fillRect(0, 0, S, S);
+    var m = Omok.movesToClose(st), now = performance.now();
+    for (var i = 0; i < N * N; i++) {
+      var r = (i / N) | 0, c = i % N, x = c * cell, y = r * cell, rg = Omok.RING[i];
+      if (st.b[i] === Omok.X) {
+        ctx.fillStyle = C.muted; ctx.globalAlpha = 0.45; ctx.fillRect(x, y, cell, cell); ctx.globalAlpha = 1;
+      } else if (rg === st.ring && st.ring < Omok.MAXRING && !st.over) {
+        ctx.fillStyle = C.warn; ctx.globalAlpha = m <= 2 ? 0.38 : m <= 4 ? 0.24 : 0.12; ctx.fillRect(x, y, cell, cell); ctx.globalAlpha = 1;
+      }
+    }
+    // 격자
+    ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.beginPath();
+    for (var k = 0; k <= N; k++) { var q = Math.round(k * cell) + 0.5; ctx.moveTo(q, 0); ctx.lineTo(q, S); ctx.moveTo(0, q); ctx.lineTo(S, q); }
+    ctx.stroke();
+    // 열린 판 테두리
+    var o0 = st.ring * cell, sz = Omok.size(st) * cell;
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(o0 + 1, o0 + 1, sz - 2, sz - 2);
+    var rad = cell * 0.4;
+    for (i = 0; i < N * N; i++) {
+      var v = st.b[i]; if (v !== 1 && v !== 2) continue;
+      stoneDraw((i % N + 0.5) * cell, (((i / N) | 0) + 0.5) * cell, rad, v, 1);
+    }
+    // 사라지는 돌
+    fades = fades.filter(function (f) { return now - f.t0 < FADE_MS; });
+    fades.forEach(function (f) {
+      var a = 1 - (now - f.t0) / FADE_MS;
+      stoneDraw((f.i % N + 0.5) * cell, (((f.i / N) | 0) + 0.5) * cell, rad * (0.6 + 0.4 * a), f.p, a);
+    });
+    if (st.last >= 0 && st.b[st.last] !== Omok.X && st.b[st.last] !== 0) {
+      ctx.fillStyle = C.bad; ctx.beginPath();
+      ctx.arc((st.last % N + 0.5) * cell, (((st.last / N) | 0) + 0.5) * cell, cell * 0.11, 0, Math.PI * 2); ctx.fill();
+    }
+    if (st.line) {
+      var a0 = st.line[0], a1 = st.line[0], mn = 1e9, mx = -1;
+      st.line.forEach(function (j) { if (j < mn) { mn = j; a0 = j; } if (j > mx) { mx = j; a1 = j; } });
+      ctx.strokeStyle = C.bad; ctx.lineWidth = Math.max(3, cell * 0.12); ctx.lineCap = 'round'; ctx.beginPath();
+      ctx.moveTo((a0 % N + 0.5) * cell, (((a0 / N) | 0) + 0.5) * cell); ctx.lineTo((a1 % N + 0.5) * cell, (((a1 / N) | 0) + 0.5) * cell); ctx.stroke();
+    }
+    if (adv && adv.st === st && st.b[adv.i] === 0) {
+      var ax = (adv.i % N + 0.5) * cell, ay = (((adv.i / N) | 0) + 0.5) * cell;
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ax, ay, cell * 0.42, 0, 7); ctx.stroke();
+      ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(ax, ay, cell * 0.12, 0, 7); ctx.fill();
+    }
+    var g = sel >= 0 ? sel : hover;
+    if (g >= 0 && humanCanPlay() && Omok.legal(st, g)) stoneDraw((g % N + 0.5) * cell, (((g / N) | 0) + 0.5) * cell, rad, st.turn, 0.45);
+    if (fades.length) requestAnimationFrame(draw);
+  }
+
+  function humanCanPlay() { return st && !st.over && !busy && (opt.mode === 'pvp' || st.turn === opt.side); }
+  function name(p) { return p === 1 ? '흑' : '백'; }
+  function updateUI() {
+    var m = Omok.movesToClose(st);
+    var w = $('warn');
+    if (st.over) { w.textContent = ''; w.className = 'warnline'; }
+    else if (m === Infinity) { w.textContent = '판이 7×7이 되어 더 닫히지 않습니다. 판이 차면 가장 긴 줄로 가립니다.'; w.className = 'warnline'; }
+    else { w.textContent = '다음 닫힘까지 ' + m + '수 (' + Omok.size(st) + '×' + Omok.size(st) + ' → ' + (Omok.size(st) - 2) + '×' + (Omok.size(st) - 2) + ')'; w.className = 'warnline' + (m <= 3 ? ' hot' : ''); }
+    var s;
+    if (st.over) s = st.winner === 3 ? '비김' : name(st.winner) + ' 승';
+    else if (busy) s = '컴퓨터가 생각 중…';
+    else if (opt.mode === 'cpu') s = st.turn === opt.side ? '내 차례 (' + name(st.turn) + ')' : '컴퓨터 차례';
+    else s = name(st.turn) + ' 차례';
+    var ic = '<span class="stone-ic ' + (st.turn === 1 ? 'b' : 'w') + '"></span>&nbsp;';
+    var showWhy = adv && adv.st === st;
+    if (showWhy) $('status').textContent = adv.why;
+    else $('status').innerHTML = (st.over ? '' : ic) + s + ' · 놓은 수 ' + st.placed;
+    $('status').classList.toggle('why', !!showWhy);
+    $('advBtn').disabled = !humanCanPlay();
+    $('undoBtn').disabled = !hist.length || busy;
+    var rec = lsGet('rec', {}), parts = [];
+    ['1', '2', '3'].forEach(function (lv) { var x = rec[lv]; if (x) parts.push(['쉬움', '보통', '어려움'][lv - 1] + ' ' + x.w + '승 ' + x.l + '패' + (x.d ? ' ' + x.d + '무' : '')); });
+    $('rec').textContent = parts.length ? '컴퓨터 상대 기록: ' + parts.join(' · ') : '';
+    draw();
+  }
+
+  function newGame() {
+    gen++; busy = false; sel = -1; ended = false; fades = []; adv = null;
+    st = Omok.create(opt.interval); hist = [];
+    STDG.start(); STDG.hideOverlay();
+    updateUI();
+    if (opt.mode === 'cpu' && st.turn !== opt.side) aiTurn();
+  }
+  function doMove(i) {
+    hist.push(Omok.clone(st));
+    var who = st.turn;
+    var removed = Omok.play(st, i), now = performance.now();
+    sel = -1; adv = null;
+    if (st.ring > hist[hist.length - 1].ring) {
+      removed.forEach(function (f) { fades.push({ i: f.i, p: f.p, t0: now }); });
+      STDG.toast('판이 ' + Omok.size(st) + '×' + Omok.size(st) + '로 좁아졌습니다' + (removed.length ? ' · 돌 ' + removed.length + '개 사라짐' : ''));
+    }
+    updateUI();
+    if (st.over) { finish(); return; }
+    if (opt.mode === 'cpu' && st.turn !== opt.side) aiTurn();
+  }
+  function aiTurn() {
+    busy = true; updateUI();
+    var g = gen;
+    setTimeout(function () {
+      if (g !== gen) return;
+      var i = Omok.aiMove(st, opt.level, Math.random, 380);
+      if (g !== gen) return;
+      busy = false; doMove(i);
+    }, 260);
+  }
+  function finish() {
+    if (ended) return; ended = true;
+    var title, text, win = false;
+    var why = st.reason === 'five' ? '다섯을 이었습니다.' : '판이 다 찼습니다. 가장 긴 줄 흑 ' + st.longB + ' · 백 ' + st.longW + '.';
+    if (opt.mode === 'cpu') {
+      var rec = lsGet('rec', {}), x = rec[opt.level] || { w: 0, l: 0, d: 0 };
+      if (st.winner === 3) { title = '비겼습니다'; x.d++; }
+      else if (st.winner === opt.side) { title = '이겼습니다'; win = true; x.w++; }
+      else { title = '졌습니다'; x.l++; }
+      rec[opt.level] = x; lsSet('rec', rec);
+    } else title = st.winner === 3 ? '비겼습니다' : name(st.winner) + '이 이겼습니다';
+    STDG.finish({ win: win, score: st.placed });
+    updateUI();
+    setTimeout(function () {
+      STDG.overlay(title, why + '\n둔 수: ' + st.placed + '수 · 판 ' + Omok.size(st) + '×' + Omok.size(st), [
+        { label: '판 보기' }, { label: '다시', primary: true, onClick: newGame }]);
+    }, 600);
+  }
+  function undo() {
+    if (busy || !hist.length) return;
+    gen++;
+    var back = 1;
+    if (opt.mode === 'cpu') {
+      // 내가 둘 차례였던 마지막 상태로
+      back = 0;
+      for (var k = hist.length - 1; k >= 0; k--) { back++; if (hist[k].turn === opt.side) break; }
+      if (hist[hist.length - back].turn !== opt.side) return;
+    }
+    st = hist[hist.length - back]; hist.length = hist.length - back;
+    ended = false; fades = []; sel = -1; adv = null; STDG.hideOverlay(); updateUI();
+  }
+
+  function cellAt(e) {
+    var rc = cv.getBoundingClientRect();
+    var c = Math.floor((e.clientX - rc.left) / cell), r = Math.floor((e.clientY - rc.top) / cell);
+    if (r < 0 || r >= N || c < 0 || c >= N) return -1;
+    return r * N + c;
+  }
+  cv.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    if (!humanCanPlay()) return;
+    var i = cellAt(e); if (i < 0 || !Omok.legal(st, i)) { sel = -1; draw(); return; }
+    if (e.pointerType === 'mouse' || sel === i) doMove(i);
+    else { sel = i; draw(); }
+  });
+  cv.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; var i = cellAt(e); if (i !== hover) { hover = i; draw(); } });
+  cv.addEventListener('pointerleave', function () { hover = -1; draw(); });
+  // 추천 수: 이기는 자리 > 막을 자리 > 보통 수준 컴퓨터의 수. 까닭을 한 줄로 붙인다.
+  var adv = null;
+  function fivesFor(p) {
+    var out = [];
+    for (var i = 0; i < N * N; i++) { if (st.b[i] !== Omok.E) continue; var c = Omok.clone(st); c.turn = p; Omok.play(c, i); if (c.over && c.reason === 'five' && c.winner === p) out.push(i); }
+    return out;
+  }
+  function advise() {
+    if (!humanCanPlay()) return;
+    var me = st.turn, win = fivesFor(me), why, i;
+    if (win.length) { i = win[0]; why = '표시한 칸에 두면 다섯이 이어져 바로 이긴다.'; }
+    else {
+      var block = fivesFor(3 - me);
+      if (block.length) { i = block[0]; why = '상대가 표시한 칸에 두면 다섯이 된다. 먼저 막는다.' + (block.length > 1 ? ' (막을 곳이 ' + block.length + '곳이라 다 막을 수는 없다.)' : ''); }
+      else {
+        i = Omok.aiMove(st, 2, Math.random, 250);
+        var ring = Omok.RING[i] === st.ring && Omok.movesToClose(st) <= 4 && st.ring < Omok.MAXRING;
+        why = '보통 수준 컴퓨터가 고른 칸이다. 내 줄을 늘리고 상대 줄을 끊는 값이 가장 크다.' + (ring ? ' 곧 닫힐 겹이라 오래 남지는 않는다.' : '');
+      }
+    }
+    adv = { st: st, i: i, why: why }; updateUI();
+  }
+  $('advBtn').onclick = advise;
+  $('newBtn').onclick = newGame; $('undoBtn').onclick = undo;
+  newGame(); resize();
+})();
+</script>
+</body>
+</html>

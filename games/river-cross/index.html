@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>강 건너기 · STDGames</title>
+<meta name="claude:search" content="강 건너기: 생각하는 퍼즐. 규칙: 배에 태울 수 있는 만큼 태워, 탈 없이 모두 강을 건넌다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .lvbar { display: flex; justify-content: center; gap: 8px; margin: 0 0 4px; }
+  .lvbar .btn { min-height: 42px; font-size: 14px; padding: 0 12px; }
+  .lvbar .btn[aria-label] { min-width: 44px; }
+  .lvgrid { display: none; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 520px; margin: 8px auto; }
+  .lvgrid.show { display: grid; }
+  .lvgrid button { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; font-size: 13px; font-weight: 600; line-height: 1.2; padding: 2px; }
+  .lvgrid button.solved { background: var(--good); color: #fff; border-color: var(--good); }
+  .lvgrid button.cur { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .rule { margin-bottom: 6px; }
+  .intro { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 12px; font-size: 14px; line-height: 1.45; margin: 0 0 6px; word-break: keep-all; }
+  .intro b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .scene { max-width: 520px; margin: 0 auto; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); user-select: none; -webkit-user-select: none; }
+  .hud { margin: 0 0 6px; }
+  .hud .stat { padding: 2px 10px; }
+  .bank { min-height: 70px; padding: 6px 5px 22px; display: flex; flex-wrap: wrap; gap: 5px 4px; align-content: flex-start; position: relative; background: #cfe3b0; }
+  .bank.far { background: #e6d6a8; }
+  .bank .lab { position: absolute; right: 8px; bottom: 2px; font-size: 13px; line-height: 18px; color: rgba(0,0,0,.62); pointer-events: none; }
+  .river { position: relative; height: 100px; background: linear-gradient(180deg, #5aa7d8, #3d8cc4); }
+  .river.bridge { background: repeating-linear-gradient(90deg, #8a6a46 0 18px, #7a5c3c 18px 22px); }
+  .river::after { content: '～ ～ ～'; position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; color: rgba(255,255,255,.35); font-size: 13px; pointer-events: none; }
+  .river.bridge::after { content: none; }
+  .boat { position: absolute; left: 50%; width: min(86%, 380px); min-height: 60px; transform: translateX(-50%); top: 6px; transition: top .25s ease, transform .25s ease; background: #9c6b3c; border-radius: 10px 10px 40px 40px; border: 3px solid #6e4824; padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; cursor: pointer; }
+  .boat.far { top: calc(100% - 6px); transform: translate(-50%, -100%); } /* 배가 두 줄이 되어도 아래 기슭에 가리지 않게 */
+  .river.bridge .boat { background: #f2b600; border-color: #b88600; border-radius: 12px; }
+  .boat .hint { color: #fff; font-size: 13px; opacity: .85; pointer-events: none; }
+  .chip { display: inline-flex; align-items: center; gap: 3px; min-height: 40px; padding: 2px 7px 2px 6px; border-radius: 20px; border: 1px solid rgba(0,0,0,.18); background: #fff; color: #1f2328; font-size: 14px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.15); touch-action: manipulation; }
+  .chip .em { font-size: 19px; line-height: 1; }
+  .chip small { color: #5a5f66; font-size: 13px; }
+  .chip.hl { outline: 3px dashed var(--accent); outline-offset: 2px; }
+  .chip.dim { opacity: .55; }
+  .msg { text-align: center; min-height: 21px; font-size: 14px; line-height: 1.5; color: var(--muted); margin: 6px 0 0; word-break: keep-all; }
+  .msg.hint { color: var(--ink); }
+  .controls { margin: 8px 0; }
+  @media (prefers-reduced-motion: reduce) { .boat { transition: none; } }
+  @media (prefers-color-scheme: dark) {
+    .bank { background: #3d5230; } .bank.far { background: #5a4d2d; } .bank .lab { color: rgba(255,255,255,.72); }
+    .river { background: linear-gradient(180deg, #24557a, #1b4463); }
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>강 건너기</h1>
+  <button class="icon-btn" id="newBtn">처음부터</button>
+</div>
+<div class="wrap">
+  <p class="rule">배에 태울 수 있는 만큼 태워, 탈 없이 모두 강을 건넌다.</p>
+  <div class="lvbar">
+    <button class="btn" id="prevBtn" aria-label="앞 문제">◀</button>
+    <button class="btn" id="lvBtn">문제 고르기 ▾</button>
+    <button class="btn" id="nextBtn" aria-label="다음 문제">▶</button>
+  </div>
+  <div class="lvgrid" id="lvGrid"></div>
+  <div class="intro" id="intro"></div>
+  <div class="hud">
+    <div class="stat"><b id="lv">1</b><span>문제</span></div>
+    <div class="stat"><b id="moves">0</b><span>건넌 횟수</span></div>
+    <div class="stat" id="timeStat"><b id="time">0</b><span>걸린 분</span></div>
+    <div class="stat"><b id="opt">?</b><span>최소</span></div>
+  </div>
+  <div class="scene">
+    <div class="bank" id="bank0"><span class="lab" id="lab0">이쪽 기슭</span></div>
+    <div class="river" id="river"><div class="boat" id="boat"></div></div>
+    <div class="bank far" id="bank1"><span class="lab" id="lab1">저쪽 기슭 (모두 여기로)</span></div>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="controls">
+    <button class="btn primary" id="crossBtn">건너기</button>
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="hintBtn">힌트</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>위쪽 기슭에 있는 모두를 아래쪽 기슭으로 옮기면 이깁니다. 문제마다 조건이 다르니 위의 설명을 먼저 읽으세요.</li>
+      <li>배와 같은 쪽 기슭에 있는 사람(물건)을 누르면 배에 탑니다. 배에 탄 것을 누르면 내립니다.</li>
+      <li>배(빈 곳)나 '건너기' 단추를 누르면 건넙니다. 노를 저을 수 있는 사람이 타 있어야 합니다. 건넌 뒤에도 배에 탄 채로 있어서 바로 다시 건널 수 있고, 배에 탄 채로도 그 기슭에 도착한 것으로 칩니다.</li>
+      <li>건넌 뒤에 어느 기슭에서 탈이 나는 건넘은 막고, 왜 안 되는지 알려 줍니다. 되돌리기는 몇 번이든 됩니다.</li>
+      <li>등불 다리 문제는 배 대신 등불을 들고 다리를 건넙니다. 둘이 함께 가면 느린 사람 걸음에 맞추고, 정한 시간을 넘기면 안 됩니다.</li>
+      <li>힌트는 지금 상태에서 다음에 누구를 태워 건널지 점선으로 보여 주고, 그러면 몇 번 만에 끝나는지 알려 준다.</li>
+      <li>다 건너면 가장 적은 건넘 수(컴퓨터가 모든 경우를 찾아 구한 값)를 보여 줍니다. 모든 문제는 풀 수 있음을 확인했습니다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+// 강 건너기 핵심 (게임 파일의 <script id="core">와 같은 코드)
+var RC = (function () {
+  // 사람·물건 c: {id, n:이름, e:그림글자, row:노 저을 수 있음, w:무게, t:건너는 시간(분)}
+  // 판 p: {cap:배 자리, maxW:무게 한도, timeLimit, chars, bank(left, right) -> 탈 메시지, boat(list) -> 탈 메시지}
+  function names(P, ids) { return ids.map(function (i) { return P.chars[i].n; }); }
+  function has(set, id) { return set.indexOf(id) >= 0; }
+  var PUZ = [
+    {
+      title: '농부와 늑대, 양, 배추', cap: 2,
+      intro: '배에는 농부와 하나만 탈 수 있고, 노는 농부만 젓습니다. 농부가 없으면 늑대는 양을, 양은 배추를 먹어 버립니다.',
+      chars: [{ n: '농부', e: '👨‍🌾', row: 1 }, { n: '늑대', e: '🐺' }, { n: '양', e: '🐑' }, { n: '배추', e: '🥬' }],
+      bank: function (s) {
+        if (has(s, 0)) return null;
+        if (has(s, 1) && has(s, 2)) return '농부가 없으면 늑대가 양을 잡아먹어요.';
+        if (has(s, 2) && has(s, 3)) return '농부가 없으면 양이 배추를 먹어요.';
+        return null;
+      }
+    },
+    {
+      title: '어른과 아이', cap: 2,
+      intro: '작은 배에는 어른 한 명, 또는 아이 두 명까지만 탈 수 있습니다(어른과 아이가 함께 타면 가라앉아요). 누구나 노를 젓습니다.',
+      chars: [{ n: '어른1', e: '🧔', row: 1 }, { n: '어른2', e: '👩', row: 1 }, { n: '아이1', e: '👦', row: 1 }, { n: '아이2', e: '👧', row: 1 }],
+      boat: function (b) {
+        var a = 0, k = 0; b.forEach(function (i) { if (i < 2) a++; else k++; });
+        if (a > 1) return '어른은 한 명만 탈 수 있어요.';
+        if (a === 1 && k > 0) return '어른과 아이가 함께 타면 배가 가라앉아요.';
+        return null;
+      },
+      bank: function () { return null; }
+    },
+    {
+      title: '무게 제한 배', cap: 3, maxW: 100,
+      intro: '배는 100kg까지만 버팁니다. 아빠 80kg, 엄마 60kg, 형 40kg, 동생 30kg, 짐 20kg. 짐은 스스로 노를 젓지 못합니다.',
+      chars: [{ n: '아빠', e: '👨', row: 1, w: 80 }, { n: '엄마', e: '👩', row: 1, w: 60 }, { n: '형', e: '🧒', row: 1, w: 40 },
+        { n: '동생', e: '👶', row: 1, w: 30 }, { n: '짐', e: '🧳', w: 20 }],
+      bank: function () { return null; }
+    },
+    {
+      title: '등불과 낡은 다리', cap: 2, timeLimit: 17, bridge: 1,
+      intro: '밤에 네 사람이 낡은 다리를 건넙니다. 한 번에 둘까지, 등불을 꼭 들고 건너야 하고, 등불은 하나뿐입니다. 둘이 함께 가면 느린 사람 걸음에 맞춥니다. 17분 안에 모두 건너세요.',
+      chars: [{ n: '민수', e: '🏃', row: 1, t: 1 }, { n: '지아', e: '🚶', row: 1, t: 2 }, { n: '할머니', e: '👵', row: 1, t: 5 }, { n: '할아버지', e: '👴', row: 1, t: 10 }],
+      bank: function () { return null; }
+    },
+    {
+      title: '사육사와 동물들', cap: 3,
+      intro: '배에는 사육사와 둘까지 탑니다. 노는 사육사만 젓습니다. 사육사가 없으면 개는 고양이를, 고양이는 쥐를 쫓고, 쥐는 치즈를 먹고, 치즈에는 개미가 꼬입니다.',
+      chars: [{ n: '사육사', e: '🧑‍🌾', row: 1 }, { n: '개', e: '🐕' }, { n: '고양이', e: '🐈' }, { n: '쥐', e: '🐁' }, { n: '치즈', e: '🧀' }, { n: '개미', e: '🐜' }],
+      bank: function (s) {
+        if (has(s, 0)) return null;
+        if (has(s, 1) && has(s, 2)) return '사육사가 없으면 개가 고양이를 쫓아요.';
+        if (has(s, 2) && has(s, 3)) return '사육사가 없으면 고양이가 쥐를 쫓아요.';
+        if (has(s, 3) && has(s, 4)) return '사육사가 없으면 쥐가 치즈를 먹어요.';
+        if (has(s, 4) && has(s, 5)) return '사육사가 없으면 치즈에 개미가 꼬여요.';
+        return null;
+      }
+    },
+    {
+      title: '경비원과 도둑', cap: 2,
+      intro: '경비원 셋과 도둑 셋이 건넙니다. 배에는 둘까지 타고, 누구나 노를 젓습니다. 어느 기슭에서든 경비원이 있는데 도둑이 더 많으면 경비원이 당합니다.',
+      chars: [{ n: '경비1', e: '👮', row: 1 }, { n: '경비2', e: '👮', row: 1 }, { n: '경비3', e: '👮', row: 1 },
+        { n: '도둑1', e: '🦹', row: 1 }, { n: '도둑2', e: '🦹', row: 1 }, { n: '도둑3', e: '🦹', row: 1 }],
+      bank: function (s) {
+        var g = 0, t = 0; s.forEach(function (i) { if (i < 3) g++; else t++; });
+        if (g > 0 && t > g) return '경비원 ' + g + '명 곁에 도둑 ' + t + '명. 도둑이 더 많으면 안 돼요.';
+        return null;
+      }
+    },
+    {
+      title: '요리사와 고양이 둘', cap: 2,
+      intro: '배에는 둘까지 탑니다. 노는 요리사와 큰 고양이만 젓습니다. 요리사가 없으면 큰 고양이는 생선과 우유를, 작은 고양이는 우유를 탐냅니다.',
+      chars: [{ n: '요리사', e: '🧑‍🍳', row: 1 }, { n: '큰 고양이', e: '🐈‍⬛', row: 1 }, { n: '작은 고양이', e: '🐱' }, { n: '생선', e: '🐟' }, { n: '우유', e: '🥛' }],
+      bank: function (s) {
+        if (has(s, 0)) return null;
+        if (has(s, 1) && has(s, 3)) return '요리사가 없으면 큰 고양이가 생선을 먹어요.';
+        if (has(s, 1) && has(s, 4)) return '요리사가 없으면 큰 고양이가 우유를 마셔요.';
+        if (has(s, 2) && has(s, 4)) return '요리사가 없으면 작은 고양이가 우유를 마셔요.';
+        return null;
+      }
+    },
+    {
+      title: '경비원 넷과 도둑 넷', cap: 3,
+      intro: '경비원 넷, 도둑 넷. 배에는 셋까지 타고 누구나 노를 젓습니다. 배 위에서도 기슭에서도, 경비원이 있으면 도둑이 더 많으면 안 됩니다.',
+      chars: [{ n: '경비1', e: '👮', row: 1 }, { n: '경비2', e: '👮', row: 1 }, { n: '경비3', e: '👮', row: 1 }, { n: '경비4', e: '👮', row: 1 },
+        { n: '도둑1', e: '🦹', row: 1 }, { n: '도둑2', e: '🦹', row: 1 }, { n: '도둑3', e: '🦹', row: 1 }, { n: '도둑4', e: '🦹', row: 1 }],
+      boat: function (b) {
+        var g = 0, t = 0; b.forEach(function (i) { if (i < 4) g++; else t++; });
+        if (g > 0 && t > g) return '배 위에서도 도둑이 경비원보다 많으면 안 돼요.';
+        return null;
+      },
+      bank: function (s) {
+        var g = 0, t = 0; s.forEach(function (i) { if (i < 4) g++; else t++; });
+        if (g > 0 && t > g) return '경비원 ' + g + '명 곁에 도둑 ' + t + '명. 도둑이 더 많으면 안 돼요.';
+        return null;
+      }
+    }
+  ];
+  // 상태: {side: 0/1 (배 위치), at: [0/1...] 사람마다 기슭, time}
+  // 건너기 시도: 배에 탄 목록 b. 되면 {s, time} 아니면 {err}
+  function cross(P, s, b) {
+    if (!b.length) return { err: '배에 아무도 없어요.' };
+    if (b.length > P.cap) return { err: '배에는 ' + P.cap + '명(개)까지만 탈 수 있어요.' };
+    for (var i = 0; i < b.length; i++) if (s.at[b[i]] !== s.side) return { err: '배와 같은 기슭에 있어야 타요.' };
+    if (!b.some(function (i) { return P.chars[i].row; })) return { err: P.bridge ? '등불을 들 사람이 필요해요.' : '노를 저을 사람이 없어요.' };
+    if (P.maxW) {
+      var w = 0; b.forEach(function (i) { w += P.chars[i].w; });
+      if (w > P.maxW) return { err: '모두 ' + w + 'kg. 배는 ' + P.maxW + 'kg까지만 버텨요.' };
+    }
+    if (P.boat) { var e0 = P.boat(b); if (e0) return { err: e0 }; }
+    var at = s.at.slice(); b.forEach(function (i) { at[i] = 1 - s.side; });
+    var dt = 0; if (P.timeLimit) b.forEach(function (i) { dt = Math.max(dt, P.chars[i].t); });
+    var L = [], R = [];
+    at.forEach(function (v, i) { (v ? R : L).push(i); });
+    var e1 = P.bank(L) || P.bank(R);
+    if (e1) return { err: e1 };
+    var time = (s.time || 0) + dt;
+    if (P.timeLimit && time > P.timeLimit) return { err: '그러면 ' + time + '분. ' + P.timeLimit + '분을 넘어요.' };
+    return { s: { side: 1 - s.side, at: at, time: time } };
+  }
+  function start(P) { return { side: 0, at: P.chars.map(function () { return 0; }), time: 0 }; }
+  function won(P, s) { return s.at.every(function (v) { return v === 1; }); }
+  // 너비 우선(시간 제한 판은 시간 최소, 같으면 건넘 최소)으로 푼다
+  // from을 주면 그 상태에서 푼다 (힌트)
+  function solve(P, from) {
+    var n = P.chars.length, s0 = from || start(P);
+    var key = function (s) { return s.side + ':' + s.at.join('') + (P.timeLimit ? ':' + s.time : ''); };
+    var q = [s0], prev = {}, best = null; prev[key(s0)] = null;
+    var depth = {}; depth[key(s0)] = 0;
+    while (q.length) {
+      var s = q.shift(), k = key(s);
+      if (won(P, s)) { if (!best || s.time < best.time) best = { s: s, k: k }; if (!P.timeLimit) break; continue; }
+      var here = []; for (var i = 0; i < n; i++) if (s.at[i] === s.side) here.push(i);
+      for (var m = 1; m < (1 << here.length); m++) {
+        var b = []; for (var j = 0; j < here.length; j++) if (m & (1 << j)) b.push(here[j]);
+        if (b.length > P.cap) continue;
+        var r = cross(P, s, b); if (!r.s) continue;
+        var k2 = key(r.s); if (k2 in prev) continue;
+        prev[k2] = { k: k, b: b }; depth[k2] = depth[k] + 1; q.push(r.s);
+      }
+    }
+    if (!best) return null;
+    var path = [], kk = best.k; while (prev[kk]) { path.unshift(prev[kk].b); kk = prev[kk].k; }
+    return { crossings: path.length, time: best.s.time, path: path };
+  }
+  return { PUZ: PUZ, cross: cross, start: start, won: won, solve: solve };
+})();
+if (typeof module !== 'undefined') module.exports = RC;
+
+</script>
+<script>
+'use strict';
+STDG.init('river-cross');
+const PROG_KEY = 'stdg:river-cross:progress';
+const $ = id => document.getElementById(id);
+let pi = 0, P = null, S = null, aboard = [], hist = [], done = false, sol = null, hintSet = null;
+function prog() { try { return JSON.parse(localStorage.getItem(PROG_KEY)) || {}; } catch (e) { return {}; } }
+function setProg(p) { try { localStorage.setItem(PROG_KEY, JSON.stringify(p)); } catch (e) { } }
+function load(i) {
+  pi = Math.max(0, Math.min(RC.PUZ.length - 1, i)); P = RC.PUZ[pi];
+  S = RC.start(P); aboard = []; hist = []; done = false; hintSet = null;
+  sol = RC.solve(P);
+  try { localStorage.setItem('stdg:river-cross:last', pi); } catch (e) { }
+  $('lvGrid').classList.remove('show');
+  $('intro').innerHTML = '';
+  const b = document.createElement('b'); b.textContent = (pi + 1) + '. ' + P.title; $('intro').appendChild(b);
+  $('intro').appendChild(document.createTextNode(P.intro));
+  $('river').classList.toggle('bridge', !!P.bridge);
+  $('lab0').textContent = P.bridge ? '다리 이쪽' : '이쪽 기슭';
+  $('lab1').textContent = P.bridge ? '다리 저쪽 (모두 여기로)' : '저쪽 기슭 (모두 여기로)';
+  $('crossBtn').textContent = P.bridge ? '다리 건너기' : '건너기';
+  $('timeStat').style.display = P.timeLimit ? '' : 'none';
+  STDG.start();
+  render(); msg(P.bridge ? '사람을 눌러 등불 쪽에 모으고, 다리 건너기를 누른다.' : '사람을 눌러 배에 태우고, 배를 눌러 건넌다.');
+}
+function msg(t, cls) { $('msg').textContent = t; $('msg').className = 'msg' + (cls ? ' ' + cls : ''); }
+function chip(i, where) {
+  const c = P.chars[i], el = document.createElement('button');
+  el.className = 'chip'; el.type = 'button';
+  const em = document.createElement('span'); em.className = 'em'; em.textContent = c.e; el.appendChild(em);
+  el.appendChild(document.createTextNode(c.n));
+  const extra = c.w ? c.w + 'kg' : c.t ? c.t + '분' : (P.chars.some(x => !x.row) && c.row ? '노' : '');
+  if (extra) { const sm = document.createElement('small'); sm.textContent = extra; el.appendChild(sm); }
+  if (where !== 'boat' && S.at[i] !== S.side) el.classList.add('dim');
+  if (hintSet && hintSet.has(i)) el.classList.add('hl');
+  el.onclick = ev => { ev.stopPropagation(); tapChar(i, where); };
+  return el;
+}
+function render() {
+  for (const side of [0, 1]) {
+    const bank = $('bank' + side);
+    [...bank.querySelectorAll('.chip')].forEach(e => e.remove());
+    P.chars.forEach((c, i) => { if (S.at[i] === side && !aboard.includes(i)) bank.insertBefore(chip(i, 'bank'), bank.querySelector('.lab')); });
+  }
+  const boat = $('boat'); boat.innerHTML = ''; boat.classList.toggle('far', S.side === 1);
+  aboard.forEach(i => boat.appendChild(chip(i, 'boat')));
+  if (!aboard.length) { const h = document.createElement('span'); h.className = 'hint'; h.textContent = P.bridge ? '등불 (빈자리 ' + P.cap + ')' : '배 (빈자리 ' + P.cap + ')'; boat.appendChild(h); }
+  else if (aboard.length < P.cap) { const h = document.createElement('span'); h.className = 'hint'; h.textContent = '+' + (P.cap - aboard.length); boat.appendChild(h); }
+  const p = prog();
+  $('lv').textContent = (pi + 1) + '/' + RC.PUZ.length;
+  $('moves').textContent = hist.length;
+  $('time').textContent = P.timeLimit ? S.time + '/' + P.timeLimit : '';
+  $('opt').textContent = p[pi] && sol ? (P.timeLimit ? sol.crossings + '번·' + sol.time + '분' : sol.crossings) : '?';
+  $('undoBtn').disabled = !hist.length;
+  $('hintBtn').disabled = done;
+  $('prevBtn').disabled = pi === 0; $('nextBtn').disabled = pi === RC.PUZ.length - 1;
+  renderGrid();
+}
+function renderGrid() {
+  const g = $('lvGrid'), p = prog();
+  if (g.children.length !== RC.PUZ.length) {
+    g.innerHTML = '';
+    RC.PUZ.forEach((q, i) => { const b = document.createElement('button'); b.textContent = (i + 1) + '. ' + q.title; b.onclick = () => load(i); g.appendChild(b); });
+  }
+  [...g.children].forEach((b, i) => { b.classList.toggle('solved', !!p[i]); b.classList.toggle('cur', i === pi); });
+}
+function tapChar(i, where) {
+  if (done) return;
+  if (hintSet && !hintSet.has(i)) { hintSet = null; msg(''); }
+  if (where === 'boat') { aboard = aboard.filter(x => x !== i); render(); return; }
+  if (S.at[i] !== S.side) { STDG.toast(P.bridge ? '등불이 반대쪽에 있어요.' : '배가 반대쪽에 있어요.'); return; }
+  if (aboard.length >= P.cap) { STDG.toast((P.bridge ? '한 번에 ' : '배에는 ') + P.cap + (P.bridge ? '명까지만 건너요.' : '자리뿐이에요.')); return; }
+  aboard.push(i); render();
+}
+function cross() {
+  if (done) return;
+  const r = RC.cross(P, S, aboard);
+  if (r.err) { STDG.toast(r.err); msg(r.err); return; }
+  hist.push({ S, aboard: aboard.slice() });
+  S = r.s; msg(''); hintSet = null;
+  render();
+  if (RC.won(P, S)) win();
+}
+function win() {
+  done = true;
+  const p = prog(); const first = !p[pi]; p[pi] = Math.min(p[pi] || 999, hist.length); setProg(p);
+  STDG.best(Object.keys(p).length, 'high');
+  STDG.finish({ win: true, score: hist.length });
+  render();
+  const n = hist.length, best = sol.crossings;
+  let t = n + '번 건너서 모두 도착했어요.' + (P.timeLimit ? ' (' + S.time + '분)' : '') + '\n최소 ' + best + '번' + (P.timeLimit ? ', ' + sol.time + '분' : '') + (n === best ? ' — 가장 짧은 길!' : '');
+  const last = pi === RC.PUZ.length - 1;
+  setTimeout(() => STDG.overlay(last ? '모든 문제를 풀었어요!' : '건넜어요!', t, [
+    { label: '다음', primary: true, onClick: () => load(last ? 0 : pi + 1) },
+    { label: '다시', onClick: () => load(pi) }]), 300);
+}
+function undo() {
+  if (!hist.length) return;
+  const h = hist.pop(); S = h.S; aboard = h.aboard; done = false; hintSet = null; msg(''); render();
+}
+// 힌트: 지금 상태에서 가장 짧은 풀이의 다음 건넘을 보여 준다
+function nameList(ids) { return ids.map(i => P.chars[i].n).join(', '); }
+function hint() {
+  if (done) return;
+  const r = RC.solve(P, { side: S.side, at: S.at.slice(), time: S.time });
+  if (!r || !r.path.length) {
+    hintSet = null; render();
+    msg(P.timeLimit ? '지금부터는 ' + P.timeLimit + '분 안에 끝낼 수 없다. 되돌리기로 돌아간다.' : '여기서는 끝낼 길이 없다. 되돌리기로 돌아간다.', 'hint');
+    return;
+  }
+  const next = r.path[0], off = aboard.filter(i => !next.includes(i));
+  hintSet = new Set(next); render();
+  const rest = P.timeLimit ? '모두 ' + r.time + '분에 건넌다' : '남은 ' + r.crossings + '번 만에 모두 건넌다';
+  msg((off.length ? nameList(off) + ' 내리고 ' : '') + nameList(next) + ' 태워 건너면 ' + rest + '.', 'hint');
+}
+$('boat').onclick = cross;
+$('crossBtn').onclick = cross;
+$('undoBtn').onclick = undo;
+$('hintBtn').onclick = hint;
+$('newBtn').onclick = () => load(pi);
+$('prevBtn').onclick = () => load(pi - 1);
+$('nextBtn').onclick = () => load(pi + 1);
+$('lvBtn').onclick = () => { $('lvGrid').classList.toggle('show'); renderGrid(); };
+document.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { if (document.activeElement && document.activeElement.tagName === 'BUTTON' && document.activeElement.id !== 'crossBtn') return; cross(); e.preventDefault(); }
+  if (e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') { undo(); e.preventDefault(); }
+  if (e.key === 'h' || e.key === 'H') hint();
+});
+(function boot() {
+  let last = 0; try { last = +localStorage.getItem('stdg:river-cross:last') || 0; } catch (e) { }
+  const p = prog(); if (p[last]) { let n = 0; while (n < RC.PUZ.length && p[n]) n++; if (n < RC.PUZ.length) last = n; }
+  const h = /^#(\d+)$/.exec(location.hash); if (h) last = +h[1] - 1;
+  load(last);
+})();
+</script>
+</body>
+</html>

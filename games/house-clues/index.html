@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이웃집 추리 · STDGames</title>
+<meta name="claude:search" content="이웃집 추리: 생각하는 퍼즐. 규칙: 단서를 읽고, 집마다 누가 살고 무엇을 좋아하는지 표를 채운다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  :root { color-scheme: light dark; --sky1: #d9ecfb; --sky2: #f3f7f2; --land: #a9cf9a; --wall: #fff8ea; --wall2: #ecdfc4; --pane: #ffffff; --lit: #fff0b8; --mark: #ffe9a8; --off: #c9c6be; }
+  @media (prefers-color-scheme: dark) { :root { --sky1: #1a2638; --sky2: #202a33; --land: #34513a; --wall: #37342e; --wall2: #4d483f; --pane: #26282c; --lit: #6a5a22; --mark: #5b4c14; --off: #4a4f57; } }
+  .wrap { padding-bottom: 16px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0 0 6px; }
+  .bar .seg button { padding: 0 10px; font-size: 15px; white-space: nowrap; min-height: 40px; }
+  .clock { text-align: right; font-size: 13px; color: var(--muted); line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .clock b { display: block; font-size: 18px; color: var(--ink); line-height: 1.15; }
+  /* 동네 */
+  .street { display: flex; gap: 5px; justify-content: center; padding: 6px 5px 5px; border-radius: var(--radius); border: 1px solid var(--line); background: linear-gradient(var(--sky1), var(--sky2) 72%, var(--land) 72%); box-shadow: var(--shadow); }
+  .house { flex: 1; max-width: 104px; min-width: 0; display: flex; flex-direction: column; }
+  .slot { border: 0; background: none; padding: 0; margin: 0; cursor: pointer; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1.15; color: var(--ink); touch-action: manipulation; }
+  .roof { height: 42px; }
+  .roof svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .roof span { position: relative; padding-top: 13px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+  .roof.r2 span { color: #3b2c00; text-shadow: none; } .roof.none span { color: var(--muted); font-weight: 600; text-shadow: none; }
+  .body { margin: 0 4px; background: var(--wall); border: 1.5px solid var(--wall2); border-top: 0; padding: 3px; display: flex; flex-direction: column; gap: 3px; }
+  .win { height: 45px; border-radius: 7px; border: 1.5px solid var(--wall2); background: var(--pane); flex-direction: column; gap: 0; overflow: hidden; transition: background .25s; }
+  .win svg.ic { width: 25px; height: 25px; } .win b { font-size: 13px; font-weight: 600; white-space: nowrap; letter-spacing: -.3px; }
+  .win.none { border-style: dashed; color: var(--muted); }
+  .win .mini { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1px; } .win .mini svg.ic { width: 17px; height: 17px; }
+  .sel::after { content: ''; position: absolute; inset: -2px; border: 3px solid var(--accent); border-radius: 9px; pointer-events: none; } .roof.sel::after { inset: 1px 0 -1px; }
+  .tip { background: var(--mark) !important; } .roof.tip svg path.rf { stroke: var(--warn); stroke-width: 5; }
+  .num { text-align: center; font-size: 13px; font-weight: 700; line-height: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .won .win { background: var(--lit); } .won .house { animation: hop .25s ease-out both; }
+  @keyframes hop { 50% { transform: translateY(-5px); } }
+  /* 단서 */
+  .clues { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin: 7px 0; overflow: hidden; display: flex; flex-direction: column; }
+  .chead { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); padding: 0 4px 0 10px; min-height: 30px; border-bottom: 1px solid var(--line); }
+  .chead label { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; min-height: 40px; cursor: pointer; }
+  .chead input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .chead .box { width: 18px; height: 18px; border: 2px solid var(--muted); border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; line-height: 1; color: transparent; }
+  .chead input:checked + .box { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chead input:focus-visible + .box { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .list { overflow-y: auto; margin: 0; padding: 2px 0; list-style: none; overscroll-behavior: contain; }
+  .list li { display: flex; gap: 6px; padding: 4px 8px 4px 5px; font-size: 14px; line-height: 1.38; cursor: pointer; word-break: keep-all; border-left: 4px solid transparent; }
+  .list li i { font-style: normal; color: var(--muted); min-width: 17px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; padding-top: 1px; }
+  .list li.used span { text-decoration: line-through; color: var(--muted); }
+  .list li.bad { color: var(--bad); font-weight: 600; border-left-color: var(--bad); } .list li.bad i { color: var(--bad); } .list li.bad span { color: var(--bad); }
+  .list li.on { background: var(--mark); border-left-color: var(--warn); }
+  /* 고르기 */
+  .pick { min-height: 118px; }
+  .phead { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); line-height: 20px; margin: 0 2px 3px; white-space: nowrap; } .phead b { color: var(--ink); font-size: 14px; }
+  .opts { display: grid; gap: 5px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); max-width: 460px; margin: 0 auto; }
+  .opt { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); overflow: hidden; box-shadow: var(--shadow); }
+  .opt button { border: 0; background: none; cursor: pointer; padding: 0; width: 100%; touch-action: manipulation; }
+  .opt .go { height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; line-height: 1.2; position: relative; }
+  .opt .go svg { width: 28px; height: 28px; } .opt .go small { position: absolute; right: 3px; top: 1px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .opt .no { height: 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 16px; line-height: 1; background: var(--bg); }
+  .opt.here { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); } .opt.here .go { background: rgba(47,111,222,.17); } .opt.here .go::after { content: '✓'; position: absolute; left: 4px; top: 1px; color: var(--accent); font-weight: 800; }
+  .opt.x .go { opacity: .35; } .opt.x .no { background: var(--bad); color: #fff; font-weight: 700; } .opt.else .go { opacity: .5; }
+  .say { display: none; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 118px; background: var(--panel); border: 1.5px solid var(--warn); border-radius: var(--radius); padding: 9px 12px; }
+  .say p { margin: 0; font-size: 14.5px; line-height: 1.42; word-break: keep-all; } .say .two { display: grid; grid-template-columns: 1fr 1.5fr; gap: 8px; } .say .btn { min-height: 40px; }
+  #sayX { display: none; } .walking #sayX { display: block; } .walking .say .two { grid-template-columns: 1.1fr .8fr 1.1fr; } .walking .say { min-height: 130px; } .say .btn { padding: 0 6px; } .say small { font-size: 13px; color: var(--muted); font-weight: 700; margin-right: 6px; font-variant-numeric: tabular-nums; } .say.good { border-color: var(--good); }
+  .hinting .pick { display: none; } .hinting .say { display: flex; }
+  .acts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; } .acts .btn { padding: 0 4px; }
+  .toast { bottom: 196px; width: max-content; max-width: 92vw; text-align: center; }
+  @media (max-height: 740px) { .topbar { padding: 3px 12px; } .rule { display: none; } .win { height: 42px; } .win svg.ic { width: 23px; height: 23px; } .roof { height: 40px; } .clues { margin: 5px 0; } .acts { margin-top: 6px; } .list li { padding-top: 3px; padding-bottom: 3px; } .street { padding-top: 4px; padding-bottom: 2px; } }
+  @media (prefers-reduced-motion: reduce) { .won .house { animation: none; } .win { transition: none; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>이웃집 추리</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap" id="wrap">
+  <p class="rule">단서를 읽고, 집마다 누가 살고 무엇을 좋아하는지 표를 채운다.</p>
+  <div class="bar">
+    <div class="seg" id="lvSeg"><button data-l="daily">오늘</button><button data-l="easy">쉬움</button><button data-l="normal">보통</button><button data-l="hard">어려움</button></div>
+    <div class="clock"><b id="time">0:00</b><span id="best"></span></div>
+  </div>
+  <div class="street" id="street"></div>
+  <div class="clues"><div class="chead"><span id="chead">단서: 누르면 줄이 그어진다</span><label><input type="checkbox" id="live"><span class="box" aria-hidden="true">✓</span>바로 알려주기</label></div><ol class="list" id="list"></ol></div>
+  <div class="pick" id="pick"><div class="phead"><b id="ptitle"></b><span>그림은 놓기, ✕는 ‘아니다’ 표시</span></div><div class="opts" id="opts"></div></div>
+  <div class="say" id="say" role="status"><p id="sayP"></p><div class="two"><button class="btn" id="sayX">그만 보기</button><button class="btn" id="sayNo">닫기</button><button class="btn primary" id="sayGo"></button></div></div>
+  <div class="acts" id="acts"><button class="btn" id="undoBtn">되돌리기</button><button class="btn" id="checkBtn">검사</button><button class="btn" id="hintBtn">힌트</button></div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>집마다 지붕 색, 사는 사람, 동물, 음식(음료, 취미)이 하나씩 있고 모두 서로 다르다.</li>
+      <li>집의 칸을 누른 다음 아래에서 그림을 누르면 놓인다. 같은 그림을 다시 누르면 빠진다.</li>
+      <li>그림 아래 ✕는 ‘이 집은 아니다’라는 표시다. 쓰지 않아도 풀 수 있다.</li>
+      <li>‘이웃’과 ‘바로 옆집’은 딱 붙은 집이다. ‘왼쪽에 있다’, ‘사이 어딘가에 있다’는 떨어져 있어도 된다.</li>
+      <li>‘검사’를 누르면 지금 놓은 것과 어긋나는 단서가 빨갛게 바뀐다. ‘바로 알려주기’를 켜면 놓을 때마다 알려 준다.</li>
+      <li>힌트는 지금까지 놓은 것과 ✕ 표시를 보고, 다음에 알 수 있는 것과 그 까닭을 말해 준다. 힌트를 쓴 판은 시간 기록에 남지 않는다.</li>
+      <li>모든 문제는 답이 하나뿐이고, 찍지 않고 풀린다. 다 풀면 ‘풀이 보기’에서 까닭을 한 걸음씩 볼 수 있다. 키보드: 화살표, 숫자(놓기), Shift+숫자(✕), Ctrl+Z, H.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+// 이웃집 추리의 속: 문제 만들기, 풀이 세기, 사람처럼 풀기, 우리말 문장
+const HC = (function () {
+  'use strict';
+  // ===== 우리말 =====
+  const bat = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 > 0; };
+  const J = (w, a, b) => w + (bat(w) ? a : b);
+  const un = w => J(w, '은', '는'), iga = w => J(w, '이', '가'), eul = w => J(w, '을', '를'), wa = w => J(w, '과', '와');
+
+  // ===== 난수 (stdg.js의 rng와 같은 방식) =====
+  function hashStr(s) { let h = 1779033703 ^ s.length; for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } return h >>> 0; }
+  function Rand(seed) {
+    let a = hashStr(String(seed));
+    const f = () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const i = n => Math.floor(f() * n);
+    return { f, i, pick: l => l[i(l.length)], sh: l => { l = l.slice(); for (let k = l.length - 1; k > 0; k--) { const j = i(k + 1); [l[k], l[j]] = [l[j], l[k]]; } return l; } };
+  }
+
+  // ===== 갈래와 낱말 =====
+  // v: [꾸미는 꼴, 말하는 꼴, -지, -거나]
+  const CAT = {
+    roof: { name: '지붕', w: ['빨간', '파란', '노란', '초록', '보라'] },
+    who: { name: '사람', w: ['지우', '하늘', '도윤', '서아', '이안', '유진', '시온', '다온'] },
+    pet: { name: '동물', w: ['고양이', '강아지', '토끼', '거북이', '앵무새', '금붕어'], v: ['기르는', '기른다', '기르지', '기르거나'] },
+    food: { name: '음식', w: ['빵', '사과', '떡', '국수', '수박', '김밥'], v: ['좋아하는', '좋아한다', '좋아하지', '좋아하거나'] },
+    drink: { name: '음료', w: ['우유', '주스', '차', '코코아', '물'], v: ['마시는', '마신다', '마시지', '마시거나'] },
+    hobby: { name: '취미', w: ['그림', '피아노', '축구', '책', '사진', '노래'], vs: [['그리는', '그린다', '그리지', '그리거나'], ['치는', '친다', '치지', '치거나'], ['하는', '한다', '하지', '하거나'], ['읽는', '읽는다', '읽지', '읽거나'], ['찍는', '찍는다', '찍지', '찍거나'], ['부르는', '부른다', '부르지', '부르거나']] },
+  };
+  const base = it => bat(it.w) ? it.w + '이' : it.w;                           // 하늘이, 지우
+  const posWord = (k, n) => k === 0 ? '맨 왼쪽' : k === n - 1 ? '맨 오른쪽' : n % 2 && k === n >> 1 ? '가운데' : `${k + 1}번`;
+  // 집을 가리키는 말: 빨간 지붕 집, 하늘이네 집, 고양이를 기르는 집
+  const np = it => it.c === 'pos' ? posWord(it.i, it.n) + ' 집' : it.c === 'roof' ? it.w + ' 지붕 집' : it.c === 'who' ? base(it) + '네 집' : `${eul(it.w)} ${it.v[0]} 집`;
+  const man = it => it.c === 'who' ? base(it) : it.c === 'pos' || it.c === 'roof' ? np(it) + '에 사는 사람' : `${eul(it.w)} ${it.v[0]} 사람`;
+
+  // 'S는 P다 / P가 아니다'
+  function tell(S, P, neg, alt) {
+    if (P.c === 'roof') return `${un(np(S))} ${P.w} 지붕이${neg ? ' 아니' : ''}다.`;
+    if (P.c === 'who') return `${np(S)}에는 ${iga(base(P))} ${neg ? '살지 않는다' : '산다'}.`;
+    if (P.c === 'pos') { const w = posWord(P.i, P.n); return `${un(np(S))} ${neg ? iga(w) + ' 아니다' : J(w, '이다', '다')}.`; }
+    if (alt && P.c === 'pet') return `${np(S)}에는 ${iga(P.w)} ${neg ? '없다' : '있다'}.`;
+    const s = (S.c === 'roof' || S.c === 'pos') && P.c !== 'food' ? np(S) + '에서는' : un(man(S));
+    return `${s} ${eul(P.w)} ${neg ? P.v[2] + ' 않는다' : P.v[1]}.`;
+  }
+  // 'S는 P 아니면 Q다' (P와 Q는 같은 갈래)
+  function tellTwo(S, P, Q, neg) {
+    if (P.c === 'roof') return neg ? `${un(np(S))} ${P.w} 지붕도 ${Q.w} 지붕도 아니다.` : `${un(np(S))} ${P.w} 지붕 아니면 ${Q.w} 지붕이다.`;
+    if (P.c === 'who') {
+      if (S.c === 'roof' || S.c === 'pos') return neg ? `${np(S)}에는 ${base(P)}도 ${base(Q)}도 살지 않는다.` : `${np(S)}에는 ${base(P)} 아니면 ${iga(base(Q))} 산다.`;
+      return neg ? `${un(S.w)} ${base(P)}도 ${base(Q)}도 ${S.v[2]} 않는다.` : `${un(S.w)} ${base(P)} 아니면 ${iga(base(Q))} ${S.v[1]}.`;
+    }
+    const s = (S.c === 'roof' || S.c === 'pos') && P.c !== 'food' ? np(S) + '에서는' : un(man(S));
+    if (P.c === 'hobby') return neg ? `${s} ${eul(P.w)} ${P.v[2]}도 ${eul(Q.w)} ${Q.v[2]}도 않는다.` : `${s} ${eul(P.w)} ${P.v[3]} ${eul(Q.w)} ${Q.v[1]}.`;
+    return neg ? `${s} ${P.w}도 ${Q.w}도 ${P.v[2]} 않는다.` : `${s} ${P.w} 아니면 ${eul(Q.w)} ${P.v[1]}.`;
+  }
+  const half = (S, P) => P.c === 'roof' ? `${P.w} 지붕이거나` : `${eul(P.w)} ${P.v[3]}`;     // '지우네 집은 빨간 지붕이거나 고양이를 기른다'
+  const RANK = { pos: 0, who: 1, roof: 2, pet: 3, food: 4, drink: 4, hobby: 4 };
+  function sentence(p, cl, R) {
+    const A = p.items[cl.a], B = cl.b === undefined ? null : p.items[cl.b], C = cl.c === undefined ? null : p.items[cl.c];
+    switch (cl.k) {
+      case 'same': case 'diff': {
+        let S = A, P = B; if (RANK[S.c] > RANK[P.c]) [S, P] = [P, S];
+        if (S.c === 'pos' && R.i(2)) [S, P] = [P, S];                              // '맨 왼쪽 집에는 지우가 산다' / '지우네 집은 맨 왼쪽이다'
+        if (S.c === 'who' && P.c === 'roof' && cl.k === 'same' && !R.i(3)) [S, P] = [P, S];
+        return tell(S, P, cl.k === 'diff', !R.i(3));
+      }
+      case 'right': return `${un(np(A))} ${np(B)} 바로 오른쪽이다.`;
+      case 'left': return `${un(np(A))} ${np(B)} 바로 왼쪽이다.`;
+      case 'adj': return R.i(2) ? `${wa(np(A))} ${un(np(B))} 이웃이다.` : `${un(np(A))} ${np(B)}의 바로 옆집이다.`;
+      case 'far': return R.i(2) ? `${wa(np(A))} ${un(np(B))} 이웃이 아니다.` : `${wa(np(A))} ${un(np(B))} 붙어 있지 않다.`;
+      case 'before': return `${un(np(A))} ${np(B)}보다 왼쪽에 있다.`;
+      case 'after': return `${un(np(A))} ${np(B)}보다 오른쪽에 있다.`;
+      case 'gap': return `${wa(np(A))} ${np(B)} 사이에는 집이 딱 한 채 있다.`;
+      case 'end': return `${un(np(A))} 맨 왼쪽 아니면 맨 오른쪽이다.`;
+      case 'noEnd': return A.v && A.c !== 'food' && R.i(2) ? `양쪽 끝 집에서는 ${eul(A.w)} ${A.v[2]} 않는다.` : `${un(np(A))} 양쪽 끝에 있지 않다.`;
+      case 'mid': return `${un(np(A))} ${wa(np(B))} ${np(C)} 사이 어딘가에 있다.`;
+      case 'or': return tellTwo(A, B, C, false);
+      case 'nor': return tellTwo(A, B, C, true);
+      case 'xor': { let P = B, Q = C; if (Q.c === 'roof') [P, Q] = [Q, P]; return P.c === 'roof' ? `${un(np(A))} ${half(A, P)} ${eul(Q.w)} ${Q.v[0]} 집이다. 둘 다는 아니다.` : `${un(man(A))} ${half(A, P)} ${eul(Q.w)} ${Q.v[1]}. 둘 다는 아니다.`; }
+    }
+    return '';
+  }
+
+  // ===== 단서의 뜻 =====
+  // 두 집 번호 x(앞의 것), y(뒤의 것) 사이의 관계
+  const REL = { same: (x, y) => x === y, diff: (x, y) => x !== y, right: (x, y) => x === y + 1, left: (x, y) => x === y - 1, adj: (x, y) => Math.abs(x - y) === 1, far: (x, y) => Math.abs(x - y) > 1, before: (x, y) => x < y, after: (x, y) => x > y, gap: (x, y) => Math.abs(x - y) === 2 };
+  const TRI = { mid: (x, y, z) => (y < x && x < z) || (z < x && x < y), or: (x, y, z) => y !== z && (x === y || x === z), nor: (x, y, z) => y !== z && x !== y && x !== z, xor: (x, y, z) => (x === y) !== (x === z) };
+  const ONE = { end: (x, n) => x === 0 || x === n - 1, noEnd: (x, n) => x > 0 && x < n - 1 };
+  const SUP = {}; // SUP[관계][뒤집음][x] = 받쳐 주는 y들의 비트
+  for (const k in REL) SUP[k] = [0, 1].map(r => [0, 1, 2, 3, 4].map(x => { let m = 0; for (let y = 0; y < 5; y++) if (r ? REL[k](y, x) : REL[k](x, y)) m |= 1 << y; return m; }));
+  const holds = (cl, s, n) => ONE[cl.k] ? ONE[cl.k](s[cl.a], n) : TRI[cl.k] ? TRI[cl.k](s[cl.a], s[cl.b], s[cl.c]) : REL[cl.k](s[cl.a], s[cl.b]);
+
+  const bits = m => { let c = 0; while (m) { m &= m - 1; c++; } return c; };
+  const low = m => 31 - Math.clz32(m & -m);
+  const list = m => { const r = []; for (let i = 0; i < 5; i++) if (m >> i & 1) r.push(i); return r; };
+
+  // 관계마다 '이 자리들에 있다면 짝은 어디에 있을 수 있나'를 미리 적어 둔다 (자리 비트 32가지)
+  const UNI = {}; for (const k in SUP) UNI[k] = SUP[k].map(t => Array.from({ length: 32 }, (_, m) => list(m).reduce((u, x) => u | t[x], 0)));
+  const MEMO = {}; for (const k in TRI) MEMO[k] = new Int32Array(32768).fill(-1);
+  function tri(k, A, B, C) { // 세 자리 비트 가운데 쓸 수 있는 것만 남긴 값
+    const q = A | B << 5 | C << 10; let r = MEMO[k][q]; if (r >= 0) return r; const f = TRI[k]; let a = 0, b = 0, c = 0;
+    for (const x of list(A)) for (const y of list(B)) for (const z of list(C)) if (f(x, y, z)) { a |= 1 << x; b |= 1 << y; c |= 1 << z; }
+    return (MEMO[k][q] = a | b << 5 | c << 10);
+  }
+  // 단서 하나만 보고 지울 수 있는 자리를 지운다. D를 바꾸고, 바뀐 것의 번호를 돌려준다. 빈 자리가 생기면 null
+  const NONE = [];
+  function revise(cl, D, n) {
+    const i = cl.a, j = cl.b, A = D[i];
+    if (ONE[cl.k]) { const e = 1 | 1 << (n - 1), a = A & (cl.k === 'end' ? e : ~e); if (!a) return null; if (a === A) return NONE; D[i] = a; return [i]; }
+    const B = D[j];
+    if (TRI[cl.k]) {
+      const h = cl.c, C = D[h], r = tri(cl.k, A, B, C), a = r & 31, b = r >> 5 & 31, c = r >> 10; if (!a) return null; if (a === A && b === B && c === C) return NONE;
+      D[i] = a; D[j] = b; D[h] = c; const ch = []; if (a !== A) ch.push(i); if (b !== B) ch.push(j); if (c !== C) ch.push(h); return ch;
+    }
+    const u = UNI[cl.k], a = A & u[1][B], b = B & u[0][a]; if (!a || !b) return null; if (a === A && b === B) return NONE;
+    D[i] = a; D[j] = b; const ch = []; if (a !== A) ch.push(i); if (b !== B) ch.push(j); return ch;
+  }
+  // 갈래 안에서 하나만 남은 자리 정리. 안 되면 false
+  function tidy(p, D) {
+    const n = p.n, all = (1 << n) - 1;
+    for (let again = true; again;) {
+      again = false;
+      for (let c = 0; c < p.cats.length; c++) {
+        let one = 0, two = 0, seen = 0;
+        for (let i = 0; i < n; i++) { const m = D[c * n + i]; if (!m) return false; two |= seen & m; seen |= m; if (!(m & (m - 1))) { if (one & m) return false; one |= m; } }
+        if (seen !== all) return false; const solo = seen & ~two;
+        for (let i = 0; i < n; i++) { const q = c * n + i, m = D[q]; let v = m; if (m & (m - 1)) { v = m & ~one; const h = v & solo; if (h) { if (h & (h - 1)) return false; v = h; } if (!v) return false; } if (v !== m) { D[q] = v; again = true; } }
+      }
+    }
+    return true;
+  }
+  function settle(p, D, cls) { if (!tidy(p, D)) return false; for (let again = true; again;) { again = false; for (const cl of cls) { const ch = revise(cl, D, p.n); if (!ch) return false; if (ch.length) { again = true; if (!tidy(p, D)) return false; } } } return true; }
+  const fresh = p => { const D = new Int32Array(p.items.length), all = (1 << p.n) - 1; p.items.forEach((it, i) => { D[i] = it.c === 'pos' ? 1 << it.i : all; }); return D; };
+  // 풀이가 몇 개인지 lim까지 센다
+  function count(p, cls, lim) {
+    let k = 0; const N = p.cats.length * p.n;
+    (function go(D) {
+      if (!settle(p, D, cls)) return; let b = -1, bn = 9; for (let i = 0; i < N; i++) { const c = bits(D[i]); if (c > 1 && c < bn) { bn = c; b = i; } }
+      if (b < 0) { k++; return; } for (const x of list(D[b])) { const E = D.slice(); E[b] = 1 << x; go(E); if (k >= lim) return; }
+    })(fresh(p)); return k;
+  }
+
+  // ===== 사람처럼 한 걸음씩 =====
+  // 걸음: {t:'one'|'clue'|'pair'|'try', clue:[번호], item, at:놓을 집 | -1, cut:지운 자리 비트, text}
+  const num = k => `${k + 1}번`;
+  const nums = (m, j) => list(m).map(num).join(j || ', ');
+  const orNums = m => { const l = list(m).map(num); return l.length < 2 ? l[0] : l.slice(0, -1).map((w, i) => i === l.length - 2 ? w + '이나' : w + ',').join(' ') + ' ' + l[l.length - 1]; };
+  const notNums = m => { const l = list(m).map(num); return l.length < 2 ? l[0] + '이' : l.slice(0, -1).map(w => w + '도').join(' ') + ' ' + l[l.length - 1] + '도'; };
+  const name = it => np(it), word = it => it.c === 'roof' ? it.w + ' 지붕' : it.c === 'who' ? base(it) : it.w; // 빨간 지붕, 하늘이, 고양이
+  function because(p, ci, D, x, cut, left) { // 단서 ci 때문에 x가 cut 자리에 갈 수 없는 까닭
+    const cl = p.clues[ci], X = p.items[x], at = bits(left) === 1 ? low(left) : -1, head = `단서 ${ci + 1}: `, end = at >= 0 ? `${un(name(X))} ${num(at)}이다.` : `${un(name(X))} ${notNums(cut)} 아니다.`;
+    if (cl.k === 'noEnd') return head + `${un(name(X))} 양쪽 끝이 아니니 ${at >= 0 ? `남은 곳은 ${num(at)}뿐이다.` : `${notNums(cut)} 아니다.`}`;
+    if (cl.k === 'end') return head + `${un(name(X))} 양쪽 끝 가운데 하나다. ${at >= 0 ? `${num(at)}만 남는다.` : `${notNums(cut)} 아니다.`}`;
+    if (TRI[cl.k]) {
+      const O = [cl.a, cl.b, cl.c].filter(i => i !== x), A = p.items[cl.a];
+      if ((cl.k === 'or' || cl.k === 'nor') && A.c === 'pos') return head + (cl.k === 'nor' ? `${un(name(X))} ${num(A.i)}이 아니다.${at >= 0 ? ` ${num(at)}만 남는다.` : ''}` : `${num(A.i)}에는 ${O.length && D[O.find(i => i !== cl.a)] >> A.i & 1 ? '' : '다른 하나가 올 수 없으니 '}${iga(name(X))} 와야 한다.`);
+      if (cl.k === 'nor') { const y = O.find(i => bits(D[i]) === 1 && (D[i] & cut)); if (y !== undefined) return head + `${iga(name(p.items[y]))} ${num(low(D[y]))}이니 ${end}`; }
+      if (cl.k === 'or' && x === cl.a) return head + `${iga(name(X))} ${orNums(cut)}이면 두 가지가 다 맞지 않는다. 그러니 ${end}`;
+      if (cl.k === 'mid' && x === cl.a && !(cut & ~(1 | 1 << (p.n - 1)))) return head + `사이에 있으려면 양쪽에 집이 하나씩은 있어야 한다. 그러니 ${end}`;
+      if (cl.k === 'mid' && x === cl.a && O.every(i => bits(D[i]) === 1)) return head + `${wa(num(low(D[O[0]])))} ${num(low(D[O[1]]))} 사이에 있어야 하니 ${end}`;
+      return head + `${iga(name(X))} ${orNums(cut)}이면 이 단서를 맞출 수 없다. 그러니 ${end}`;
+    }
+    const y = cl.a === x ? cl.b : cl.a, Y = p.items[y], set = bits(D[y]) === 1, k = low(D[y]), where = `${iga(name(Y))} ${num(k)}이니 `;
+    if (Y.c === 'pos') return head + (cl.k === 'same' ? `${un(name(X))} ${num(k)}이다.` : `${un(name(X))} ${num(k)}이 아니다.${at >= 0 ? ` ${num(at)}만 남는다.` : ''}`);
+    if (cl.k === 'same') return head + (set ? where + `${name(X)}도 ${num(k)}이다.` : at >= 0 ? `${wa(name(Y))} ${un(name(X))} 같은 집이다. 둘이 함께 들어갈 곳은 ${num(at)}뿐이다.` : `${un(name(Y))} ${notNums(cut)} 아니다. 같은 집인 ${name(X)}도 마찬가지다.`);
+    if (set) {
+      const right = (cl.k === 'right') === (cl.a === x);
+      if (cl.k === 'right' || cl.k === 'left') return head + where + `${un(name(X))} 바로 ${right ? '오른쪽' : '왼쪽'}인 ${num(at)}이다.`;
+      if (cl.k === 'adj') return head + where + (at >= 0 ? `${un(name(X))} 그 바로 옆인데, 남은 곳은 ${num(at)}뿐이다.` : `${un(name(X))} 그 바로 옆인 ${orNums(left)}이다.`);
+      return head + where + end;
+    }
+    return head + `${iga(name(X))} ${orNums(cut)}이면 ${iga(name(Y))} 들어갈 자리가 없다. 그러니 ${end}`;
+  }
+  // D: 지금까지 아는 것. 다음으로 할 수 있는 가장 쉬운 걸음을 찾는다. top: 어디까지 쓸지 (1 단서 하나, 2 짝, 3 두 단서를 함께)
+  function step(p, D, top) {
+    const n = p.n, N = p.cats.length * n;
+    // 1. 자리가 하나만 남은 것
+    const fixed = i => bits(D[i]) === 1 && p.known(i);
+    for (let i = 0; i < N; i++) if (!fixed(i) && bits(D[i]) === 1) return { t: 'one', clue: [], item: i, at: low(D[i]), cut: 0, text: `${iga(name(p.items[i]))} 될 수 있는 곳은 ${num(low(D[i]))}뿐이다. 다른 집은 이미 찼거나 ✕다.` };
+    for (let c = 0; c < p.cats.length; c++) for (let h = 0; h < n; h++) { const l = []; for (let i = c * n; i < c * n + n; i++) if (D[i] >> h & 1) l.push(i); if (l.length === 1 && !fixed(l[0])) return { t: 'one', clue: [], item: l[0], at: h, cut: 0, text: `${num(h)} 집에 남은 ${J(CAT[p.cats[c]].name, '은', '는')} ${word(p.items[l[0]])}뿐이다.` }; }
+    // 2. 단서 하나로 알 수 있는 것: 놓을 수 있는 것을 먼저, 그다음은 남는 자리가 적은 것
+    let best = null;
+    p.clues.forEach((cl, ci) => {
+      const E = D.slice(), ch = revise(cl, E, n); if (!ch) return;
+      for (const i of ch) { const left = bits(E[i]), v = (left === 1 ? 0 : 10 + left) + (TRI[cl.k] ? 1 : 0) + ci * 0.01; if (!best || v < best.v) best = { v, t: 'clue', clue: [ci], item: i, at: left === 1 ? low(E[i]) : -1, cut: D[i] & ~E[i], left: E[i] }; }
+    });
+    if (best) { best.text = because(p, best.clue[0], D, best.item, best.cut, best.left); return best; }
+    if (top < 2) return null;
+    // 3. 같은 갈래의 둘이 두 자리를 나눠 가진다
+    for (let c = 0; c < p.cats.length; c++) {
+      const s = c * n;
+      for (let i = s; i < s + n; i++) if (bits(D[i]) === 2) for (let j = i + 1; j < s + n; j++) if (D[i] === D[j]) for (let k = s; k < s + n; k++) if (k !== i && k !== j && D[k] & D[i]) { const cut = D[k] & D[i], left = D[k] & ~D[i], X = p.items[k]; return { t: 'pair', clue: [], item: k, at: bits(left) === 1 ? low(left) : -1, cut, text: `${wa(name(p.items[i]))} ${iga(name(p.items[j]))} ${nums(D[i], '과 ')}을 나눠 가진다. 그러니 ${bits(left) === 1 ? `${un(name(X))} ${num(low(left))}이다.` : `${un(name(X))} ${notNums(cut)} 아니다.`}` }; }
+      for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) { const m = 1 << a | 1 << b, l = []; for (let i = s; i < s + n; i++) if (D[i] & m) l.push(i); if (l.length !== 2) continue; for (const k of l) if (D[k] & ~m) { const X = p.items[k], cut = D[k] & ~m; return { t: 'pair', clue: [], item: k, at: -1, cut, text: `${num(a)}과 ${num(b)}에 올 수 있는 ${un(CAT[p.cats[c]].name)} ${wa(word(p.items[l[0]]))} ${word(p.items[l[1]])}뿐이다. 그러니 ${un(name(X))} ${notNums(cut)} 아니다.` }; } }
+    }
+    if (top < 3) return null;
+    // 4. 놓아 보면 두 단서를 함께 맞출 수 없는 자리
+    let tryBest = null;
+    for (let i = 0; i < N; i++) if (bits(D[i]) > 1) for (const h of list(D[i])) {
+      const E = D.slice(); E[i] = 1 << h; if (settle(p, E.slice(), p.clues)) continue;
+      const cs = p.clues.map((_, k) => k); let hit = null;
+      for (let a = 0; a < cs.length && !hit; a++) for (let b = a + 1; b < cs.length; b++) if (!settle(p, E.slice(), [p.clues[a], p.clues[b]])) { hit = [a, b]; break; }
+      if (!hit) { if (top > 3) for (let a = 0; a < cs.length && !hit; a++) for (let b = a + 1; b < cs.length && !hit; b++) for (let c = b + 1; c < cs.length; c++) if (!settle(p, E.slice(), [p.clues[a], p.clues[b], p.clues[c]])) { hit = [a, b, c]; break; } if (!hit) { if (top > 3) hit = cs; else continue; } }
+      const left = D[i] & ~(1 << h), v = hit.length * 10 + bits(left); if (!tryBest || v < tryBest.v) tryBest = { v, t: 'try', clue: hit, item: i, at: bits(left) === 1 ? low(left) : -1, cut: 1 << h, left };
+    }
+    if (!tryBest) return null;
+    const X = p.items[tryBest.item];
+    tryBest.text = `${iga(name(X))} ${num(low(tryBest.cut))}이면 ${join(tryBest.clue)} 함께 맞출 수 없다. 그러니 ${tryBest.at >= 0 ? `${un(name(X))} ${num(tryBest.at)}이다.` : `${num(low(tryBest.cut))}이 아니다.`}`;
+    return tryBest;
+  }
+  const bat2 = n => [0, 1, 3, 6, 7, 8].includes(n % 10); // 숫자를 읽을 때 받침이 있는가 (영, 일, 삼, 육, 칠, 팔, 십)
+
+  // '단서 2와 단서 5를'
+  const join = cs => cs.length > 3 ? '단서들을' : cs.map((c, i) => `단서 ${c + 1}` + (i === cs.length - 1 ? (bat2(c + 1) ? '을' : '를') : i === cs.length - 2 ? (bat2(c + 1) ? '과' : '와') : ',')).join(' ');
+  // D에서 함께 맞출 수 없는 가장 적은 단서 묶음
+  function clash(p, D) {
+    const m = p.clues.length, no = l => !settle(p, D.slice(), l.map(i => p.clues[i]));
+    for (let a = 0; a < m; a++) if (no([a])) return [a];
+    for (let a = 0; a < m; a++) for (let b = a + 1; b < m; b++) if (no([a, b])) return [a, b];
+    for (let a = 0; a < m; a++) for (let b = a + 1; b < m; b++) for (let c = b + 1; c < m; c++) if (no([a, b, c])) return [a, b, c];
+    return p.clues.map((_, i) => i);
+  }
+  // 처음부터 끝까지 사람처럼 풀어 보고 쓴 걸음을 센다
+  function grade(p, top) {
+    const D = fresh(p), N = p.cats.length * p.n, done = new Set(), g = { one: 0, clue: 0, put: 0, pair: 0, try: 0, steps: 0 }; const q = Object.assign({}, p, { known: i => done.has(i) });
+    while (done.size < N) {
+      const s = step(q, D, top); if (!s || g.steps > 300) return null; g[s.t]++; g.steps++;
+      if (s.at >= 0) { g.put++; done.add(s.item); const c = ((s.item / p.n) | 0) * p.n; for (let i = c; i < c + p.n; i++) D[i] = i === s.item ? 1 << s.at : D[i] & ~(1 << s.at); } else D[s.item] &= ~s.cut;
+      for (let i = 0; i < N; i++) if (!D[i]) return null;
+    }
+    g.sol = Array.from(D).slice(0, N).map(low); return g;
+  }
+
+  // ===== 문제 만들기 =====
+  const LV = {
+    easy: { n: 3, cats: R => ['roof', 'who', R.pick(['pet', 'food', 'drink'])], top: 1, w: { same: 4, diff: 3, right: 3, left: 3, adj: 2, before: 2, after: 2, or: 2, far: 1, end: 1 }, max: { same: 2, diff: 2 }, pos: 1, look: 2, clues: [4, 6], ok: g => g.steps <= 13 },
+    normal: { n: 4, cats: R => ['roof', 'who', 'pet', R.pick(['food', 'drink', 'hobby'])], top: 1, w: { same: 4, diff: 2, right: 3, left: 3, adj: 3, before: 2, after: 2, gap: 2, mid: 2, noEnd: 2, end: 2, or: 3, nor: 2, far: 1 }, max: { same: 3, diff: 2 }, pos: 2, look: 5, clues: [6, 9], ok: g => g.steps >= 18 && g.steps <= 36 },
+    hard: { n: 5, cats: R => ['roof', 'who', 'pet', R.pick(['food', 'drink', 'hobby'])], top: 3, w: { same: 3, diff: 1, right: 3, left: 3, adj: 4, before: 2, after: 2, gap: 3, mid: 2, noEnd: 1, end: 2, or: 3, nor: 2, far: 2, xor: 1 }, max: { same: 3, diff: 2, xor: 1 }, pos: 2, look: 7, clues: [8, 12], ok: g => g.pair + g.try >= 1 && g.try <= 4 },
+  };
+  const FORCE = { same: 5, right: 4, left: 4, gap: 3.4, adj: 3, mid: 2.6, or: 2.6, end: 2.6, before: 2, after: 2, xor: 2, noEnd: 1.4, nor: 1.5, far: 1.5, diff: 1 };
+  function make(lv, seed, log, lim) { // lim: 몇 번까지 새로 짜 볼지
+    const L = LV[lv], R = Rand(lv + ':' + seed), kinds = []; for (const k in L.w) for (let i = 0; i < L.w[k]; i++) kinds.push(k);
+    for (let t = 0; t < (lim || 400); t++) {
+      const n = L.n, cats = L.cats(R), items = [], sol = [];
+      cats.forEach(c => { const w = R.sh(CAT[c].w.map((_, i) => i)).slice(0, n), h = R.sh([0, 1, 2, 3, 4].slice(0, n)); w.forEach((x, i) => { items.push({ c, i, w: CAT[c].w[x], x, v: CAT[c].vs ? CAT[c].vs[x] : CAT[c].v }); sol.push(h[i]); }); });
+      const N = items.length; for (let k = 0; k < n; k++) { items.push({ c: 'pos', i: k, n, w: posWord(k, n) }); sol.push(k); }
+      const p = { lv, n, cats, items, sol: sol.slice(0, N), clues: [], seed, known: () => false }, used = new Set(), cnt = {}, same = (a, b) => ((a / n) | 0) === ((b / n) | 0);
+      const draw = () => {
+        const k = R.pick(kinds); if ((cnt[k] || 0) >= (L.max[k] || 2)) return null; const a = R.i(N), cl = { k, a };
+        if (k === 'same' || k === 'diff') { cl.b = cnt.pos >= L.pos || R.i(4) ? R.i(N) : N + R.i(n); if (same(a, cl.b)) return null; if (cl.b >= N && k === 'same' && cnt.posIs) return null; }
+        else if (k === 'or' || k === 'nor') { const s = R.i(6) ? a : N + R.i(n), c = R.i(cats.length) * n, [b, d] = R.sh([0, 1, 2, 3, 4].slice(0, n)); cl.a = s; if (s < N && same(s, c)) return null; if (s >= N && cnt.pos >= L.pos) return null; cl.b = c + Math.min(b, d); cl.c = c + Math.max(b, d); if (R.i(2)) [cl.b, cl.c] = [cl.c, cl.b]; }
+        else if (k === 'xor') { const w = cats.indexOf('who') * n; cl.a = w + R.i(n); cl.b = R.i(N); cl.c = R.i(N); if (same(cl.b, cl.c) || same(cl.b, w) || same(cl.c, w)) return null; }
+        else if (k === 'mid') { cl.b = R.i(N); cl.c = R.i(N); if (new Set([cl.a, cl.b, cl.c]).size < 3) return null; }
+        else if (k === 'far') { cl.b = R.i(N); if (a === cl.b || !same(a, cl.b)) return null; }
+        else if (!ONE[k]) { cl.b = R.i(N); if (a === cl.b) return null; if (same(a, cl.b) && R.i(3)) return null; }
+        if (!holds(cl, sol, n)) return null; const key = [cl.a, cl.b, cl.c].filter(x => x !== undefined).sort((x, y) => x - y).join(); if (used.has(key) && k !== 'or') return null;
+        return { cl, key };
+      };
+      // 뽑은 몇 개 가운데 자리를 가장 많이 줄이는 단서를 골라 쌓는다
+      let one = false, D0 = fresh(p); const size = D => { let k = 0; for (let i = 0; i < N; i++) k += bits(D[i]); return k; };
+      while (p.clues.length < L.clues[1] + 7) {
+        let best = null; for (let k = 0, got = 0; k < 60 && got < L.look; k++) { const d = draw(); if (!d) continue; const E = D0.slice(); if (!settle(p, E, p.clues.concat(d.cl))) continue; got++; const v = size(E); if (!best || v < best.v) best = { v, d, E }; }
+        if (!best) break; const d = best.d; D0 = best.E; p.clues.push(d.cl); used.add(d.key); cnt[d.cl.k] = (cnt[d.cl.k] || 0) + 1; if (d.cl.b >= N || d.cl.a >= N) { cnt.pos = (cnt.pos || 0) + 1; if (d.cl.k === 'same') cnt.posIs = 1; }
+        if (p.clues.length >= L.clues[0] && (best.v === N || count(p, p.clues, 2) === 1)) { one = true; break; }
+      }
+      if (!one) { if (log) log.many++; continue; }
+      // 없어도 되는 단서를 모두 뺀다: 남은 단서는 하나라도 빠지면 답이 여러 개가 된다
+      // 알려 주는 것이 적은 단서부터 빼 보면 적은 수의 알찬 단서가 남는다
+      const weak = p.clues.map(cl => [FORCE[cl.k] + R.f() * 1.2, cl]).sort((a, b) => a[0] - b[0]);
+      for (const [, cl] of weak) { const l = p.clues.filter(x => x !== cl); if (count(p, l, 2) === 1) p.clues = l; }
+      if (p.clues.length < L.clues[0] || p.clues.length > L.clues[1]) { if (log) log.len++; continue; }
+      const g = grade(p, L.top); if (!g) { if (log) log.hard++; continue; } if (!L.ok(g)) { if (log) log.ok++; continue; }
+      p.clues = R.sh(p.clues); const g2 = grade(p, L.top); if (!g2 || !L.ok(g2)) { if (log) log.ok++; continue; }
+      p.clues.forEach(cl => { cl.s = sentence(p, cl, R); }); if (new Set(p.clues.map(c => c.s)).size < p.clues.length) continue;
+      p.g = g2; p.tries = t + 1; return p;
+    }
+    return null;
+  }
+
+  // ===== 놀이에서 쓰는 것 =====
+  // put: 집·갈래마다 놓은 것(-1 빈칸), no: 집·갈래마다 ✕한 것의 비트
+  function known(p, put, no) { // 놓은 것과 ✕로 아는 자리
+    const D = fresh(p), n = p.n;
+    for (let c = 0; c < p.cats.length; c++) for (let h = 0; h < n; h++) { const v = put[c * n + h]; for (let i = 0; i < n; i++) { const q = c * n + i; if (no[c * n + h] >> i & 1) D[q] &= ~(1 << h); if (v >= 0) { if (i === v) D[q] &= 1 << h; else D[q] &= ~(1 << h); } } }
+    return D;
+  }
+  // 놓은 것만 보고 이미 맞을 수 없는 단서
+  function broken(p, put) { const D = known(p, put, new Array(put.length).fill(0)); return p.clues.map((cl, i) => i).filter(i => !revise(p.clues[i], D.slice(), p.n)); }
+  // 힌트: 잘못 놓은 것이 있으면 그것부터, 아니면 다음 걸음
+  function hint(p, put, no) {
+    const n = p.n, cat = s => (s / n) | 0;
+    const off = []; for (let s = 0; s < put.length; s++) if (put[s] >= 0 && p.sol[cat(s) * n + put[s]] !== s % n) off.push(s);
+    if (off.length) { // 왜 안 맞는지 말할 수 있는 것을 먼저 고른다: 바로 어긋난 단서, 그다음은 함께 맞출 수 없는 두세 단서
+      const b = broken(p, put), it = s => cat(s) * n + put[s], has = (i, s) => [p.clues[i].a, p.clues[i].b, p.clues[i].c].includes(it(s));
+      let s = off[0], cl = []; for (const i of b) { const t = off.find(x => has(i, x)); if (t !== undefined) { s = t; cl = [i]; break; } }
+      if (!cl.length) { const D = known(p, put, new Array(put.length).fill(0)); if (!settle(p, D.slice(), p.clues)) cl = clash(p, D); if (cl.length > 3) cl = []; const t = off.find(x => cl.some(i => has(i, x))); if (t !== undefined) s = t; }
+      return { t: 'wrong', slot: s, clue: cl, item: it(s), at: -1, text: `${num(s % n)} 집에 놓은 ${iga(word(p.items[it(s)]))} 맞지 않는다.${!cl.length ? (b.length ? '' : ' 바로 어긋나는 단서는 없지만, 이대로면 끝까지 채울 수 없다.') : cl.length === 1 ? ` 단서 ${cl[0] + 1}${bat2(cl[0] + 1) ? '과' : '와'} 다시 비교해 보자.` : ` 이대로면 ${join(cl)} 함께 맞출 수 없다.`}` };
+    }
+    for (let s = 0; s < put.length; s++) if (put[s] < 0) for (let i = 0; i < n; i++) if (no[s] >> i & 1 && p.sol[cat(s) * n + i] === s % n) return { t: 'unx', slot: s, item: cat(s) * n + i, clue: [], at: -1, text: `${num(s % n)} 집에 ${word(p.items[cat(s) * n + i])} ✕를 했는데, 그 자리가 맞을 수 있다.` };
+    const D = known(p, put, no), q = Object.assign({}, p, { known: i => put[cat(i) * n + p.sol[i]] === i % n });
+    return step(q, D, 4);
+  }
+  return { CAT, LV, REL, TRI, ONE, Rand, make, count, grade, known, broken, hint, holds, np, word, bits, low, list, sentence, J, bat, posWord };
+})();
+if (typeof module !== 'undefined') module.exports = HC;
+</script>
+<script>
+'use strict';
+const SLUG = 'house-clues';
+STDG.init(SLUG);
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem('stdg:' + SLUG + ':' + k)); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('stdg:' + SLUG + ':' + k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } },
+};
+// 어려움은 만드는 데 오래 걸릴 수 있어, 한 번에 만들어지는 씨앗을 미리 골라 두었다
+const HARD = 'h38 h62 h99 h100 h269 h282 h310 h550 h681 h699 h711 h857 h875 h899 h906 h998 h1129 h1177 h1188 h1228 h1294 h1414 h1451 h1462 h1468 h1524 h1623 h1636 h1671 h1710 h1845 h1852 h1861 h1885 h1894 h1895 h1901 h1975 h1976 h2046 h2078 h2088 h2109 h2118 h2148 h2162 h2173 h2310 h2360 h2380 h2469 h2501 h2519 h2549 h2560 h2570 h2619 h2656 h2682 h2740 h2816 h2827 h2845 h2898 h2927 h2933 h2968 h2984 h3002 h3074 h3087 h3124 h3140 h3166 h3188 h3192 h3237 h3279 h3302 h3317 h3427 h3435 h3443 h3446 h3482 h3532 h3575 h3578 h3664 h3782 h3835 h3860 h3917 h3956 h3987 h4025 h4054 h4114 h4115 h4200 h4210 h4229 h4333 h4360 h4375 h4404 h4478 h4535 h4569 h4592 h4619 h4623 h4651 h4680 h4683 h4696 h4775 h4832 h4895 h4950 h5013 h5143 h5154 h5194 h5204 h5205 h5209 h5241 h5305 h5310 h5356 h5394 h5416 h5436 h5489 h5550 h5625 h5643 h5671 h5721 h5739 h5747 h5751 h5772 h5821 h5838 h5886 h5903 h5960 h5966 h6019 h6084 h6091 h6093 h6116 h6174 h6207 h6270 h6310 h6324 h6343 h6384 h6394 h6396 h6432 h6458 h6486 h6491 h6554 h6560 h6567 h6573 h6609 h6621 h6622 h6635 h6644 h6665 h6681 h6682 h6683 h6694 h6757 h6795 h6840 h6850 h6854 h6863 h6868 h6903 h6931 h6942 h6951 h6958 h6967 h6974 h6975 h6989 h6999 h7002 h7003 h7028 h7031 h7043 h7046 h7097 h7113 h7133 h7186 h7198 h7255 h7268 h7284 h7287 h7296 h7299 h7325 h7351 h7369 h7372 h7419 h7423 h7457 h7479 h7494 h7517 h7521 h7524 h7574 h7598 h7650 h7667 h7732 h7756 h7775 h7793 h7798 h7800 h7820 h7865 h7962 h8028 h8034 h8089 h8090 h8101 h8129 h8212 h8343 h8410 h8414 h8434 h8464 h8469 h8472 h8648 h8683 h8685 h8696 h8704 h8714 h8756 h8778 h8791 h8835 h8844 h8853 h8867 h8880 h8881 h8887 h8892 h8903 h8909 h8920 h8995 h9010 h9103 h9110 h9115 h9141 h9146 h9154 h9160 h9209 h9236 h9242 h9258 h9313 h9323 h9326 h9372 h9406 h9415 h9417 h9435 h9457 h9516 h9543 h9547 h9555 h9562 h9572 h9620 h9632 h9713 h9727 h9736 h9876 h9916 h9919 h9930 h9942 h9957 h9993 h10019 h10031 h10060 h10086 h10090 h10106 h10118 h10142 h10145 h10169 h10187 h10208 h10217 h10231 h10233 h10263 h10283 h10296 h10310 h10311 h10379 h10382 h10388 h10396 h10454 h10499 h10535 h10545 h10551 h10567 h10570 h10588 h10589 h10637 h10654 h10659 h10676 h10679 h10699 h10714 h10728 h10751 h10842 h10885 h10901 h10919 h10932 h10979 h10987 h10993 h11056 h11085 h11106 h11109 h11208 h11210 h11213 h11227 h11252 h11299 h11302 h11323 h11374 h11412 h11442 h11511 h11512 h11519 h11534 h11544 h11556 h11584 h11588 h11596 h11662 h11665 h11671 h11672 h11728 h11747 h11767 h11768 h11773 h11778 h11796'.split(' ');
+
+/* ---------- 그림 ---------- */
+const INK = '#4a3b32', SKIN = '#f6d3ae';
+const face = (hair, top) => `<circle cx="12" cy="13" r="8.2" fill="${SKIN}"/>${hair}<circle cx="9" cy="13.6" r="1.05" fill="${INK}"/><circle cx="15" cy="13.6" r="1.05" fill="${INK}"/><path d="M9.6 17q2.4 1.9 4.8 0" fill="none" stroke="${INK}" stroke-width="1.1" stroke-linecap="round"/>${top || ''}`;
+const ICON = {
+  who: [
+    face('<path d="M3.6 14.5C2.8 7 7 3.6 12 3.6s9.2 3.4 8.4 10.9c-1.2-.9-1.7-3-1.9-4.8-3 .4-8.600.200-11.800-1.500-.500 2.300-1.400 4.700-3.100 6.300z" fill="#6b4a34"/>'),
+    face('<path d="M4 10.800C4.300 6.500 7.600 3.800 12 3.800s7.700 2.700 8 7z" fill="#2f6fde"/><path d="M3.600 10.300h14.900c2 0 4 .6 4.600 1.900-5.600-.5-13.700-.6-19.500-.2z" fill="#1f4fa8"/>'),
+    face('<path d="M4 12.500C3.600 7 7.200 3.800 12 3.800s8.400 3.200 8 8.700c-1-1.600-1.600-3-1.900-4.200H6C5.600 9.500 5 11 4 12.500z" fill="#33302e"/>', '<circle cx="9" cy="13.600" r="2.700" fill="none" stroke="#33302e" stroke-width="1"/><circle cx="15" cy="13.600" r="2.700" fill="none" stroke="#33302e" stroke-width="1"/><path d="M11.600 13.400h.8" stroke="#33302e" stroke-width="1"/>'),
+    face('<g fill="#b5532a"><circle cx="5.200" cy="10.500" r="2.700"/><circle cx="7.200" cy="6.600" r="2.800"/><circle cx="12" cy="5.200" r="3"/><circle cx="16.800" cy="6.600" r="2.800"/><circle cx="18.800" cy="10.500" r="2.700"/></g>'),
+    face('<path d="M4.200 10.500C4.300 6 7.600 3 12 3s7.700 3 7.800 7.500z" fill="#1f9d55"/><rect x="3.400" y="8.800" width="17.200" height="3" rx="1.500" fill="#157340"/><circle cx="12" cy="2.800" r="1.700" fill="#e9f6ee"/>'),
+    face('<path d="M3.800 12.800C3.300 6.800 7 3.700 12.300 3.700c5 0 8.500 3.400 7.900 9-1.200-1-1.800-2.300-2-3.700-4.500.3-8.200-.6-10-2.500-.8 2.600-2.200 4.900-4.400 6.300z" fill="#d89b2b"/>', '<g fill="#d08a5a"><circle cx="6.800" cy="15.900" r=".6"/><circle cx="8.300" cy="16.600" r=".6"/><circle cx="17.200" cy="15.900" r=".6"/><circle cx="15.700" cy="16.600" r=".6"/></g>'),
+    face('<path d="M4 12C3.800 6.800 7.300 3.700 12 3.700S20.200 6.800 20 12l-1.500-2.600h-13z" fill="#4b5563"/><path d="M4.200 8.600q7.800-2.600 15.600 0v2q-7.800-2.600-15.600 0z" fill="#d6409f"/>'),
+    face('<circle cx="12" cy="3.600" r="2.700" fill="#7a3e9d"/><path d="M4 12.800C3.500 7.500 7 4.600 12 4.600s8.500 2.900 8 8.200c-1.500-.9-2.500-2.600-2.800-4.100-3.300.9-7.200.9-10.400 0-.3 1.500-1.300 3.200-2.800 4.100z" fill="#7a3e9d"/>'),
+  ],
+  pet: [
+    '<path d="M4.200 4.200l4.600 3h6.400l4.600-3 .6 9c0 4.500-3.700 7.300-8.400 7.300s-8.400-2.800-8.400-7.300z" fill="#f0a24a"/><path d="M10.500 7.200h3l-1.500 3zM6 6.400l2 1.300-1.700 1.500zM18 6.400l-2 1.300 1.700 1.500z" fill="#c8742a"/><circle cx="8.700" cy="12.700" r="1.200" fill="#33261c"/><circle cx="15.300" cy="12.700" r="1.200" fill="#33261c"/><path d="M11 15.300h2l-1 1.100zM12 16.300v.9M9.700 17.800q1.200.8 2.300-.5 1.100 1.300 2.300.5M2.600 14.200l3.600.7M2.900 17l3.500-.6M21.400 14.200l-3.600.7M21.100 17l-3.500-.6" fill="#33261c" stroke="#33261c" stroke-width=".8" stroke-linecap="round"/>',
+    '<ellipse cx="12" cy="12.500" rx="7.600" ry="8" fill="#e8cfa6"/><path d="M6.500 5.600C3 5.400 1.800 9.500 2.600 14.600c.3 2 3.200 1.900 3.700-.2.600-2.800 1.200-5.300 2.700-7.400zM17.500 5.600c3.500-.2 4.700 3.900 3.900 9-.3 2-3.200 1.900-3.700-.2-.6-2.800-1.200-5.300-2.700-7.400z" fill="#8a5a33"/><circle cx="9" cy="11.800" r="1.200" fill="#33261c"/><circle cx="15" cy="11.800" r="1.200" fill="#33261c"/><ellipse cx="12" cy="15" rx="1.900" ry="1.300" fill="#33261c"/><path d="M12 16.200v1.300M9.500 17.600q1.400 1.200 2.500 0 1.100 1.200 2.500 0" fill="none" stroke="#33261c" stroke-width=".9" stroke-linecap="round"/>',
+    '<ellipse cx="8.600" cy="6" rx="2.300" ry="5.300" fill="#f4f1ee" stroke="#b9aea4" stroke-width=".8"/><ellipse cx="15.400" cy="6" rx="2.300" ry="5.300" fill="#f4f1ee" stroke="#b9aea4" stroke-width=".8"/><ellipse cx="8.600" cy="6.400" rx="1" ry="3.500" fill="#f2b3bd"/><ellipse cx="15.400" cy="6.400" rx="1" ry="3.500" fill="#f2b3bd"/><ellipse cx="12" cy="15.200" rx="7.200" ry="6.600" fill="#f4f1ee" stroke="#b9aea4" stroke-width=".8"/><circle cx="9.300" cy="14.300" r="1.100" fill="#33261c"/><circle cx="14.700" cy="14.300" r="1.100" fill="#33261c"/><path d="M11.200 16.500h1.600l-.8.900z" fill="#d9788a"/><path d="M12 17.300v.7M10.400 18.700q.9.500 1.600-.5.700 1 1.600.5" fill="none" stroke="#33261c" stroke-width=".8" stroke-linecap="round"/>',
+    '<ellipse cx="20" cy="13.300" rx="2.900" ry="2.500" fill="#8cc26b"/><circle cx="20.900" cy="12.700" r=".7" fill="#22331b"/><path d="M5 17.200h3.400v2.600H5.600zM13.800 17.200h3.400l-.6 2.600h-2.800zM2.600 15.400l-1.400 1.800 3 .2z" fill="#8cc26b"/><path d="M2.800 16.700C2.800 10.600 6.200 6.800 11 6.800s8.200 3.800 8.200 9.900z" fill="#4f8a3c"/><path d="M11 8.200l3.200 2.600-1.200 3.600H9l-1.200-3.600zM7.800 10.800L4.600 12M14.200 10.800l3.200 1.200M9 14.400l-1.600 2.300M13 14.400l1.600 2.300" fill="#6fae55" stroke="#386a29" stroke-width=".9" stroke-linejoin="round"/>',
+    '<path d="M7.200 3.600c4.800-1.800 9.600 1 9.600 6.600 0 4.700-2.600 8-5.200 11.200l-2.900-3C5.800 16 4.600 12.700 4.600 9.200c0-2.600.8-4.700 2.600-5.600z" fill="#2fa36b"/><path d="M11.400 10.200c3 .4 5 2.600 5.400 5.600-2.100 1.800-5.200.7-6.100-2z" fill="#1d7f50"/><circle cx="8.600" cy="8" r="2.500" fill="#fff"/><circle cx="8.500" cy="8.100" r="1.200" fill="#22331b"/><path d="M6.200 8.800C3.500 8 2 9.800 2.700 12.900c1.600-.9 3.400-.6 4.200-1.600z" fill="#f2b600"/><path d="M11.300 19.700l3.700 3 .2-5z" fill="#e5484d"/>',
+    '<path d="M16.500 12c2-3 4.200-4.500 6.300-4.500-.8 3-.8 6 0 9-2.100 0-4.300-1.500-6.300-4.500z" fill="#f7a13d"/><path d="M8 7.400c1.500-2.400 4-3 6-2.700-.6 1-.7 2-.5 3.100z" fill="#f7a13d"/><ellipse cx="9.800" cy="12.200" rx="8.300" ry="5.800" fill="#f47a2c"/><path d="M8.200 7.200c1.600 3.200 1.600 6.900 0 10" fill="none" stroke="#ffd0a3" stroke-width="1.300"/><circle cx="5.300" cy="11" r="1.300" fill="#fff"/><circle cx="5.200" cy="11.100" r=".7" fill="#33261c"/><path d="M2 13.800q1.200.8 2.400.2" fill="none" stroke="#a84a12" stroke-width=".9" stroke-linecap="round"/>',
+  ],
+  food: [
+    '<path d="M3 10.500C2.400 7 6 5 12 5s9.600 2 9 5.500c-.2 1.300-.9 1.900-1.500 2.200V18c0 .9-.7 1.500-1.500 1.500H6c-.8 0-1.500-.6-1.500-1.500v-5.300c-.6-.3-1.300-.9-1.500-2.200z" fill="#d9974e"/><path d="M4.800 10.300C4.600 8 7.500 6.600 12 6.600s7.400 1.400 7.200 3.700c-.1.900-.8 1.300-1.300 1.500v5.700c0 .3-.2.500-.5.500H6.600c-.3 0-.5-.2-.5-.5v-5.700c-.5-.2-1.200-.6-1.300-1.500z" fill="#f8e2b8"/>',
+    '<path d="M12 7.500c-1.800-1.600-7.800-1.400-8 4.800C3.800 17 7.400 21 9.800 21c.9 0 1.500-.5 2.200-.5s1.300.5 2.200.5c2.400 0 6-4 5.800-8.700-.2-6.200-6.200-6.400-8-4.800z" fill="#e5484d"/><path d="M12 8c0-2 .4-3.500 1.500-4.700" fill="none" stroke="#6b4a34" stroke-width="1.300" stroke-linecap="round"/><path d="M13 5.400c1-1.900 3-2.500 5-2.100-.5 2-2.600 3-5 2.100z" fill="#3f9b52"/><path d="M7 11.500c.2-1.400 1-2.200 2.200-2.400" fill="none" stroke="#fff" stroke-width="1.200" stroke-linecap="round" opacity=".7"/>',
+    '<rect x="3" y="12.200" width="8.500" height="6.800" rx="2.200" fill="#f7b9c6"/><rect x="12.500" y="12.200" width="8.500" height="6.800" rx="2.200" fill="#b9dba0"/><rect x="7.700" y="5" width="8.600" height="6.800" rx="2.200" fill="#fdfaf2" stroke="#d8cdb8" stroke-width=".8"/><path d="M5.300 14.600h3.500M14.900 14.600h3.500" stroke="#fff" stroke-width="1.100" stroke-linecap="round" opacity=".8"/><circle cx="12" cy="8.300" r="1.100" fill="#e5484d"/><path d="M2 20.800h20" stroke="#a58d6b" stroke-width="1.400" stroke-linecap="round"/>',
+    '<path d="M15 10.500L20.800 2M12.800 10.500L17.500 1.600" stroke="#9a6b3f" stroke-width="1.200" stroke-linecap="round"/><path d="M5 11c.5-3.200 2.800-4 4.200-2.200C10.600 6.600 13.400 6.800 14 9c1.600-1.100 4-.4 4.600 2z" fill="#fbe4a6" stroke="#d9b45c" stroke-width=".8"/><path d="M2.500 11h19c0 4.500-2.600 7.600-6 8.600V21h-7v-1.400c-3.400-1-6-4.100-6-8.600z" fill="#3b76c4"/><path d="M4 13.200h16" stroke="#cfe0f6" stroke-width="1.100"/>',
+    '<path d="M2 8.500h20C22 15 17.600 19.500 12 19.500S2 15 2 8.500z" fill="#2f8a47"/><path d="M3.800 8.500h16.400c0 5.300-3.600 9-8.200 9s-8.200-3.700-8.200-9z" fill="#eaf5dd"/><path d="M4.900 8.500h14.200c0 4.700-3.100 7.800-7.100 7.800s-7.100-3.100-7.100-7.800z" fill="#ee5a5f"/><g fill="#33261c"><ellipse cx="8.500" cy="10.800" rx=".7" ry="1"/><ellipse cx="12" cy="13" rx=".7" ry="1"/><ellipse cx="15.500" cy="10.800" rx=".7" ry="1"/></g>',
+    '<circle cx="12" cy="12" r="9.300" fill="#24322a"/><circle cx="12" cy="12" r="7.800" fill="#fbfaf3"/><circle cx="10.100" cy="10.600" r="2" fill="#f2b600"/><circle cx="14" cy="10.800" r="1.900" fill="#e5484d"/><circle cx="11.900" cy="14" r="2" fill="#3f9b52"/>',
+  ],
+  drink: [
+    '<path d="M7 8l2-4h6l2 4v12.500c0 .6-.4 1-1 1H8c-.6 0-1-.4-1-1z" fill="#fdfdfb" stroke="#9fb3c8" stroke-width="1"/><path d="M7 8h10M9 4V2.500h6V4" fill="none" stroke="#9fb3c8" stroke-width="1"/><path d="M7.500 12h9v5.500h-9z" fill="#5b9be6"/><path d="M12 12.900c1 1.300 1.600 2 1.600 2.700a1.600 1.600 0 0 1-3.200 0c0-.7.600-1.400 1.600-2.700z" fill="#fff"/>',
+    '<path d="M13 7L15.500 1.800l3 .9" fill="none" stroke="#e5484d" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.500 6.500h13L17 20.700c-.1.500-.5.800-1 .8H8c-.5 0-.9-.3-1-.8z" fill="#eef4f8" stroke="#9fb3c8" stroke-width="1"/><path d="M6.500 10h11l-1.200 10.300H7.700z" fill="#f79a1e"/><circle cx="10" cy="14" r=".9" fill="#ffd08a"/><circle cx="13.600" cy="16.600" r=".9" fill="#ffd08a"/>',
+    '<path d="M9 6.500c-1-1.400 1-2.200 0-3.800M12.500 6.500c-1-1.400 1-2.200 0-3.800" fill="none" stroke="#9aa7a0" stroke-width="1.100" stroke-linecap="round"/><path d="M17 10.500c3.300-.7 4.800.8 4.300 2.900-.4 1.800-2.500 2.700-5 2.600" fill="none" stroke="#6d9c7a" stroke-width="1.700"/><path d="M3.500 9h14.200c0 5.400-2.300 9-7.100 9s-7.100-3.600-7.100-9z" fill="#e6f0e4" stroke="#6d9c7a" stroke-width="1"/><ellipse cx="10.600" cy="9.600" rx="6.200" ry="1.300" fill="#8dbb57"/><path d="M4 20.300h13.200" stroke="#6d9c7a" stroke-width="1.500" stroke-linecap="round"/>',
+    '<path d="M17 10h1.500c2.200 0 3.300 1.200 3.300 3s-1.300 3.300-3.600 3.300H17" fill="none" stroke="#c0574a" stroke-width="1.800"/><path d="M3.500 7.500h14V18c0 1.700-1.200 2.800-2.800 2.800H6.300c-1.600 0-2.800-1.100-2.800-2.800z" fill="#d96a5c"/><ellipse cx="10.500" cy="7.800" rx="7" ry="2.300" fill="#5d3a24"/><rect x="6.600" y="5.800" width="3.500" height="2.500" rx=".9" fill="#fffaf0"/><rect x="10.800" y="6.300" width="3.300" height="2.400" rx=".9" fill="#fffaf0"/>',
+    '<path d="M5.500 4h13L17 20.600c-.1.500-.5.900-1 .9H8c-.5 0-.9-.4-1-.9z" fill="#f3f9fd" stroke="#9fb3c8" stroke-width="1"/><path d="M6.300 9.500c2-1.300 3.700 1 5.700 0s3.800-1 5.800 0l-1 10.800H7.300z" fill="#7cc4ee"/><path d="M8.800 12.500l.4 5" stroke="#fff" stroke-width="1.200" stroke-linecap="round" opacity=".8"/>',
+  ],
+  hobby: [
+    '<path d="M12 3.500c-5.500 0-9.700 3.700-9.700 8.600 0 4.700 3.800 8.400 8.800 8.400 1.900 0 2.500-1 2.200-2.200-.4-1.600.4-2.600 2-2.600h2.500c2.600 0 4-1.700 4-4.200C21.800 7 17.600 3.500 12 3.500z" fill="#d9a066"/><circle cx="7" cy="11" r="1.700" fill="#e5484d"/><circle cx="10" cy="7.300" r="1.700" fill="#f2b600"/><circle cx="14.700" cy="7.200" r="1.700" fill="#2f6fde"/><circle cx="18" cy="10.700" r="1.600" fill="#1f9d55"/>',
+    '<rect x="2" y="5" width="20" height="14" rx="1.800" fill="#33302e"/><path d="M3.600 9h16.800v8.500H3.600z" fill="#fdfdfb"/><path d="M7.800 9v8.500M12 9v8.500M16.200 9v8.500" stroke="#9a9a96" stroke-width=".9"/><path d="M6.700 9h2.200v5H6.700zM10.900 9h2.200v5h-2.200zM15.100 9h2.200v5h-2.200z" fill="#33302e"/>',
+    '<circle cx="12" cy="12" r="9.200" fill="#fdfdfb" stroke="#4b5563" stroke-width="1.100"/><path d="M12 8.200l3.700 2.700-1.400 4.300H9.700l-1.400-4.300z" fill="#33302e"/><path d="M12 8.200V3.300M15.700 10.900l4.700-1.500M14.300 15.200l2.900 4M9.700 15.200l-2.900 4M8.300 10.900L3.600 9.400" stroke="#4b5563" stroke-width="1.100"/><path d="M9.700 3.200h4.600L12 5.200zM20.900 9.200l-.2 4.300-2-1.700zM3.100 9.200l.2 4.300 2-1.700z" fill="#33302e"/>',
+    '<path d="M12 6.500C9.800 4.800 6.400 4.300 2.500 4.800v13.400c3.900-.5 7.300 0 9.500 1.700 2.200-1.700 5.600-2.200 9.500-1.700V4.800C17.600 4.300 14.200 4.800 12 6.500z" fill="#3b76c4"/><path d="M12 7.300C10 5.900 7.200 5.400 4 5.700v11c3.200-.3 6 .2 8 1.600 2-1.400 4.800-1.900 8-1.600v-11c-3.200-.3-6 .2-8 1.600z" fill="#fdfaf2"/><path d="M12 7.300v11M5.800 8.800q2.300 0 4.300.9M5.800 11.600q2.300 0 4.300.9M18.200 8.800q-2.300 0-4.300.9M18.200 11.600q-2.300 0-4.300.9" fill="none" stroke="#9a927f" stroke-width=".9"/>',
+    '<path d="M8 6l1.400-2.300h5.200L16 6h4c.9 0 1.600.7 1.600 1.600v10.200c0 .9-.7 1.600-1.600 1.600H4c-.9 0-1.600-.7-1.600-1.600V7.600C2.400 6.700 3.100 6 4 6z" fill="#4b5563"/><circle cx="12" cy="12.700" r="4.900" fill="#dfe6ee"/><circle cx="12" cy="12.700" r="3.200" fill="#2f6fde"/><circle cx="10.900" cy="11.600" r="1" fill="#fff"/><rect x="17.500" y="8" width="2.400" height="1.600" rx=".5" fill="#f2b600"/>',
+    '<path d="M9.500 17.300V5.200L19.500 3v12" fill="none" stroke="#8e4ec6" stroke-width="1.900" stroke-linejoin="round"/><path d="M9.500 8.700l10-2.200" stroke="#8e4ec6" stroke-width="1.900"/><ellipse cx="6.800" cy="17.700" rx="3.200" ry="2.500" fill="#8e4ec6"/><ellipse cx="16.800" cy="15.400" rx="3.200" ry="2.500" fill="#8e4ec6"/>',
+  ],
+};
+const ROOFC = ['var(--c1)', 'var(--c2)', 'var(--c4)', 'var(--c3)', 'var(--c5)'], ROOFN = ['빨강', '파랑', '노랑', '초록', '보라'];
+const roofSVG = x => `<svg viewBox="0 0 100 42" preserveAspectRatio="none" aria-hidden="true"><path d="M70 3h11v16H70z" fill="${x < 0 ? 'var(--off)' : ROOFC[x]}" opacity=".75"/><path class="rf" d="M50 2L98 34v7H2v-7z" fill="${x < 0 ? 'var(--off)' : ROOFC[x]}"/>${x < 0 ? '' : '<path d="M2 34L50 2l48 32" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="3"/>'}</svg>`;
+const icon = it => it.c === 'roof' ? `<svg class="ic" viewBox="0 0 100 70" aria-hidden="true"><path d="M50 8L96 46v14H4V46z" fill="${ROOFC[it.x]}" stroke="rgba(0,0,0,.18)" stroke-width="2"/></svg>` : `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[it.c][it.x]}</svg>`;
+const word = it => it.c === 'roof' ? ROOFN[it.x] : it.w;
+
+/* ---------- 상태 ---------- */
+let mode = store.get('mode', 'easy'), P, put, no, used, sel, undo, bad, hints, sec, won, curHint, ready = {}, live = store.get('live', false), tick = 0;
+const lvOf = m => m === 'daily' ? 'normal' : m;
+const today = () => STDG.todaySeed();
+const N = () => P.cats.length * P.n;
+function build(m) {
+  if (m === 'daily') return HC.make('normal', 'day' + today());
+  if (m === 'hard') { // 처음 자리는 사람마다 다르게, 그다음은 차례로: 한 바퀴를 다 돌 때까지 같은 문제가 나오지 않는다
+    const k = (store.get('hardAt', (Math.random() * HARD.length) | 0) + 1) % HARD.length, p = HC.make('hard', HARD[k], null, 3); store.set('hardAt', k); if (p) return p;
+  }
+  for (let k = 0; k < 30; k++) { const p = HC.make(m, 'r' + ((Math.random() * 1e9) | 0), null, 12); if (p) return p; }
+  return HC.make('easy', 'a');
+}
+// 다음 문제를 미리 만들어 둔다. 한 번씩만 짜 보고 쉬어서, 느린 휴대폰에서도 손이 걸리지 않게 한다 (어려움은 고른 씨앗이라 바로 된다)
+let aheadT;
+function ahead() {
+  const m = mode === 'daily' ? 'normal' : mode; clearTimeout(aheadT); if (m === 'hard') return;
+  aheadT = setTimeout(function go() { if (ready[m]) return; const p = HC.make(m, 'r' + ((Math.random() * 1e9) | 0), null, 1); if (p) ready[m] = p; else aheadT = setTimeout(go, 60); }, 900);
+}
+function start(saved) {
+  if (saved) { P = HC.make(lvOf(mode), saved.seed, null, 400); put = saved.put; no = saved.no; used = new Set(saved.used); hints = saved.hints; sec = saved.sec; }
+  else { P = (mode !== 'daily' && ready[mode]) || build(mode); ready[mode] = null; put = new Array(N()).fill(-1); no = new Array(N()).fill(0); used = new Set(); hints = 0; sec = 0; STDG.start(); }
+  undo = []; bad = new Set(); won = false; walk = null; sel = firstEmpty(); hideHint(); $('street').classList.remove('won');
+  store.set('mode', mode); bar(); draw(); drawList(); fit(); $('list').scrollTop = 0; save(); ahead();
+}
+const firstEmpty = () => { const w = P.cats.indexOf('who') * P.n; for (let h = 0; h < P.n; h++) if (put[w + h] < 0) return w + h; const k = put.indexOf(-1); return k < 0 ? w : k; };
+function save() { store.set('cur', won ? null : { m: mode, day: today(), seed: P.seed, put, no, used: [...used], hints, sec }); }
+const clock = s => `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`;
+function bar() {
+  document.querySelectorAll('#lvSeg button').forEach(b => { const on = b.dataset.l === mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const b = store.get('best', {})[mode === 'daily' ? 'normal' : mode]; $('time').textContent = clock(sec);
+  $('best').textContent = mode === 'daily' && store.get('daily', '') === today() ? '오늘 문제 풀었음' : b ? `최고 ${clock(b)}` : '최고 -';
+}
+
+/* ---------- 그리기 ---------- */
+function draw() {
+  const n = P.n, left = s => { const c = (s / n) | 0, r = []; for (let i = 0; i < n; i++) if (!(no[s] >> i & 1) && !put.slice(c * n, c * n + n).some((v, h) => v === i && c * n + h !== s)) r.push(i); return r; };
+  const tips = new Set(); if (curHint) { const c = (curHint.item / n) | 0; if (curHint.slot !== undefined) tips.add(curHint.slot); else if (curHint.at >= 0) tips.add(c * n + curHint.at); else HC.list(curHint.cut).forEach(h => tips.add(c * n + h)); }
+  $('street').innerHTML = Array.from({ length: n }, (_, h) => {
+    const cell = P.cats.map((cat, c) => {
+      const s = c * n + h, v = put[s], it = v < 0 ? null : P.items[c * n + v], cls = (s === sel && !won ? ' sel' : '') + (tips.has(s) ? ' tip' : '') + (it ? '' : ' none'), nm = HC.CAT[cat].name, lab = `${h + 1}번 집 ${nm}: ${it ? word(it) : '아직 모름'}`;
+      if (cat === 'roof') return `<button class="slot roof r${it ? it.x : 'x'}${cls}" data-s="${s}" aria-label="${lab}">${roofSVG(it ? it.x : -1)}<span>${it ? word(it) : '지붕?'}</span></button>`;
+      const l = left(s); return `<button class="slot win${cls}" data-s="${s}" aria-label="${lab}">${it ? icon(it) + `<b>${word(it)}</b>` : no[s] && l.length < n ? `<span class="mini">${l.map(i => icon(P.items[c * n + i])).join('')}</span>` : `${nm}?`}</button>`;
+    });
+    const r = P.cats.indexOf('roof'); return `<div class="house" style="animation-delay:${h * 60}ms">${cell[r]}<div class="body">${cell.filter((_, i) => i !== r).join('')}</div><div class="num">${h + 1}</div></div>`;
+  }).join('');
+  const c = (sel / n) | 0, h = sel % n; $('ptitle').textContent = `${h + 1}번 집의 ${HC.CAT[P.cats[c]].name}`;
+  $('opts').innerHTML = Array.from({ length: n }, (_, i) => {
+    const it = P.items[c * n + i], here = put[sel] === i, at = put.slice(c * n, c * n + n).indexOf(i), x = no[sel] >> i & 1;
+    return `<div class="opt${here ? ' here' : ''}${x && !here ? ' x' : ''}${at >= 0 && !here ? ' else' : ''}"><button class="go" data-i="${i}" aria-label="${word(it)} 놓기">${icon(it)}${word(it)}${at >= 0 && !here ? `<small>${at + 1}번</small>` : ''}</button><button class="no" data-x="${i}" aria-label="${word(it)} 아니다 표시" aria-pressed="${!!x}">✕</button></div>`;
+  }).join('');
+  $('undoBtn').disabled = !undo.length || won; $('checkBtn').disabled = won; $('hintBtn').disabled = won;
+}
+function drawList() { const on = curHint ? curHint.clue : []; $('list').innerHTML = P.clues.map((c, i) => `<li data-c="${i}" class="${bad.has(i) ? 'bad' : ''}${used.has(i) ? ' used' : ''}${on.includes(i) ? ' on' : ''}"><i>${i + 1}</i><span>${c.s}</span></li>`).join(''); if (on.length) { const e = $('list').children[on[0]]; $('list').scrollTop = Math.max(0, e.offsetTop - $('list').offsetTop - 40); } }
+// 단서 칸은 남는 높이를 쓴다
+function fit() {
+  const l = $('list'); l.style.maxHeight = 'none'; const all = l.scrollHeight, box = document.body.classList.contains('hinting') ? $('say') : $('pick');
+  const room = innerHeight - l.getBoundingClientRect().top - scrollY - box.offsetHeight - $('acts').offsetHeight - (innerHeight <= 740 ? 18 : 26);
+  l.style.maxHeight = Math.max(120, Math.min(all, room)) + 'px';
+  $('chead').textContent = all > room + 4 ? `단서 ${P.clues.length}개: 밀어서 더 보기` : '단서: 누르면 줄이 그어진다';
+}
+
+/* ---------- 놓기 ---------- */
+function keep() { undo.push([put.slice(), no.slice()]); if (undo.length > 200) undo.shift(); }
+function place(s, i) {
+  const n = P.n, c = (s / n) | 0; keep(); if (put[s] === i) put[s] = -1; else { for (let h = 0; h < n; h++) if (put[c * n + h] === i) put[c * n + h] = -1; put[s] = i; no[s] &= ~(1 << i); } changed();
+}
+function cross(s, i) { keep(); no[s] ^= 1 << i; if (no[s] >> i & 1 && put[s] === i) put[s] = -1; changed(); }
+function changed() {
+  bad = new Set(live ? HC.broken(P, put) : []); hideHint(); draw(); drawList(); save();
+  if (put.includes(-1)) return; const b = HC.broken(P, put);
+  if (!b.length) return win(); bad = new Set(b); drawList(); showBad(); STDG.toast('다 채웠지만 맞지 않는 단서가 있다');
+}
+function showBad() { const e = $('list').querySelector('.bad'); if (e) $('list').scrollTop = Math.max(0, e.offsetTop - $('list').offsetTop - 30); }
+function check() {
+  if (won) return; if (put.every(v => v < 0)) return STDG.toast('먼저 칸을 골라 놓아 보자');
+  bad = new Set(HC.broken(P, put)); drawList(); showBad(); STDG.toast(bad.size ? `빨간 단서 ${bad.size}개가 지금 놓은 것과 어긋난다` : '지금까지 어긋나는 단서는 없다');
+}
+function hint() {
+  if (won) return; const h = HC.hint(P, put, no); if (!h) return; hints++; curHint = h; document.body.classList.add('hinting');
+  const it = P.items[h.item]; $('sayP').textContent = h.text;
+  $('sayGo').textContent = h.t === 'wrong' ? '빼기' : h.t === 'unx' ? '✕ 지우기' : h.at >= 0 ? `${h.at + 1}번에 ${word(it)} 놓기` : '✕ 표시하기';
+  sel = h.slot !== undefined ? h.slot : ((h.item / P.n) | 0) * P.n + (h.at >= 0 ? h.at : HC.low(h.cut)); fit(); draw(); drawList(); save();
+}
+function hideHint() { curHint = null; if (document.body.classList.contains('hinting')) { document.body.classList.remove('hinting', 'walking'); $('say').classList.remove('good'); $('sayNo').textContent = '닫기'; $('sayNo').disabled = false; fit(); } }
+// 힌트 한 걸음이 표를 어떻게 바꾸는지 (놓기 또는 ✕ 표시)
+function effect(h, p, x) {
+  const n = P.n, c = (h.item / n) | 0, i = h.item % n;
+  if (h.at >= 0) { for (let q = 0; q < n; q++) if (p[c * n + q] === i) p[c * n + q] = -1; p[c * n + h.at] = i; x[c * n + h.at] &= ~(1 << i); } else HC.list(h.cut).forEach(q => { x[c * n + q] |= 1 << i; });
+}
+function applyHint() {
+  const h = curHint; if (!h) return; keep();
+  if (h.t === 'wrong') put[h.slot] = -1; else if (h.t === 'unx') no[h.slot] &= ~(1 << (h.item % P.n)); else effect(h, put, no);
+  changed();
+}
+
+/* ---------- 풀이: 다 푼 뒤 빈 표에서 시작해 한 걸음씩 까닭을 보여 준다 ---------- */
+let walk = null;
+function next() { if (mode === 'daily') mode = 'normal'; start(); }
+function openWalk() {
+  const p = new Array(N()).fill(-1), x = new Array(N()).fill(0), s = [];
+  while (p.includes(-1) && s.length < 160) { const h = HC.hint(P, p, x); if (!h) break; s.push([h, p.slice(), x.slice()]); effect(h, p, x); }
+  walk = { k: 0, s, end: p }; showWalk();
+}
+function showWalk() {
+  const w = walk.s[walk.k], b = document.body.classList; b.add('hinting'); b.toggle('walking', !!w); $('street').classList.toggle('won', !w); $('say').classList.toggle('good', !w); bad = new Set();
+  curHint = w ? w[0] : null; put = (w ? w[1] : walk.end).slice(); no = w ? w[2].slice() : put.map(() => 0);
+  $('sayP').innerHTML = w ? `<small>${walk.k + 1}/${walk.s.length}</small>` : ''; $('sayP').append(w ? w[0].text : '이렇게 모든 칸이 정해진다.');
+  $('sayNo').textContent = w ? '이전' : '풀이 보기'; $('sayNo').disabled = !!w && !walk.k; $('sayGo').textContent = w ? '다음' : mode === 'daily' ? '보통 하러 가기' : '다음 문제'; fit(); draw(); drawList();
+}
+function win() {
+  won = true; const b = store.get('best', {}), k = lvOf(mode); let rec = false; STDG.finish({ win: true, score: sec });
+  if (!hints && (!b[k] || sec < b[k])) { b[k] = sec; rec = true; store.set('best', b); } if (mode === 'daily') store.set('daily', today());
+  save(); draw(); bar(); $('street').classList.add('won');
+  const line = P.items.filter(it => it.c === 'who').map(it => [P.sol[P.cats.indexOf('who') * P.n + it.i], it]).sort((x, y) => x[0] - y[0]).map(([h, it]) => `${h + 1}번 ${it.w}`).join(', ');
+  setTimeout(() => { if (won) STDG.overlay('집을 모두 찾았다', `${clock(sec)} 걸렸다.${rec ? ' 새 기록이다.' : hints ? ` 힌트 ${hints}번을 써서 기록에는 남지 않는다.` : b[k] ? ` 최고 ${clock(b[k])}` : ''}\n${line}`, [{ label: '풀이 보기', onClick: openWalk }, { label: mode === 'daily' ? '보통 하러 가기' : '다음 문제', primary: true, onClick: next }]); }, 700);
+}
+
+/* ---------- 누르기 ---------- */
+$('street').addEventListener('click', e => { const b = e.target.closest('.slot'); if (!b || won) return; sel = +b.dataset.s; hideHint(); draw(); drawList(); });
+$('opts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || won) return; if (b.dataset.i !== undefined) place(sel, +b.dataset.i); else cross(sel, +b.dataset.x); });
+$('list').addEventListener('click', e => { const l = e.target.closest('li'); if (!l) return; const i = +l.dataset.c; if (used.has(i)) used.delete(i); else used.add(i); l.classList.toggle('used', used.has(i)); save(); });
+$('undoBtn').onclick = () => { if (!undo.length || won) return; [put, no] = undo.pop(); bad = new Set(live ? HC.broken(P, put) : []); hideHint(); draw(); drawList(); save(); };
+$('checkBtn').onclick = check; $('hintBtn').onclick = hint; $('sayNo').onclick = () => { if (!won) { hideHint(); draw(); return drawList(); } if (walk.k < walk.s.length) { walk.k--; showWalk(); } else openWalk(); };
+$('sayGo').onclick = () => { if (!won) return applyHint(); if (walk.k < walk.s.length) { walk.k++; showWalk(); } else next(); };
+$('sayX').onclick = () => { walk.k = walk.s.length; showWalk(); };
+$('live').checked = live; $('live').onchange = e => { live = e.target.checked; store.set('live', live); bad = new Set(live ? HC.broken(P, put) : []); drawList(); };
+$('lvSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.l === mode) return; mode = b.dataset.l; start(); });
+$('newBtn').onclick = () => { if (mode === 'daily') { put.fill(-1); no.fill(0); used.clear(); undo = []; bad.clear(); won = false; walk = null; sec = 0; hints = 0; sel = firstEmpty(); $('street').classList.remove('won'); hideHint(); STDG.start(); draw(); drawList(); bar(); STDG.toast('오늘 문제를 처음부터 다시 푼다'); } else start(); };
+document.addEventListener('keydown', e => {
+  if (document.querySelector('.overlay.show') || e.target.tagName === 'INPUT') return;
+  if (won) { if (walk && walk.k < walk.s.length) { if (e.key === 'ArrowRight') $('sayGo').click(); else if (e.key === 'ArrowLeft' && walk.k) $('sayNo').click(); } return; }
+  const k = e.key.toLowerCase(), n = P.n, rows = P.cats.length;
+  if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); return $('undoBtn').click(); } if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const mv = { arrowleft: [0, -1], arrowright: [0, 1], arrowup: [-1, 0], arrowdown: [1, 0] }[k];
+  if (mv) { e.preventDefault(); sel = Math.max(0, Math.min(rows - 1, ((sel / n) | 0) + mv[0])) * n + Math.max(0, Math.min(n - 1, sel % n + mv[1])); hideHint(); draw(); return drawList(); }
+  const d = /^Digit([1-5])$/.exec(e.code || ''); if (d && +d[1] <= n) return e.shiftKey ? cross(sel, +d[1] - 1) : place(sel, +d[1] - 1);
+  if ((k === 'backspace' || k === 'delete') && put[sel] >= 0) return place(sel, put[sel]);
+  if (k === 'h') hint(); else if (k === 'enter' && e.target.tagName !== 'BUTTON') { if (curHint) applyHint(); else check(); }
+});
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail) b.blur(); });
+setInterval(() => { if (won || document.hidden || document.querySelector('.overlay.show')) return; sec++; $('time').textContent = clock(sec); if (++tick % 5 === 0) save(); }, 1000);
+let wait; addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(fit, 60); });
+const cur = store.get('cur', null); if (cur && cur.m === mode && (mode !== 'daily' || cur.day === today())) start(cur); else start();
+</script>
+</body>
+</html>

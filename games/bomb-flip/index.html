@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>폭탄 뒤집기 · STDGames</title>
+<meta name="claude:search" content="폭탄 뒤집기: 컴퓨터와 두는 판 놀이. 규칙: 끼워 뒤집는 놀이. 다섯 번 뒤집힌 돌은 폭탄이 되고, 터진 자리는 벽이 된다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .rule { margin-bottom: 6px; }
+  .opts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 0 0 6px; }
+  .opts select {
+    min-height: 40px; padding: 0 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    font: inherit; font-size: 15px; cursor: pointer; color-scheme: light dark;
+  }
+  .hud { margin: 0 0 6px; gap: 6px; }
+  .hud .stat { padding: 2px 10px; min-width: 70px; }
+  .hud .stat.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .hud .stat small { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .stone-ic { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -1px; border: 1px solid var(--muted); }
+  .stone-ic.b { background: #1d1f22; } .stone-ic.w { background: #f4f4f2; }
+  .status { text-align: center; font-size: 15px; font-weight: 600; margin: 4px 0 0; min-height: 22px; }
+  .legend { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 13px; line-height: 1.3; color: var(--muted); margin: 4px 0 0; }
+  .wrap > .controls { margin: 6px 0 8px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 3px; }
+  .legend .pip { background: var(--muted); width: 6px; height: 6px; vertical-align: 1px; }
+  .legend .bm { background: #1d1f22; box-shadow: 0 0 0 2px var(--bad); }
+  .legend .wl { border-radius: 2px; background: repeating-linear-gradient(45deg, var(--muted) 0 2px, transparent 2px 4px); }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>폭탄 뒤집기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">끼워 뒤집는 놀이. 다섯 번 뒤집힌 돌은 폭탄이 되고, 터진 자리는 벽이 된다.</p>
+  <div class="opts">
+    <select id="whoSel" aria-label="상대와 내 돌"><option value="cpu1">컴퓨터와 · 내가 흑(먼저)</option><option value="cpu2">컴퓨터와 · 내가 백</option><option value="pvp">둘이서</option></select>
+    <select id="lvSel" aria-label="컴퓨터 수준"><option value="1">쉬움</option><option value="2">보통</option><option value="3">어려움</option></select>
+  </div>
+  <div class="hud">
+    <div class="stat" id="sB"><b id="tB">2</b><span><span class="stone-ic b"></span> 흑 <small id="dB"></small></span></div>
+    <div class="stat" id="sW"><b id="tW">2</b><span><span class="stone-ic w"></span> 백 <small id="dW"></small></span></div>
+    <div class="stat"><b id="hBoom">0</b><span>폭발</span></div>
+    <div class="stat"><b id="best">-</b><span>최고</span></div>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="legend"><span><i class="pip"></i>뒤집힌 횟수</span><span><i class="bm"></i>폭탄</span><span><i class="wl"></i>벽</span></div>
+  <p class="status" id="status"></p>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="hintBtn">둘 곳 숨기기</button>
+    <button class="btn" id="tipBtn">힌트</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>8×8 판, 가운데 네 칸에서 시작합니다. 흑이 먼저 둡니다. 상대 돌을 내 돌 두 개 사이에 끼우도록 두면(가로·세로·대각선) 끼인 돌이 모두 내 색으로 뒤집힙니다. 하나라도 뒤집을 수 있는 칸에만 둘 수 있고, 둘 곳이 없으면 차례를 넘깁니다.</li>
+      <li><b>뒤집힌 횟수</b>: 돌마다 몇 번 뒤집혔는지 셉니다. 돌 아래쪽의 작은 점이 그 횟수입니다(점 1개 = 1번 … 4개 = 4번).</li>
+      <li><b>폭탄</b>: <b>다섯 번째</b>로 뒤집히는 돌은 그 자리에서 <b>폭탄</b>이 됩니다(점 4개짜리 돌이 다음에 뒤집히면 폭탄). 폭탄은 방금 뒤집은 사람의 색이고, 보통 돌처럼 그 사람의 돌로 셉니다(빨간 테두리). 끼우는 데에도 쓸 수 있습니다.</li>
+      <li><b>폭발</b>: 폭탄이 한 번 더 뒤집히면 터집니다. 폭탄 칸과 둘레 8칸의 돌이 모두 사라져 빈칸이 됩니다(누구 돌이든). 둘레에 있던 다른 폭탄은 터지지 않고 그냥 사라집니다.</li>
+      <li><b>벽</b>: 폭탄이 터진 칸은 끝날 때까지 <b>벽</b>이 됩니다. 벽에는 둘 수 없고, 벽은 돌이 아니어서 끼우기를 끊습니다(빈칸처럼).</li>
+      <li>둘 다 둘 곳이 없으면 끝납니다. 판에 남은 내 돌(폭탄 포함) 수가 점수이고, 많은 쪽이 이깁니다.</li>
+      <li>요령: 많이 뒤집힌 상대 돌을 뒤집으면 내 폭탄이 되지만, 상대가 그것을 다시 뒤집으면 내 돌 여럿과 함께 날아갑니다. 상대 폭탄을 뒤집어 터뜨리면 상대 돌 무리를 걷어낼 수 있습니다.</li>
+      <li>컴퓨터 수준: 쉬움은 1수(약간 흔들림), 보통은 3수, 어려움은 5수 앞까지 내다봅니다 (한 수에 0.5초 안쪽). <b>힌트</b>는 보통 수준이 고르는 자리(초록 고리)와 뒤집힐 돌(초록 점), 그 수가 하는 일을 보여 준다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 폭탄 뒤집기: 규칙과 컴퓨터 상대 (화면과 떨어져 Node에서도 돈다) */
+var Bomb = (function () {
+  var N = 8, NN = 64, MAXPLY = 200, BOMB_AT = 5, WALL = 3;
+  var D8 = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+  var NB = []; // 둘레 8칸
+  for (var i = 0; i < NN; i++) {
+    var a = [], r = (i / N) | 0, c = i % N;
+    for (var d = 0; d < 8; d++) { var rr = r + D8[d][0], cc = c + D8[d][1]; if (rr >= 0 && rr < N && cc >= 0 && cc < N) a.push(rr * N + cc); }
+    NB.push(a);
+  }
+  function create() {
+    var b = new Int8Array(NN);
+    b[27] = 2; b[36] = 2; b[28] = 1; b[35] = 1;
+    return { b: b, cnt: new Int8Array(NN), bomb: new Int8Array(NN), turn: 1, over: false, ply: 0, passed: false, booms: 0, last: -1 };
+  }
+  function clone(s) {
+    return { b: s.b.slice(), cnt: s.cnt.slice(), bomb: s.bomb.slice(), turn: s.turn, over: s.over, ply: s.ply, passed: s.passed, booms: s.booms, last: s.last };
+  }
+  function flipsFor(b, i, p) {
+    if (b[i] !== 0) return null;
+    var o = 3 - p, r0 = (i / N) | 0, c0 = i % N, out = null;
+    for (var d = 0; d < 8; d++) {
+      var dr = D8[d][0], dc = D8[d][1], r = r0 + dr, c = c0 + dc, n = 0;
+      while (r >= 0 && r < N && c >= 0 && c < N && b[r * N + c] === o) { n++; r += dr; c += dc; }
+      if (n && r >= 0 && r < N && c >= 0 && c < N && b[r * N + c] === p) {
+        if (!out) out = [];
+        for (var k = 1; k <= n; k++) out.push((r0 + dr * k) * N + c0 + dc * k);
+      }
+    }
+    return out;
+  }
+  function canMove(b, i, p) {
+    if (b[i] !== 0) return false;
+    var o = 3 - p, r0 = (i / N) | 0, c0 = i % N;
+    for (var d = 0; d < 8; d++) {
+      var dr = D8[d][0], dc = D8[d][1], r = r0 + dr, c = c0 + dc, n = 0;
+      while (r >= 0 && r < N && c >= 0 && c < N && b[r * N + c] === o) { n++; r += dr; c += dc; }
+      if (n && r >= 0 && r < N && c >= 0 && c < N && b[r * N + c] === p) return true;
+    }
+    return false;
+  }
+  function moves(b, p) { var out = []; for (var i = 0; i < NN; i++) if (canMove(b, i, p)) out.push(i); return out; }
+  function mobility(b, p) { var n = 0; for (var i = 0; i < NN; i++) if (canMove(b, i, p)) n++; return n; }
+  function count(b, p) { var n = 0; for (var i = 0; i < NN; i++) if (b[i] === p) n++; return n; }
+  // 두기. 돌려주는 값: {flipped, newBombs, blasts:[{c, cleared:[{i,p,bomb}]}]}
+  function play(s, i) {
+    var p = s.turn, f = flipsFor(s.b, i, p);
+    if (!f) throw new Error('bad move');
+    var b = s.b, cnt = s.cnt, bomb = s.bomb, centers = [], newBombs = [];
+    b[i] = p; cnt[i] = 0; bomb[i] = 0;
+    for (var k = 0; k < f.length; k++) {
+      var j = f[k]; b[j] = p;
+      if (bomb[j]) centers.push(j);
+      else if (++cnt[j] >= BOMB_AT) { bomb[j] = 1; newBombs.push(j); }
+    }
+    var blasts = [];
+    for (k = 0; k < centers.length; k++) {
+      var c = centers[k], cl = [], cells = NB[c].concat([c]);
+      for (var m = 0; m < cells.length; m++) {
+        var x = cells[m]; if (b[x] === WALL) continue;
+        if (b[x]) cl.push({ i: x, p: b[x], bomb: bomb[x] });
+        b[x] = 0; cnt[x] = 0; bomb[x] = 0;
+      }
+      b[c] = WALL;
+      blasts.push({ c: c, cleared: cl });
+    }
+    s.booms += centers.length; s.ply++; s.last = i;
+    advance(s, p);
+    return { flipped: f, newBombs: newBombs, blasts: blasts };
+  }
+  function advance(s, p) {
+    var o = 3 - p;
+    s.passed = false;
+    if (s.ply >= MAXPLY) { s.over = true; return; }
+    if (mobility(s.b, o)) s.turn = o;
+    else if (mobility(s.b, p)) { s.turn = p; s.passed = true; }
+    else s.over = true;
+  }
+  function result(s) { var a = count(s.b, 1), b = count(s.b, 2); return { b: a, w: b, winner: a > b ? 1 : b > a ? 2 : 3 }; }
+
+  /* ---------- 컴퓨터 ---------- */
+  var CORN = [[0, 9, 1, 8], [7, 14, 6, 15], [56, 49, 57, 48], [63, 54, 62, 55]]; // 귀, X칸, C칸 둘
+  var EDGE = new Int8Array(NN);
+  for (i = 0; i < NN; i++) { r = (i / N) | 0; c = i % N; EDGE[i] = (r === 0 || r === 7 || c === 0 || c === 7) ? 1 : 0; }
+  var W = { corner: 30, x: 14, c: 5, edge: 2, mob: 4, disc: 1, discLate: 3, bombMine: 2, hot: 1 };
+  // 둘 차례인 쪽에서 본 값
+  function evaluate(s) {
+    var p = s.turn, o = 3 - p, b = s.b;
+    if (s.over) { var dd = count(b, p) - count(b, o); return dd > 0 ? 100000 + dd : dd < 0 ? -100000 + dd : 0; }
+    var v = 0, empties = 0, cp = 0, co = 0;
+    for (var i = 0; i < NN; i++) {
+      var x = b[i];
+      if (x === 0) { empties++; continue; }
+      if (x === WALL) continue;
+      var sg = x === p ? 1 : -1;
+      if (x === p) cp++; else co++;
+      if (EDGE[i]) v += sg * W.edge;
+      // 내 폭탄은 상대가 뒤집으면 둘레와 함께 날아가는 짐이다
+      if (s.bomb[i]) v -= sg * W.bombMine;
+      else if (s.cnt[i] === BOMB_AT - 1) v -= sg * W.hot;
+    }
+    v += (cp - co) * (empties < 14 ? W.discLate : W.disc);
+    for (var k = 0; k < 4; k++) {
+      var cr = CORN[k], cc = b[cr[0]];
+      if (cc === p) v += W.corner; else if (cc === o) v -= W.corner;
+      else if (cc === 0) {
+        if (b[cr[1]] === p) v -= W.x; else if (b[cr[1]] === o) v += W.x;
+        for (var m = 2; m < 4; m++) { if (b[cr[m]] === p) v -= W.c; else if (b[cr[m]] === o) v += W.c; }
+      }
+    }
+    v += (mobility(b, p) - mobility(b, o)) * W.mob;
+    return v;
+  }
+  var deadline = 0, aborted = false, nodes = 0;
+  function negamax(s, depth, alpha, beta) {
+    if ((++nodes & 63) === 0 && Date.now() > deadline) aborted = true;
+    if (s.over || depth === 0) return evaluate(s);
+    if (aborted) return 0;
+    var ms = moves(s.b, s.turn), best = -Infinity, me = s.turn;
+    for (var j = 0; j < ms.length; j++) {
+      var c = clone(s); play(c, ms[j]);
+      var v = scoreChild(c, me, depth - 1, alpha, beta);
+      if (aborted) return 0;
+      if (v > best) best = v;
+      if (v > alpha) alpha = v;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+  function scoreChild(c, me, depth, alpha, beta) {
+    // c는 수를 둔 뒤의 판. me 쪽에서 본 값
+    if (c.over) { var v = evaluate(c); return c.turn === me ? v : -v; }
+    if (c.turn === me) return negamax(c, depth, alpha, beta);
+    return -negamax(c, depth, -beta, -alpha);
+  }
+  // level 1/2/3 → 깊이 1/3/5. budget(ms) 안에서 깊이를 늘려 간다.
+  function aiMove(s, level, rand, budget) {
+    rand = rand || Math.random;
+    var maxD = level === 3 ? 5 : level === 2 ? 3 : 1, me = s.turn;
+    var ms = moves(s.b, me); if (ms.length <= 1) return ms[0];
+    deadline = Date.now() + (budget || 480); aborted = false; nodes = 0;
+    var order = ms.slice(), best = ms[0], noise = level === 1 ? 8 : 0.9;
+    // 짝수 깊이는 이 놀이에서 오히려 약했다(시험). 1, 3, 5…로만 늘린다.
+    for (var depth = 1; depth <= maxD; depth += 2) {
+      var sc = [], alpha = -Infinity;
+      for (var j = 0; j < order.length; j++) {
+        var c = clone(s); play(c, order[j]);
+        var v = scoreChild(c, me, depth - 1, level === 1 ? -Infinity : alpha, Infinity);
+        if (aborted) break;
+        v += rand() * noise;
+        sc.push([v, order[j]]); if (v > alpha) alpha = v;
+      }
+      if (aborted) break;
+      sc.sort(function (a, b) { return b[0] - a[0]; });
+      order = sc.map(function (x) { return x[1]; }); best = order[0];
+    }
+    return best;
+  }
+  return { N: N, W: W, BOMB_AT: BOMB_AT, WALL: WALL, NB: NB, create: create, clone: clone, flipsFor: flipsFor, moves: moves, count: count, play: play, result: result, aiMove: aiMove, evaluate: evaluate };
+})();
+if (typeof module !== 'undefined') module.exports = Bomb;
+</script>
+<script>
+'use strict';
+(function () {
+  STDG.init('bomb-flip');
+  var N = Bomb.N;
+  var $ = function (id) { return document.getElementById(id); };
+  var cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
+  var LS = 'stdg:bomb-flip:';
+  function lsGet(k, d) { try { var v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} }
+  var opt = Object.assign({ mode: 'cpu', side: 1, level: 2 }, lsGet('opt', {}) || {});
+  var st, hist = [], busy = false, gen = 0, anim = null, showHint = true, ended = false, hover = -1, tip = null;
+  var C = {};
+  function readColors() {
+    var cs = getComputedStyle(document.documentElement);
+    ['--panel', '--ink', '--line', '--muted', '--warn', '--accent', '--bad', '--good', '--c3', '--c6', '--bg'].forEach(function (k) { C[k.slice(2)] = cs.getPropertyValue(k).trim(); });
+  }
+  readColors();
+  if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); var h = function () { readColors(); draw(); }; mq.addEventListener ? mq.addEventListener('change', h) : mq.addListener(h); }
+
+  // 설정은 고르는 상자 두 개로 (한 줄에 들어가게)
+  function syncOpts() {
+    $('whoSel').value = opt.mode === 'pvp' ? 'pvp' : 'cpu' + opt.side;
+    $('lvSel').value = String(opt.level);
+    $('lvSel').style.display = opt.mode === 'cpu' ? '' : 'none';
+  }
+  $('whoSel').addEventListener('change', function () { var v = this.value; if (v === 'pvp') opt.mode = 'pvp'; else { opt.mode = 'cpu'; opt.side = Number(v.slice(3)); } lsSet('opt', opt); syncOpts(); newGame(); });
+  $('lvSel').addEventListener('change', function () { opt.level = Number(this.value); lsSet('opt', opt); syncOpts(); newGame(); });
+  syncOpts();
+
+  var S = 300, cell = 40, dpr = 1;
+  var RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  function resize() {
+    // 판은 화면 너비와 남은 높이 가운데 작은 쪽에 맞춘다 (판과 아래 단추가 한 화면에 들게)
+    var top = area.getBoundingClientRect().top + window.scrollY, below = 0;
+    ['legend', 'status'].forEach(function (c) { var e = document.querySelector('.wrap > .' + c); below += e.offsetHeight + 4; });
+    below += document.querySelector('.wrap > .controls').offsetHeight + 14;
+    S = Math.floor(Math.max(280, Math.min(area.clientWidth || 351, 480, window.innerHeight - top - below)));
+    cell = S / N; dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.style.width = S + 'px'; cv.style.height = S + 'px'; cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr); draw();
+  }
+  window.addEventListener('resize', resize);
+  function cxy(i) { return [(i % N + 0.5) * cell, (((i / N) | 0) + 0.5) * cell]; }
+  function stone(i, p, sx, alpha, isBomb, pips) {
+    var q = cxy(i), x = q[0], y = q[1], r = cell * 0.4;
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
+    var w = Math.max(0.5, r * Math.abs(sx == null ? 1 : sx));
+    ctx.beginPath(); ctx.ellipse(x, y, w, r, 0, 0, Math.PI * 2);
+    ctx.fillStyle = p === 1 ? '#1d1f22' : '#f4f4f2'; ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = p === 1 ? '#5a5f66' : '#8a8f96'; ctx.stroke();
+    if (isBomb && (sx == null || Math.abs(sx) > 0.6)) {
+      ctx.lineWidth = Math.max(2, cell * 0.07); ctx.strokeStyle = C.bad;
+      ctx.beginPath(); ctx.ellipse(x, y, w - ctx.lineWidth / 2, r - ctx.lineWidth / 2, 0, 0, Math.PI * 2); ctx.stroke();
+      // 심지 표시: 작은 불꽃 별
+      ctx.fillStyle = C.bad; ctx.beginPath();
+      var rr = r * 0.32;
+      for (var k = 0; k < 8; k++) { var a = k * Math.PI / 4, rad = k % 2 ? rr * 0.45 : rr; ctx.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); }
+      ctx.closePath(); ctx.fill();
+    } else if (pips && (sx == null || Math.abs(sx) > 0.6)) {
+      ctx.fillStyle = p === 1 ? 'rgba(255,255,255,.75)' : 'rgba(0,0,0,.55)';
+      var pr = Math.max(1.6, cell * 0.045);
+      for (var m = 0; m < pips; m++) { ctx.beginPath(); ctx.arc(x + (m - (pips - 1) / 2) * pr * 3, y + r * 0.55, pr, 0, 7); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function wall(i) {
+    var x0 = (i % N) * cell, y0 = ((i / N) | 0) * cell, pad = 2;
+    ctx.fillStyle = C.muted; ctx.globalAlpha = 0.35; ctx.fillRect(x0 + pad, y0 + pad, cell - 2 * pad, cell - 2 * pad); ctx.globalAlpha = 1;
+    ctx.save(); ctx.beginPath(); ctx.rect(x0 + pad, y0 + pad, cell - 2 * pad, cell - 2 * pad); ctx.clip();
+    ctx.strokeStyle = C.ink; ctx.globalAlpha = 0.35; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (var k = -cell; k < cell; k += cell / 5) { ctx.moveTo(x0 + k, y0 + cell); ctx.lineTo(x0 + k + cell, y0); }
+    ctx.stroke(); ctx.restore(); ctx.globalAlpha = 1;
+  }
+  var FLIP_MS = 220, BLAST_MS = 420;
+  function draw() {
+    if (!st) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, S, S);
+    ctx.fillStyle = C.c3; ctx.globalAlpha = 0.16; ctx.fillRect(0, 0, S, S); ctx.globalAlpha = 1;
+    ctx.fillStyle = C.panel; ctx.globalAlpha = 0.6; ctx.fillRect(0, 0, S, S); ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.beginPath();
+    for (var k = 0; k <= N; k++) { var q = Math.min(Math.round(k * cell) + 0.5, S - 0.5); ctx.moveTo(q, 0); ctx.lineTo(q, S); ctx.moveTo(0, q); ctx.lineTo(S, q); }
+    ctx.stroke();
+    var now = performance.now(), t = anim ? now - anim.t0 : 1e9;
+    if (anim && t > FLIP_MS + (anim.blasts.length ? BLAST_MS : 0)) anim = null;
+    var flipping = {}, ghost = {};
+    if (anim) {
+      anim.flipped.forEach(function (i) { flipping[i] = 1; });
+      if (anim.blasts.length && t < FLIP_MS + BLAST_MS * 0.5) anim.blasts.forEach(function (bl) { bl.cleared.forEach(function (x) { ghost[x.i] = x; }); });
+    }
+    for (var i = 0; i < N * N; i++) {
+      var v = st.b[i];
+      if (v === Bomb.WALL && !(anim && ghost[i] && t < FLIP_MS + BLAST_MS * 0.3)) { wall(i); continue; }
+      if (ghost[i]) { // 터지기 전 모습 → 사라짐
+        var gx = ghost[i], fa = t < FLIP_MS ? 1 : Math.max(0, 1 - (t - FLIP_MS) / (BLAST_MS * 0.5));
+        var gp = flipping[i] ? st.turnBefore : gx.p;
+        stone(i, gp, 1, fa, gx.bomb, 0); continue;
+      }
+      if (v !== 1 && v !== 2) continue;
+      if (anim && flipping[i] && t < FLIP_MS) { var ph = t / FLIP_MS; stone(i, ph < 0.5 ? 3 - v : v, Math.cos(ph * Math.PI)); continue; }
+      stone(i, v, 1, 1, st.bomb[i], st.cnt[i]);
+    }
+    if (anim && anim.blasts.length && t > FLIP_MS * 0.7) {
+      var bt = (t - FLIP_MS * 0.7) / BLAST_MS;
+      anim.blasts.forEach(function (bl) {
+        var q = cxy(bl.c);
+        ctx.globalAlpha = Math.max(0, 0.7 * (1 - bt));
+        ctx.fillStyle = C.c6; ctx.beginPath(); ctx.arc(q[0], q[1], cell * (0.4 + 1.3 * Math.min(1, bt * 1.6)), 0, 7); ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+    }
+    var lm = st.last;
+    if (lm >= 0 && (st.b[lm] === 1 || st.b[lm] === 2)) {
+      var lq = cxy(lm); ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(lq[0], lq[1] - cell * 0.02, cell * 0.07, 0, 7); ctx.fill();
+    }
+    if (!anim && humanCanPlay()) {
+      Bomb.moves(st.b, st.turn).forEach(function (m) {
+        var q = cxy(m);
+        if (m === hover) { stone(m, st.turn, 1, 0.4); return; }
+        if (!showHint) return;
+        ctx.fillStyle = C.accent; ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.arc(q[0], q[1], cell * 0.09, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      });
+    }
+    if (tip && !anim && humanCanPlay()) { // 힌트 자리: 초록 고리, 뒤집힐 돌: 초록 점
+      var tq = cxy(tip.i); ctx.strokeStyle = C.good; ctx.lineWidth = Math.max(2.5, cell * 0.08);
+      ctx.beginPath(); ctx.arc(tq[0], tq[1], cell * 0.42, 0, 7); ctx.stroke();
+      ctx.fillStyle = C.good; tip.why.forEach(function (j) { var w = cxy(j); ctx.beginPath(); ctx.arc(w[0], w[1], cell * 0.11, 0, 7); ctx.fill(); });
+    }
+    if (anim) requestAnimationFrame(draw);
+  }
+  function humanCanPlay() { return st && !st.over && !busy && (opt.mode === 'pvp' || st.turn === opt.side); }
+  function nm(p) { return p === 1 ? '흑' : '백'; }
+  function bombs(p) { var n = 0; for (var i = 0; i < 64; i++) if (st.b[i] === p && st.bomb[i]) n++; return n; }
+  function updateUI() {
+    [1, 2].forEach(function (p) {
+      var k = p === 1 ? 'B' : 'W';
+      $('t' + k).textContent = Bomb.count(st.b, p);
+      var nb = bombs(p); $('d' + k).textContent = nb ? '· 폭탄 ' + nb : '';
+      $('s' + k).classList.toggle('on', !st.over && st.turn === p);
+    });
+    $('hBoom').textContent = st.booms;
+    var b = STDG.stats().best; $('best').textContent = b === null ? '-' : b;
+    var s;
+    if (st.over) { var r = Bomb.result(st); s = r.winner === 3 ? '비김 ' + r.b + ' : ' + r.w : nm(r.winner) + ' 승 · ' + r.b + ' : ' + r.w; }
+    else if (busy) s = '컴퓨터가 생각 중…';
+    else if (opt.mode === 'cpu') s = st.turn === opt.side ? '내 차례 (' + nm(st.turn) + ')' : '컴퓨터 차례';
+    else s = nm(st.turn) + ' 차례';
+    if (tip && humanCanPlay()) s = tip.text;
+    $('status').textContent = s;
+    $('undoBtn').disabled = !hist.length || busy;
+    $('tipBtn').disabled = !humanCanPlay();
+    $('hintBtn').textContent = showHint ? '둘 곳 숨기기' : '둘 곳 보기';
+    draw();
+  }
+  function newGame() {
+    gen++; busy = false; anim = null; ended = false; tip = null;
+    st = Bomb.create(); hist = [];
+    STDG.start(); STDG.hideOverlay(); updateUI(); next();
+  }
+  function next() {
+    if (st.over) { finish(); return; }
+    if (opt.mode === 'cpu' && st.turn !== opt.side) aiTurn();
+  }
+  function doMove(i) {
+    hist.push(Bomb.clone(st)); tip = null;
+    var mover = st.turn;
+    var res = Bomb.play(st, i);
+    st.turnBefore = mover;
+    anim = RM.matches ? null : { t0: performance.now(), flipped: res.flipped, blasts: res.blasts };
+    if (res.blasts.length) {
+      var lost = { 1: 0, 2: 0 };
+      res.blasts.forEach(function (bl) { bl.cleared.forEach(function (x) { lost[x.p]++; }); });
+      STDG.toast('펑! 흑 ' + lost[1] + '개, 백 ' + lost[2] + '개가 사라졌습니다');
+    } else if (res.newBombs.length) STDG.toast(nm(mover) + ' 폭탄 ' + res.newBombs.length + '개가 생겼습니다');
+    else if (st.passed && !st.over) STDG.toast(nm(3 - mover) + '은 둘 곳이 없어 넘깁니다');
+    updateUI();
+    var g = gen;
+    setTimeout(function () { if (g === gen) next(); }, RM.matches ? 60 : res.blasts.length ? FLIP_MS + BLAST_MS : FLIP_MS + 40);
+  }
+  function aiTurn() {
+    busy = true; updateUI();
+    var g = gen;
+    setTimeout(function () {
+      if (g !== gen) return;
+      var m = Bomb.aiMove(st, opt.level, Math.random, 480);
+      busy = false; doMove(m);
+    }, 220);
+  }
+  function finish() {
+    if (ended) return; ended = true;
+    var r = Bomb.result(st), title, win = false, my = null;
+    if (opt.mode === 'cpu') {
+      my = opt.side === 1 ? r.b : r.w;
+      if (r.winner === 3) title = '비겼습니다'; else if (r.winner === opt.side) { title = '이겼습니다'; win = true; } else title = '졌습니다';
+    } else title = r.winner === 3 ? '비겼습니다' : nm(r.winner) + '이 이겼습니다';
+    var nb = false;
+    if (win) nb = STDG.best(my, 'high');
+    STDG.finish({ win: win, score: my === null ? undefined : my });
+    updateUI();
+    var txt = '흑 ' + r.b + ' : 백 ' + r.w + '\n폭발 ' + st.booms + '번' + (nb ? '\n새 최고 기록!' : '');
+    setTimeout(function () { STDG.overlay(title, txt, [{ label: '판 보기' }, { label: '다시', primary: true, onClick: newGame }]); }, 500);
+  }
+  function undo() {
+    if (busy || !hist.length) return;
+    gen++; anim = null;
+    var back = 1;
+    if (opt.mode === 'cpu') { back = 0; for (var k = hist.length - 1; k >= 0; k--) { back++; if (hist[k].turn === opt.side) break; } if (hist[hist.length - back].turn !== opt.side) return; }
+    st = hist[hist.length - back]; hist.length -= back; ended = false; tip = null; STDG.hideOverlay(); updateUI();
+  }
+  function cellAt(e) { var rc = cv.getBoundingClientRect(); var c = Math.floor((e.clientX - rc.left) / cell), r = Math.floor((e.clientY - rc.top) / cell); return r < 0 || r >= N || c < 0 || c >= N ? -1 : r * N + c; }
+  cv.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    // 뒤집기가 끝나면 터지는 그림이 남아 있어도 바로 둘 수 있다
+    if (!humanCanPlay() || (anim && performance.now() - anim.t0 < FLIP_MS)) return;
+    var i = cellAt(e); if (i < 0) return;
+    if (st.b[i] === Bomb.WALL) { STDG.toast('벽에는 둘 수 없습니다'); return; }
+    if (!Bomb.flipsFor(st.b, i, st.turn)) { STDG.toast('끼워 뒤집을 수 있는 칸에만 둘 수 있습니다'); return; }
+    doMove(i);
+  });
+  cv.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; var i = cellAt(e); if (i !== hover) { hover = i; draw(); } });
+  cv.addEventListener('pointerleave', function () { hover = -1; draw(); });
+  // 힌트: 보통 수준 컴퓨터가 고르는 자리와 그 수가 하는 일 한 문장
+  function makeTip() {
+    var me = st.turn, i = Bomb.aiMove(st, 2, Math.random, 300), c = Bomb.clone(st), res = Bomb.play(c, i), lost = { 1: 0, 2: 0 };
+    res.blasts.forEach(function (bl) { bl.cleared.forEach(function (x) { lost[x.p]++; }); });
+    var n = res.flipped.length, text;
+    if (res.blasts.length) text = '상대 폭탄을 뒤집어 터뜨린다. 상대 돌 ' + lost[3 - me] + '개, 내 돌 ' + lost[me] + '개가 사라진다.';
+    else if (i === 0 || i === 7 || i === 56 || i === 63) text = '귀는 끼울 수 없어 다시 뒤집히지 않는 자리다. 돌 ' + n + '개를 뒤집는다.';
+    else if (res.newBombs.length) text = '돌 ' + n + '개를 뒤집고 내 폭탄이 ' + res.newBombs.length + '개 생긴다. 상대가 그 폭탄을 뒤집으면 터진다.';
+    else if (!c.over && c.turn === me) text = '돌 ' + n + '개를 뒤집고, 상대는 둘 곳이 없어 내가 한 번 더 둔다.';
+    else text = '돌 ' + n + '개를 뒤집고, 상대가 둘 곳은 ' + Bomb.moves(c.b, 3 - me).length + '곳이 된다.';
+    return { i: i, why: res.flipped, text: text };
+  }
+  $('tipBtn').onclick = function () { if (!humanCanPlay() || anim) return; tip = makeTip(); updateUI(); };
+  $('newBtn').onclick = newGame; $('undoBtn').onclick = undo;
+  $('hintBtn').onclick = function () { showHint = !showHint; updateUI(); };
+  window.__bf = { get st() { return st; }, opt: opt };
+  newGame(); resize();
+})();
+</script>
+</body>
+</html>

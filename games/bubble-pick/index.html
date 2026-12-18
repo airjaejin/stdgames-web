@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>구슬 골라 쏘기 · STDGames</title>
+<meta name="claude:search" content="구슬 골라 쏘기: 손 빠르기 아케이드. 규칙: 쏠 구슬의 색을 직접 골라 같은 색 셋 이상을 맞춰 터뜨린다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .hud .stat { min-width: 64px; }
+  .palette { display: flex; justify-content: center; gap: 6px; margin: 10px 0 0; flex-wrap: wrap; }
+  .palette button {
+    width: 54px; height: 58px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel);
+    box-shadow: var(--shadow); cursor: pointer; padding: 4px 0 2px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    touch-action: manipulation; transition: transform .12s, border-color .12s;
+  }
+  .palette button .dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 15px; line-height: 1; }
+  .palette button .dot.dk { color: #1a1c1f; }
+  .palette button b { font-size: 14px; font-variant-numeric: tabular-nums; }
+  .palette button.on { border-color: var(--ink); transform: translateY(-3px); }
+  .palette button.empty { opacity: .35; }
+  .palette button.gain { animation: gain .5s; }
+  @keyframes gain { 0% { transform: scale(1); } 40% { transform: scale(1.15); } 100% { transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .palette button { transition: none; } .palette button.gain { animation: none; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>구슬 골라 쏘기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">쏠 구슬의 색을 직접 골라 같은 색 셋 이상을 맞춰 터뜨린다.</p>
+  <div class="hud">
+    <div class="stat"><b id="score">0</b><span>점수</span></div>
+    <div class="stat"><b id="level">1</b><span>단계</span></div>
+    <div class="stat"><b id="drop">-</b><span>천장까지</span></div>
+    <div class="stat"><b id="best">-</b><span>최고</span></div>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="palette" id="pal"></div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>판 위를 누른 채 끌어 겨누고, 손을 떼면 쏩니다. 점선이 벽에 한 번 튕긴 뒤의 길까지 보여 줍니다. 구슬은 양옆 벽에 튕깁니다.</li>
+      <li>같은 색이 셋 이상 이어지면 터지고, 천장과 이어지지 않게 된 구슬은 떨어집니다.</li>
+      <li><b>다음 구슬은 운이 아니라 내가 고릅니다.</b> 아래 색 단추에서 쏠 색을 고르세요. 단추에는 지금 판에 있는 색만 나옵니다.</li>
+      <li>대신 색마다 남은 구슬 수가 정해져 있습니다(처음 3개, 최대 4개). 쏘면 하나 줄어듭니다. 터뜨려도 돌려받지 못합니다.</li>
+      <li>채우는 법: <b>떨어진 구슬은 하나마다 그 색 +1</b>, 그리고 3발마다 가장 적은 색에 +1. 터뜨리기만 해서는 탄이 모자랍니다. 매달린 덩어리의 뿌리를 터뜨려 떨어뜨려야 탄이 넉넉해집니다.</li>
+      <li>아끼는 색을 엉뚱한 곳에 쏘면 판만 지저분해집니다. 부족한 색은 떨어뜨리기로 벌어 오세요.</li>
+      <li>정해진 발 수(위 '천장까지')마다 천장이 한 줄 내려와 새 줄이 생깁니다. 모든 색이 바닥나도 천장이 내려옵니다(대신 색마다 +2). 구슬이 붉은 선 아래로 내려오면 끝입니다.</li>
+      <li>판의 구슬을 모두 없애면 다음 단계로 갑니다. 단계가 오를수록 색과 줄이 늘고 천장이 빨리 내려옵니다. 판에서 사라진 색의 남은 구슬은 점수로 바뀝니다.</li>
+      <li>키보드: ←/→ 겨누기, 스페이스 쏘기, 1~6 색 고르기.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+var BP = (function () {
+  const COLS = 9, NR = 12, ROWH = Math.sqrt(3), W = COLS * 2;
+  const DEAD_Y = 1 + (NR - 1) * ROWH + 1, SHOOT_Y = DEAD_Y + 2.6;
+  const START_AMMO = 3, MAX_AMMO = 4, TRICKLE_EVERY = 3, HIT = 1.7;
+  const isOff = (st, r) => ((r + st.par) & 1) === 1;
+  const rowLen = (st, r) => isOff(st, r) ? COLS - 1 : COLS;
+  const xy = (st, r, c) => [1 + 2 * c + (isOff(st, r) ? 1 : 0), 1 + r * ROWH];
+  function nbrs(st, r, c) {
+    const out = [], L = rowLen(st, r);
+    if (c > 0) out.push([r, c - 1]);
+    if (c < L - 1) out.push([r, c + 1]);
+    for (const dr of [-1, 1]) {
+      const rr = r + dr; if (rr < 0 || rr > NR) continue;
+      const L2 = rowLen(st, rr), cs = isOff(st, r) ? [c, c + 1] : [c - 1, c];
+      for (const cc of cs) if (cc >= 0 && cc < L2) out.push([rr, cc]);
+    }
+    return out;
+  }
+  function spec(level) {
+    return { colors: Math.min(6, 3 + Math.ceil(level / 2)), rows: Math.min(9, 4 + level), every: Math.max(4, 9 - level) };
+  }
+  function emptyGrid() { const g = []; for (let r = 0; r <= NR; r++) g.push(new Array(COLS).fill(-1)); return g; }
+  function create(rng) {
+    const st = { rng, par: 0, grid: emptyGrid(), ammo: [0, 0, 0, 0, 0, 0], score: 0, level: 0, shots: 0, untilDrop: 0, over: false };
+    newLevel(st, 1);
+    return st;
+  }
+  function newLevel(st, level) {
+    const sp = spec(level), rng = st.rng;
+    st.level = level; st.par = 0; st.grid = emptyGrid(); st.untilDrop = sp.every;
+    for (let r = 0; r < sp.rows; r++) for (let c = 0; c < rowLen(st, r); c++) {
+      const near = nbrs(st, r, c).filter(([a, b]) => (a < r || (a === r && b < c)) && st.grid[a][b] >= 0);
+      st.grid[r][c] = (near.length && rng() < 0.5) ? st.grid[near[0][0]][near[0][1]] : Math.floor(rng() * sp.colors);
+    }
+    const pres = present(st);
+    st.ammo = [0, 0, 0, 0, 0, 0];
+    pres.forEach(k => st.ammo[k] = START_AMMO);
+  }
+  function present(st) {
+    const s = new Set();
+    for (let r = 0; r <= NR; r++) for (let c = 0; c < COLS; c++) if (st.grid[r][c] >= 0) s.add(st.grid[r][c]);
+    return [...s].sort((a, b) => a - b);
+  }
+  function hit(st, x, y) {
+    const r0 = Math.max(0, Math.floor((y - 1 - HIT) / ROWH)), r1 = Math.min(NR, Math.ceil((y - 1 + HIT) / ROWH));
+    for (let r = r0; r <= r1; r++) {
+      const ry = 1 + r * ROWH; if (Math.abs(ry - y) > HIT) continue;
+      for (let c = 0; c < rowLen(st, r); c++) if (st.grid[r][c] >= 0) {
+        const [cx] = xy(st, r, c), dx = cx - x, dy = ry - y;
+        if (dx * dx + dy * dy < HIT * HIT) return true;
+      }
+    }
+    return false;
+  }
+  function snap(st, x, y) {
+    let best = null, bd = 1e9;
+    for (let r = 0; r <= NR; r++) for (let c = 0; c < rowLen(st, r); c++) {
+      if (st.grid[r][c] >= 0) continue;
+      if (r > 0 && !nbrs(st, r, c).some(([a, b]) => st.grid[a][b] >= 0)) continue;
+      const [cx, cy] = xy(st, r, c), d = (cx - x) ** 2 + (cy - y) ** 2;
+      if (d < bd) { bd = d; best = [r, c]; }
+    }
+    return best;
+  }
+  // 쏜 구슬의 길: pts(꺾인 점들), cell(붙을 칸)
+  function trace(st, ang) {
+    let x = W / 2, y = SHOOT_Y, dx = Math.cos(ang), dy = -Math.sin(ang);
+    const pts = [[x, y]], step = 0.08;
+    for (let i = 0; i < 5000; i++) {
+      x += dx * step; y += dy * step;
+      if (x < 1) { x = 2 - x; dx = -dx; pts.push([1, y]); }
+      else if (x > W - 1) { x = 2 * (W - 1) - x; dx = -dx; pts.push([W - 1, y]); }
+      if (y <= 1) { y = 1; break; }
+      if (hit(st, x, y)) break;
+    }
+    pts.push([x, y]);
+    return { pts, cell: snap(st, x, y) };
+  }
+  function flood(st, r, c) {
+    const col = st.grid[r][c], seen = new Set([r + ',' + c]), q = [[r, c]], out = [];
+    while (q.length) {
+      const [a, b] = q.pop(); out.push([a, b]);
+      for (const [na, nb] of nbrs(st, a, b)) {
+        const k = na + ',' + nb;
+        if (!seen.has(k) && st.grid[na][nb] === col) { seen.add(k); q.push([na, nb]); }
+      }
+    }
+    return out;
+  }
+  function floating(st) {
+    const seen = new Set(), q = [];
+    for (let c = 0; c < COLS; c++) if (st.grid[0][c] >= 0) { seen.add('0,' + c); q.push([0, c]); }
+    while (q.length) {
+      const [a, b] = q.pop();
+      for (const [na, nb] of nbrs(st, a, b)) {
+        const k = na + ',' + nb;
+        if (!seen.has(k) && st.grid[na][nb] >= 0) { seen.add(k); q.push([na, nb]); }
+      }
+    }
+    const out = [];
+    for (let r = 0; r <= NR; r++) for (let c = 0; c < COLS; c++) if (st.grid[r][c] >= 0 && !seen.has(r + ',' + c)) out.push([r, c]);
+    return out;
+  }
+  function descend(st) {
+    const pres = present(st);
+    st.grid.unshift(new Array(COLS).fill(-1));
+    st.grid.pop();
+    st.par ^= 1;
+    for (let c = 0; c < rowLen(st, 0); c++) st.grid[0][c] = pres[Math.floor(st.rng() * pres.length)];
+  }
+  function lowest(st) { // 판에 있는 색 중 남은 구슬이 가장 적은 색
+    let b = -1; for (const k of present(st)) if (b < 0 || st.ammo[k] < st.ammo[b]) b = k; return b;
+  }
+  function canShoot(st, color) { return !st.over && st.ammo[color] > 0 && present(st).includes(color); }
+  // 구슬을 칸에 붙이고 결과를 돌려준다
+  function place(st, cell, color) {
+    const ev = { popped: [], dropped: [], gain: [0, 0, 0, 0, 0, 0], points: 0, vanished: [], cleared: false, descended: 0, emergency: false, trickle: -1, lost: false };
+    const before = present(st);
+    st.ammo[color]--; st.shots++;
+    const [r, c] = cell;
+    st.grid[r][c] = color;
+    const g = flood(st, r, c);
+    if (g.length >= 3) {
+      for (const [a, b] of g) { ev.popped.push([a, b, color, ...xy(st, a, b)]); st.grid[a][b] = -1; }
+      for (const [a, b] of floating(st)) { const k = st.grid[a][b]; ev.dropped.push([a, b, k, ...xy(st, a, b)]); ev.gain[k]++; st.grid[a][b] = -1; }
+    }
+    ev.points = ev.popped.length * 10 + ev.dropped.length * 20 + (ev.dropped.length >= 5 ? 100 : 0);
+    for (let k = 0; k < 6; k++) st.ammo[k] = Math.min(MAX_AMMO, st.ammo[k] + ev.gain[k]);
+    const pres = present(st);
+    for (const k of before) if (!pres.includes(k)) { ev.vanished.push([k, st.ammo[k]]); ev.points += st.ammo[k] * 15; st.ammo[k] = 0; }
+    if (!pres.length) {
+      ev.cleared = true; ev.points += 300 * st.level;
+      st.score += ev.points;
+      newLevel(st, st.level + 1);
+      return ev;
+    }
+    if (st.shots % TRICKLE_EVERY === 0) { const k = lowest(st); if (st.ammo[k] < MAX_AMMO) { st.ammo[k]++; ev.trickle = k; } }
+    st.untilDrop--;
+    if (st.untilDrop <= 0) { descend(st); ev.descended++; st.untilDrop = spec(st.level).every; }
+    if (present(st).every(k => st.ammo[k] <= 0)) {
+      descend(st); ev.descended++; ev.emergency = true;
+      for (const k of present(st)) st.ammo[k] = Math.min(MAX_AMMO, st.ammo[k] + 2);
+    }
+    st.score += ev.points;
+    for (let cc = 0; cc < COLS; cc++) if (st.grid[NR][cc] >= 0) ev.lost = true;
+    if (ev.lost) st.over = true;
+    return ev;
+  }
+  return { COLS, NR, ROWH, W, DEAD_Y, SHOOT_Y, MAX_AMMO, isOff, rowLen, xy, nbrs, create, newLevel, present, trace, place, canShoot, spec, floating };
+})();
+if (typeof module !== 'undefined') module.exports = BP;
+</script>
+<script>
+'use strict';
+STDG.init('bubble-pick');
+const $ = id => document.getElementById(id);
+const cv = $('cv'), area = $('area'), ctx = cv.getContext('2d');
+const HUES = ['#ee6352', '#22a699', '#f2b134', '#7b5ccf', '#5ea73c', '#3c86d6'];
+const GLYPH = ['●', '○', '◆', '▲', '✚', '▬'];
+const DARKGLYPH = [false, true, true, false, true, false]; // 밝은 색 단추에는 검은 무늬 (어두운 화면에서도 잘 보이게)
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let C = {}, S = 1, CW = 300, CH = 400, dirty = true, st = null, sel = 0, aim = Math.PI / 2, aiming = false, flying = null;
+let parts = [], pops = [], wob = [], shake = 0, slide = 0, time = 0, dead = false;
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  ['--panel', '--ink', '--muted', '--line', '--bad', '--bg'].forEach(k => C[k.slice(2)] = cs.getPropertyValue(k).trim());
+  C.dark = matchMedia('(prefers-color-scheme: dark)').matches;
+}
+function resize() {
+  const w = Math.min(area.clientWidth, 520);
+  const hU = BP.SHOOT_Y + 1.8;
+  S = Math.max(8, Math.min(w / BP.W, (window.innerHeight * 0.58) / hU));
+  const cw = Math.floor(S * BP.W), ch = Math.floor(S * hU), dpr = Math.min(2, window.devicePixelRatio || 1);
+  CW = cw; CH = ch; dirty = true;
+  cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function newGame() {
+  st = BP.create(STDG.rng((Date.now() ^ (Math.random() * 1e9)) >>> 0));
+  parts = []; pops = []; wob = []; flying = null; dead = false; aim = Math.PI / 2; slide = 0;
+  STDG.hideOverlay(); STDG.start();
+  autoSelect(); hud(); buildPalette(); dirty = true;
+}
+function autoSelect() {
+  const pres = BP.present(st);
+  if (pres.includes(sel) && st.ammo[sel] > 0) return;
+  let b = pres[0]; for (const k of pres) if (st.ammo[k] > st.ammo[b]) b = k;
+  sel = b === undefined ? 0 : b;
+}
+function hud() {
+  $('score').textContent = st.score; $('level').textContent = st.level;
+  $('drop').textContent = st.untilDrop + '발';
+  let b = null; try { b = STDG.stats().best; } catch (e) { }
+  $('best').textContent = b === null ? '-' : b;
+}
+function buildPalette(gain) {
+  const pal = $('pal'); pal.innerHTML = '';
+  BP.present(st).forEach((k, i) => {
+    const btn = document.createElement('button');
+    btn.className = (k === sel ? 'on' : '') + (st.ammo[k] <= 0 ? ' empty' : '') + (gain && gain[k] ? ' gain' : '');
+    btn.innerHTML = '<span class="dot' + (DARKGLYPH[k] ? ' dk' : '') + '" style="background:' + HUES[k] + '">' + GLYPH[k] + '</span><b>' + st.ammo[k] + '</b>';
+    btn.setAttribute('aria-label', (i + 1) + '번 색, 남은 구슬 ' + st.ammo[k]);
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); pick(k); });
+    pal.appendChild(btn);
+  });
+}
+function pick(k) {
+  if (st.ammo[k] <= 0) { STDG.toast('이 색은 다 썼습니다. 떨어뜨려 채우세요'); return; }
+  sel = k; buildPalette(); dirty = true;
+}
+function shoot() {
+  if (flying || dead || !st || !BP.canShoot(st, sel)) { if (st && !dead && !flying && st.ammo[sel] <= 0) STDG.toast('남은 구슬이 없는 색입니다'); return; }
+  const t = BP.trace(st, aim);
+  if (!t.cell) return;
+  // 길 전체 길이
+  let len = 0; const segs = [];
+  for (let i = 1; i < t.pts.length; i++) { const d = Math.hypot(t.pts[i][0] - t.pts[i - 1][0], t.pts[i][1] - t.pts[i - 1][1]); segs.push(d); len += d; }
+  const [ex, ey] = BP.xy(st, t.cell[0], t.cell[1]);
+  const last = t.pts[t.pts.length - 1]; const extra = Math.hypot(ex - last[0], ey - last[1]);
+  t.pts.push([ex, ey]); segs.push(extra); len += extra;
+  flying = { pts: t.pts, segs, len, d: 0, cell: t.cell, color: sel };
+}
+function posOn(f) {
+  let d = f.d;
+  for (let i = 0; i < f.segs.length; i++) {
+    if (d <= f.segs[i] || i === f.segs.length - 1) {
+      const a = f.pts[i], b = f.pts[i + 1], t = f.segs[i] ? Math.min(1, d / f.segs[i]) : 1;
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    }
+    d -= f.segs[i];
+  }
+  return f.pts[f.pts.length - 1];
+}
+function land() {
+  const f = flying; flying = null;
+  const [lx, ly] = BP.xy(st, f.cell[0], f.cell[1]);
+  const ev = BP.place(st, f.cell, f.color);
+  // 맞은 자리 둘레 흔들림
+  wob.push({ x: lx, y: ly, t: 0 });
+  if (!ev.popped.length) shake = Math.max(shake, 0.12);
+  ev.popped.forEach(([r, c, k, x, y], i) => {
+    pops.push({ x, y, k, t: -i * 0.025, kind: 'pop' });
+  });
+  ev.dropped.forEach(([r, c, k, x, y]) => {
+    pops.push({ x, y, k, t: 0, kind: 'drop', vx: (Math.random() - 0.5) * 6, vy: -2 - Math.random() * 3 });
+  });
+  if (ev.popped.length) shake = Math.max(shake, Math.min(0.6, 0.15 + (ev.popped.length + ev.dropped.length * 2) * 0.03));
+  if (ev.points) floatText('+' + ev.points, lx, ly, ev.dropped.length >= 5 ? 1.4 : 1);
+  if (ev.descended) slide = 1;
+  if (ev.cleared) { STDG.toast(st.level - 1 + '단계 깸! 다음 단계'); slide = 0; }
+  else if (ev.emergency) STDG.toast('모든 색이 바닥나 천장이 내려왔습니다');
+  ev.vanished.forEach(([k, n]) => { if (n) floatText(GLYPH[k] + ' 남은 ' + n + '개 → +' + n * 15, BP.W / 2, BP.DEAD_Y - 2, 1); });
+  const g = ev.gain.slice(); if (ev.trickle >= 0) g[ev.trickle]++;
+  autoSelect(); hud(); buildPalette(g);
+  if (ev.lost) {
+    dead = true; shake = 0.7;
+    const nb = STDG.best(st.score, 'high');
+    STDG.finish({ win: false, score: st.score });
+    hud();
+    setTimeout(() => STDG.overlay('천장이 다 내려왔습니다', '점수 ' + st.score + ' · ' + st.level + '단계' + (nb ? '\n새 최고 기록!' : ''), [{ label: '다시', primary: true, onClick: newGame }]), 700);
+  }
+}
+function floatText(text, x, y, big) { parts.push({ text, x, y, t: 0, big }); }
+function burst(x, y, k, n) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 6; parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, k, life: 0.35 + Math.random() * 0.25 }); }
+}
+const DT = 1 / 120, SPEED = 34;
+// 배열을 새로 만들지 않고 그 자리에서 거른다 (프레임마다 쓰레기를 만들지 않게)
+function prune(a, keep) { let j = 0; for (let i = 0; i < a.length; i++) if (keep(a[i])) a[j++] = a[i]; a.length = j; }
+const keepPop = p => p.kind === 'pop' ? p.t < 0.18 : !p.burst;
+const keepPart = p => p.vx !== undefined ? p.t < p.life : p.t < 0.9;
+const keepWob = w => w.t < 0.4;
+function step(dt) {
+  time += dt;
+  if (flying) {
+    flying.d += SPEED * dt;
+    if (flying.d >= flying.len) land();
+  }
+  for (const p of pops) {
+    p.t += dt;
+    if (p.kind === 'pop' && p.t >= 0 && !p.burst) { p.burst = true; burst(p.x, p.y, p.k, 7); }
+    if (p.kind === 'drop') { p.vy += 40 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.x < 1 || p.x > BP.W - 1) p.vx = -p.vx; if (p.y > BP.SHOOT_Y && !p.burst) { p.burst = true; burst(p.x, BP.SHOOT_Y, p.k, 5); floatText('+20', p.x, BP.SHOOT_Y - 0.8, 0.8); } }
+  }
+  prune(pops, keepPop);
+  for (const p of parts) { p.t += dt; if (p.vx !== undefined) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy = p.vy * 0.9 + 8 * dt; } else p.y -= 1.6 * dt; }
+  prune(parts, keepPart);
+  for (const w of wob) w.t += dt;
+  prune(wob, keepWob);
+  shake = Math.max(0, shake - dt * 1.6);
+  slide = Math.max(0, slide - dt * 3.5);
+  if (keys.l) aim = Math.min(Math.PI - 0.17, aim + 1.4 * dt);
+  if (keys.r) aim = Math.max(0.17, aim - 1.4 * dt);
+  if (RM) shake = 0;
+}
+function bubble(x, y, r, k, alpha) {
+  ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+  ctx.fillStyle = HUES[k]; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.arc(x - r * 0.28, y - r * 0.3, r * 0.42, 0, Math.PI * 2); ctx.fill();
+  glyph(x, y, r * 0.34, k);
+  ctx.globalAlpha = 1;
+}
+function glyph(x, y, g, k) {
+  ctx.fillStyle = ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = g * 0.45;
+  ctx.beginPath();
+  if (k === 0) { ctx.arc(x, y, g * 0.6, 0, 7); ctx.fill(); }
+  else if (k === 1) { ctx.arc(x, y, g * 0.7, 0, 7); ctx.stroke(); }
+  else if (k === 2) { ctx.moveTo(x, y - g); ctx.lineTo(x + g, y); ctx.lineTo(x, y + g); ctx.lineTo(x - g, y); ctx.fill(); }
+  else if (k === 3) { ctx.moveTo(x, y - g); ctx.lineTo(x + g, y + g * 0.75); ctx.lineTo(x - g, y + g * 0.75); ctx.fill(); }
+  else if (k === 4) { ctx.fillRect(x - g, y - g * 0.25, g * 2, g * 0.5); ctx.fillRect(x - g * 0.25, y - g, g * 0.5, g * 2); }
+  else { ctx.fillRect(x - g, y - g * 0.3, g * 2, g * 0.6); }
+}
+function draw() {
+  const cw = CW, ch = CH;
+  ctx.save();
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.fillStyle = C.panel; ctx.fillRect(0, 0, cw, ch);
+  const sh = shake * shake * S * 0.6;
+  ctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
+  ctx.scale(S, S);
+  // 천장 막대와 바닥 선
+  const ease = slide * slide * (3 - 2 * slide), oy = -ease * BP.ROWH;
+  ctx.fillStyle = C.line; ctx.fillRect(0, -1, BP.W, 1.0 + 0.15);
+  ctx.strokeStyle = C.bad; ctx.globalAlpha = 0.6; ctx.lineWidth = 0.08; ctx.setLineDash([0.4, 0.3]);
+  ctx.beginPath(); ctx.moveTo(0, BP.DEAD_Y); ctx.lineTo(BP.W, BP.DEAD_Y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+  // 판의 구슬
+  if (st) {
+    for (let r = 0; r <= BP.NR; r++) for (let c = 0; c < BP.rowLen(st, r); c++) {
+      const k = st.grid[r][c]; if (k < 0) continue;
+      let x = 1 + 2 * c + (BP.isOff(st, r) ? 1 : 0), y = 1 + r * BP.ROWH + oy;
+      for (const w of wob) {
+        const dx = x - w.x, dy = y - w.y, d = Math.hypot(dx, dy);
+        if (d > 0.1 && d < 5) { const a = Math.sin(w.t * 30) * (1 - w.t / 0.4) * 0.22 * (1 - d / 5); x += dx / d * a; y += dy / d * a; }
+      }
+      bubble(x, y, 0.96, k);
+    }
+    // 겨눔 점선: 벽에 한 번 튕긴 뒤까지
+    if (!flying && !dead && (aiming || keys.l || keys.r || keyAim) && BP.canShoot(st, sel)) {
+      const dc = draw.cache;
+      if (!dc || dc.aim !== aim || dc.shots !== st.shots || dc.level !== st.level || dc.par !== st.par) draw.cache = { aim, shots: st.shots, level: st.level, par: st.par, t: BP.trace(st, aim) };
+      const t = draw.cache.t;
+      let walked = 0, bounces = 0;
+      ctx.fillStyle = HUES[sel];
+      for (let i = 1; i < t.pts.length && bounces < 2; i++) {
+        const a = t.pts[i - 1], b = t.pts[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        for (let s = (0.75 - walked % 0.75); s < d; s += 0.75) {
+          const x = a[0] + (b[0] - a[0]) * s / d, y = a[1] + (b[1] - a[1]) * s / d;
+          ctx.globalAlpha = Math.max(0.15, 0.9 - (walked + s) / 40);
+          ctx.beginPath(); ctx.arc(x, y, 0.15, 0, 7); ctx.fill();
+        }
+        walked += d;
+        if (i < t.pts.length - 1) bounces++;
+      }
+      ctx.globalAlpha = 1;
+      if (bounces < 2 && t.cell) {
+        const [gx, gy] = BP.xy(st, t.cell[0], t.cell[1]);
+        ctx.strokeStyle = HUES[sel]; ctx.lineWidth = 0.1; ctx.setLineDash([0.3, 0.2]);
+        ctx.beginPath(); ctx.arc(gx, gy, 0.9, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
+  }
+  // 터지는 구슬, 떨어지는 구슬
+  for (const p of pops) {
+    if (p.kind === 'pop') { if (p.t < 0) bubble(p.x, p.y, 0.96, p.k); else bubble(p.x, p.y, 0.96 * (1 + p.t * 3), p.k, 1 - p.t / 0.18); }
+    else bubble(p.x, p.y, 0.96, p.k);
+  }
+  for (const p of parts) {
+    if (p.vx !== undefined) { ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = HUES[p.k]; ctx.beginPath(); ctx.arc(p.x, p.y, 0.22 * (1 - p.t / p.life) + 0.05, 0, 7); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+  // 발사대
+  const sx = BP.W / 2, sy = BP.SHOOT_Y;
+  ctx.save(); ctx.translate(sx, sy); ctx.rotate(-aim + Math.PI / 2);
+  ctx.fillStyle = C.line; ctx.beginPath(); ctx.moveTo(-0.55, 0); ctx.lineTo(-0.3, -2.0); ctx.lineTo(0.3, -2.0); ctx.lineTo(0.55, 0); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = C.line; ctx.beginPath(); ctx.arc(sx, sy + 0.2, 1.5, Math.PI, 0); ctx.fill();
+  if (st && !dead) {
+    const ok = st.ammo[sel] > 0;
+    if (!flying) bubble(sx, sy, 0.96, sel, ok ? 1 : 0.3);
+  }
+  if (flying) { const [x, y] = posOn(flying); bubble(x, y, 0.96, flying.color); }
+  // 점수 글자
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const p of parts) if (p.text) {
+    ctx.globalAlpha = Math.min(1, 2 * (1 - p.t / 0.9)); ctx.fillStyle = C.ink;
+    ctx.font = '700 ' + (0.9 * (p.big || 1)) + 'px system-ui, sans-serif';
+    ctx.fillText(p.text, p.x, p.y);
+  }
+  ctx.globalAlpha = 1;
+  // 천장이 내려오기까지 남은 발 수 (왼쪽 아래 점)
+  if (st) for (let i = 0; i < BP.spec(st.level).every; i++) {
+    ctx.fillStyle = i < st.untilDrop ? C.muted : C.line;
+    ctx.beginPath(); ctx.arc(1 + i * 0.75, BP.SHOOT_Y + 0.9, 0.22, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+let acc = 0, last = 0;
+function busyAnim() { return flying || pops.length || parts.length || wob.length || shake > 0 || slide > 0 || keys.l || keys.r || aiming; }
+function frame(t) {
+  const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t; acc += dt;
+  while (acc >= DT) { step(DT); acc -= DT; }
+  // 움직이는 것이 없으면 다시 그리지 않는다 (전지 아끼기)
+  if (dirty || busyAnim()) { dirty = !!busyAnim(); draw(); }
+  requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange', () => { last = 0; acc = 0; dirty = true; });
+function setAim(e) {
+  const rc = cv.getBoundingClientRect();
+  const x = (e.clientX - rc.left) / S, y = (e.clientY - rc.top) / S;
+  const dy = BP.SHOOT_Y - y, dx = x - BP.W / 2;
+  if (dy < 0.6) return false;
+  aim = Math.max(0.17, Math.min(Math.PI - 0.17, Math.atan2(dy, dx)));
+  return true;
+}
+let validAim = false, keyAim = false;
+const keys = {};
+cv.addEventListener('pointerdown', e => { e.preventDefault(); if (dead) return; aiming = true; keyAim = false; cv.setPointerCapture(e.pointerId); validAim = setAim(e); });
+cv.addEventListener('pointermove', e => { if (aiming) { validAim = setAim(e); dirty = true; } });
+cv.addEventListener('pointerup', e => { if (!aiming) return; aiming = false; dirty = true; if (validAim) shoot(); });
+cv.addEventListener('pointercancel', () => { aiming = false; dirty = true; });
+document.addEventListener('keydown', e => {
+  dirty = true;
+  if (e.key === 'ArrowLeft') { keys.l = true; keyAim = true; e.preventDefault(); }
+  else if (e.key === 'ArrowRight') { keys.r = true; keyAim = true; e.preventDefault(); }
+  else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowUp') { e.preventDefault(); shoot(); }
+  else if (/^[1-6]$/.test(e.key) && st) { const p = BP.present(st)[+e.key - 1]; if (p !== undefined) pick(p); keyAim = true; }
+});
+document.addEventListener('keyup', e => { dirty = true; if (e.key === 'ArrowLeft') keys.l = false; if (e.key === 'ArrowRight') keys.r = false; });
+$('newBtn').addEventListener('click', newGame);
+window.addEventListener('resize', resize);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { readColors(); dirty = true; });
+readColors(); resize(); newGame();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

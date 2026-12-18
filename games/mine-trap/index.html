@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지뢰 가두기 · STDGames</title>
+<meta name="claude:search" content="지뢰 가두기: 생각하는 퍼즐. 규칙: 지뢰 둘레 칸을 모두 열면 지뢰가 갇혀 사라진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .board-area { margin: 0 auto; }
+  #cv { border-radius: 10px; box-shadow: var(--shadow); }
+  .bar { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; }
+  .btn.flag-on { background: var(--warn); border-color: var(--warn); color: #fff; }
+  .hud { margin: 4px 0 8px; }
+  .tip { text-align: center; font-size: 14px; color: var(--muted); margin: 4px 0 0; min-height: 42px; line-height: 21px; word-break: keep-all; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+  .tip.hint { color: var(--accent); font-weight: 600; }
+  .controls { margin: 6px 0 8px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>지뢰 가두기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">지뢰 둘레 칸을 모두 열면 지뢰가 갇혀 사라진다.</p>
+  <div class="bar">
+    <div class="seg" id="sizeSeg">
+      <button data-s="9" class="on">9×9</button>
+      <button data-s="12">12×12</button>
+      <button data-s="16">16×16</button>
+    </div>
+  </div>
+  <div class="hud">
+    <div class="stat"><b id="mines">10</b><span>남은 지뢰</span></div>
+    <div class="stat"><b id="trapped">0</b><span>가둠</span></div>
+    <div class="stat"><b id="time">0</b><span>초</span></div>
+    <div class="stat"><b id="best">-</b><span>최고(초)</span></div>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <p class="tip" id="tip"></p>
+  <div class="controls">
+    <button class="btn" id="flagBtn">깃발 모드 끔</button>
+    <button class="btn" id="hintBtn">힌트</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>칸을 눌러 엽니다. 처음 누른 칸과 그 둘레는 늘 안전합니다.</li>
+      <li>열린 칸의 숫자는 둘레 8칸에 있는 <b>살아 있는</b> 지뢰 수입니다.</li>
+      <li><b>가두기:</b> 지뢰 둘레 칸(가장자리면 더 적음)을 모두 열면 그 지뢰는 갇혀 사라집니다. 둘레에 다른 지뢰가 붙어 있으면 그 지뢰는 가둘 수 없으니, 나머지 칸을 열어 끝냅니다.</li>
+      <li>지뢰가 갇히면 둘레 숫자가 하나씩 줄어듭니다(반짝이는 칸). 숫자가 0이 된 칸의 둘레는 저절로 열립니다.</li>
+      <li>갇힌 지뢰 칸(우리 표시)은 안전한 빈칸이 되어 열 수 있습니다. 열지 않아도 이기는 데는 지장 없습니다.</li>
+      <li>깃발: 컴퓨터는 오른쪽 클릭, 폰은 길게 누르기, 또는 아래 깃발 모드 단추.</li>
+      <li>숫자가 깃발 수와 같은 열린 칸을 누르면 둘레의 나머지 칸이 한꺼번에 열립니다.</li>
+      <li>힌트는 열린 숫자만으로 확실히 알 수 있는 칸 하나(안전한 칸 또는 지뢰)를 짚고, 어느 숫자 때문인지 한 줄로 알려 준다. 확실한 칸이 없으면 그렇다고 알려 준다. (H 키)</li>
+      <li>지뢰가 아닌 칸을 모두 열면 이깁니다. 살아 있는 지뢰를 열면 집니다. 최고 기록은 크기마다 따로.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 지뢰 가두기 규칙 (DOM 없음, Node 시험용으로 따로 떼어 씀) */
+var MineCore = (function () {
+  function create(w, h, mineCount, rng) {
+    const n = w * h;
+    const g = {
+      w, h, n, mineCount, rng,
+      mine: new Uint8Array(n), trapped: new Uint8Array(n), open: new Uint8Array(n), flag: new Uint8Array(n),
+      placed: false, state: 'play', // play | win | lose
+      hit: -1, opened: 0, trapCount: 0,
+      events: [], // {type:'trap', i} {type:'dec', i} — 그림용
+    };
+    return g;
+  }
+  function neighbors(g, i) {
+    const x = i % g.w, y = (i / g.w) | 0, out = [];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const nx = x + dx, ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < g.w && ny < g.h) out.push(ny * g.w + nx);
+    }
+    return out;
+  }
+  const active = (g, i) => g.mine[i] && !g.trapped[i];
+  function count(g, i) {
+    let c = 0;
+    for (const j of neighbors(g, i)) if (active(g, j)) c++;
+    return c;
+  }
+  function place(g, safe) {
+    const banned = new Set([safe, ...neighbors(g, safe)]);
+    const cand = [];
+    for (let i = 0; i < g.n; i++) if (!banned.has(i)) cand.push(i);
+    for (let k = 0; k < g.mineCount; k++) {
+      const j = k + Math.floor(g.rng() * (cand.length - k));
+      const t = cand[k]; cand[k] = cand[j]; cand[j] = t;
+      g.mine[cand[k]] = 1;
+    }
+    g.placed = true;
+  }
+  // 칸 하나를 연다(0이면 퍼짐). 살아 있는 지뢰면 짐.
+  function openCell(g, i) {
+    if (g.state !== 'play' || g.open[i] || g.flag[i]) return false;
+    if (!g.placed) place(g, i);
+    if (active(g, i)) { g.state = 'lose'; g.hit = i; return true; }
+    flood(g, [i]);
+    settle(g);
+    return true;
+  }
+  function flood(g, start) {
+    const stack = start.slice();
+    while (stack.length) {
+      const i = stack.pop();
+      if (g.open[i] || g.flag[i] || active(g, i)) continue;
+      g.open[i] = 1; g.opened++;
+      if (count(g, i) === 0) for (const j of neighbors(g, i)) if (!g.open[j] && !g.flag[j]) stack.push(j);
+    }
+  }
+  // 가두기 확인을 더 바뀔 것이 없을 때까지 되풀이
+  function settle(g) {
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (let i = 0; i < g.n; i++) {
+        if (!active(g, i)) continue;
+        const nb = neighbors(g, i);
+        if (nb.every(j => g.open[j])) {
+          g.trapped[i] = 1; g.trapCount++; g.flag[i] = 0; changed = true;
+          g.events.push({ type: 'trap', i });
+          const zero = [];
+          for (const j of nb) {
+            g.events.push({ type: 'dec', i: j });
+            if (count(g, j) === 0) for (const k of neighbors(g, j)) if (!g.open[k] && !g.flag[k]) zero.push(k);
+          }
+          if (zero.length) flood(g, zero);
+        }
+      }
+    }
+    checkWin(g);
+  }
+  function checkWin(g) {
+    if (g.state !== 'play') return;
+    for (let i = 0; i < g.n; i++) if (!g.mine[i] && !g.open[i]) return;
+    g.state = 'win';
+  }
+  function toggleFlag(g, i) {
+    if (g.state !== 'play' || g.open[i]) return false;
+    g.flag[i] = g.flag[i] ? 0 : 1;
+    return true;
+  }
+  // 열린 숫자 칸: 깃발 수가 숫자와 같으면 둘레를 연다
+  function chord(g, i) {
+    if (g.state !== 'play' || !g.open[i]) return false;
+    const nb = neighbors(g, i), c = count(g, i);
+    if (c === 0) return false;
+    let f = 0; for (const j of nb) if (g.flag[j]) f++;
+    if (f !== c) return false;
+    let did = false;
+    for (const j of nb) {
+      if (g.open[j] || g.flag[j]) continue;
+      did = true;
+      if (active(g, j)) { g.state = 'lose'; g.hit = j; return true; }
+      flood(g, [j]);
+    }
+    if (did) settle(g);
+    return did;
+  }
+  function activeMines(g) { let c = 0; for (let i = 0; i < g.n; i++) if (active(g, i)) c++; return c; }
+  function flags(g) { let c = 0; for (let i = 0; i < g.n; i++) if (g.flag[i]) c++; return c; }
+  return { create, neighbors, count, active, openCell, toggleFlag, chord, activeMines, flags, place, settle };
+})();
+if (typeof module !== 'undefined') module.exports = MineCore;
+</script>
+<script>
+'use strict';
+STDG.init('mine-trap');
+const SIZES = { 9: [9, 9, 10], 12: [12, 12, 22], 16: [16, 16, 40] };
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), area = document.getElementById('area');
+const $ = id => document.getElementById(id);
+const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+let size = +(LS.get('stdg:mine-trap:size') || 9);
+if (!SIZES[size]) size = 9;
+let g, startT = 0, elapsed = 0, timerOn = false, flagMode = false, cell = 30, dpr = 1;
+let fx = []; // 그림 효과 {kind, i, t0}
+const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DUR = reduceMotion ? { trap: 1, dec: 250, open: 1 } : { trap: 250, dec: 250, open: 150 };
+
+function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+let C = {};
+function readColors() {
+  C = { bg: css('--bg'), panel: css('--panel'), ink: css('--ink'), muted: css('--muted'), line: css('--line'),
+    accent: css('--accent'), bad: css('--bad'), good: css('--good'), warn: css('--warn'),
+    n: [null, css('--c2'), css('--c3'), css('--c1'), css('--c5'), css('--c6'), css('--c7'), css('--ink'), css('--muted')] };
+  C.dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  C.closed = C.dark ? '#3a4048' : '#c9d3df';
+  C.closedHi = C.dark ? '#4a515b' : '#dfe6ee';
+  C.openBg = C.dark ? '#24282d' : '#fbfaf7';
+}
+readColors();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); draw(); });
+
+function bestKey() { return 'stdg:mine-trap:best:' + size; }
+function getBest() { const v = LS.get(bestKey()); return v ? +v : null; }
+
+function newGame() {
+  const [w, h, m] = SIZES[size];
+  g = MineCore.create(w, h, m, STDG.rng((Math.random() * 4294967296) >>> 0));
+  timerOn = false; elapsed = 0; fx = [];
+  STDG.hideOverlay();
+  document.querySelectorAll('#sizeSeg button').forEach(b => b.classList.toggle('on', +b.dataset.s === size));
+  hintNow = null; tipDefault();
+  layout(); updateHud(); draw();
+}
+function layout() {
+  const maxW = Math.min(area.clientWidth || 360, 520);
+  // 아래 알림 줄과 단추까지 한 화면에 들도록 남은 높이도 본다
+  const top = area.getBoundingClientRect().top + window.scrollY;
+  const maxH = Math.max(g.h * 18, window.innerHeight - top - 104);
+  cell = Math.floor(Math.min(maxW / g.w, maxH / g.h));
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = cell * g.w, H = cell * g.h;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function updateHud() {
+  $('mines').textContent = MineCore.activeMines(g) - MineCore.flags(g);
+  $('trapped').textContent = g.trapCount;
+  $('time').textContent = Math.floor(elapsed);
+  const b = getBest(); $('best').textContent = b == null ? '-' : b;
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawMine(cx, cy, r, color) {
+  ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.5, r * 0.22); ctx.lineCap = 'round';
+  for (let k = 0; k < 4; k++) {
+    const a = k * Math.PI / 4;
+    ctx.beginPath(); ctx.moveTo(cx - Math.cos(a) * r * 1.25, cy - Math.sin(a) * r * 1.25);
+    ctx.lineTo(cx + Math.cos(a) * r * 1.25, cy + Math.sin(a) * r * 1.25); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(cx - r * 0.25, cy - r * 0.25, r * 0.2, 0, Math.PI * 2); ctx.fill();
+}
+function drawCage(cx, cy, r, alpha) {
+  ctx.save(); ctx.globalAlpha = alpha;
+  drawMine(cx, cy, r * 0.75, C.muted);
+  ctx.strokeStyle = C.good; ctx.lineWidth = Math.max(1.5, r * 0.16);
+  ctx.beginPath(); ctx.arc(cx, cy, r * 1.25, 0, Math.PI * 2); ctx.stroke();
+  for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(cx + k * r * 0.6, cy - r * 1.15); ctx.lineTo(cx + k * r * 0.6, cy + r * 1.15); ctx.stroke(); }
+  ctx.restore();
+}
+function drawFlag(cx, cy, s) {
+  ctx.strokeStyle = C.ink; ctx.lineWidth = Math.max(1.5, s * 0.08);
+  ctx.beginPath(); ctx.moveTo(cx - s * 0.15, cy - s * 0.32); ctx.lineTo(cx - s * 0.15, cy + s * 0.3); ctx.stroke();
+  ctx.fillStyle = C.bad; ctx.beginPath(); ctx.moveTo(cx - s * 0.13, cy - s * 0.32); ctx.lineTo(cx + s * 0.28, cy - s * 0.16);
+  ctx.lineTo(cx - s * 0.13, cy); ctx.closePath(); ctx.fill();
+}
+
+function draw() {
+  const now = performance.now();
+  fx = fx.filter(f => now - f.t0 < DUR[f.kind]);
+  const W = cell * g.w, H = cell * g.h;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = C.line; ctx.fillRect(0, 0, W, H);
+  const fxAt = new Map();
+  for (const f of fx) { if (!fxAt.has(f.i)) fxAt.set(f.i, []); fxAt.get(f.i).push(f); }
+  const pad = Math.max(1, cell * 0.05), r = Math.max(2, cell * 0.16);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '700 ' + Math.round(cell * 0.58) + 'px system-ui, sans-serif';
+  for (let i = 0; i < g.n; i++) {
+    const x = (i % g.w) * cell, y = ((i / g.w) | 0) * cell, cx = x + cell / 2, cy = y + cell / 2;
+    const fl = fxAt.get(i) || [];
+    const lost = g.state === 'lose';
+    if (g.open[i]) {
+      ctx.fillStyle = C.openBg; ctx.fillRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+      const dec = fl.find(f => f.kind === 'dec');
+      if (dec) {
+        const p = (now - dec.t0) / DUR.dec;
+        ctx.fillStyle = C.good; ctx.globalAlpha = 0.35 * (1 - p); ctx.fillRect(x + 0.5, y + 0.5, cell - 1, cell - 1); ctx.globalAlpha = 1;
+      }
+      if (g.trapped[i]) drawCage(cx, cy, cell * 0.22, 0.35);
+      const c = MineCore.count(g, i);
+      if (c > 0) {
+        const op = fl.find(f => f.kind === 'open');
+        const sc = dec ? 1 + 0.35 * Math.sin(Math.min(1, (now - dec.t0) / DUR.dec) * Math.PI) : 1;
+        ctx.save(); ctx.translate(cx, cy + 1); ctx.scale(sc, sc);
+        if (op) ctx.globalAlpha = Math.min(1, (now - op.t0) / DUR.open);
+        ctx.fillStyle = C.n[c] || C.ink; ctx.fillText(String(c), 0, 0); ctx.restore();
+      }
+    } else {
+      const op = fl.find(f => f.kind === 'open');
+      ctx.fillStyle = C.closed; roundRect(x + pad, y + pad, cell - 2 * pad, cell - 2 * pad, r); ctx.fill();
+      ctx.fillStyle = C.closedHi; roundRect(x + pad, y + pad, cell - 2 * pad, (cell - 2 * pad) * 0.45, r); ctx.fill();
+      if (g.trapped[i]) {
+        const tr = fl.find(f => f.kind === 'trap');
+        drawCage(cx, cy, cell * 0.22, 1);
+        if (tr) {
+          const p = (now - tr.t0) / DUR.trap;
+          ctx.strokeStyle = C.good; ctx.lineWidth = 3 * (1 - p); ctx.globalAlpha = 1 - p;
+          ctx.beginPath(); ctx.arc(cx, cy, cell * (0.3 + p * 0.9), 0, Math.PI * 2); ctx.stroke();
+          for (let k = 0; k < 8; k++) {
+            const a = k * Math.PI / 4 + p;
+            ctx.fillStyle = k % 2 ? C.good : C.warn;
+            ctx.beginPath(); ctx.arc(cx + Math.cos(a) * cell * p * 0.9, cy + Math.sin(a) * cell * p * 0.9, 2.5 * (1 - p) + 0.5, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+      } else if (lost && g.mine[i]) {
+        if (i === g.hit) { ctx.fillStyle = C.bad; roundRect(x + pad, y + pad, cell - 2 * pad, cell - 2 * pad, r); ctx.fill(); }
+        drawMine(cx, cy, cell * 0.2, i === g.hit ? '#fff' : C.ink);
+        if (g.flag[i]) drawFlag(cx + cell * 0.18, cy - cell * 0.1, cell * 0.6);
+      } else if (g.flag[i]) {
+        drawFlag(cx, cy, cell);
+        if (lost && !g.mine[i]) { ctx.strokeStyle = C.bad; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 4, y + 4); ctx.lineTo(x + cell - 4, y + cell - 4); ctx.stroke(); }
+      }
+    }
+  }
+  if (hintNow && hintNow.key === stateKey() && g.state === 'play') {
+    ctx.lineWidth = 2; ctx.strokeStyle = C.warn; ctx.setLineDash([4, 3]);
+    for (const j of hintNow.why) ctx.strokeRect((j % g.w) * cell + 2, ((j / g.w) | 0) * cell + 2, cell - 4, cell - 4);
+    ctx.setLineDash([]); ctx.lineWidth = 3; ctx.strokeStyle = hintNow.mine ? C.bad : C.accent;
+    const j = hintNow.cell; ctx.strokeRect((j % g.w) * cell + 1.5, ((j / g.w) | 0) * cell + 1.5, cell - 3, cell - 3);
+  }
+  if (press && press.armed) {
+    const i = press.i, x = (i % g.w) * cell, y = ((i / g.w) | 0) * cell;
+    const p = Math.min(1, (now - press.t0) / LONG);
+    ctx.strokeStyle = C.warn; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x + cell / 2, y + cell / 2, cell * 0.42, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.stroke();
+  }
+}
+
+// 힌트: 열린 숫자만 보고 확실한 칸을 찾는다 (한 숫자로, 또는 두 숫자의 둘레를 견주어)
+let hintNow = null;
+function stateKey() { return g.open.join('') + g.trapped.join('') + g.flag.join(''); }
+const rc = i => '(' + ((i / g.w | 0) + 1) + '줄 ' + (i % g.w + 1) + '칸)';
+function computeHint() {
+  if (!g.placed) return { cell: (g.h >> 1) * g.w + (g.w >> 1), why: [], text: '아무 칸이나 연다. 처음 누른 칸과 그 둘레는 늘 안전하다.' };
+  const N = g.n, known = new Int8Array(N); // 1 지뢰, 2 안전 (숫자로 알아낸 것)
+  const nums = [];
+  for (let i = 0; i < N; i++) if (g.open[i] && MineCore.count(g, i) > 0) nums.push(i);
+  const info = i => { const H = [], U = [], c = MineCore.count(g, i); for (const j of MineCore.neighbors(g, i)) { if (g.open[j] || g.trapped[j]) continue; if (known[j] === 1) U.push(j); else if (!known[j]) H.push(j); } return { H, U, need: c - U.length }; };
+  const found = [], byCell = new Map();
+  const mark = (cells, kind, why, text, uses) => { for (const j of cells) if (!known[j]) { known[j] = kind; const f = { cell: j, mine: kind === 1, why, text, uses }; found.push(f); byCell.set(j, f); } };
+  for (let round = 0; round < 6; round++) {
+    const before = found.length;
+    for (const i of nums) {
+      const { H, U, need } = info(i); if (!H.length) continue;
+      const c = MineCore.count(g, i);
+      if (need === 0) mark(H, 2, [i].concat(U), '짚은 숫자 ' + c + ' ' + rc(i) + '의 지뢰 ' + c + '개가 ' + (U.length ? '깃발 칸에 다 있다' : '이미 다 정해졌다') + '. 표시한 칸은 안전하니 연다.', U);
+      else if (need === H.length) mark(H, 1, [i].concat(U), '짚은 숫자 ' + c + ' ' + rc(i) + ' 둘레에 지뢰일 수 있는 칸이 ' + (U.length ? '깃발 칸 말고 ' : '') + need + '개뿐이라 ' + (need === 1 ? '그 칸이' : '모두') + ' 지뢰다. 깃발을 꽂는다.', U);
+    }
+    if (found.length > before) continue;
+    // 두 숫자 견주기: A의 닫힌 칸이 모두 B 둘레에 있으면, B에만 있는 칸의 지뢰 수 = B - A
+    outer: for (const a of nums) {
+      const A = info(a); if (!A.H.length) continue;
+      for (const b of nums) {
+        if (a === b) continue;
+        const B = info(b); if (B.H.length <= A.H.length || !A.H.every(j => B.H.includes(j))) continue;
+        const rest = B.H.filter(j => !A.H.includes(j)), m = B.need - A.need, uses = A.U.concat(B.U);
+        if (m === 0) { mark(rest, 2, [a, b].concat(uses), '두 숫자 ' + rc(a) + '·' + rc(b) + '를 견주면, 겹치는 칸에 지뢰가 다 들어 있다. 표시한 칸은 안전하다.', uses); break outer; }
+        if (m === rest.length) { mark(rest, 1, [a, b].concat(uses), '두 숫자 ' + rc(a) + '·' + rc(b) + '를 견주면, 한쪽에만 닿은 칸 ' + rest.length + '개가 모두 지뢰다.', uses); break outer; }
+      }
+    }
+    if (found.length === before) break;
+  }
+  // 알아낸 지뢰에 기대는 칸이면, 깃발이 아직 없는 그 지뢰부터 짚는다 (플레이어가 따라올 수 있게)
+  const ready = f => { for (let d = 0; d < 20; d++) { const u = f.uses.find(j => !g.flag[j]); if (u === undefined) return f; f = byCell.get(u); } return f; };
+  // 틀린 깃발이 먼저, 그다음 열 칸, 그다음 깃발 꽂을 칸
+  const wrongFlag = found.find(f => !f.mine && g.flag[f.cell]);
+  if (wrongFlag) { const r = ready(wrongFlag); return r === wrongFlag ? Object.assign({}, wrongFlag, { text: '깃발 칸은 숫자로 보면 안전하다. ' + wrongFlag.text.split('. ')[0] + '.' }) : r; }
+  const safe = found.find(f => !f.mine && !g.flag[f.cell]);
+  if (safe) return ready(safe);
+  const mine = found.find(f => f.mine && !g.flag[f.cell]);
+  if (mine) return ready(mine);
+  return null;
+}
+function hint() {
+  if (!g || g.state !== 'play') return;
+  const h = computeHint(), t = $('tip');
+  if (!h) { hintNow = null; t.className = 'tip hint'; t.textContent = '열린 숫자만으로 확실한 칸이 없다. 남은 칸 가운데 하나를 골라 열어야 한다.'; draw(); return; }
+  hintNow = Object.assign(h, { key: stateKey() });
+  t.className = 'tip hint'; t.textContent = h.text; draw();
+}
+function tipDefault() {
+  const t = $('tip'); t.className = 'tip';
+  t.textContent = !g.placed ? '칸을 눌러 연다. 길게 누르면 깃발.' : '';
+}
+
+let rafOn = false;
+function loop() {
+  if (timerOn) { elapsed = (performance.now() - startT) / 1000; $('time').textContent = Math.floor(elapsed); }
+  draw();
+  if (timerOn || fx.length || (press && press.armed)) requestAnimationFrame(loop); else rafOn = false;
+}
+function kick() { if (!rafOn) { rafOn = true; requestAnimationFrame(loop); } }
+
+function absorbEvents(before) {
+  const now = performance.now();
+  for (let i = 0; i < g.n; i++) if (g.open[i] && !before[i]) fx.push({ kind: 'open', i, t0: now });
+  let traps = 0;
+  for (const e of g.events) { fx.push({ kind: e.type, i: e.i, t0: now }); if (e.type === 'trap') traps++; }
+  g.events.length = 0;
+  if (traps) { STDG.toast(traps > 1 ? '지뢰 ' + traps + '개 가둠!' : '지뢰 가둠!'); buzz(15); }
+}
+function buzz(ms) { if (navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} }
+
+function act(i, flagging) {
+  if (!g || g.state !== 'play') return;
+  const before = g.open.slice();
+  let did;
+  if (flagging) { did = MineCore.toggleFlag(g, i); if (did) buzz(10); }
+  else if (g.open[i]) did = MineCore.chord(g, i);
+  else did = MineCore.openCell(g, i);
+  if (!did) return;
+  if (!timerOn && g.state === 'play' && g.placed && !flagging) {
+    timerOn = true; startT = performance.now(); STDG.start();
+  }
+  absorbEvents(before);
+  if (hintNow && hintNow.key !== stateKey()) hintNow = null;
+  if (!hintNow) tipDefault();
+  updateHud(); kick();
+  if (g.state !== 'play') end();
+}
+function end() {
+  const wasTiming = timerOn;
+  timerOn = false;
+  if (!wasTiming) STDG.start(); // 첫 수에 바로 끝난 경우를 위한 보정(실제로는 첫 칸이 안전하므로 드묾)
+  const t = Math.max(1, Math.round(elapsed));
+  if (g.state === 'win') {
+    const b = getBest();
+    const isBest = b == null || t < b;
+    if (isBest) LS.set(bestKey(), t);
+    STDG.finish({ win: true, score: t });
+    updateHud();
+    setTimeout(() => STDG.overlay(isBest ? '새 기록!' : '다 열었다!',
+      `${g.w}×${g.h} · ${t}초 · 가둔 지뢰 ${g.trapCount}개`, [{ label: '다시', primary: true, onClick: newGame }, { label: '닫기' }]), 500);
+  } else {
+    STDG.finish({ win: false, score: 0 });
+    buzz(120);
+    setTimeout(() => STDG.overlay('펑!', `살아 있는 지뢰를 열었다.\n가둔 지뢰 ${g.trapCount}개 · ${t}초`,
+      [{ label: '다시', primary: true, onClick: newGame }, { label: '판 보기' }]), 700);
+  }
+  kick();
+}
+
+// 입력: 누르기 = 열기, 길게 누르기/오른쪽 클릭 = 깃발
+const LONG = 380;
+let press = null;
+function cellAt(e) {
+  const rc = cv.getBoundingClientRect();
+  const x = Math.floor((e.clientX - rc.left) / cell), y = Math.floor((e.clientY - rc.top) / cell);
+  if (x < 0 || y < 0 || x >= g.w || y >= g.h) return -1;
+  return y * g.w + x;
+}
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  const i = cellAt(e); if (i < 0) return;
+  if (e.button === 2) { act(i, true); return; }
+  if (e.button !== 0) return;
+  press = { i, t0: performance.now(), x: e.clientX, y: e.clientY, armed: e.pointerType !== 'mouse' && !g.open[i], fired: false, id: e.pointerId };
+  if (press.armed) {
+    kick();
+    press.timer = setTimeout(() => {
+      if (press && !press.fired) { press.fired = true; press.armed = false; act(press.i, !flagMode); kick(); }
+    }, LONG);
+  }
+});
+cv.addEventListener('pointermove', e => {
+  if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 12) { clearTimeout(press.timer); press = null; kick(); }
+});
+function release(e) {
+  if (!press) return;
+  clearTimeout(press.timer);
+  const p = press; press = null;
+  if (!p.fired && e.type === 'pointerup') act(p.i, flagMode);
+  kick();
+}
+cv.addEventListener('pointerup', release);
+cv.addEventListener('pointercancel', release);
+
+$('flagBtn').onclick = () => {
+  flagMode = !flagMode;
+  $('flagBtn').textContent = flagMode ? '깃발 모드 켬' : '깃발 모드 끔';
+  $('flagBtn').classList.toggle('flag-on', flagMode);
+};
+$('newBtn').onclick = newGame;
+$('sizeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  size = +b.dataset.s; LS.set('stdg:mine-trap:size', size);
+  newGame();
+});
+window.addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') $('flagBtn').click(); else if (e.key === 'h' || e.key === 'H') hint(); });
+$('hintBtn').onclick = hint;
+let rsz; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { layout(); draw(); }, 100); });
+newGame();
+</script>
+</body>
+</html>

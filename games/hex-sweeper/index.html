@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>육각 지뢰찾기 · STDGames</title>
+<meta name="claude:search" content="육각 지뢰찾기: 생각하는 퍼즐. 규칙: 육각 칸 지뢰찾기. 숫자는 둘레 여섯 칸의 지뢰 수. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .opts { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0 0 8px; }
+  .opts .row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .seg button { padding: 6px 12px; font-size: 14px; }
+  .tog { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 14px; cursor: pointer; }
+  .tog[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); }
+  .scroller { width: 100%; overflow: hidden; display: flex; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .scroller.zoom { overflow: auto; justify-content: flex-start; touch-action: pan-x pan-y; max-height: 70vh; border: 1px solid var(--line); border-radius: 10px; }
+  .scroller.zoom canvas { touch-action: pan-x pan-y; }
+  .btn.on { background: var(--warn); border-color: var(--warn); color: #fff; }
+  .status { text-align: center; font-size: 14px; color: var(--muted); margin: 6px 0 0; min-height: 21px; word-break: keep-all; }
+  .status.tip { color: var(--ink); font-weight: 600; }
+  .rec { text-align: center; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>육각 지뢰찾기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">육각 칸 지뢰찾기. 숫자는 둘레 여섯 칸의 지뢰 수.</p>
+  <div class="opts">
+    <div class="row">
+      <div class="seg" id="sizeSeg"><button data-v="5">작게</button><button data-v="7">보통</button><button data-v="9">크게</button></div>
+      <button class="tog" id="ngTog" aria-pressed="true">✓ 추측 없는 판</button>
+    </div>
+  </div>
+  <div class="hud">
+    <div class="stat"><b id="hMines">0</b><span>남은 지뢰</span></div>
+    <div class="stat"><b id="hTime">0</b><span>초</span></div>
+    <div class="stat"><b id="hBest">-</b><span>최고</span></div>
+  </div>
+  <div class="scroller" id="area"><canvas id="cv"></canvas></div>
+  <p class="status" id="status"></p>
+  <div class="controls">
+    <button class="btn" id="flagBtn">깃발 모드</button>
+    <button class="btn" id="zoomBtn">크게 보기</button>
+    <button class="btn primary" id="hintBtn">힌트</button>
+  </div>
+  <p class="rec" id="rec"></p>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>육각형 칸으로 된 판에 지뢰가 숨어 있습니다. 지뢰가 없는 칸을 모두 열면 이깁니다. 지뢰 칸을 열면 집니다.</li>
+      <li>열린 칸의 숫자는 그 칸을 둘러싼 <b>여섯 칸</b>에 있는 지뢰 수입니다. 0인 칸은 둘레가 저절로 열립니다.</li>
+      <li>첫 칸은 늘 안전하고, 둘레까지 함께 열립니다. 지뢰는 첫 칸을 누른 뒤에 깔립니다.</li>
+      <li><b>깃발</b>: PC는 오른쪽 클릭, 휴대폰은 <b>길게 누르기</b>(0.4초). 아래 "깃발 모드"를 켜면 한 번 누르기로 깃발을 꽂고 뽑습니다.</li>
+      <li><b>한꺼번에 열기</b>: 숫자 칸 둘레에 그 숫자만큼 깃발이 꽂혀 있으면, 숫자 칸을 누를 때 나머지 둘레 칸이 한꺼번에 열립니다 (깃발이 틀렸으면 지뢰가 터집니다).</li>
+      <li>크기: 작게(반지름 5, 91칸, 지뢰 15) · 보통(반지름 7, 169칸, 지뢰 30) · 크게(반지름 9, 271칸, 지뢰 54). 큰 판은 "크게 보기"로 확대해 밀어 가며 하면 편합니다.</li>
+      <li><b>추측 없는 판</b>(기본 켬): 첫 칸을 누른 뒤, 숫자만 보고 따지면 끝까지 풀리는 판을 찾아 깝니다. 짧은 시간 안에 못 찾으면 보통 판을 깔고 아래에 알려 줍니다.</li>
+      <li><b>힌트</b>는 숫자만 보고 따져 확실한 칸 하나와 그 까닭을 보여 준다. 까닭이 된 숫자 칸은 파란 테, 안전한 칸은 초록 테와 ○, 지뢰 칸은 빨간 테와 ×. 최고 기록은 크기마다 따로 적습니다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 육각 지뢰찾기: 판 모양, 지뢰 깔기, 따지기 풀이 (화면과 떨어져 Node에서도 돈다)
+ * 뾰족한 위쪽 육각, 축 좌표 (q, r). 반지름 R 육각형 판 */
+var Hex = (function () {
+  var DIR = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+  var MINES = { 5: 15, 7: 30, 9: 54 };
+  var GEO = {};
+  function geo(R) {
+    if (GEO[R]) return GEO[R];
+    var Q = [], Rr = [], map = {}, nb = [], nb2 = [];
+    for (var r = -R; r <= R; r++) for (var q = -R; q <= R; q++) {
+      if (Math.abs(q + r) > R) continue;
+      map[q + ',' + r] = Q.length; Q.push(q); Rr.push(r);
+    }
+    var n = Q.length;
+    for (var i = 0; i < n; i++) {
+      var a = [];
+      for (var d = 0; d < 6; d++) { var k = map[(Q[i] + DIR[d][0]) + ',' + (Rr[i] + DIR[d][1])]; if (k !== undefined) a.push(k); }
+      nb.push(a);
+    }
+    for (i = 0; i < n; i++) { // 두 칸 거리까지 (자기 빼고)
+      var s = {}; nb[i].forEach(function (j) { s[j] = 1; nb[j].forEach(function (k2) { s[k2] = 1; }); }); delete s[i];
+      nb2.push(Object.keys(s).map(Number));
+    }
+    return (GEO[R] = { R: R, n: n, q: Q, r: Rr, map: map, nb: nb, nb2: nb2, mines: MINES[R] || Math.round(n * 0.18) });
+  }
+  function place(G, M, first, rng) {
+    var mine = new Uint8Array(G.n), ban = {}, pool = [];
+    ban[first] = 1; G.nb[first].forEach(function (j) { ban[j] = 1; });
+    for (var i = 0; i < G.n; i++) if (!ban[i]) pool.push(i);
+    for (i = 0; i < M && pool.length; i++) { var k = Math.floor(rng() * pool.length); mine[pool[k]] = 1; pool[k] = pool[pool.length - 1]; pool.pop(); }
+    return mine;
+  }
+  function numbers(G, mine) {
+    var num = new Int8Array(G.n);
+    for (var i = 0; i < G.n; i++) { var c = 0, a = G.nb[i]; for (var k = 0; k < a.length; k++) c += mine[a[k]]; num[i] = mine[i] ? -1 : c; }
+    return num;
+  }
+  // 숫자만으로 따져서(한 칸 규칙 + 두 칸 포함 규칙 + 남은 지뢰 수) 끝까지 풀리는가
+  function solvable(G, mine, num, first, M) {
+    var n = G.n, open = new Uint8Array(n), flag = new Uint8Array(n), opened = 0, flags = 0, safe = n - M;
+    function openCell(s) {
+      var st = [s];
+      while (st.length) {
+        var i = st.pop(); if (open[i] || flag[i]) continue;
+        if (mine[i]) return false; // 일어나면 안 됨
+        open[i] = 1; opened++;
+        if (num[i] === 0) for (var k = 0; k < G.nb[i].length; k++) if (!open[G.nb[i][k]]) st.push(G.nb[i][k]);
+      }
+      return true;
+    }
+    openCell(first);
+    var U = new Array(n), need = new Int8Array(n);
+    var guard = 0;
+    while (opened < safe && guard++ < 10000) {
+      var changed = false, front = [];
+      for (var i = 0; i < n; i++) {
+        if (!open[i] || num[i] <= 0) { U[i] = null; continue; }
+        var u = [], f = 0, a = G.nb[i];
+        for (var k = 0; k < a.length; k++) { var j = a[k]; if (flag[j]) f++; else if (!open[j]) u.push(j); }
+        if (!u.length) { U[i] = null; continue; }
+        U[i] = u; need[i] = num[i] - f; front.push(i);
+      }
+      for (var t = 0; t < front.length; t++) {
+        i = front[t]; u = U[i];
+        if (need[i] === 0) { u.forEach(function (x) { if (!open[x] && !flag[x]) openCell(x); }); changed = true; }
+        else if (need[i] === u.length) { u.forEach(function (x) { if (!flag[x]) { flag[x] = 1; flags++; } }); changed = true; }
+      }
+      if (changed) continue;
+      // 포함 규칙: A의 모르는 칸이 B의 모르는 칸에 다 들어 있으면, 나머지 칸의 지뢰 수 = need B − need A
+      outer: for (t = 0; t < front.length; t++) {
+        var A = front[t], ua = U[A], nbs = G.nb2[A];
+        for (var m = 0; m < nbs.length; m++) {
+          var B = nbs[m], ub = U[B]; if (!ub || ub.length <= ua.length) continue;
+          var sub = true; for (k = 0; k < ua.length; k++) if (ub.indexOf(ua[k]) < 0) { sub = false; break; }
+          if (!sub) continue;
+          var diff = ub.filter(function (x) { return ua.indexOf(x) < 0; }), dn = need[B] - need[A];
+          if (dn === 0) { diff.forEach(function (x) { openCell(x); }); changed = true; break outer; }
+          if (dn === diff.length) { diff.forEach(function (x) { flag[x] = 1; flags++; }); changed = true; break outer; }
+        }
+      }
+      if (changed) continue;
+      // 남은 지뢰 수
+      var unk = [];
+      for (i = 0; i < n; i++) if (!open[i] && !flag[i]) unk.push(i);
+      if (M - flags === 0) { unk.forEach(openCell); continue; }
+      if (M - flags === unk.length) { unk.forEach(function (x) { flag[x] = 1; flags++; }); continue; }
+      break;
+    }
+    return opened >= safe;
+  }
+  // 첫 칸을 받은 뒤 지뢰를 깐다. noGuess면 budget(ms) 안에서 따지기로 풀리는 판을 찾는다.
+  function generate(R, first, rng, noGuess, budget) {
+    var G = geo(R), M = G.mines, t0 = Date.now(), tries = 0, mine, num;
+    do {
+      tries++;
+      mine = place(G, M, first, rng); num = numbers(G, mine);
+      if (!noGuess) return { mine: mine, num: num, ng: false, tries: tries };
+      if (solvable(G, mine, num, first, M)) return { mine: mine, num: num, ng: true, tries: tries };
+    } while (Date.now() - t0 < (budget || 600));
+    return { mine: mine, num: num, ng: false, tries: tries, fallback: true };
+  }
+  /* 힌트와 진 까닭: 열린 숫자만 보고(깃발은 믿지 않는다) 확실한 칸을 차례로 찾는다. solvable과 같은 세 규칙.
+   * 돌려주는 값: 찾은 걸음 목록 [{safe, cells, from, rule}] (rule: 'one' 한 숫자, 'sub' 두 숫자 견주기, 'count' 남은 지뢰 수).
+   * full이 아니면, 바로 할 수 있는 걸음(안전한 칸, 또는 flag에 아직 깃발이 없는 지뢰)을 찾는 대로 멈춘다.
+   * 목록의 mk, sk 는 따져서 정해진 지뢰와 안전한 칸 */
+  function deduce(G, open, num, M, flag, full) {
+    var n = G.n, mk = new Uint8Array(n), sk = new Uint8Array(n), steps = [], mines = 0;
+    function unk(i) { return !open[i] && !mk[i] && !sk[i]; }
+    function info(i) { var u = [], m = 0, a = G.nb[i]; for (var k = 0; k < a.length; k++) { var j = a[k]; if (mk[j]) m++; else if (unk(j)) u.push(j); } return { u: u, need: num[i] - m }; }
+    function add(safe, cells, from, rule) {
+      for (var k = 0; k < cells.length; k++) { if (safe) sk[cells[k]] = 1; else { mk[cells[k]] = 1; mines++; } }
+      steps.push({ safe: safe, cells: cells, from: from, rule: rule });
+      return !full && (safe || !flag || cells.some(function (x) { return !flag[x]; }));
+    }
+    for (var guard = 0; guard < 5000; guard++) {
+      var changed = false, i, f;
+      for (i = 0; i < n; i++) {
+        if (!open[i] || num[i] <= 0) continue;
+        f = info(i); if (!f.u.length) continue;
+        if (f.need === 0) { if (add(true, f.u, [i], 'one')) break; changed = true; }
+        else if (f.need === f.u.length) { if (add(false, f.u, [i], 'one')) break; changed = true; }
+      }
+      if (i < n) break;
+      if (changed) continue;
+      var stop = false;
+      outer: for (var A = 0; A < n; A++) {
+        if (!open[A] || num[A] <= 0) continue;
+        var fa = info(A); if (!fa.u.length) continue;
+        for (var m = 0; m < G.nb2[A].length; m++) {
+          var B = G.nb2[A][m]; if (!open[B] || num[B] <= 0) continue;
+          var fb = info(B); if (fb.u.length <= fa.u.length) continue;
+          if (!fa.u.every(function (x) { return fb.u.indexOf(x) >= 0; })) continue;
+          var diff = fb.u.filter(function (x) { return fa.u.indexOf(x) < 0; }), dn = fb.need - fa.need;
+          if (dn === 0) stop = add(true, diff, [A, B], 'sub');
+          else if (dn === diff.length) stop = add(false, diff, [A, B], 'sub');
+          else continue;
+          changed = true; break outer;
+        }
+      }
+      if (stop) break;
+      if (changed) continue;
+      var U = []; for (i = 0; i < n; i++) if (unk(i)) U.push(i);
+      if (U.length && M - mines === 0) { if (add(true, U, [], 'count')) break; continue; }
+      if (U.length && M - mines === U.length) { if (add(false, U, [], 'count')) break; continue; }
+      break;
+    }
+    steps.mk = mk; steps.sk = sk;
+    return steps;
+  }
+  return { DIR: DIR, geo: geo, place: place, numbers: numbers, solvable: solvable, generate: generate, deduce: deduce };
+})();
+if (typeof module !== 'undefined') module.exports = Hex;
+</script>
+<script>
+'use strict';
+(function () {
+  STDG.init('hex-sweeper');
+  var $ = function (id) { return document.getElementById(id); };
+  var cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
+  var LS = 'stdg:hex-sweeper:';
+  function lsGet(k, d) { try { var v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} }
+  var opt = Object.assign({ R: 7, ng: true }, lsGet('opt', {}) || {});
+  var G, st, flagMode = false, zoom = false, timer = null, C = {}, hint = null;
+  function readColors() {
+    var cs = getComputedStyle(document.documentElement);
+    ['--panel', '--ink', '--line', '--muted', '--warn', '--accent', '--bad', '--good', '--bg', '--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7', '--c8'].forEach(function (k) { C[k.slice(2)] = cs.getPropertyValue(k).trim(); });
+  }
+  readColors();
+  if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); var h = function () { readColors(); draw(); }; mq.addEventListener ? mq.addEventListener('change', h) : mq.addListener(h); }
+
+  function markSeg() {
+    Array.prototype.forEach.call($('sizeSeg').children, function (b) { b.classList.toggle('on', Number(b.dataset.v) === opt.R); });
+    $('ngTog').setAttribute('aria-pressed', opt.ng ? 'true' : 'false'); $('ngTog').textContent = opt.ng ? '✓ 추측 없는 판' : '추측 없는 판 끔';
+  }
+  $('sizeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; opt.R = Number(b.dataset.v); lsSet('opt', opt); markSeg(); newGame(); });
+  $('ngTog').addEventListener('click', function () { opt.ng = !opt.ng; lsSet('opt', opt); markSeg(); newGame(); });
+  markSeg();
+
+  var size = 12, Wc = 300, Hc = 300, dpr = 1, ox = 0, oy = 0, SQ3 = Math.sqrt(3);
+  function resize() {
+    if (!G) return;
+    var avail = Math.min(area.clientWidth || 351, 520) - 4;
+    size = avail / (SQ3 * (2 * G.R + 1));
+    if (zoom) size = Math.max(size * 1.8, 20);
+    Wc = Math.ceil(SQ3 * size * (2 * G.R + 1)) + 2; Hc = Math.ceil(size * (3 * G.R + 2)) + 2;
+    ox = Wc / 2; oy = Hc / 2; dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.style.width = Wc + 'px'; cv.style.height = Hc + 'px'; cv.width = Math.round(Wc * dpr); cv.height = Math.round(Hc * dpr);
+    draw();
+  }
+  window.addEventListener('resize', resize);
+  function center(i) { return [ox + size * SQ3 * (G.q[i] + G.r[i] / 2), oy + size * 1.5 * G.r[i]]; }
+  function hexPath(x, y, s) {
+    ctx.beginPath();
+    for (var k = 0; k < 6; k++) { var a = Math.PI / 180 * (60 * k - 30); ctx.lineTo(x + s * Math.cos(a), y + s * Math.sin(a)); }
+    ctx.closePath();
+  }
+  var NUMC = ['', 'c2', 'c3', 'c1', 'c5', 'c6', 'c7'];
+  function draw() {
+    if (!G || !st) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, Wc, Hc);
+    var s = size * 0.94, fs = Math.max(9, size * 0.95);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 ' + fs + 'px system-ui, sans-serif';
+    for (var i = 0; i < G.n; i++) {
+      var p = center(i), x = p[0], y = p[1], open = st.open[i];
+      hexPath(x, y, s);
+      if (open) {
+        ctx.fillStyle = C.bg; ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.stroke();
+        if (st.mine && st.mine[i]) {
+          if (i === st.boom) { hexPath(x, y, s); ctx.fillStyle = C.bad; ctx.fill(); }
+          ctx.fillStyle = i === st.boom ? '#fff' : C.ink; ctx.beginPath(); ctx.arc(x, y, size * 0.38, 0, 7); ctx.fill();
+        } else if (st.num[i] > 0) { ctx.fillStyle = C[NUMC[st.num[i]]] || C.ink; ctx.fillText(String(st.num[i]), x, y + fs * 0.05); }
+      } else {
+        ctx.fillStyle = C.panel; ctx.fill();
+        ctx.fillStyle = C.accent; ctx.globalAlpha = 0.16; hexPath(x, y, s); ctx.fill(); ctx.globalAlpha = 1;
+        ctx.strokeStyle = C.muted; ctx.globalAlpha = 0.5; ctx.lineWidth = 1; hexPath(x, y, s); ctx.stroke(); ctx.globalAlpha = 1;
+        if (st.press === i) { ctx.fillStyle = C.accent; ctx.globalAlpha = 0.3; hexPath(x, y, s); ctx.fill(); ctx.globalAlpha = 1; }
+        if (st.flag[i]) {
+          ctx.strokeStyle = C.ink; ctx.lineWidth = Math.max(1.2, size * 0.08);
+          ctx.beginPath(); ctx.moveTo(x - size * 0.12, y + size * 0.45); ctx.lineTo(x - size * 0.12, y - size * 0.45); ctx.stroke();
+          ctx.fillStyle = C.bad; ctx.beginPath(); ctx.moveTo(x - size * 0.12, y - size * 0.45); ctx.lineTo(x + size * 0.42, y - size * 0.22); ctx.lineTo(x - size * 0.12, y + size * 0.02); ctx.closePath(); ctx.fill();
+          if (st.over && st.mine && !st.mine[i]) { // 틀린 깃발
+            ctx.strokeStyle = C.bad; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - size * 0.5, y - size * 0.5); ctx.lineTo(x + size * 0.5, y + size * 0.5); ctx.moveTo(x + size * 0.5, y - size * 0.5); ctx.lineTo(x - size * 0.5, y + size * 0.5); ctx.stroke();
+          }
+        } else if (st.over && st.mine && st.mine[i]) {
+          ctx.fillStyle = C.ink; ctx.globalAlpha = st.won ? 0.45 : 0.85; ctx.beginPath(); ctx.arc(x, y, size * 0.36, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+        }
+      }
+    }
+    if (hint && !st.over) { // 까닭이 된 숫자: 파란 테. 안전한 칸: 초록 테와 ○. 지뢰 칸: 빨간 테와 ×
+      var lw = Math.max(2, size * 0.16);
+      ctx.lineWidth = lw;
+      hint.from.forEach(function (j) { var q = center(j); ctx.strokeStyle = C.accent; hexPath(q[0], q[1], s - lw / 2); ctx.stroke(); });
+      hint.cells.forEach(function (j) {
+        var q = center(j), col = hint.safe ? C.good : C.bad; ctx.strokeStyle = col; ctx.lineWidth = lw; hexPath(q[0], q[1], s - lw / 2); ctx.stroke();
+        ctx.lineWidth = Math.max(1.5, size * 0.12); ctx.beginPath();
+        if (hint.safe) ctx.arc(q[0], q[1], size * 0.3, 0, 7);
+        else { var k2 = size * 0.28; ctx.moveTo(q[0] - k2, q[1] - k2); ctx.lineTo(q[0] + k2, q[1] + k2); ctx.moveTo(q[0] + k2, q[1] - k2); ctx.lineTo(q[0] - k2, q[1] + k2); }
+        ctx.stroke();
+      });
+    }
+  }
+  function cellAt(e) {
+    var rc = cv.getBoundingClientRect(), px = e.clientX - rc.left - ox, py = e.clientY - rc.top - oy;
+    var fq = (SQ3 / 3 * px - py / 3) / size, fr = (2 / 3 * py) / size, fs = -fq - fr;
+    var q = Math.round(fq), r = Math.round(fr), s = Math.round(fs);
+    var dq = Math.abs(q - fq), dr = Math.abs(r - fr), ds = Math.abs(s - fs);
+    if (dq > dr && dq > ds) q = -r - s; else if (dr > ds) r = -q - s;
+    var k = G.map[q + ',' + r]; return k === undefined ? -1 : k;
+  }
+  function bestKey() { return 'best:' + opt.R; }
+  function updateUI() {
+    var flags = 0; for (var i = 0; i < G.n; i++) flags += st.flag[i];
+    $('hMines').textContent = G.mines - flags;
+    $('hTime').textContent = Math.floor(st.time);
+    var b = lsGet(bestKey(), null); $('hBest').textContent = b === null ? '-' : b + '초';
+    var s = '';
+    if (!st.mine) s = '아무 칸이나 눌러 시작하세요 (첫 칸은 안전)';
+    else if (st.over) s = st.won ? '모두 찾았습니다!' : '지뢰를 밟았습니다';
+    else s = st.ngNote;
+    if (hint && !st.over) s = hint.text;
+    $('status').textContent = s;
+    $('status').classList.toggle('tip', !!(hint && !st.over));
+    $('flagBtn').classList.toggle('on', flagMode);
+    $('flagBtn').textContent = flagMode ? '깃발 모드 켬' : '깃발 모드';
+    $('zoomBtn').textContent = zoom ? '작게 보기' : '크게 보기';
+    var rec = lsGet('rec', {}), parts = [];
+    [5, 7, 9].forEach(function (R) { var x = rec[R]; if (x) parts.push(['', '', '', '', '', '작게', '', '보통', '', '크게'][R] + ' ' + x.w + '/' + x.p + '판'); });
+    $('rec').textContent = parts.length ? '이긴 판/한 판: ' + parts.join(' · ') : '';
+    draw();
+  }
+  function newGame() {
+    clearInterval(timer); timer = null;
+    G = Hex.geo(opt.R);
+    st = { open: new Uint8Array(G.n), flag: new Uint8Array(G.n), mine: null, num: null, over: false, won: false, time: 0, t0: 0, boom: -1, press: -1, ngNote: '', why: '' };
+    hint = null;
+    STDG.hideOverlay(); resize(); updateUI();
+  }
+  function startGame(first) {
+    var g = Hex.generate(opt.R, first, Math.random, opt.ng, 600);
+    st.mine = g.mine; st.num = g.num;
+    st.ngNote = opt.ng ? (g.ng ? '추측 없이 풀리는 판입니다' : '추측 없는 판을 시간 안에 못 찾아 보통 판을 깔았습니다') : '';
+    st.t0 = performance.now();
+    timer = setInterval(function () { if (!st.over) { st.time = (performance.now() - st.t0) / 1000; $('hTime').textContent = Math.floor(st.time); } }, 250);
+    STDG.start();
+  }
+  function flood(s) {
+    var stack = [s], hit = -1;
+    while (stack.length) {
+      var i = stack.pop(); if (st.open[i] || st.flag[i]) continue;
+      st.open[i] = 1;
+      if (st.mine[i]) { hit = i; continue; }
+      if (st.num[i] === 0) G.nb[i].forEach(function (j) { if (!st.open[j]) stack.push(j); });
+    }
+    return hit;
+  }
+  function reveal(i) {
+    if (st.over) return;
+    if (!st.mine) startGame(i);
+    var hit = -1; hint = null;
+    if (st.open[i]) { // 숫자 칸: 깃발 수가 맞으면 둘레를 한꺼번에
+      if (st.num[i] <= 0) return;
+      var f = 0; G.nb[i].forEach(function (j) { f += st.flag[j]; });
+      if (f !== st.num[i]) { STDG.toast('둘레 깃발이 ' + st.num[i] + '개여야 한꺼번에 열립니다'); return; }
+      G.nb[i].forEach(function (j) { if (!st.open[j] && !st.flag[j]) { var h2 = flood(j); if (h2 >= 0 && hit < 0) hit = h2; } });
+      if (hit >= 0) st.why = '둘레 깃발 가운데 틀린 것이 있어서 지뢰 칸이 함께 열렸다.';
+    } else {
+      if (st.flag[i]) return;
+      if (st.mine[i]) { // 진 까닭: 숫자로 따져 알 수 있었던 칸인가
+        var d = Hex.deduce(G, st.open, st.num, G.mines, null, true), anySafe = false;
+        for (var k = 0; k < G.n; k++) if (d.sk[k]) { anySafe = true; break; }
+        st.why = d.mk[i] ? '둘레 숫자로 따지면 지뢰라고 알 수 있던 칸이다.' : '숫자만으로는 알 수 없는 칸이었다.' + (anySafe ? ' 따져서 안전한 칸이 따로 있었다.' : '');
+      }
+      hit = flood(i);
+    }
+    if (hit >= 0) { lose(hit); return; }
+    checkWin(); updateUI();
+  }
+  function toggleFlag(i) {
+    if (st.over || st.open[i]) return;
+    if (!st.mine) { STDG.toast('먼저 한 칸을 열어 주세요'); return; }
+    st.flag[i] ^= 1; hint = null; updateUI();
+  }
+  function record(won) {
+    var rec = lsGet('rec', {}), x = rec[opt.R] || { w: 0, p: 0 }; x.p++; if (won) x.w++; rec[opt.R] = x; lsSet('rec', rec);
+  }
+  function lose(i) {
+    st.over = true; st.boom = i; clearInterval(timer);
+    record(false); STDG.finish({ win: false });
+    updateUI();
+    setTimeout(function () { STDG.overlay('펑!', '지뢰를 밟았습니다. ' + Math.floor(st.time) + '초' + (st.why ? '\n' + st.why : ''), [{ label: '판 보기' }, { label: '다시', primary: true, onClick: newGame }]); }, 500);
+  }
+  function checkWin() {
+    var opened = 0; for (var i = 0; i < G.n; i++) if (st.open[i]) opened++;
+    if (opened < G.n - G.mines) return;
+    st.over = true; st.won = true; clearInterval(timer);
+    st.time = (performance.now() - st.t0) / 1000;
+    var t = Math.round(st.time * 10) / 10, b = lsGet(bestKey(), null), nb = b === null || t < b;
+    if (nb) lsSet(bestKey(), t);
+    for (i = 0; i < G.n; i++) if (st.mine[i]) st.flag[i] = 1;
+    record(true); STDG.finish({ win: true, score: t });
+    setTimeout(function () { STDG.overlay('다 찾았습니다', t + '초' + (nb ? '\n새 최고 기록!' : '') , [{ label: '판 보기' }, { label: '다음', primary: true, onClick: newGame }]); }, 400);
+  }
+  // 입력: 누르기 = 열기(깃발 모드면 깃발), 길게 누르기·오른쪽 클릭 = 깃발
+  var down = null;
+  cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  cv.addEventListener('pointerdown', function (e) {
+    if (!zoom) e.preventDefault();
+    var i = cellAt(e); if (i < 0 || st.over) return;
+    if (e.button === 2) { toggleFlag(i); return; }
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    down = { i: i, x: e.clientX, y: e.clientY, long: false, id: e.pointerId };
+    st.press = st.open[i] ? -1 : i; draw();
+    down.timer = setTimeout(function () {
+      if (!down) return; down.long = true; st.press = -1;
+      if (st.open[down.i]) reveal(down.i); else { toggleFlag(down.i); if (navigator.vibrate) try { navigator.vibrate(20); } catch (er) {} }
+    }, 400);
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (!down || e.pointerId !== down.id) return;
+    if (Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 10) { clearTimeout(down.timer); down = null; st.press = -1; draw(); }
+  });
+  function cancel() { if (down) { clearTimeout(down.timer); down = null; st.press = -1; draw(); } }
+  cv.addEventListener('pointercancel', cancel);
+  cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') cancel(); });
+  cv.addEventListener('pointerup', function (e) {
+    if (!down || e.pointerId !== down.id) return;
+    clearTimeout(down.timer);
+    var d = down; down = null; st.press = -1;
+    if (d.long) { draw(); return; }
+    if (flagMode && !st.open[d.i]) toggleFlag(d.i); else reveal(d.i);
+    draw();
+  });
+  $('flagBtn').onclick = function () { flagMode = !flagMode; updateUI(); };
+  $('zoomBtn').onclick = function () {
+    zoom = !zoom; area.classList.toggle('zoom', zoom); resize(); updateUI();
+    if (zoom) { area.scrollLeft = (area.scrollWidth - area.clientWidth) / 2; area.scrollTop = (area.scrollHeight - area.clientHeight) / 2; }
+  };
+  // 힌트: 틀린 깃발이 있으면 먼저 알려 주고, 아니면 숫자로 따져 확실한 칸 하나와 까닭
+  function makeHint() {
+    if (!st.mine) return { safe: true, cells: [], from: [], text: '아무 칸이나 누른다. 첫 칸은 늘 안전하고 둘레까지 열린다.' };
+    for (var i = 0; i < G.n; i++) if (st.flag[i] && !st.mine[i]) return { safe: false, cells: [i], from: [], text: '× 표 칸의 깃발은 틀렸다. 이 칸에는 지뢰가 없다.' };
+    var steps = Hex.deduce(G, st.open, st.num, G.mines, st.flag, false), t = steps[steps.length - 1];
+    if (!t || !(t.safe || t.cells.some(function (x) { return !st.flag[x]; }))) return { safe: true, cells: [], from: [], text: '숫자만으로 확실한 칸이 없다. 짐작해서 열어야 한다.' };
+    var cells = t.safe ? t.cells : t.cells.filter(function (x) { return !st.flag[x]; }), text;
+    var sure = steps.length > 1 ? ' (앞서 따진 지뢰도 셈에 넣었다)' : '';
+    if (t.rule === 'one') text = t.safe ? '파란 테 숫자 ' + st.num[t.from[0]] + '의 지뢰가 이미 다 정해져서, 둘레 나머지 칸은 안전하다.' + sure
+      : '파란 테 숫자 ' + st.num[t.from[0]] + ' 둘레에 남은 칸 수가 남은 지뢰 수와 같아서, 모두 지뢰다.' + sure;
+    else if (t.rule === 'sub') text = '두 파란 테 숫자를 견주면, 한쪽의 모르는 칸이 다른 쪽에 다 들어 있어 남는 칸은 ' + (t.safe ? '안전하다.' : '모두 지뢰다.');
+    else text = t.safe ? '지뢰를 다 찾았다. 남은 칸은 모두 안전하다.' : '남은 지뢰 수가 모르는 칸 수와 같아서, 모두 지뢰다.';
+    return { safe: t.safe, cells: cells, from: t.from, text: text };
+  }
+  $('hintBtn').onclick = function () { if (st.over) return; hint = makeHint(); updateUI(); };
+  $('newBtn').onclick = newGame;
+  window.__hs = { get st() { return st; }, get G() { return G; }, center: function (i) { var rc = cv.getBoundingClientRect(), p = center(i); return [rc.left + p[0], rc.top + p[1]]; }, reveal: reveal, toggleFlag: toggleFlag };
+  newGame();
+})();
+</script>
+</body>
+</html>

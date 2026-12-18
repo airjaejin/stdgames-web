@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N칸 전 기억 · STDGames</title>
+<meta name="claude:search" content="N칸 전 기억: 생각하는 퍼즐. 규칙: 지금 칸이 N번 전 칸과 같으면 누른다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .modes { display: flex; justify-content: center; margin: 0 0 8px; }
+  .nb { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 300px; margin: 0 auto; }
+  .nb div { aspect-ratio: 1 / 1; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); transition: background .08s; }
+  .nb div.lit { background: var(--accent); border-color: var(--accent); }
+  .nb div.center { background: var(--bg); box-shadow: none; }
+  .nb div.center.lit { background: var(--accent); }
+  .msg { text-align: center; min-height: 24px; font-weight: 600; margin: 8px 0 0; font-size: 15px; }
+  .msg.good { color: var(--good); } .msg.bad { color: var(--bad); }
+  .same { display: block; width: 100%; max-width: 300px; margin: 10px auto 0; height: 64px; font-size: 22px; font-weight: 800; border-radius: 14px; touch-action: manipulation; }
+  .same.good { background: var(--good); border-color: var(--good); color: #fff; }
+  .same.bad { background: var(--bad); border-color: var(--bad); color: #fff; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>N칸 전 기억</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">지금 칸이 N번 전 칸과 같으면 누른다.</p>
+  <div class="modes">
+    <div class="seg" id="nSeg">
+      <button data-n="1" class="on">N = 1</button>
+      <button data-n="2">N = 2</button>
+      <button data-n="3">N = 3</button>
+    </div>
+  </div>
+  <div class="hud">
+    <div class="stat"><b id="step">0/21</b><span>차례</span></div>
+    <div class="stat"><b id="hits">0</b><span>맞힘</span></div>
+    <div class="stat"><b id="best">-</b><span>최고 정확도</span></div>
+  </div>
+  <div class="board-area"><div class="nb" id="nb"></div></div>
+  <p class="msg" id="msg">시작을 누르세요</p>
+  <button class="btn primary same" id="sameBtn">시작</button>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>3×3 칸 중 한 칸이 2.5초마다 하나씩 켜진다.</li>
+      <li>지금 켜진 칸이 <b>N번 전</b>에 켜진 칸과 같은 자리면 <b>같다</b>를 누른다(스페이스바, A, J 키도 된다). 다르면 누르지 않는다.</li>
+      <li>N = 2라면: 가, 나, <b>가</b> ← 두 번 전과 같으니 누른다.</li>
+      <li>한 판은 20+N 차례, 그중 약 30%가 '같은' 차례다. 처음 N 차례는 비교할 것이 없어 누를 수 없다.</li>
+      <li>정확도 = 맞게 누른 수 ÷ (같은 차례 수 + 잘못 누른 수). 가만히 있으면 0%, 아무 때나 누르면 잘못 누름이 늘어 떨어진다. 최고 정확도는 N마다 따로 적는다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+const NB = (function () {
+  const SCORED = 20, MATCHES = 6; // 판정 차례 20 중 6 = 30%
+  function genSeq(N, rnd) {
+    const len = SCORED + N;
+    const idx = []; for (let i = N; i < len; i++) idx.push(i);
+    for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    const isMatch = new Array(len).fill(false);
+    idx.slice(0, MATCHES).forEach(i => { isMatch[i] = true; });
+    const pos = [];
+    for (let i = 0; i < len; i++) {
+      if (isMatch[i]) { pos.push(pos[i - N]); continue; }
+      let p;
+      do { p = Math.floor(rnd() * 9); } while ((i >= N && p === pos[i - N]) || (i > 0 && p === pos[i - 1] && rnd() < 0.7));
+      pos.push(p);
+    }
+    return { N, pos, isMatch };
+  }
+  // pressed: 차례별 눌렀는지
+  function score(seq, pressed) {
+    let hits = 0, misses = 0, fa = 0, cr = 0;
+    for (let i = seq.N; i < seq.pos.length; i++) {
+      const m = seq.pos[i] === seq.pos[i - seq.N];
+      if (m && pressed[i]) hits++; else if (m) misses++; else if (pressed[i]) fa++; else cr++;
+    }
+    const total = hits + misses + fa + cr;
+    // 정확도 = 맞게 누름 ÷ (같은 차례 수 + 잘못 누름). 아무것도 안 누르면 0%, 모두 누르면 낮다.
+    return { hits, misses, fa, cr, total, acc: Math.round(hits / (hits + misses + fa) * 100) };
+  }
+  return { SCORED, MATCHES, genSeq, score };
+})();
+if (typeof module !== 'undefined') module.exports = NB;
+</script>
+<script>
+'use strict';
+STDG.init('n-back');
+const $ = id => document.getElementById(id);
+const STEP = 2500, LIT = 900;
+const lsGet = k => { try { return localStorage.getItem('stdg:n-back:' + k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem('stdg:n-back:' + k, v); } catch (e) {} };
+let N = Number(lsGet('n')) || 1; if (![1, 2, 3].includes(N)) N = 1;
+let seq = null, pressed = [], cur = -1, running = false, timer = 0, offTimer = 0, hitCount = 0;
+const cells = [];
+for (let i = 0; i < 9; i++) { const d = document.createElement('div'); $('nb').appendChild(d); cells.push(d); }
+const btn = $('sameBtn'), msg = $('msg');
+
+function bestOf(n) { const v = Number(lsGet('best:' + n)); return lsGet('best:' + n) === null || isNaN(v) ? null : v; }
+function showBest() { const b = bestOf(N); $('best').textContent = b === null ? '-' : b + '%'; }
+function setMsg(t, cls) { msg.textContent = t; msg.className = 'msg' + (cls ? ' ' + cls : ''); }
+function reset() {
+  clearTimeout(timer); clearTimeout(offTimer); STDG.hideOverlay();
+  running = false; seq = null; cur = -1; hitCount = 0;
+  cells.forEach(c => c.classList.remove('lit'));
+  btn.textContent = '시작'; btn.className = 'btn primary same';
+  $('step').textContent = '0/' + (NB.SCORED + N); $('hits').textContent = '0';
+  setMsg('N = ' + N + ': ' + N + '번 전과 같은 자리면 누르기');
+  showBest();
+}
+function start() {
+  reset();
+  STDG.start();
+  seq = NB.genSeq(N, Math.random); pressed = new Array(seq.pos.length).fill(false);
+  running = true; btn.textContent = '같다'; btn.className = 'btn same';
+  setMsg('잘 본다…');
+  timer = setTimeout(stepNext, 700);
+}
+function stepNext() {
+  // 지난 차례에서 놓친 '같은' 차례 알려 주기
+  if (cur >= N && seq.isMatch[cur] && !pressed[cur]) setMsg('✗ 놓쳤다! 방금은 ' + N + '번 전과 같은 자리였다', 'bad');
+  else if (cur >= 0) setMsg(cur + 1 < N ? '기억한다' : '');
+  cur++;
+  if (cur >= seq.pos.length) { end(); return; }
+  btn.className = 'btn same';
+  $('step').textContent = (cur + 1) + '/' + seq.pos.length;
+  const c = cells[seq.pos[cur]];
+  c.classList.add('lit');
+  offTimer = setTimeout(() => c.classList.remove('lit'), LIT);
+  btn.disabled = cur < N;
+  timer = setTimeout(stepNext, STEP);
+}
+function pressSame() {
+  if (!running) { start(); return; }
+  if (cur < N || pressed[cur]) return;
+  pressed[cur] = true;
+  const ok = seq.pos[cur] === seq.pos[cur - N];
+  btn.className = 'btn same ' + (ok ? 'good' : 'bad');
+  setMsg(ok ? '✓ 맞음!' : '✗ 아니다. ' + N + '번 전에는 다른 칸이 켜졌다', ok ? 'good' : 'bad');
+  if (ok) { hitCount++; $('hits').textContent = hitCount; }
+}
+function end() {
+  running = false; btn.disabled = false;
+  const r = NB.score(seq, pressed);
+  const old = bestOf(N);
+  const isBest = old === null || r.acc > old;
+  if (isBest) lsSet('best:' + N, String(r.acc));
+  STDG.finish({ win: r.acc >= 80, score: r.acc });
+  showBest();
+  btn.textContent = '다시 시작'; btn.className = 'btn primary same';
+  setMsg('정확도 ' + r.acc + '%');
+  STDG.overlay(isBest ? '새 최고 기록!' : 'N = ' + N + ' 끝',
+    '정확도 ' + r.acc + '%\n맞게 누름 ' + r.hits + ' · 놓침 ' + r.misses + ' · 잘못 누름 ' + r.fa + '\n맞게 참음 ' + r.cr + ' (판정 ' + r.total + '차례)' +
+    (r.acc >= 90 && N < 3 ? '\nN = ' + (N + 1) + '에 도전해 볼 만하다.' : ''),
+    [{ label: '다시', primary: true, onClick: start }].concat(r.acc >= 90 && N < 3 ? [{ label: 'N = ' + (N + 1), onClick: () => setN(N + 1, true) }] : [{ label: '닫기' }]));
+}
+function setN(n, go) {
+  N = n; lsSet('n', String(N));
+  document.querySelectorAll('#nSeg button').forEach(x => x.classList.toggle('on', Number(x.dataset.n) === N));
+  if (go) start(); else reset();
+}
+btn.addEventListener('pointerdown', e => { e.preventDefault(); if (!btn.disabled) pressSame(); });
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.key === ' ' || e.key === 'a' || e.key === 'j' || e.key === 'A' || e.key === 'J') {
+    e.preventDefault(); if (e.repeat || document.querySelector('.overlay.show')) return;
+    if (!btn.disabled) pressSame();
+  }
+});
+document.querySelectorAll('#nSeg button').forEach(b => { b.onclick = () => setN(Number(b.dataset.n), false); });
+$('newBtn').onclick = start;
+setN(N, false);
+</script>
+</body>
+</html>

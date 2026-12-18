@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사라지는 돌 오목 · STDGames</title>
+<meta name="claude:search" content="사라지는 돌 오목: 컴퓨터와 두는 판 놀이. 규칙: 각자 돌은 일곱 개까지(6·8 선택). 넘치게 두면 가장 오래된 돌이 사라진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .rule { margin-bottom: 6px; }
+  .opts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 0 0 6px; }
+  .opts select {
+    min-height: 40px; padding: 0 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    font: inherit; font-size: 14px; cursor: pointer; color-scheme: light dark;
+  }
+  .hud { margin: 0 0 6px; gap: 6px; }
+  .hud .stat { padding: 2px 10px; }
+  .hud .stat.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .status { text-align: center; font-size: 15px; font-weight: 600; margin: 4px 0 0; min-height: 22px; }
+  .wrap > .controls { margin: 6px 0 8px; }
+  .stone-ic { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; border: 1px solid var(--muted); }
+  .stone-ic.b { background: #1d1f22; } .stone-ic.w { background: #f4f4f2; }
+  .rec { text-align: center; font-size: 13px; color: var(--muted); margin: 0; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>사라지는 돌 오목</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">각자 돌은 일곱 개까지(6·8 선택). 넘치게 두면 가장 오래된 돌이 사라진다.</p>
+  <div class="opts">
+    <select id="whoSel" aria-label="상대와 내 돌"><option value="cpu1">내가 흑</option><option value="cpu2">내가 백</option><option value="pvp">둘이서</option></select>
+    <select id="lvSel" aria-label="컴퓨터 수준"><option value="1">쉬움</option><option value="2">보통</option><option value="3">어려움</option></select>
+    <select id="nSel" aria-label="판 크기"><option value="9">9×9</option><option value="11">11×11</option><option value="13">13×13</option></select>
+    <select id="kSel" aria-label="한 사람 돌 수"><option value="6">돌 6</option><option value="7">돌 7</option><option value="8">돌 8</option></select>
+  </div>
+  <div class="hud">
+    <div class="stat" id="sB"><b id="tB">0/7</b><span><span class="stone-ic b"></span> 흑 돌</span></div>
+    <div class="stat" id="sW"><b id="tW">0/7</b><span><span class="stone-ic w"></span> 백 돌</span></div>
+    <div class="stat"><b id="hMoves">0</b><span>둔 수</span></div>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <p class="status" id="status"></p>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="hintBtn">힌트</button>
+    <button class="btn primary" id="againBtn">새 판</button>
+  </div>
+  <p class="rec" id="rec"></p>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>흑이 먼저 둡니다. 가로·세로·대각선으로 내 돌 <b>다섯 개 이상</b>을 잇달아 놓으면 이깁니다.</li>
+      <li><b>돌 수 제한</b>: 한 사람이 판에 둘 수 있는 돌은 정해진 수(기본 <b>7개</b>, 6·8개로 바꿀 수 있음)까지입니다. 그 수를 넘겨 새 돌을 두면 내 돌 가운데 <b>가장 오래된 돌</b>이 바로 사라집니다. 다섯 개 제한이면 다섯이 거의 나오지 않아서 기본을 7개로 했습니다.</li>
+      <li>순서: 새 돌을 놓고 → 오래된 돌이 사라지고 → 그다음에 다섯을 봅니다. 그래서 사라질 돌로는 다섯을 채울 수 없습니다.</li>
+      <li>돌은 오래될수록 흐려집니다(흑은 옅게, 백은 잿빛으로). 다음 수에 사라질 돌(이미 꽉 찼을 때 가장 오래된 돌)에는 <b>빨간 점선 고리</b>가 둘러지고, 그다음 차례들에 사라질 돌에는 <b>2</b>, <b>3</b>처럼 "내가 몇 수 더 두면 사라지는지"가 작게 적힙니다.</li>
+      <li>상대가 막아 둔 돌도 언젠가 사라집니다. 오래된 막는 돌 옆 자리는 곧 다시 열립니다.</li>
+      <li>둘이 합쳐 200수가 되도록 다섯이 없으면 비깁니다.</li>
+      <li>조작: 마우스는 누르면 바로 놓입니다. 손가락은 한 번 눌러 자리를 고르고, 같은 자리를 한 번 더 누르면 놓입니다.</li>
+      <li>컴퓨터: 쉬움은 한 수만 보고 가끔 실수하고, 보통은 사라질 돌까지 따져 한 수를 고르고, 어려움은 몇 수 앞까지 읽습니다 (한 수에 0.5초 안쪽). <b>힌트</b>는 둘 자리(초록 고리)와 까닭이 된 돌(초록 점)을 보여 주고 까닭을 한 줄로 적는다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 사라지는 돌 오목: 규칙과 컴퓨터 상대 (화면과 떨어져 Node에서도 돈다) */
+var Fade = (function () {
+  var DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]], MAXPLY = 200, BIG = 1e9;
+  var GEO = {};
+  function geo(n) {
+    if (GEO[n]) return GEO[n];
+    var WINS = [], CELLWIN = [];
+    for (var i = 0; i < n * n; i++) CELLWIN.push([]);
+    for (var r0 = 0; r0 < n; r0++) for (var c0 = 0; c0 < n; c0++) for (var d = 0; d < 4; d++) {
+      var dr = DIRS[d][0], dc = DIRS[d][1], er = r0 + 4 * dr, ec = c0 + 4 * dc;
+      if (er < 0 || er >= n || ec < 0 || ec >= n) continue;
+      var w = []; for (var k = 0; k < 5; k++) w.push((r0 + k * dr) * n + (c0 + k * dc));
+      for (k = 0; k < 5; k++) CELLWIN[w[k]].push(WINS.length);
+      WINS.push(w);
+    }
+    return (GEO[n] = { WINS: WINS, CELLWIN: CELLWIN });
+  }
+  function create(n, K) {
+    return { n: n, K: K, b: new Int8Array(n * n), q: [null, [], []], turn: 1, over: false, winner: 0, line: null, ply: 0, last: -1 };
+  }
+  function clone(s) {
+    return { n: s.n, K: s.K, b: s.b.slice(), q: [null, s.q[1].slice(), s.q[2].slice()], turn: s.turn, over: s.over, winner: s.winner, line: s.line, ply: s.ply, last: s.last };
+  }
+  function legal(s, i) { return !s.over && i >= 0 && i < s.n * s.n && s.b[i] === 0; }
+  function runAt(b, n, i, p, dr, dc) {
+    var r = (i / n) | 0, c = i % n, cells = [i], k, rr, cc;
+    for (k = 1; ; k++) { rr = r + dr * k; cc = c + dc * k; if (rr < 0 || rr >= n || cc < 0 || cc >= n || b[rr * n + cc] !== p) break; cells.push(rr * n + cc); }
+    for (k = 1; ; k++) { rr = r - dr * k; cc = c - dc * k; if (rr < 0 || rr >= n || cc < 0 || cc >= n || b[rr * n + cc] !== p) break; cells.push(rr * n + cc); }
+    return cells;
+  }
+  function fiveAt(b, n, i, p) {
+    for (var d = 0; d < 4; d++) { var cs = runAt(b, n, i, p, DIRS[d][0], DIRS[d][1]); if (cs.length >= 5) return cs; }
+    return null;
+  }
+  // 다음에 사라질 돌 (꽉 찼을 때만)
+  function nextVanish(s, p) { return s.q[p].length >= s.K ? s.q[p][0] : -1; }
+  // 두기. 돌려주는 값: 사라진 칸 (없으면 -1)
+  function play(s, i) {
+    var p = s.turn, removed = -1;
+    s.b[i] = p; s.q[p].push(i);
+    if (s.q[p].length > s.K) { removed = s.q[p].shift(); s.b[removed] = 0; }
+    s.ply++; s.last = i;
+    var five = fiveAt(s.b, s.n, i, p);
+    if (five) { s.over = true; s.winner = p; s.line = five; }
+    else if (s.ply >= MAXPLY) { s.over = true; s.winner = 3; }
+    s.turn = 3 - p;
+    return removed;
+  }
+
+  /* ---------- 컴퓨터 ---------- */
+  var WV = [0, 1, 7, 45, 320, 0];
+  // life[i]: p가 몇 번 더 두면 이 돌이 사라지는가 (그 수에 사라짐)
+  function lifeMap(s, p, out) {
+    var q = s.q[p], extra = s.K - q.length;
+    for (var j = 0; j < q.length; j++) out[q[j]] = j + 1 + extra;
+  }
+  var LIFE1 = null, LIFE2 = null;
+  function prep(s) {
+    var nn = s.n * s.n;
+    if (!LIFE1 || LIFE1.length !== nn) { LIFE1 = new Int16Array(nn); LIFE2 = new Int16Array(nn); }
+    lifeMap(s, 1, LIFE1); lifeMap(s, 2, LIFE2);
+  }
+  // p가 한 수로 이길 칸들 (그 수에 사라지는 돌은 빼고 셈)
+  function winCells(s, p) {
+    var g = geo(s.n), out = [], b = s.b, q = s.q[p], dying = q.length >= s.K ? q[0] : -1;
+    for (var wi = 0; wi < g.WINS.length; wi++) {
+      var w = g.WINS[wi], cp = 0, emp = -1, bad = false;
+      for (var k = 0; k < 5; k++) { var v = b[w[k]]; if (v === p && w[k] !== dying) cp++; else if (v === 0) { if (emp >= 0) { bad = true; break; } emp = w[k]; } else { bad = true; break; } }
+      if (!bad && cp === 4 && emp >= 0 && out.indexOf(emp) < 0) out.push(emp);
+    }
+    return out;
+  }
+  // p 쪽 값: 살아 있는 창(다 채울 때까지 돌이 남는 창)에 무게
+  function sideValue(s, p, life, olife) {
+    var g = geo(s.n), b = s.b, o = 3 - p, v = 0;
+    for (var wi = 0; wi < g.WINS.length; wi++) {
+      var w = g.WINS[wi], cp = 0, co = 0, minL = 99, ominMax = 0;
+      for (var k = 0; k < 5; k++) {
+        var x = b[w[k]];
+        if (x === p) { cp++; if (life[w[k]] < minL) minL = life[w[k]]; }
+        else if (x === o) { co++; if (olife[w[k]] > ominMax) ominMax = olife[w[k]]; }
+      }
+      if (!cp) continue;
+      var need = 5 - cp;
+      if (co === 0) { if (minL > need) v += WV[cp]; else v += WV[cp] * 0.08; }
+      else if (ominMax <= 2 && minL > need + ominMax) v += WV[cp] * 0.15 / co; // 막은 돌이 곧 사라짐
+    }
+    return v;
+  }
+  // p가 한 수로 '이길 칸 둘'을 만들 수 있는 칸 수 (열린 셋 → 열린 넷, 넷-넷). 돌 둘을 더 두는 동안 사라지지 않는 창만 본다.
+  function doubleCount(s, p, life) {
+    var g = geo(s.n), b = s.b, part = {}, n = 0, seen = {};
+    for (var wi = 0; wi < g.WINS.length; wi++) {
+      var w = g.WINS[wi], cp = 0, e1 = -1, e2 = -1, bad = false, minL = 99;
+      for (var k = 0; k < 5; k++) {
+        var x = b[w[k]];
+        if (x === p) { cp++; if (life[w[k]] < minL) minL = life[w[k]]; }
+        else if (x === 0) { if (e1 < 0) e1 = w[k]; else if (e2 < 0) e2 = w[k]; else { bad = true; break; } }
+        else { bad = true; break; }
+      }
+      if (bad || cp !== 3 || minL <= 2) continue;
+      var A = part[e1] || (part[e1] = []), B2 = part[e2] || (part[e2] = []);
+      if (A.indexOf(e2) < 0) A.push(e2); if (B2.indexOf(e1) < 0) B2.push(e1);
+      if (A.length >= 2 && !seen[e1]) { seen[e1] = 1; n++; }
+      if (B2.length >= 2 && !seen[e2]) { seen[e2] = 1; n++; }
+    }
+    return n;
+  }
+  // 둘 차례인 쪽에서 본 값
+  function evaluate(s) {
+    var p = s.turn, o = 3 - p;
+    if (winCells(s, p).length) return BIG / 2;
+    var ow = winCells(s, o);
+    if (ow.length >= 2) return -BIG / 2;
+    prep(s);
+    var lp = p === 1 ? LIFE1 : LIFE2, lo = p === 1 ? LIFE2 : LIFE1;
+    if (!ow.length && doubleCount(s, p, lp)) return BIG / 4;
+    var v = sideValue(s, p, lp, lo) * 1.1 - sideValue(s, o, lo, lp);
+    if (ow.length === 1) v -= 150;
+    else { var od = doubleCount(s, o, lo); if (od) v -= 200 + 150 * od; }
+    return v;
+  }
+  function candidates(s) {
+    var n = s.n, b = s.b, out = [];
+    for (var i = 0; i < n * n; i++) {
+      if (b[i]) continue;
+      var r = (i / n) | 0, c = i % n, near = false;
+      for (var dr = -2; dr <= 2 && !near; dr++) for (var dc = -2; dc <= 2; dc++) {
+        var rr = r + dr, cc = c + dc;
+        if (rr >= 0 && rr < n && cc >= 0 && cc < n && b[rr * n + cc]) { near = true; break; }
+      }
+      if (near) out.push(i);
+    }
+    if (!out.length) { var m = (n >> 1) * n + (n >> 1); out.push(b[m] ? m + 1 : m); }
+    return out;
+  }
+  // 한 수 뒤의 값으로 후보를 줄 세움 (두는 쪽에서 본 값)
+  function ranked(s, rand, noise) {
+    var p = s.turn, cs = candidates(s), sc = [];
+    for (var j = 0; j < cs.length; j++) {
+      var c = clone(s); play(c, cs[j]);
+      var v = c.over ? (c.winner === p ? BIG : 0) : -evaluate(c);
+      if (noise) v += (rand() - 0.5) * noise;
+      sc.push([v, cs[j]]);
+    }
+    sc.sort(function (a, b) { return b[0] - a[0]; });
+    return sc;
+  }
+  var deadline = 0, aborted = false, nodes = 0;
+  function negamax(s, depth, alpha, beta, width) {
+    if (s.over) return s.winner === 3 ? 0 : -(BIG + depth);
+    if (depth === 0) return evaluate(s);
+    if ((++nodes & 15) === 0 && Date.now() > deadline) aborted = true;
+    if (aborted) return 0;
+    var p = s.turn, mine = winCells(s, p);
+    if (mine.length) return BIG + depth;
+    var theirs = winCells(s, 3 - p), ms;
+    if (theirs.length) ms = theirs.slice(0, 2);
+    else ms = ranked(s).slice(0, width).map(function (x) { return x[1]; });
+    var best = -Infinity;
+    for (var j = 0; j < ms.length; j++) {
+      var c = clone(s); play(c, ms[j]);
+      var v = -negamax(c, depth - 1, -beta, -alpha, width);
+      if (aborted) return 0;
+      if (v > best) best = v;
+      if (v > alpha) alpha = v;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+  // level 1 쉬움, 2 보통, 3 어려움
+  function aiMove(s, level, rand, budget) {
+    rand = rand || Math.random;
+    var p = s.turn, o = 3 - p;
+    var mine = winCells(s, p);
+    if (mine.length && (level > 1 || rand() < 0.85)) return mine[0];
+    var theirs = winCells(s, o);
+    if (theirs.length && (level > 1 || rand() < 0.7)) return theirs[0];
+    if (level === 1) { var r1 = ranked(s, rand, 60); return r1[(rand() * Math.min(3, r1.length)) | 0][1]; }
+    var root = ranked(s, rand, 2);
+    if (level === 2 || root.length === 1) return root[0][1];
+    deadline = Date.now() + (budget || 450); aborted = false; nodes = 0;
+    var order = root.slice(0, 10).map(function (x) { return x[1]; }), best = order[0];
+    for (var depth = 2; depth <= 5; depth++) {
+      var sc = [], alpha = -Infinity;
+      for (var j = 0; j < order.length; j++) {
+        var c = clone(s); play(c, order[j]);
+        var v = c.over ? (c.winner === p ? BIG * 2 : 0) : -negamax(c, depth - 1, -Infinity, -alpha + 1, 6);
+        if (aborted) break;
+        v += rand() * 0.5;
+        sc.push([v, order[j]]); if (v > alpha) alpha = v;
+      }
+      if (aborted) break;
+      sc.sort(function (a, b) { return b[0] - a[0]; });
+      order = sc.map(function (x) { return x[1]; }); best = order[0];
+      if (sc[0][0] > BIG / 2) break;
+    }
+    return best;
+  }
+  return { MAXPLY: MAXPLY, create: create, clone: clone, legal: legal, play: play, nextVanish: nextVanish, winCells: winCells, aiMove: aiMove, evaluate: evaluate };
+})();
+if (typeof module !== 'undefined') module.exports = Fade;
+</script>
+<script>
+'use strict';
+(function () {
+  STDG.init('fading-omok');
+  var $ = function (id) { return document.getElementById(id); };
+  var cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
+  var LS = 'stdg:fading-omok:';
+  function lsGet(k, d) { try { var v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} }
+  var opt = Object.assign({ mode: 'cpu', side: 1, level: 2, n: 11, K: 7 }, lsGet('opt', {}) || {});
+  var st, hist = [], busy = false, gen = 0, sel = -1, hover = -1, fades = [], ended = false, N = 11, hint = null;
+  var C = {};
+  function readColors() {
+    var cs = getComputedStyle(document.documentElement);
+    ['--panel', '--ink', '--line', '--muted', '--warn', '--accent', '--bad', '--good', '--bg'].forEach(function (k) { C[k.slice(2)] = cs.getPropertyValue(k).trim(); });
+  }
+  readColors();
+  if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); var h = function () { readColors(); draw(); }; mq.addEventListener ? mq.addEventListener('change', h) : mq.addListener(h); }
+
+  // 설정은 고르는 상자 네 개로 (한 줄에 들어가게). '내가 흑' = 컴퓨터와 두고 내가 흑
+  function syncOpts() {
+    $('whoSel').value = opt.mode === 'pvp' ? 'pvp' : 'cpu' + opt.side;
+    $('lvSel').value = String(opt.level); $('nSel').value = String(opt.n); $('kSel').value = String(opt.K);
+    $('lvSel').disabled = opt.mode !== 'cpu';
+  }
+  $('whoSel').addEventListener('change', function () { var v = this.value; if (v === 'pvp') opt.mode = 'pvp'; else { opt.mode = 'cpu'; opt.side = Number(v.slice(3)); } lsSet('opt', opt); syncOpts(); newGame(); });
+  [['lvSel', 'level'], ['nSel', 'n'], ['kSel', 'K']].forEach(function (x) {
+    $(x[0]).addEventListener('change', function () { opt[x[1]] = Number(this.value); lsSet('opt', opt); syncOpts(); newGame(); });
+  });
+  syncOpts();
+
+  var S = 300, cell = 20, dpr = 1;
+  function resize() {
+    // 판은 화면 너비와 남은 높이 가운데 작은 쪽에 맞춘다 (판과 아래 단추가 한 화면에 들게)
+    var top = area.getBoundingClientRect().top + window.scrollY;
+    var below = $('status').offsetHeight + 4 + document.querySelector('.wrap > .controls').offsetHeight + 14;
+    S = Math.floor(Math.max(260, Math.min(area.clientWidth || 351, 500, window.innerHeight - top - below)));
+    cell = S / N; dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.style.width = S + 'px'; cv.style.height = S + 'px'; cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr); draw();
+  }
+  window.addEventListener('resize', resize);
+  function cxy(i) { return [(i % N + 0.5) * cell, (((i / N) | 0) + 0.5) * cell]; }
+  function stoneDraw(i, p, alpha, scale, age) {
+    var q = cxy(i), rad = cell * 0.41 * (scale || 1);
+    ctx.globalAlpha = alpha;
+    ctx.beginPath(); ctx.arc(q[0], q[1], rad, 0, Math.PI * 2);
+    // 흑은 오래될수록 옅게, 백은 오래될수록 잿빛으로 (흰 바탕에서도 보이게)
+    var wv = Math.round(244 - 46 * (age || 0));
+    ctx.fillStyle = p === 1 ? '#1d1f22' : 'rgb(' + wv + ',' + wv + ',' + Math.round(wv - 2 + 4 * (age || 0)) + ')'; ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = p === 1 ? '#5a5f66' : '#8a8f96'; ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  function draw() {
+    if (!st) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = C.panel; ctx.fillRect(0, 0, S, S);
+    ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.beginPath();
+    for (var k = 0; k <= N; k++) { var q = Math.min(Math.round(k * cell) + 0.5, S - 0.5); ctx.moveTo(q, 0); ctx.lineTo(q, S); ctx.moveTo(0, q); ctx.lineTo(S, q); }
+    ctx.stroke();
+    var now = performance.now();
+    [1, 2].forEach(function (p) {
+      var qq = st.q[p], L = qq.length;
+      for (var j = 0; j < L; j++) {
+        // 새 돌은 진하게, 오래된 돌일수록 흐리게 (나이 = K 안에서의 자리)
+        var age = (L - 1 - j) / Math.max(1, st.K - 1);
+        stoneDraw(qq[j], p, p === 1 ? 1 - 0.4 * age : 1, 1, p === 2 ? age : 0);
+        // 사라지기까지 남은 내 수 (3 이하일 때만 작게)
+        var life = j + 1 + (st.K - L);
+        if (life <= 3 && life >= 2 && !st.over) {
+          var lc = cxy(qq[j]);
+          ctx.fillStyle = p === 1 ? 'rgba(255,255,255,.85)' : 'rgba(0,0,0,.6)';
+          ctx.font = '700 ' + Math.max(9, cell * 0.36) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(String(life), lc[0], lc[1] + 1);
+        }
+      }
+      var nv = Fade.nextVanish(st, p);
+      if (nv >= 0 && !st.over) {
+        var c = cxy(nv);
+        ctx.strokeStyle = C.bad; ctx.lineWidth = Math.max(1.5, cell * 0.07); ctx.setLineDash([cell * 0.12, cell * 0.09]);
+        ctx.beginPath(); ctx.arc(c[0], c[1], cell * 0.47, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      }
+    });
+    fades = fades.filter(function (f) { return now - f.t0 < 250; });
+    fades.forEach(function (f) { var a = 1 - (now - f.t0) / 250; stoneDraw(f.i, f.p, 0.45 * a, 0.6 + 0.4 * a); });
+    if (st.last >= 0 && st.b[st.last]) {
+      var lq = cxy(st.last); ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(lq[0], lq[1], cell * 0.1, 0, 7); ctx.fill();
+    }
+    if (st.line) {
+      var a0 = st.line[0], a1 = st.line[0], mn = 1e9, mx = -1;
+      st.line.forEach(function (j) { if (j < mn) { mn = j; a0 = j; } if (j > mx) { mx = j; a1 = j; } });
+      var p0 = cxy(a0), p1 = cxy(a1);
+      ctx.strokeStyle = C.bad; ctx.lineWidth = Math.max(3, cell * 0.12); ctx.lineCap = 'round'; ctx.beginPath();
+      ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+    }
+    var g = sel >= 0 ? sel : hover;
+    if (g >= 0 && humanCanPlay() && Fade.legal(st, g)) stoneDraw(g, st.turn, 0.4);
+    if (hint && !st.over) { // 힌트 자리: 초록 고리, 까닭이 된 돌: 작은 점
+      var hq = cxy(hint.i); ctx.strokeStyle = C.good; ctx.lineWidth = Math.max(2.5, cell * 0.1);
+      ctx.beginPath(); ctx.arc(hq[0], hq[1], cell * 0.44, 0, 7); ctx.stroke();
+      ctx.fillStyle = C.good; hint.why.forEach(function (j) { var w = cxy(j); ctx.beginPath(); ctx.arc(w[0], w[1], cell * 0.12, 0, 7); ctx.fill(); });
+    }
+    if (fades.length) requestAnimationFrame(draw);
+  }
+  function humanCanPlay() { return st && !st.over && !busy && (opt.mode === 'pvp' || st.turn === opt.side); }
+  function name(p) { return p === 1 ? '흑' : '백'; }
+  function updateUI() {
+    [1, 2].forEach(function (p) {
+      var k = p === 1 ? 'B' : 'W';
+      $('t' + k).textContent = st.q[p].length + '/' + st.K;
+      $('s' + k).classList.toggle('on', !st.over && st.turn === p);
+    });
+    $('hMoves').textContent = st.ply;
+    var s;
+    if (st.over) s = st.winner === 3 ? '비김 (200수)' : name(st.winner) + ' 승';
+    else if (busy) s = '컴퓨터가 생각 중…';
+    else {
+      s = opt.mode === 'cpu' ? (st.turn === opt.side ? '내 차례 (' + name(st.turn) + ')' : '컴퓨터 차례') : name(st.turn) + ' 차례';
+      if (Fade.nextVanish(st, st.turn) >= 0) s += ' · 두면 고리 친 돌이 사라짐';
+    }
+    if (!st.over && !busy && hint) s = hint.text;
+    else if (!st.over && !busy && sel >= 0) s = '같은 자리를 한 번 더 누르면 놓는다';
+    $('status').textContent = s;
+    $('undoBtn').disabled = !hist.length || busy;
+    $('hintBtn').disabled = !humanCanPlay();
+    var rec = lsGet('rec', {}), parts = [];
+    ['1', '2', '3'].forEach(function (lv) { var x = rec[lv]; if (x) parts.push(['쉬움', '보통', '어려움'][lv - 1] + ' ' + x.w + '승 ' + x.l + '패' + (x.d ? ' ' + x.d + '무' : '')); });
+    $('rec').textContent = parts.length ? '컴퓨터 상대 기록: ' + parts.join(' · ') : '';
+    draw();
+  }
+  function newGame() {
+    gen++; busy = false; sel = -1; ended = false; fades = []; hint = null;
+    N = opt.n; st = Fade.create(opt.n, opt.K); hist = [];
+    STDG.start(); STDG.hideOverlay(); resize(); updateUI();
+    if (opt.mode === 'cpu' && st.turn !== opt.side) aiTurn();
+  }
+  function doMove(i) {
+    hist.push(Fade.clone(st));
+    var who = st.turn;
+    var removed = Fade.play(st, i);
+    sel = -1; hint = null;
+    if (removed >= 0) fades.push({ i: removed, p: who, t0: performance.now() });
+    updateUI();
+    if (st.over) { finish(); return; }
+    if (opt.mode === 'cpu' && st.turn !== opt.side) aiTurn();
+  }
+  function aiTurn() {
+    busy = true; updateUI();
+    var g = gen;
+    setTimeout(function () {
+      if (g !== gen) return;
+      var i = Fade.aiMove(st, opt.level, Math.random, 450);
+      if (g !== gen) return;
+      busy = false; doMove(i);
+    }, 240);
+  }
+  function finish() {
+    if (ended) return; ended = true;
+    var title, win = false;
+    if (opt.mode === 'cpu') {
+      var rec = lsGet('rec', {}), x = rec[opt.level] || { w: 0, l: 0, d: 0 };
+      if (st.winner === 3) { title = '비겼습니다'; x.d++; }
+      else if (st.winner === opt.side) { title = '이겼습니다'; win = true; x.w++; }
+      else { title = '졌습니다'; x.l++; }
+      rec[opt.level] = x; lsSet('rec', rec);
+    } else title = st.winner === 3 ? '비겼습니다' : name(st.winner) + '이 이겼습니다';
+    STDG.finish({ win: win, score: st.ply });
+    updateUI();
+    var why = st.winner === 3 ? '200수 안에 다섯이 나오지 않았습니다.' : name(st.winner) + '이 다섯을 이었습니다.';
+    setTimeout(function () {
+      STDG.overlay(title, why + '\n둔 수: ' + st.ply + '수 · ' + st.n + '×' + st.n + ' · 돌 ' + st.K + '개', [
+        { label: '판 보기' }, { label: '다시', primary: true, onClick: newGame }]);
+    }, 600);
+  }
+  function undo() {
+    if (busy || !hist.length) return;
+    gen++;
+    var back = 1;
+    if (opt.mode === 'cpu') { back = 0; for (var k = hist.length - 1; k >= 0; k--) { back++; if (hist[k].turn === opt.side) break; } if (hist[hist.length - back].turn !== opt.side) return; }
+    st = hist[hist.length - back]; hist.length -= back;
+    ended = false; fades = []; sel = -1; hint = null; STDG.hideOverlay(); updateUI();
+  }
+  function cellAt(e) {
+    var rc = cv.getBoundingClientRect();
+    var c = Math.floor((e.clientX - rc.left) / cell), r = Math.floor((e.clientY - rc.top) / cell);
+    return r < 0 || r >= N || c < 0 || c >= N ? -1 : r * N + c;
+  }
+  cv.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    if (!humanCanPlay()) return;
+    var i = cellAt(e); if (i < 0 || !Fade.legal(st, i)) { sel = -1; updateUI(); return; }
+    if (e.pointerType === 'mouse' || sel === i) doMove(i);
+    else { sel = i; updateUI(); }
+  });
+  cv.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; var i = cellAt(e); if (i !== hover) { hover = i; draw(); } });
+  cv.addEventListener('pointerleave', function () { hover = -1; draw(); });
+  // 힌트: 둘 자리 하나와 그 까닭 한 문장. 이길 자리 → 막을 자리 → 보통 수준 컴퓨터가 고르는 자리 순서
+  function lineThrough(b, i, p) { // i를 지나는 p 돌의 가장 긴 줄 (칸 목록)
+    var best = [i], r0 = (i / N) | 0, c0 = i % N;
+    [[0, 1], [1, 0], [1, 1], [1, -1]].forEach(function (d) {
+      var cs = [i];
+      for (var sg = -1; sg <= 1; sg += 2) for (var k = 1; ; k++) {
+        var r = r0 + d[0] * k * sg, c = c0 + d[1] * k * sg;
+        if (r < 0 || r >= N || c < 0 || c >= N || b[r * N + c] !== p) break; cs.push(r * N + c);
+      }
+      if (cs.length > best.length) best = cs;
+    });
+    return best;
+  }
+  function makeHint() {
+    var me = st.turn, op = 3 - me, w = Fade.winCells(st, me);
+    if (w.length) { var c0 = Fade.clone(st); Fade.play(c0, w[0]); return { i: w[0], why: (c0.line || []).filter(function (j) { return j !== w[0]; }), text: '여기 두면 내 돌 다섯이 이어져 이긴다.' }; }
+    var t = Fade.winCells(st, op);
+    if (t.length) {
+      var c1 = Fade.clone(st); c1.turn = op; Fade.play(c1, t[0]);
+      return { i: t[0], why: (c1.line || []).filter(function (j) { return j !== t[0]; }), text: t.length > 1 ? '상대가 다섯을 만들 자리가 ' + t.length + '곳이다. 하나라도 막는다.' : '상대가 여기 두면 다섯이 된다. 먼저 막는다.' };
+    }
+    var i = Fade.aiMove(st, 2, Math.random);
+    var c = Fade.clone(st); Fade.play(c, i);
+    var mine = lineThrough(c.b, i, me), b2 = st.b.slice(); b2[i] = op; var theirs = lineThrough(b2, i, op);
+    if (theirs.length >= 3 && theirs.length > mine.length) return { i: i, why: theirs.filter(function (j) { return j !== i; }), text: '상대 돌 ' + (theirs.length - 1) + '개가 이어진 줄을 막는다.' };
+    if (mine.length >= 2) return { i: i, why: mine.filter(function (j) { return j !== i; }), text: '여기 두면 내 돌 ' + mine.length + '개가 한 줄로 이어진다' + (Fade.nextVanish(st, me) >= 0 ? ' (고리 친 돌이 사라진 뒤에도).' : '.') };
+    return { i: i, why: [], text: '둘레에 빈 줄이 많은 자리라 다음에 잇기 좋다.' };
+  }
+  $('hintBtn').onclick = function () { if (!humanCanPlay()) return; hint = makeHint(); sel = -1; updateUI(); };
+  $('newBtn').onclick = newGame; $('againBtn').onclick = newGame; $('undoBtn').onclick = undo;
+  window.__fo = { get st() { return st; }, opt: opt };
+  newGame();
+})();
+</script>
+</body>
+</html>

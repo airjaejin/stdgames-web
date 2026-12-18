@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오목 묘수 · STDGames</title>
+<meta name="claude:search" content="오목 묘수: 생각하는 퍼즐. 규칙: 흑을 두어 정해진 수 안에 다섯 줄을 만든다. 백은 가장 오래 버티는 수로 막는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  :root { --wood: #e4c78e; --wline: #6b5532; --hl: #2f6fde; --ok: #1f8a4c; --ng: #c8412f; }
+  @media (prefers-color-scheme: dark) { :root { --wood: #6f5a37; --wline: #d8c49a; --hl: #7fb0ff; --ok: #5fd08d; --ng: #ff8a73; } }
+  .rule { margin-bottom: 6px; }
+  .opts { display: flex; gap: 6px; justify-content: center; align-items: center; margin: 0 0 6px; }
+  .opts select { min-height: 40px; max-width: 190px; padding: 0 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; color-scheme: light dark; }
+  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; }
+  .stepper button { border: 0; background: transparent; width: 42px; height: 40px; font-size: 20px; line-height: 1; cursor: pointer; }
+  .stepper button:disabled { opacity: .3; cursor: default; }
+  .stepper b { min-width: 58px; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .line { display: flex; justify-content: space-between; align-items: center; margin: 0 2px 4px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .line b { font-size: 17px; }
+  .pips { letter-spacing: 1px; margin-left: 4px; }
+  .stars { font-size: 16px; letter-spacing: 1px; color: var(--warn); }
+  .stars .off { color: var(--muted); }
+  .tip { margin: 4px auto 0; min-height: 42px; font-size: 14px; line-height: 1.45; text-align: center; max-width: 440px; word-break: keep-all; overflow-wrap: anywhere; }
+  .tip .bad { color: var(--ng); font-weight: 700; } .tip .good { color: var(--ok); font-weight: 700; } .tip .hl { color: var(--hl); font-weight: 700; }
+  .wrap > .controls { margin: 4px 0 8px; gap: 6px; flex-wrap: nowrap; }
+  .wrap > .controls .btn { padding: 0 12px; }
+  .btn.call { box-shadow: 0 0 0 2px var(--accent); border-color: var(--accent); }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; max-width: 480px; margin: 10px auto 0; }
+  .list button { position: relative; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 14px; font-weight: 600; cursor: pointer; font-variant-numeric: tabular-nums; line-height: 1.1; padding: 2px 0; }
+  .list button small { display: block; font-size: 12px; color: var(--warn); font-weight: 700; letter-spacing: -1px; }
+  .list button.now { border: 2px solid var(--accent); }
+  .note { text-align: center; font-size: 13px; color: var(--muted); margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+  @media (max-height: 720px) { .topbar { padding: 4px 12px; } .rule { line-height: 1.35; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>오목 묘수</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">흑을 두어 정해진 수 안에 다섯 줄을 만든다. 백은 가장 오래 버티는 수로 막는다.</p>
+  <div class="opts">
+    <select id="lvSel" aria-label="단계"></select>
+    <div class="stepper"><button id="prev" aria-label="앞 문제">‹</button><b id="now">1 / 20</b><button id="next" aria-label="다음 문제">›</button></div>
+  </div>
+  <div class="line"><span>남은 수 <b id="left">0</b><span class="pips" id="pips"></span></span><span class="stars" id="stars" aria-label="별"></span></div>
+  <div class="board-area" id="area"><canvas id="cv" aria-label="오목판"></canvas></div>
+  <p class="tip" id="tip" aria-live="polite"></p>
+  <div class="controls">
+    <button class="btn" id="hintBtn">힌트</button>
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="resetBtn">처음부터</button>
+    <button class="btn primary" id="putBtn">두기</button>
+  </div>
+  <div class="list" id="list"></div>
+  <p class="note" id="note"></p>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>나는 흑이다. 가로, 세로, 비스듬히 흑 다섯을 이으면 이긴다. 여섯 이상 이어져도 이긴다. 흑에게 금지된 자리는 없다.</li>
+      <li>위의 '남은 수' 안에 다섯을 만들어야 한다. 다섯을 만드는 마지막 수도 센다.</li>
+      <li>백은 내가 둘 때마다 가장 오래 버티는 자리에 저절로 둔다. 백이 4를 만들면 먼저 막아야 한다.</li>
+      <li>손가락으로는 한 번 눌러 자리를 고르고(십자선이 뜬다), 같은 자리를 한 번 더 누르거나 '두기'를 누르면 둔다. 마우스는 바로 둔다.</li>
+      <li>틀리면 백이 어떻게 막는지 보여 주고 까닭을 적는다. 되돌리기로 다시 해 본다.</li>
+      <li>힌트는 공짜다. 처음엔 볼 줄을, 한 번 더 누르면 둘 자리와 까닭을 알려 준다.</li>
+      <li>별: 풀면 하나, 틀리지 않으면 하나, 힌트 없이 풀면 하나. 모든 문제는 풀이 프로그램으로 답이 하나뿐인지 확인했다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 오목 묘수: 문제 자료, 규칙, 백의 응수, 힌트, 오늘의 문제. 화면과 떨어져 있어 Node에서도 시험한다.
+ * 칸 번호 = 줄*15 + 칸. 글자 두 개 = 칸(a~o) 줄(a~o).
+ * 문제 글: '흑 돌들 백 돌들 수순(흑 백 흑 … 흑) 응수표'. 응수표는 흑 수마다 '/'로 나눈다:
+ *   기본 응수 칸, 그 뒤 ':' 다음에 (틀린 칸, 응수 칸) 짝. 4를 만든 틀린 수는 백이 그 4를 막는다. */
+var OP = (function () {
+  var N = 15, NN = 225, DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  var WINS = [], CW = [];
+  for (var i = 0; i < NN; i++) CW.push([]);
+  for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) for (var d = 0; d < 4; d++) {
+    var er = r + 4 * DIRS[d][0], ec = c + 4 * DIRS[d][1]; if (er < 0 || er >= N || ec < 0 || ec >= N) continue;
+    var w = []; for (var k = 0; k < 5; k++) w.push((r + k * DIRS[d][0]) * N + c + k * DIRS[d][1]);
+    for (k = 0; k < 5; k++) CW[w[k]].push(WINS.length); WINS.push(w);
+  }
+  var LEVELS = /*DATA*/[
+    [
+      'fieiekcidjflckblchdkdifkej fjgiehbibhgmfhamcjbkdhgkbg gl ',
+      'higiiihjhkhljhflilikjlklijjk ggfikifhhhhmkggkglihkmllimgh lm ',
+      'ifhfhehdhcgeedjifficgckciejf figfgdhghbfeihfdegjbfcjcjdfb kg ',
+      'ffefehdgcfdfaddeddedbdebbheegg fggfegfefibfbedhdcbgcdbifceccc hh ',
+      'gihhggghgkfhjheihjjlhfighghdjg egfjffgfgjehihdjiiikiegehihefg kg ',
+      'ifhejgihijiihhggghfhffhfgf hggdkhhihjigiljjehjheeeief jf ',
+      'ijhighhghhhjfhehjjgifiejjlfjig jifgklifhfhkihdhgjegeidkikffjf ek ',
+      'jikjlkkililjkkmkjk jjhgnmihiillkligik nk ',
+      'iiihifjikjlkjhjgjkkghjkhli fiijiekihgmlghjfjjlfgklhhe mj ',
+      'ffegdhcgeiaeehefgfcffgdefefced fhgecidgfjbfejeehfdfheiecdfdgb bg '
+    ],
+    [
+      'gihghihfghgggkfhhjikhkhlieiijkki jgihfihhijgfgjeiegjlfkhmjdjhkkji jjlhgm jj/',
+      'hhgifjgkgjhjikjjggkkhk fiigekdhglejjlijghiijk hihghl hi/',
+      'fhihfgdgghdeefdfdifechfdee gfehfiggjhcdhidddhgdbiffge gchbcg /',
+      'fjgihhiihjgkflhleljnfhfiffghhg ijekigjjhijhemeiglimegfkfgggej ehdhih /',
+      'gjhjgkiikgijhldlfkdoikimjngighkmhi hkfjglfljhelclfmenjjihilkofhggjlji jkfgkl /',
+      'jifgklfihfhkjhfhffgfjf ghhijkhghhhjihehfjfegjif jgjejj jg/',
+      'ggefijhjfkjgghffiidijffjehjmgnligfif hifgjkhhgjihfhfigieiigekhkilhmkjjidfhf khhemj kh/',
+      'jgihhhiijjggig hjhijhijkkffjk hgfgkg hg/',
+      'ifjehhhcgflaigfhjdmcihijlhhjgjejhi hehghfidjcggiekclcjfghiijhgijjfjji jgkffk /',
+      'hhfgjghfmeiigifjfidiehdghkdhei igggkgjhlfhjhehidlfhcicjcfgjdjch cgbfgk /',
+      'jfijfekjjkilliiffhjhhfjghkff hgihjijjghhmmhhhkhhikfhjiigf fgfdfi fg/',
+      'jjffkiijgiflkgfkkkfjfihhjflhminfifggfdfeljoglilfkfkh jiiiikhjgkjhhkjkkjfmfhekigienjmghfgeeefcjlnhlklgmfke jghemj jg/',
+      'ijhkkhikjjilimgjfihijhemdlihghfgejhggggieifh hjgljijkhliiinjmehgkflellhjghhefdkifeggfdihf fffefj /',
+      'gigjghfiehdgfhcghljkfkejhghi fjgggleihkcfdhgkikekihdkifii ijfgkl ij/',
+      'iiigkjkhjkjfkfgjhhfjilgnhkik jiihjhjjjghifkkikegilihmjmim kkgklk kk/',
+      'ffeggedhfhdfdghjdeehghfi efciichdfgcedigiddchhhcg cfbegj /',
+      'jjihkhgilijkefjgmjkjnjmkigilkfkg iiijjihikighfgjhifnkmhljhfjfhmhjhh hggglg /',
+      'hfhghhggieffiiifidicjdlfhd ghhehjfgfheejjgfigibkckekd gejbeg ge/',
+      'jhkiljkhmhlhmgoelikjnijgmj jiigmkkgnhihjjnflknglgifnk mimfoi mi/',
+      'igifhimdghfgjkjiikkkgggfgjlkid jgihkfhhhgefijiijjffhkgegimkhd hejceh he/'
+    ],
+    [
+      'ighijiijghjkjjjhkigeikgmilimli gjihhgiikhfgkljljgljhflhhlkkinnh minikjmhhm /kj/',
+      'jigihjijkkkigmeiimhk fjiiikjjhlfngkjnfkfl fmglhmemjm /hm/',
+      'ifihjffjgehihekgfgffielhiddjgjdcij hhigkfhfhghdjgggiifhfemieigfedejkk jjhjghefjk /gh/',
+      'ggjfjiihkklfhjlglekhliijkikjjk jgjhjjhhiikggkhgkfldmflhhkfkklil lkmlmkiknk lk/mk/',
+      'fhggiehfhejelelffekjjfhdkf gfeifgjdhggekeihjildkdkgif hchbidgblg hc:ncmdmdnclgidmhmd/id/',
+      'giiihjjhkgieigkikfljeijgeldkikijlkgfhhhdmffmbijj gghifhgklfjfihhfkhmkfklgekhkjikjhghehcnejlgncjlh llkklmliln ll:cididici/lm/',
+      'jjiiijiklkhgklkhjklmmjlillkffkigjmjl jikkkjihgfkikgilhimnnijgljgjjhhkinjn lnlokmhjmo ln/km/',
+      'fjfkghbmgiehemflblgkggdncmgfeofhchfgbkdkbieg ejficleiekeldlalfnhjgjcodmgeakhhdhdidjcibjhg dgcgeffeaj dg/ef/',
+      'ijikggkkjlimgoilhlflgkknfnhk jjiihhjkhjljhninklgljneihijm fkekfmfjfo fk/fm/',
+      'igjhikhhhilihffdgflkljllgjjfkh jjkiiijimiihhggekjijlhlmkgkfke ifffjghemj if:gggighgimjjgjkkkkkjknkmj/jg/',
+      'jglgkflehilhldngijmfiejejdgh khigmhmdihlilfiimgifkdkejhfg jfjckghdmi jf:lbkgkckghfkgggkg/kg/',
+      'gihhfjghgjggffijfliekghgjghf hiigekihgkgfiihjifjhjijfkfjd fheififgfk fh:fkfifmfk/fi/',
+      'fheiehghdhfjgkgiegdfcihi fidjejhhchhlcggjhjcehkbj efeefgdeij ef:decdgfgedgdegggeijfgjkij/fg/',
+      'fijhjjhimiffeighhjcefjhgijjkhlihdgkj hhiijikiggfhgiegdfigfgifgjkliecggklj hmhkillign hm:mhliliil/il/',
+      'ifjgihhigjkgijjeojjfjilhhgnjfeiihffi ffkhigkffklgmhnighjdjhiekjmigfkihhgi ilikhkehjm il:dgehehhkfjhjhjfj/hk/',
+      'fjhhighghihkifjelcjigklfiemhkemdmiki ihekjfjghfhjjhghkdiikglhkhkflenjkjmf icidjdhbmg ic:kbjcnengmgjcdhjcnhjceijcmjjcikjcjkjcmkjchljcimjc/jd/',
+      'hfgjejfhdicghlfkhielhhjefejijkjhjjggikiegefdgmff fighfjeidhgkchhmihdmhggfkjilhkjgjliikijdheigfnfg eedddfgcbh ee:icidhdid/df/',
+      'ghgfhgfeihhhjfgdjklihkkjehhmlhfjik jgggifedjijhhejjkhijhjmhfhilgjgigk lkkkljlgll lk:ibiihciiiekgefiilflgdgiikgielgiimikg/lj/',
+      'ggghfhhhffeeehfiifhffejiijfjbffkdehecfefeghkgjej fggieiihiidddhighggfkjikcgaeieflcegedgdfedglilhj khlgjggdli kh:fcgkgdgkekgkgkhlelgkdmel/jg/',
+      'jigghhefjfkdghfhehigegdiiildjjjhkfgjgdiedehcjbedjcfcmf hfhgffifjefifgihdhgieihieekekkjgfkhegefehdicgfidfdgble lfnfkgmehj lf:kcmemdndndmdmenflgkhkhnehjmeijkhgkhj/kg/'
+    ],
+    [
+      'hjfffigkflfjhljnglikjmckggjldm gjhkfhiidnfmeiimilkndjhfdldkdi dhjkkmgiln /km/',
+      'jhhfhghhihjigfiffgjjkg fhighehikhkjfeffkfkikl kkjkiiggll /ii/',
+      'fiiffhgihieiggdjjhgjih jfghfjhjiidihfckijikim ilfkhkehjm /hk/',
+      'fhghhkcfgiegikgk fiehdgeiejdfhjek elgjjkfkkk /jk/',
+      'fkgjekdkgkgihijgiijijh fjejelhkbkckghgmihfikihg ifjjhjkgfl /hj/',
+      'jhfifghfhjehiigfidkgifgikekfkhjelh hgghhihhhkfhiggkdihelfjfldefkdkilglc lememhihnh /mh/',
+      'hfifieggkejdfjghlcgfgcefhdfgeeeg hejfigfhhhkcicjcidgigefffedehila kbehdgcghg /dg/',
+      'ijhighfigidiggjifeidhhhcffgdjf gjjkfghgiieigfedhehdhfifjgkfkh liefigkefj /ig/',
+      'hjhkfjgjiljmikdkhggiehihggjgjk gkhlejjjfiknghifhhfhjhiijijlkk llhiigfgkg /ig/',
+      'ggfgegghgfgjehcjfededhbffjcikefickhf fhffigdgefgegihedidfdjcfhheijfhiblhghk hjchijejjj /ij/',
+      'fjgkhlhkhjhmiijhgjgh fgeiimikhihnflkgijin ilfigigggl /gi/',
+      'iikhfhfjgjgefeejhjheif ihhhghgigggfhgfidjijjeji kjjgeedeie /ee/',
+      'iihhfffefdfcggeheddeddcdcfdg ifjjeefgegfbefecghgbgdbdbghi ijfidfdcdh /df/',
+      'fifjfhffghehgjdgchefgdifgfikhiigdkhdiehjee giflfkfgejhhhkcfdhbifegkhfhgggekhegeiidejj kkidegedei /eg/',
+      'ihhheheifgcehjgfgjejelhgjiijhk higgjhfhegdfgighgkhedjekfekjfjdl cmkhfidgil /fi/',
+      'hkkjgjfkjkilhmglinknhlgi ijhjfjfihiiklignejjojmjlkm lnjngkghgm /gk/',
+      'ihhhhfjehgjihdgfiffifffgmggedhgdggeddfhjhbeilfkhljkehclddi jfigjhjgkghikjhefekdgheflgfhiceggceefdiiiaehmekimkkcjcjbnhmc lcdgcibigi /ci/',
+      'iijjijhjkjgkemjknhimmkhfnilgllnj fgkkikgjljjhflmijlkiiglilhlkkgjf ienkkmoijn /km/',
+      'hiihfkhggffefjkefifmifnfejdijhgichefjc igkfgjhhjiedjflffhflmfjeghjggleibgjddh ehdgfghecj /fg/',
+      'ggihiihfhkieifjdjflfkemgkgmelegcnelg jihghihhhjijfhigkcgfkficnhlhjhjehdoekh mhmfngjgog /ng/'
+    ],
+    [
+      'gggifhhjikjhifhdhgfgkllilghkjmillfkkihnmnkkgnlnnjjllmjmgkemhicnflbfe ighhghhfegjliihehiijfijikhgljklkknlhkjmllmkfmenjnoljmmhlngnhmijdiegeec fdffedgfgdddid /ed/gd/',
+      'hjjgjckdlghfigiclflhlikehdgbhegdkckjkamdmkghjbldmgndkkfcebfbdbdceeccdddfefegfgijgjfjeigg jfjejdidkfifieibmfkgleljgchcgehhkhkimckbjhihlbmhmenhodnkeddahbcbfdcdbcffdebbfhhghijjejehfe gfgicgdgdhbfgk /cg:ecceceecgkdhhlgk/dh/',
+      'ffeehhhihjihghijehgkjiiljnkkgmkinhlnmmhmminilgllmjmlkloonmkjheggmhjdfjfdegdcdhbcciflemfmfneldl efddiihghkgjjhjkfhjjjmjlikhllhkhkmlmimknljlilknkojmknlnnngjgfggejemggidfdedgcdeibjdjdndmfkdkbl ckgoclglcjchcm /cl:ccececccekenenek/cj/',
+      'gjjheifkdlighiihiiifkgmefhjjgglbmghbhcjfhelcjbdjlhiagdnjfcldffhklgni gififjekhhhfeljgijiehjlfljkcjdkeicjcjegemchdibckidkikhmiebegjimflikd lelangognhnfnk /ng:fdfefefddikbdkkbnkkbnlnkdmkb/nh/',
+      'gfgjfgidffefiedjhhdhifigdibeeghdcgekjgjced jfggehhefhhfeighchcficihdgdlcigejdjejbfjec fdgdfefcdccbhg fd/fe:eedfdfeekglglgkg/dc/',
+      'fghefeeeefgdghhcijfc hggfffgeggdgdeibhiif ebdaecedgcdcic eb:hbhfechfgcecicgcedechdhfegedeheg/ec:hbhfhdhfegedeheg/gc/',
+      'gfghgdhgifjefheijihf fggiggfefikdhiehihff jfkfjgjhhefckh jf:fchehcfcfdkfhdhehefcjgfchhfckhjg/jg/he/',
+      'ghfhhgehifgigeffhjcgjchbjmimihkejfeakckdlggdgb gjhfhhfidhjeeggffgikhehdilijkmiegcfbjdidkffdhcfc kbkaibjblehamf kb:ibecnbeciceclcecmcecncecldecleecmfecigec/ib:lcecmcecldec/le/',
+      'gggiejjehflfhdicighehijhlefh jffighifkfmfieidihjghchhgeehdg kiljiijikgmehj ki:lcgjjdgjldgjkegjmegjnegjdfgjeggjfggjhggjkggjlggjlhgjiigjbjgjcjgjfjgjgjdjhjgjikgj/ii:lcgjjdgjldgjkegjdfgjeggjlggjlhgjhjgjikgj/kg/',
+      'ihiijfekhjgjfjdjhkdihmilehdhghbm hhiggiikgkfkijejglinhljmfidkclgm chfhbhahciagfl ch:gfjjfgjjbhjjcijjcjjjkjjjbkjjjkgngnjj/bh:gfjjfgjjcjjjkjjjbkjjjkgngnjj/ci/',
+      'fghgffgheijdefhiehdibkdffdeebhbigdjfcife hhggfhhfiefideijeggfcjbffcgccggehdbjaihc dgchdjdhekagfl dg:jceckdicjejcificjgicdjicejicekicelic/dj:jcecjejcjgic/ek/',
+      'jjikhklmhiimgjihhgkfjigfkiilmhfhekeiigfllhkhkgnhkkjd ijhljkghgkkmfifkhhjgkjfelingfjgidhjffmknmgjhkeohjeie ioinhngmjlljgo io:hfheeghefghegghebhheehhecihemihedjheejheljhenjheckheokheblheelhejlhellhegmhemmhehnhe/hn:ggheehhecihemihedjheejheljheckheelhellhemmhe/jl/',
+      'jjikiiijhjjlfjkmjhghkhlikehmgljmiefinjlm jihhkiiligkjgigjlngkkgjkjfgngmhklhehmijgim mmnmllkkmkoijn mm:hehgjehglehgefhgifhgfghghgmgfhhgdihghihgejhgljhgdkhgfkhglkhgmkhgclhgflhgllhgfmhginhgjohg/ll:hehgjehglehgifhgfghghgejfhhgejhgdkhgfkhgflhginhg/mk/',
+      'jiiihifhkmhllhijkkkgihhfggdjglljfjjffmfigkmj hjkigiikjjmgkjkhghjhiggjieeimkhhkemihkfkmhff imjnjlhnilflkl im:lemfifkfkfifjgmelglililglklielflflililjljlme/jl:ifkfkfiflglililglklielflflilgmhmhmjmjmhmlmjm/il/',
+      'jheihhgjlhekdkifgflkljkijjmgiikkmi fjgkgighdlihejhgkjjihflimkiknfgglljl nhogmhkhmfmemj nh:iehjmehjjfhjlfhjmfhjkghjmhhjhjkgnjhjbkhjckhjokhj/mh:kehjjfhjlfhjkghjnjhjbkhjckhj/mf/',
+      'gghgjffjeijiifijgj hihhiggifiiiihikjgjj ejhjdjcjfhhfck ej:kdjeiefhjekdffkfgfkfhfkfkfhflfkfcgdhlgkhdhgkfhkfkhhkdjkfgkhlhkkhglhkhlgk/dj:kdfhjefhgffhhffhkffhlfkfcgfhegjllgfhdhfhehegkhhkekfhgkhlhkfhelfhglhkhlfh/fh/',
+      'hgjihikhfhikigjjffjlhjkmhlgfgkillliminfn jgfiihhhijiiifggeekijkgilnghgjhkglklfjiogm jnkohngnkkljgo jn:dfefefdfljkkkkhnjmlmlmjmmmlmenekhnennnlm/hn:dfefefdfjmlmlmjm/kk/',
+      'hghfheigggjgfheijfihhjmegiikkfhidihkldlihdcihmbifkglinijkh ifhhhcgefgkgiedjjhiilfgfegjllegjfilglhffdhkehlaigkejjofmji ilimjkkjklghlm il:jbkckcnfnfkcjkcjkkjklkjkkljk/jk/kl/',
+      'ihhjijiiilgkhfjjkijfjeekgffgkgfigdliddkjmhfkhk ghhigjigikjhemljhhifgigghgjgejheffeemikhjkkkdk fjfhfmflgljien fj:edjlfdjlhdjliejlkfjllgjlgljlfmjl/fm:edjlfdjlhdjliejlkfjllgjldhjleidhhlimimnh/gl/',
+      'fgegeiehgfheffchglhfdfhghcihjiijjkdjhjgkkdbkgdgifijj fhggejeediidfkhmdhifefhhhdfekjhkdkhiekjdckfdfjflgjjl jhjgiikgikigil jh:iielikii/ii:igelkiig/ik/'
+    ],
+    [
+      'fgfighhiijiigiikihfh ggfjejefjkjieiiligeg ehhhgjjgdgcfhk /gj:hegfgfdidicjcjdi/dg/',
+      'jfiehdigkehhjegejg hflhgcifldgilehelf lglclbjdkghgmg //kg/',
+      'ighgegehfjfedfhfkhjcfcfdgcjbjd figfjgfgfhffefifheidgdhdgeickdib iegggheejejajf //je/',
+      'jfkeighfiflfjdmgjgjehe iemchhjhgfkficnhlgjckc lchcgckhkdmbhg //kd/',
+      'ghfhdiiddgejeedfgeifbjcgggfebhhhhdcebg fgehgfegeiefffdhhfcihgigfdheaihcjhdebc cdkiljchbibfbk //bi/',
+      'fhjjhdkgifldgilehejgih jfielhigkehhjegejhkhfd hfmhnhkfhchbhg //hc/',
+      'ffhhhggjgffdjdeiegjhfe giigggghgehfiefhhjkihejl ikjekeihfcfbfg //fc/',
+      'gfhgigkhkfgjefhhfjffii fgifihjghifkghfhfifegidi eiijjkdfggeejj //gg/',
+      'gggfeffifdegeeeidigifh fgjighfffegeheedehcihiie jeijjkdfdjhfck //dj/',
+      'jigjijhjkjhhkhkkkijglhmgmemfmdkfifldjcncjfhffegggchbee giihhkfjjjhglgkgkllijhlfnfmhmclelckcocgdjdgfgegbkeiehe jelbmafdffddii //ff/',
+      'jijfhgghgjifgiffkklejegkkejdkilhfhgeikhklf ighhjgihhiiifiggjjkfhfkdgliejhkheifdijhjjklj kjkllmmglgldli //lg/',
+      'fffefgeghfgdgiehdgcffidibkdjcggkbfejjjhkklfk gffdfhgggeghdhefbgbegjeicjfjhlbhhjijhijkihkf jgjhhhekglchhm //gl/',
+      'hghjigiihlghekkgjhkimkkf fjijhhgggkgidliflglfhfljlh lileldkhjihimi //ji/',
+      'iihighjkijilihhmlijikkgl ifgjgieffgklimikgnkjkigmjj hllhmghkfleljl //fl/',
+      'gggifhegfgdgfifeef fjjighhfdfhgcghjffhh hihehdgdeidiii //ei/',
+      'hfhggfifkfhhjelgmhjdkgfedcjcmgnhmfmelfnfld ghheihffjfhjkdidniiejgkhedjangkemimdjhofji jjkililhkcjbog //kc/',
+      'ffiedjfghjdfghiigkjhfihgejfjbjjfjgjielei hfggfheggicegfhidiflkgigifdkgjcjihjejjgeec fdgcgdhlekehem //ek/',
+      'ggffhghegegiifldkgkcjbhdegee hfgfhhfgigjfkfkekdkbghmeicdheh fhdicjdffedeie //fe/',
+      'hhifggeeghhgejgigffeig hfieiiddfhjefigjgeedke hemelefgfjjfek //fj/',
+      'highfgehihjgkfdhejgicigggfidhffeie jhfiijdedihhgjlecheibiegiggehejekejf ldmenejdhgedji //hg/'
+    ]
+  ]/*END*/;
+  var NAMES = ['1단계 · 한 수에 다섯', '2단계 · 연속 4 (2수)', '3단계 · 연속 4 (3수)', '4단계 · 3과 4 (3수)', '5단계 · 연속 4 (4수)', '6단계 · 3과 4 (4수)'];
+
+  function cell(s, i) { return (s.charCodeAt(i + 1) - 97) * N + (s.charCodeAt(i) - 97); }
+  function cells(s) { var o = []; for (var i = 0; i + 1 < s.length; i += 2) o.push(cell(s, i)); return o; }
+  function name(c) { return String.fromCharCode(97 + c % N) + String.fromCharCode(97 + ((c / N) | 0)); }
+  function parse(str) {
+    var p = str.split(' '), pv = cells(p[2]);
+    var refs = (p[3] || '').split('/').map(function (x) {
+      var q = x.split(':'), exc = {}, e = q[1] || '';
+      for (var i = 0; i + 3 < e.length; i += 4) exc[cell(e, i)] = cell(e, i + 2);
+      return { r0: q[0] ? cell(q[0], 0) : -1, exc: exc };
+    });
+    return { b: cells(p[0]), w: cells(p[1]), pv: pv, n: (pv.length + 1) / 2, refs: refs };
+  }
+  function encode(pz) {
+    return [pz.b.map(name).join(''), pz.w.map(name).join(''), pz.pv.map(name).join(''), pz.refs.map(function (f) {
+      var e = Object.keys(f.exc).map(Number).sort(function (a, b) { return a - b; }).map(function (m) { return name(m) + name(f.exc[m]); }).join('');
+      return (f.r0 >= 0 ? name(f.r0) : '') + (e ? ':' + e : '');
+    }).join('/')].join(' ');
+  }
+  // 판 대칭 8가지 (돌리기 4 × 뒤집기 2)
+  function sym(c, s) {
+    var r = (c / N) | 0, q = c % N, t;
+    if (s & 4) q = N - 1 - q;
+    for (var k = 0; k < (s & 3); k++) { t = r; r = q; q = N - 1 - t; }
+    return r * N + q;
+  }
+  function transform(pz, s) {
+    var f = function (c) { return sym(c, s); };
+    return { b: pz.b.map(f), w: pz.w.map(f), pv: pz.pv.map(f), n: pz.n, refs: pz.refs.map(function (x) {
+      var exc = {}; for (var m in x.exc) exc[sym(+m, s)] = sym(x.exc[m], s);
+      return { r0: x.r0 < 0 ? -1 : sym(x.r0, s), exc: exc };
+    }) };
+  }
+  function board(pz) { var b = new Int8Array(NN); pz.b.forEach(function (c) { b[c] = 1; }); pz.w.forEach(function (c) { b[c] = 2; }); return b; }
+  // p가 한 수로 다섯(이상)을 만들 칸
+  function winCells(b, p) {
+    var out = [];
+    for (var i = 0; i < WINS.length; i++) {
+      var w = WINS[i], n = 0, e = -1, bad = false;
+      for (var k = 0; k < 5; k++) { var v = b[w[k]]; if (v === p) n++; else if (v === 0) { if (e >= 0) { bad = true; break; } e = w[k]; } else { bad = true; break; } }
+      if (!bad && n === 4 && e >= 0 && out.indexOf(e) < 0) out.push(e);
+    }
+    return out.sort(function (a, c) { return a - c; });
+  }
+  // c를 지나는 p의 다섯 이상 줄 (없으면 null)
+  function fiveAt(b, c, p) {
+    for (var d = 0; d < 4; d++) {
+      var dr = DIRS[d][0], dc = DIRS[d][1], r0 = (c / N) | 0, c0 = c % N, run = [c];
+      for (var sg = -1; sg <= 1; sg += 2) for (var k = 1; ; k++) { var R = r0 + dr * k * sg, C = c0 + dc * k * sg; if (R < 0 || C < 0 || R >= N || C >= N || b[R * N + C] !== p) break; run.push(R * N + C); }
+      if (run.length >= 5) return run;
+    }
+    return null;
+  }
+  // 흑이 4를 만들 수 있는 곳이 있는가
+  function anyFourMove(b) {
+    for (var i = 0; i < WINS.length; i++) { var w = WINS[i], n = 0, o = 0; for (var k = 0; k < 5; k++) { if (b[w[k]] === 1) n++; else if (b[w[k]] === 2) o++; } if (n >= 3 && o === 0) return true; }
+    return false;
+  }
+  // 흑 마디 node(0부터)에서 흑이 m에 둘 때 백의 응수. b는 m을 두기 전 판 (바꾸지 않는다)
+  function answer(pz, b, node, m) {
+    var k = pz.n - node, x = b.slice();
+    if (m === pz.pv[2 * node]) { x[m] = 1; if (k === 1) return { kind: 'win', line: fiveAt(x, m, 1) }; var rr = pz.pv[2 * node + 1]; x[rr] = 2; return { kind: 'ok', r: rr, desc: describe(b, m, rr) }; }
+    x[m] = 1;
+    var five = fiveAt(x, m, 1); if (five) return { kind: 'win', line: five };
+    var wf = winCells(x, 2); if (wf.length) { var y = x.slice(); y[wf[0]] = 2; return { kind: 'whiteFive', r: wf[0], line: fiveAt(y, wf[0], 2) }; }
+    if (k === 1) return { kind: 'noFive' };
+    var bw = winCells(x, 1), r, kind;
+    if (bw.length) { r = bw[0]; x[r] = 2; kind = winCells(x, 2).length ? 'blockCounter' : 'blocked'; }
+    else { var f = pz.refs[node]; r = f.exc[m] !== undefined ? f.exc[m] : f.r0; x[r] = 2; kind = winCells(x, 2).length ? 'counter' : 'cut'; }
+    return { kind: kind, r: r, threat: winCells(x, 2), noFour: !anyFourMove(x), left: k - 1 };
+  }
+  // 바른 수 뒤 백이 둔 수를 한 줄로
+  function describe(b, m, r) {
+    var x = b.slice(); x[m] = 1; var forced = winCells(x, 1).length > 0; x[r] = 2; var four = winCells(x, 2).length > 0;
+    if (winCells(x, 1).length) return '백은 4 하나만 막았다. 다른 4가 남았다.' + (four ? ' 백의 4보다 흑의 다섯이 먼저다.' : '');
+    if (forced && four) return '백이 4를 막으면서 백의 4를 만들었다. 먼저 막아야 한다.';
+    if (forced) return '백은 4를 막을 수밖에 없다.';
+    if (four) return '백이 3을 두고 보지 않고 먼저 4를 만들었다. 먼저 막아야 한다.';
+    return '백이 가장 오래 버티는 자리를 막았다.';
+  }
+  function why(a) {
+    var left = a.left;
+    switch (a.kind) {
+      case 'whiteFive': return '백의 4를 막지 않아 백이 다섯을 만들었다.';
+      case 'noFive': return '이 수로는 다섯이 되지 않는다. 남은 수가 없다.';
+      case 'blocked': return a.noFour ? '백이 이 칸을 막고 나니 더 이을 4가 없다.' : '백이 이 칸을 막고 나니 남은 ' + left + '수로는 다섯을 만들 수 없다.';
+      case 'blockCounter': return '백이 막으면서 4를 만들어, 흑이 막아야 한다. 남은 ' + left + '수로는 이길 수 없다.';
+      case 'counter': return '백이 먼저 4를 만들어, 흑이 막아야 한다. 남은 ' + left + '수로는 이길 수 없다.';
+      case 'cut': return a.noFour ? '백이 이 칸을 막고 나니 더 이을 4가 없다.' : '백이 이 칸을 막고 나니 남은 ' + left + '수로는 다섯을 만들 수 없다.';
+    }
+    return '';
+  }
+  // 힌트: 1단계는 볼 돌, 2단계는 둘 칸과 까닭
+  function hint(pz, b, node) {
+    var m = pz.pv[2 * node], x = b.slice(), wf = winCells(b, 2), i, k;
+    if (wf.length) {
+      var y = b.slice(); y[wf[0]] = 2; var ln = fiveAt(y, wf[0], 2).filter(function (c) { return c !== wf[0]; });
+      x[m] = 1; var also = winCells(x, 1).length;
+      return { look: ln, lookText: '백 돌 넷이 한 줄에 있다. 이것부터 본다.', cell: m, marks: [], text: '백이 여기 두면 다섯이다. 먼저 막아야 한다.' + (also ? ' 막으면서 흑의 4도 된다.' : '') };
+    }
+    // m을 지나는 줄 가운데 백이 없고 흑이 많은 줄 (방향마다 하나)
+    var lines = [];
+    for (var d = 0; d < 4; d++) {
+      var best = null;
+      CW[m].forEach(function (wi) { var w = WINS[wi], n = 0, o = 0; for (var q = 0; q < 5; q++) { if (b[w[q]] === 1) n++; else if (b[w[q]] === 2) o++; } var dd = (w[1] - w[0] === 1) ? 0 : (w[1] - w[0] === N) ? 1 : (w[1] - w[0] === N + 1) ? 2 : 3; if (dd === d && o === 0 && n >= 2 && (!best || n > best.n)) best = { n: n, w: w }; });
+      if (best) lines.push(best);
+    }
+    lines.sort(function (a, c) { return c.n - a.n; }); lines = lines.slice(0, 2);
+    var look = []; lines.forEach(function (L) { L.w.forEach(function (c) { if (b[c] === 1 && look.indexOf(c) < 0) look.push(c); }); });
+    x[m] = 1;
+    var lookText = lines.length > 1 ? '표시한 두 줄을 함께 본다. 두 줄에 한 번에 보탤 칸이 있다.' : '표시한 흑 돌들이 놓인 줄을 본다.';
+    if (fiveAt(x, m, 1)) return { look: look, lookText: '흑 돌 넷이 한 줄에 있다. 이 줄을 본다.', cell: m, marks: [], text: '여기 두면 다섯이 된다.' };
+    var bw = winCells(x, 1);
+    if (bw.length >= 2) return { look: look, lookText: lookText, cell: m, marks: bw, text: '여기 두면 4가 둘 생겨 백이 한 번에 다 막지 못한다.' };
+    if (bw.length === 1) return { look: look, lookText: lookText, cell: m, marks: bw, text: '여기 두면 4가 되어 백은 이 칸만 막을 수 있다.' };
+    return { look: look, lookText: lookText, cell: m, marks: [], text: '여기 두면 3이 되어, 백이 바로 막지 않으면 막을 수 없는 4가 된다.' };
+  }
+  function gcd(a, c) { while (c) { var t = a % c; a = c; c = t; } return a; }
+  function hashStr(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 2246822507); h ^= h >>> 16; return h >>> 0; }
+  // 오늘의 문제: 2~6단계에서 날짜로 하나 고르고 판을 돌리거나 뒤집는다
+  function daily(seed) {
+    var pool = []; for (var l = 1; l < LEVELS.length; l++) for (var i = 0; i < LEVELS[l].length; i++) pool.push([l, i]);
+    // 2026-01-01부터 센 날로 차례를 정한다: 서로소인 걸음으로 돌아 모든 문제가 한 번씩 나온 뒤에야 되풀이된다
+    var t = String(seed).split('-'), day = Math.round((Date.UTC(+t[0], +t[1] - 1, +t[2]) - Date.UTC(2026, 0, 1)) / 864e5), len = pool.length, step = 37;
+    while (gcd(step, len) !== 1) step++;
+    var pick = pool[(((day * step + (hashStr('omok-puzzle') % len)) % len) + len) % len], s = (((day * 3 + Math.floor(day / 8)) % 8) + 8) % 8;
+    return { level: pick[0], index: pick[1], sym: s, pz: transform(parse(LEVELS[pick[0]][pick[1]]), s) };
+  }
+  return { N: N, NN: NN, WINS: WINS, CW: CW, LEVELS: LEVELS, NAMES: NAMES, parse: parse, encode: encode, cells: cells, name: name, sym: sym, transform: transform, board: board,
+    winCells: winCells, fiveAt: fiveAt, anyFourMove: anyFourMove, answer: answer, why: why, describe: describe, hint: hint, daily: daily };
+})();
+if (typeof module !== 'undefined') module.exports = OP;
+</script>
+<script>
+'use strict';
+(function () {
+  STDG.init('omok-puzzle');
+  var $ = function (id) { return document.getElementById(id); };
+  var N = OP.N, cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
+  var LS = 'stdg:omok-puzzle:';
+  function lsGet(k, d) { try { var v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } }
+  var L = OP.LEVELS.length, DAY = L; // 단계 번호 L = 오늘의 문제
+  var opt = lsGet('opt', null) || {}; if (!(opt.lv >= 0 && opt.lv <= L)) opt.lv = 0; opt.i = Array.isArray(opt.i) ? opt.i : [];
+  for (var l = 0; l < L; l++) { var v = opt.i[l] | 0; opt.i[l] = v >= 0 && v < OP.LEVELS[l].length ? v : 0; }
+  var stars = lsGet('stars', null) || {}, days = lsGet('daily', null) || {};
+  var pz, base, b, node, moves, failed, won, sel, hover, hintStep, hintInfo, mistakes, hintsUsed, gen = 0, busy = false, counted = false, msg = '';
+
+  // 판 색은 CSS 변수에서 읽는다 (어두운 화면이 바뀌면 다시 그린다)
+  var C = {};
+  function readColors() { var cs = getComputedStyle(document.documentElement); ['--wood', '--wline', '--hl', '--ok', '--ng', '--accent', '--ink', '--panel'].forEach(function (k) { C[k.slice(2)] = cs.getPropertyValue(k).trim(); }); }
+  readColors();
+  if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'), onMq = function () { readColors(); draw(); }; mq.addEventListener ? mq.addEventListener('change', onMq) : mq.addListener(onMq); }
+
+  var lvSel = $('lvSel');
+  OP.NAMES.forEach(function (t, i) { var o = document.createElement('option'); o.value = i; o.textContent = t; lvSel.appendChild(o); });
+  (function () { var o = document.createElement('option'); o.value = DAY; o.textContent = '오늘의 문제'; lvSel.appendChild(o); })();
+
+  function id() { return opt.lv === DAY ? 'd:' + STDG.todaySeed() : opt.lv + '-' + opt.i[opt.lv]; }
+  function starsOf(k) { return k.indexOf('d:') === 0 ? days[k.slice(2)] | 0 : stars[k] | 0; }
+  function starText(bits) { var n = (bits & 1) + (bits >> 1 & 1) + (bits >> 2 & 1); var s = ''; for (var i = 0; i < 3; i++) s += i < n ? '★' : '☆'; return s; }
+
+  /* ---------- 그리기 ---------- */
+  var S = 340, cell = 22, dpr = 1;
+  function resize() {
+    var top = area.getBoundingClientRect().top + window.scrollY;
+    var below = $('tip').offsetHeight + 4 + document.querySelector('.wrap > .controls').offsetHeight + 16;
+    S = Math.floor(Math.max(240, Math.min(area.clientWidth || 351, 520, window.innerHeight - top - below)));
+    cell = S / N; dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.style.width = S + 'px'; cv.style.height = S + 'px'; cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr); draw();
+  }
+  window.addEventListener('resize', resize);
+  function xy(i) { return [(i % N + 0.5) * cell, (((i / N) | 0) + 0.5) * cell]; }
+  function stone(i, p, alpha) {
+    var q = xy(i); ctx.globalAlpha = alpha || 1; ctx.beginPath(); ctx.arc(q[0], q[1], cell * 0.46, 0, 7);
+    ctx.fillStyle = p === 1 ? '#1c1d20' : '#f6f5f1'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = p === 1 ? '#000' : '#6b6b68'; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  function ring(i, color, wd, rad) { var q = xy(i); ctx.strokeStyle = color; ctx.lineWidth = wd; ctx.beginPath(); ctx.arc(q[0], q[1], cell * (rad || 0.5), 0, 7); ctx.stroke(); }
+  function square(i, color) { var q = xy(i), h = cell * 0.5; ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, cell * 0.1); ctx.strokeRect(q[0] - h + 1, q[1] - h + 1, 2 * h - 2, 2 * h - 2); }
+  function cross(i, color) { var q = xy(i), h = cell * 0.22; ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, cell * 0.1); ctx.beginPath(); ctx.moveTo(q[0] - h, q[1] - h); ctx.lineTo(q[0] + h, q[1] + h); ctx.moveTo(q[0] + h, q[1] - h); ctx.lineTo(q[0] - h, q[1] + h); ctx.stroke(); }
+  function label(i, t, color, size) { var q = xy(i); ctx.fillStyle = color; ctx.font = '700 ' + Math.round(cell * (size || 0.5)) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, q[0], q[1] + 1); }
+  function draw() {
+    if (!b) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = C.wood; ctx.fillRect(0, 0, S, S);
+    ctx.strokeStyle = C.wline; ctx.globalAlpha = 0.75; ctx.lineWidth = 1; ctx.beginPath();
+    for (var k = 0; k < N; k++) { var q = Math.round((k + 0.5) * cell) + 0.5, a = Math.round(cell / 2), z = Math.round(S - cell / 2); ctx.moveTo(q, a); ctx.lineTo(q, z); ctx.moveTo(a, q); ctx.lineTo(z, q); }
+    ctx.stroke(); ctx.globalAlpha = 1;
+    [[3, 3], [3, 11], [7, 7], [11, 3], [11, 11]].forEach(function (s) { var p = xy(s[0] * N + s[1]); ctx.fillStyle = C.wline; ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(2, cell * 0.1), 0, 7); ctx.fill(); });
+    var g = sel >= 0 ? sel : hover;
+    if (g >= 0 && canPlay() && !b[g]) { // 고른 자리: 십자선
+      var gp = xy(g); ctx.strokeStyle = C.hl; ctx.lineWidth = 2; ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.moveTo(gp[0], 0); ctx.lineTo(gp[0], S); ctx.moveTo(0, gp[1]); ctx.lineTo(S, gp[1]); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    for (var i = 0; i < OP.NN; i++) if (b[i]) stone(i, b[i]);
+    // 이 문제에서 둔 돌에는 차례 번호
+    moves.forEach(function (m, j) { label(m.c, String(j + 1), m.p === 1 ? '#fff' : '#111', j >= 9 ? 0.42 : 0.5); });
+    if (moves.length) ring(moves[moves.length - 1].c, C.accent, Math.max(2, cell * 0.11), 0.53);
+    if (hintInfo) {
+      hintInfo.look.forEach(function (c) { square(c, C.hl); });
+      if (hintStep >= 2 && !b[hintInfo.cell]) { stone(hintInfo.cell, 1, 0.6); ring(hintInfo.cell, C.hl, Math.max(2.5, cell * 0.12), 0.5); label(hintInfo.cell, '?', '#fff', 0.6); hintInfo.marks.forEach(function (c) { if (!b[c]) cross(c, C.hl); }); }
+    }
+    if (failed) {
+      if (failed.r >= 0 && failed.r !== undefined) square(failed.r, C.ng);
+      (failed.threat || []).forEach(function (c) { if (!b[c]) cross(c, C.ng); });
+      if (failed.line) winLine(failed.line, C.ng);
+    }
+    if (won && won.line) winLine(won.line, C.ok);
+    if (g >= 0 && canPlay() && !b[g]) { stone(g, 1, 0.45); ring(g, C.hl, 2, 0.5); }
+  }
+  function winLine(line, color) {
+    var a = Math.min.apply(null, line), z = Math.max.apply(null, line), p0 = xy(a), p1 = xy(z);
+    ctx.strokeStyle = color; ctx.lineWidth = Math.max(3, cell * 0.16); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); ctx.lineCap = 'butt';
+    line.forEach(function (c) { ring(c, color, 2, 0.5); });
+  }
+
+  /* ---------- 상태 ---------- */
+  function canPlay() { return pz && !won && !failed && !busy; }
+  function left() { return pz.n - node; }
+  function ui() {
+    var k = left(); $('left').textContent = won ? 0 : k;
+    var used = won ? pz.n : pz.n - k, p = ''; for (var i = 0; i < pz.n; i++) p += i < used ? '○' : '●'; $('pips').textContent = p;
+    $('stars').textContent = starText(starsOf(id())); $('stars').setAttribute('aria-label', '별 ' + (starText(starsOf(id())).split('★').length - 1) + '개');
+    lvSel.value = String(opt.lv);
+    var day = opt.lv === DAY; $('now').textContent = day ? STDG.todaySeed().slice(5).replace('-', '.') : (opt.i[opt.lv] + 1) + ' / ' + OP.LEVELS[opt.lv].length;
+    $('prev').disabled = day || opt.i[opt.lv] === 0; $('next').disabled = day || opt.i[opt.lv] === OP.LEVELS[opt.lv].length - 1;
+    $('undoBtn').disabled = !moves.length || busy; $('resetBtn').disabled = !moves.length || busy; $('hintBtn').disabled = !!won || busy;
+    $('hintBtn').textContent = hintStep === 1 ? '힌트 더' : '힌트'; $('putBtn').disabled = !(sel >= 0 && canPlay());
+    $('undoBtn').classList.toggle('call', !!failed);
+    $('tip').innerHTML = msg; list(); draw();
+  }
+  function list() {
+    var box = $('list'); box.textContent = '';
+    if (opt.lv === DAY) { $('note').textContent = '날마다 2~6단계 가운데 한 문제가 판을 돌려서 나온다.'; return; }
+    var lv = opt.lv, done = 0, all = 0;
+    OP.LEVELS[lv].forEach(function (x, i) {
+      var q = document.createElement('button'), s = stars[lv + '-' + i] | 0; if (s) done++;
+      q.innerHTML = (i + 1) + '<small>' + (s ? starText(s) : '&nbsp;') + '</small>'; q.className = i === opt.i[lv] ? 'now' : '';
+      q.setAttribute('aria-label', (i + 1) + '번 문제' + (s ? ' 풂' : '')); q.onclick = function () { opt.i[lv] = i; load(); }; box.appendChild(q);
+    });
+    for (var k in stars) all++;
+    $('note').textContent = OP.NAMES[lv] + ' ' + done + ' / ' + OP.LEVELS[lv].length + ' 풂 · 모두 ' + all + '문제 풂';
+  }
+  function load() {
+    gen++;
+    if (opt.lv === DAY) pz = OP.daily(STDG.todaySeed()).pz; else pz = OP.parse(OP.LEVELS[opt.lv][opt.i[opt.lv]]);
+    base = OP.board(pz); lsSet('opt', opt); mistakes = 0; hintsUsed = 0; counted = false; STDG.hideOverlay(); STDG.start(); reset(true);
+  }
+  function reset(first) {
+    gen++; b = base.slice(); node = 0; moves = []; failed = null; won = null; sel = -1; hover = -1; hintStep = 0; hintInfo = null; busy = false;
+    var white4 = OP.winCells(b, 2).length;
+    msg = first || !white4 ? '흑 차례. <b>' + pz.n + '수</b> 안에 다섯을 만든다.' + (pz.n === 1 ? '' : ' 백은 저절로 둔다.') : '';
+    if (white4) msg = '흑 차례. <b>' + pz.n + '수</b> 안에 다섯을 만든다. 백에게 4가 있으니 조심한다.';
+    resize(); ui();
+  }
+  function play(m) {
+    if (!canPlay() || b[m]) return;
+    var a = OP.answer(pz, b, node, m); sel = -1; hover = -1; hintInfo = null; hintStep = 0;
+    b[m] = 1; moves.push({ c: m, p: 1 });
+    if (a.kind === 'win') { won = { line: a.line }; finish(); ui(); return; }
+    if (a.kind === 'noFive') { failed = { r: -1 }; mistakes++; msg = '<span class="bad">틀렸다.</span> ' + OP.why(a) + ' 되돌리기로 다시 한다.'; ui(); return; }
+    busy = true; msg = a.kind === 'ok' ? '<span class="good">좋다.</span> 백이 생각한다…' : '백이 둔다…'; ui();
+    var g = gen;
+    setTimeout(function () {
+      if (g !== gen) return; busy = false;
+      b[a.r] = 2; moves.push({ c: a.r, p: 2 });
+      if (a.kind === 'ok') { node++; msg = '<span class="good">좋다.</span> ' + a.desc + ' 남은 수 ' + left() + '.'; }
+      else {
+        mistakes++; failed = { r: a.r, threat: a.kind === 'counter' || a.kind === 'blockCounter' ? a.threat : [], line: a.line };
+        msg = '<span class="bad">틀렸다.</span> ' + OP.why(a) + ' 되돌리기로 다시 한다.';
+      }
+      ui();
+    }, 230);
+  }
+  function finish() {
+    var bits = 1 | (mistakes ? 0 : 2) | (hintsUsed ? 0 : 4), key = id();
+    if (opt.lv === DAY) { days[STDG.todaySeed()] = (days[STDG.todaySeed()] | 0) | bits; lsSet('daily', days); }
+    else { stars[key] = (stars[key] | 0) | bits; lsSet('stars', stars); }
+    msg = '<span class="good">풀었다.</span> 흑 ' + pz.n + '수로 다섯을 만들었다.';
+    if (!counted) { counted = true; var tot = 0; for (var k in stars) tot += starText(stars[k]).split('★').length - 1; STDG.finish({ win: true, score: tot }); STDG.best(tot, 'high'); }
+    var txt = starText(bits) + '\n' + (mistakes ? '틀린 수 ' + mistakes + '번' : '틀리지 않았다') + ' · ' + (hintsUsed ? '힌트 ' + hintsUsed + '번' : '힌트 없이');
+    var btn = [{ label: '다시', onClick: again }];
+    if (opt.lv === DAY) { txt += '\n내일 새 문제가 나온다.'; btn.push({ label: '6단계로', primary: true, onClick: function () { opt.lv = L - 1; load(); } }); }
+    else if (opt.i[opt.lv] + 1 < OP.LEVELS[opt.lv].length) btn.push({ label: '다음', primary: true, onClick: function () { opt.i[opt.lv]++; load(); } });
+    else if (opt.lv + 1 < L) { txt += '\n이 단계의 마지막 문제다.'; btn.push({ label: '다음', primary: true, onClick: function () { opt.lv++; load(); } }); }
+    else btn.push({ label: '오늘의 문제', primary: true, onClick: function () { opt.lv = DAY; load(); } });
+    var g = gen; setTimeout(function () { if (g === gen && won) STDG.overlay('풀었다', txt, btn); }, 450);
+  }
+  function again() { mistakes = 0; hintsUsed = 0; counted = false; STDG.start(); reset(true); }
+  function undo() {
+    if (!moves.length || busy) return; gen++;
+    var last = moves[moves.length - 1];
+    if (last.p === 2) { moves.pop(); b[last.c] = 0; }
+    var bl = moves.pop(); b[bl.c] = 0;
+    if (!failed && !won) node--;
+    failed = null; won = null; sel = -1; hintInfo = null; hintStep = 0; STDG.hideOverlay();
+    msg = '되돌렸다. 흑 차례, 남은 수 ' + left() + '.'; ui();
+  }
+  function askHint() {
+    if (won || busy) return;
+    if (failed) undo();
+    hintsUsed++; sel = -1;
+    hintInfo = OP.hint(pz, b, node); hintStep = Math.min(2, hintStep + 1);
+    msg = hintStep === 1 ? '<span class="hl">힌트</span> ' + hintInfo.lookText + ' <span style="color:var(--muted)">한 번 더 누르면 자리를 알려 준다.</span>' : '<span class="hl">힌트</span> ' + hintInfo.text;
+    ui();
+  }
+
+  /* ---------- 손대기 ---------- */
+  function cellAt(e) { var q = cv.getBoundingClientRect(), x = Math.floor((e.clientX - q.left) / cell), y = Math.floor((e.clientY - q.top) / cell); return x < 0 || y < 0 || x >= N || y >= N ? -1 : y * N + x; }
+  cv.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); if (!canPlay()) return;
+    var i = cellAt(e); if (i < 0 || b[i]) { sel = -1; ui(); return; }
+    if (e.pointerType === 'mouse' || sel === i) { play(i); return; }
+    sel = i; var r = ((i / N) | 0) + 1, c = i % N + 1;
+    msg = '고른 자리: 위에서 ' + r + '째 줄, 왼쪽에서 ' + c + '째 칸. <b>한 번 더 누르면</b> 둔다.'; ui();
+  });
+  cv.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; var i = cellAt(e); if (i !== hover) { hover = i; draw(); } });
+  cv.addEventListener('pointerleave', function () { if (hover >= 0) { hover = -1; draw(); } });
+  $('putBtn').onclick = function () { if (sel >= 0) play(sel); };
+  $('undoBtn').onclick = undo; $('hintBtn').onclick = askHint; $('resetBtn').onclick = function () { reset(false); msg = '처음으로 돌렸다. 남은 수 ' + pz.n + '.'; ui(); };
+  lvSel.onchange = function () { opt.lv = +lvSel.value; load(); };
+  $('prev').onclick = function () { opt.i[opt.lv]--; load(); }; $('next').onclick = function () { opt.i[opt.lv]++; load(); };
+  // 새 판: 이 단계에서 아직 못 푼 다음 문제
+  $('newBtn').onclick = function () {
+    if (opt.lv === DAY) { STDG.toast('오늘의 문제는 하루에 하나다.'); return; }
+    var lv = opt.lv, n = OP.LEVELS[lv].length;
+    for (var k = 1; k <= n; k++) { var i = (opt.i[lv] + k) % n; if (!stars[lv + '-' + i]) { opt.i[lv] = i; load(); return; } }
+    opt.i[lv] = (opt.i[lv] + 1) % n; load();
+  };
+  window.__op = { get pz() { return pz; }, get node() { return node; }, get b() { return b; }, xy: function (i) { var q = cv.getBoundingClientRect(), p = xy(i); return [q.left + p[0], q.top + p[1]]; }, get failed() { return failed; }, get won() { return won; } };
+  load();
+})();
+</script>
+</body>
+</html>

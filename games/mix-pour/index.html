@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>섞이는 물감 따르기 · STDGames</title>
+<meta name="claude:search" content="섞이는 물감 따르기: 생각하는 퍼즐. 규칙: 물감을 따라 병마다 한 색으로 채운다. 빨강·노랑·파랑이 만나면 섞여 새 색이 된다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  :root {
+    --p1: #e2474c; --p2: #f8c931; --p3: #3577e6; --p4: #f58a2c; --p5: #1f9351; --p6: #8b56d2; --p7: #f298c2;
+    --t1: #fff; --t2: #574100; --t3: #fff; --t4: #4b2300; --t5: #fff; --t6: #fff; --t7: #5b1438;
+    --glass: #8d97a5; --glass-in: rgba(255,255,255,.72); --shine: rgba(255,255,255,.55); --cork: #c39664; --cork-d: #9c7345; --shade: rgba(0,0,0,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --glass: #79838f; --glass-in: rgba(255,255,255,.05); --shine: rgba(255,255,255,.28); --cork: #a97f50; --cork-d: #80603a; --shade: rgba(0,0,0,.35); }
+  }
+  .rule { margin-bottom: 8px; word-break: keep-all; }
+  .bar { display: flex; justify-content: center; gap: 10px; margin: 0 0 8px; }
+  .bar .seg button { padding: 8px 11px; font-size: 15px; }
+  .nav { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); }
+  .nav button { border: 0; background: transparent; min-width: 40px; min-height: 40px; cursor: pointer; font-size: 18px; padding: 0; }
+  .nav button:disabled { opacity: .3; cursor: default; }
+  .nav #stageBtn { min-width: 62px; font-size: 15px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+  .nav b { font-variant-numeric: tabular-nums; }
+
+  .goal { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px 12px; box-shadow: var(--shadow); min-height: 54px; }
+  .goal .lab { font-size: 13px; color: var(--muted); line-height: 1.25; word-break: keep-all; flex: none; width: 26px; }
+  #goals { display: flex; gap: 5px; flex: 1; min-width: 0; }
+  #goals svg { display: block; overflow: visible; }
+  .cnt { text-align: right; line-height: 1.2; flex: none; font-variant-numeric: tabular-nums; }
+  .cnt b { font-size: 20px; } .cnt b.over { color: var(--warn); }
+  .cnt span { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; }
+
+  #area { margin-top: 4px; cursor: pointer; }
+  #board { display: block; overflow: visible; }
+  .bt .in { transition: transform .12s ease-out; }
+  .bt.sel .in { transform: translateY(-13px); }
+  .bt.drag .in { transition: none; }
+  .bt.dim { opacity: .38; } .bt { transition: opacity .12s; }
+  .glass { fill: none; stroke: var(--glass); stroke-width: 2; stroke-linejoin: round; }
+  .back { fill: var(--glass-in); }
+  .lip { fill: var(--panel); stroke: var(--glass); stroke-width: 2; }
+  .sel .glass, .sel .lip { stroke: var(--accent); stroke-width: 2.6; }
+  .shine { stroke: var(--shine); stroke-width: 3; stroke-linecap: round; fill: none; }
+  .tick { stroke: rgba(0,0,0,.16); stroke-width: 1; }
+  .lt { font-size: 13.5px; font-weight: 700; text-anchor: middle; dominant-baseline: central; opacity: .92; }
+  .num { font-size: 13px; fill: var(--muted); text-anchor: middle; display: none; }
+  @media (hover: hover) and (pointer: fine) { .num { display: block; } }
+  .bub { fill: rgba(255,255,255,.38); }
+  .wave { animation: wv 2.6s linear infinite; }
+  @keyframes wv { to { transform: translateX(-20px); } }
+  .ring { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 6 5; }
+  .ring.on { animation: rg 1s ease-in-out infinite alternate; }
+  @keyframes rg { from { opacity: .35; } to { opacity: 1; } }
+  .shake .in { animation: sk .22s linear; }
+  @keyframes sk { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+  .cap { animation: cp .2s ease-out; transform-box: fill-box; transform-origin: center bottom; }
+  .cap.still { animation: none; }
+  @keyframes cp { from { transform: translateY(-14px); opacity: 0; } }
+  .bdg rect { fill: var(--panel); stroke: var(--line); } .bdg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.2)); pointer-events: none; }
+  .bdg text { font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--ink); }
+  .arr { fill: var(--accent); }
+  .stream { fill: none; stroke-linecap: round; }
+
+  #msg { min-height: 42px; margin: 4px 4px 0; font-size: 14px; line-height: 1.45; text-align: center; display: flex; align-items: center; justify-content: center; word-break: keep-all; color: var(--muted); }
+  #msg.say { color: var(--ink); } #msg.bad { color: var(--bad); font-weight: 600; }
+  .controls { margin: 6px 0 8px; }
+  .btn.call { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .opt { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; color: var(--muted); cursor: pointer; }
+  .opt { position: relative; }
+  .opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .opt .box { width: 22px; height: 22px; flex: none; border: 2px solid var(--muted); border-radius: 6px; background: var(--panel); display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+  .opt input:checked + .box { background: var(--accent); border-color: var(--accent); }
+  .opt input:checked + .box::after { content: ""; width: 6px; height: 11px; margin-top: -3px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+  .opt input:focus-visible + .box { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .overlay p::first-line { color: var(--warn); font-size: 26px; letter-spacing: 3px; }
+  .pick { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 40; padding: 14px; }
+  .pick.show { display: flex; }
+  .pick .card { background: var(--panel); border-radius: 16px; width: 100%; max-width: 420px; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; }
+  .pick .head { display: flex; align-items: center; padding: 12px 8px 8px 16px; gap: 8px; } .pick .head b { flex: 1; font-size: 17px; } .pick .head span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pick .head button { border: 0; background: transparent; min-width: 44px; min-height: 40px; cursor: pointer; font-size: 15px; color: var(--muted); }
+  .pick .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 4px 14px 16px; overflow-y: auto; }
+  .pick .grid button { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; min-height: 50px; padding: 2px 0; cursor: pointer; line-height: 1.2; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .pick .grid button.cur { outline: 2.5px solid var(--accent); outline-offset: -1px; }
+  .pick .grid button { content-visibility: auto; contain-intrinsic-size: auto 50px; } /* 안 보이는 줄은 그리지 않아 빨리 열린다 */
+  .pick .grid i { display: block; font-style: normal; font-size: 13px; letter-spacing: -1px; color: var(--muted); opacity: .45; font-weight: 400; } .pick .grid i.has { color: var(--warn); opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .wave, .ring.on, .shake .in, .cap { animation: none; } .bt .in, .bt { transition: none; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>섞이는 물감 따르기</h1>
+  <button class="icon-btn" id="newBtn">판 고르기</button>
+</div>
+<div class="wrap">
+  <p class="rule" id="rule">물감을 따라 병마다 한 색으로 채운다. 빨강·노랑·파랑이 만나면 섞여 새 색이 된다.</p>
+  <div class="bar">
+    <div class="seg" id="modeSeg" role="group" aria-label="규칙 고르기">
+      <button data-m="new">새 규칙</button><button data-m="old">원래 규칙</button>
+    </div>
+    <div class="nav">
+      <button id="prevBtn" aria-label="앞 판">‹</button><button id="stageBtn" aria-label="판 고르기"><b id="stageNo">1</b>판</button><button id="nextBtn" aria-label="다음 판">›</button>
+    </div>
+  </div>
+  <div class="goal">
+    <span class="lab">만들 병</span>
+    <div id="goals" role="img"></div>
+    <div class="cnt"><b id="cnt">0</b>번<span id="par"></span></div>
+  </div>
+  <div class="board-area" id="area"><svg id="board" role="group" aria-label="물감 병들"></svg></div>
+  <div id="msg" aria-live="polite"></div>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="againBtn">처음부터</button>
+    <button class="btn primary" id="hintBtn">힌트</button>
+  </div>
+  <label class="opt"><input type="checkbox" id="letters"><span class="box" aria-hidden="true"></span> 물감에 색 이름 글자 보기</label>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>병을 누르고 따를 병을 누른다. 끌어다 놓아도 된다. 맨 위 물감만 움직인다.</li>
+      <li>빈 병이나 같은 색 위에는 들어가는 만큼 따를 수 있다.</li>
+      <li>빨강·노랑·파랑은 서로 다른 색 위에도 따를 수 있다. 한 층에 한 층씩 섞여 새 색 두 층이 된다. 빨강+노랑=주황, 노랑+파랑=초록, 빨강+파랑=보라.</li>
+      <li>섞이면 한 층마다 병이 한 층 더 찬다. 빈자리가 모자라거나 짝이 없는 물감은 원래 병에 남는다.</li>
+      <li>방울이 보이는 섞인 색은 다시 섞이지 않고, 되돌아가지도 않는다. 처음부터 한 병에 든 색끼리는 저절로 섞이지 않는다.</li>
+      <li>‘만들 병’을 모두 채우고 나머지 병이 비면 끝난다. 목표 횟수로 끝내면 별 셋이다. 되돌린 것은 세지 않고, 힌트를 쓴 판은 별이 둘까지다.</li>
+      <li>PC에서는 숫자 키로 병을 고르고 Z로 되돌린다.</li>
+    </ul>
+  </details>
+</div>
+<div class="pick" id="pick" role="dialog" aria-label="판 고르기">
+  <div class="card">
+    <div class="head"><b id="pickT">판 고르기</b><span id="pickS"></span><button id="pickX">닫기</button></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 섞이는 물감 따르기의 셈 부분: 따르기 규칙, 최소 횟수 풀이, 막힌 까닭.
+ * 병 하나 = 정수 하나 (아래층부터 3비트씩, 0은 빈 층). 화면과 떨어져 있어 Node에서 그대로 시험할 수 있다. */
+const MP = (function () {
+  // 1 빨강 2 노랑 3 파랑 4 주황 5 초록 6 보라 7 하양(원래 규칙에서만) ... 섞이는 것은 1~3끼리뿐
+  const NAME = ['', '빨강', '노랑', '파랑', '주황', '초록', '보라', '분홍'];
+  const CH = ['', '빨', '노', '파', '주', '초', '보', '분'];
+  const MIX = [[], [0, 0, 4, 6], [0, 4, 0, 5], [0, 6, 5, 0]];
+  const FROM = [null, null, null, null, [1, 2], [2, 3], [1, 3], null];   // 섞인 색의 두 재료
+  const mixOf = (a, b) => (a <= 3 && b <= 3 && a !== b ? MIX[a][b] : 0);
+
+  // 병 모양 4096가지의 높이, 맨 위 색, 맨 위 덩어리 길이, 덩어리 수
+  const HT = new Int8Array(4096), TOP = new Int8Array(4096), RUN = new Int8Array(4096), CUT = new Int8Array(4096), COST = new Int8Array(4096);
+  for (let c = 0; c < 4096; c++) {
+    const L = [c & 7, (c >> 3) & 7, (c >> 6) & 7, (c >> 9) & 7]; let h = 0;
+    while (h < 4 && L[h]) h++;
+    HT[c] = h; if (!h) continue;
+    TOP[c] = L[h - 1]; let r = 1; while (r < h && L[h - 1 - r] === L[h - 1]) r++; RUN[c] = r;
+    let k = 1, d = 0;
+    for (let i = 1; i < h; i++) if (L[i] !== L[i - 1]) { k++; if (L[i] <= 3 && FROM[L[i - 1]] && FROM[L[i - 1]].includes(L[i])) d++; }
+    CUT[c] = k; COST[c] = k - d;
+  }
+  const enc = a => a.reduce((s, v, i) => s | (v << (3 * i)), 0);
+  const dec = c => { const o = []; for (let i = 0; i < 4 && ((c >> (3 * i)) & 7); i++) o.push((c >> (3 * i)) & 7); return o; };
+  const low = (c, n) => c & ((1 << (3 * n)) - 1);                  // 아래 n층만 남긴다
+  const fill = (c, h, v, n) => { for (let i = 0; i < n; i++) c |= v << (3 * (h + i)); return c; };
+
+  // a에서 b로 따르면 몇 층이 옮겨 가는가. 못 따르면 0
+  function amount(a, b, mixing) {
+    const ha = HT[a], hb = HT[b]; if (!ha || hb === 4) return 0;
+    if (!hb) return RUN[a];
+    if (TOP[a] === TOP[b]) return Math.min(RUN[a], 4 - hb);
+    return mixing && mixOf(TOP[a], TOP[b]) ? Math.min(RUN[a], RUN[b], 4 - hb) : 0;
+  }
+  // 따른 뒤의 [a, b]
+  function pour(a, b, mixing) {
+    const n = amount(a, b, mixing); if (!n) return null;
+    const ca = TOP[a], hb = HT[b], cb = TOP[b], na = low(a, HT[a] - n);
+    if (!hb || ca === cb) return [na, fill(b, hb, ca, n), n, 0];
+    const m = mixOf(ca, cb);
+    return [na, fill(low(b, hb - n), hb - n, m, 2 * n), n, m];
+  }
+  const full = c => HT[c] === 4 && CUT[c] === 1;
+  // 다 됐는가: 병마다 비었거나 한 색으로 가득하고, 바라는 병의 수가 맞는다
+  function solved(st, goal) {
+    const g = [0, 0, 0, 0, 0, 0, 0, 0];
+    for (const c of st) { if (!c) continue; if (!full(c)) return false; g[TOP[c]]++; }
+    for (let i = 1; i < 8; i++) if (g[i] !== (goal[i] || 0)) return false;
+    return true;
+  }
+  // 색마다 층이 몇인가
+  function layers(st) { const n = [0, 0, 0, 0, 0, 0, 0, 0]; for (const c of st) for (let i = 0; i < 4; i++) n[(c >> (3 * i)) & 7]++; n[0] = 0; return n; }
+  /* 양만 보고 이미 틀렸는지. 섞은 것은 되돌아가지 않으므로, 바라는 병에 필요한 짝 수가 딱 맞아야 한다.
+   * 괜찮으면 {ok:true, pairs:[빨노, 노파, 빨파]}, 틀렸으면 {ok:false, color, need, have} */
+  function amounts(st, goal) {
+    const n = layers(st), want = goal.map(g => (g || 0) * 4), p = [0, 0, 0];
+    for (let i = 0; i < 3; i++) {
+      const c = 4 + i, d = want[c] - n[c];
+      if (d < 0) return { ok: false, over: c, need: want[c], have: n[c] };
+      p[i] = d / 2;
+    }
+    const left = [0, n[1] - p[0] - p[2], n[2] - p[0] - p[1], n[3] - p[1] - p[2]];
+    for (let c = 1; c <= 3; c++) if (left[c] !== want[c]) return { ok: false, short: c, need: want[c], have: left[c], pairs: p };
+    for (const x of p) if (x !== Math.floor(x)) return { ok: false, odd: true, pairs: p };
+    return { ok: true, pairs: p };
+  }
+
+  // ---------- 최소 횟수 풀이 (A*) ----------
+  const keyOf = s => String.fromCharCode.apply(null, s);
+  /* 앞으로 적어도 몇 번 따라야 하는가 = 덩어리 수 - 바라는 병 수 - (한 번에 덩어리가 둘 줄 수 있는 자리 수).
+   * 한 번 따르면 덩어리는 많아야 하나 준다. 둘 주는 것은 처음부터 섞인 색 바로 위에 그 재료가 얹힌 자리에서 섞일 때뿐이다
+   * (재료를 섞인 색 위에 새로 얹을 수는 없으므로 그런 자리는 늘지 않는다). */
+  function bound(s, F, mixing) {
+    let u = 0; const W = mixing ? COST : CUT;
+    for (let i = 0; i < s.length; i++) u += W[s[i]];
+    return u - F;
+  }
+  /* 풀이기. 한꺼번에 다 돌리지 않고 run(ms)으로 나눠 돌릴 수 있다.
+   * 결과: {done, path:[[from,to],...]} 또는 {done, path:null} (남은 길을 다 봤지만 없음) 또는 {done:false} */
+  function solver(start, goal, mixing, opt) {
+    const F = goal.reduce((a, b) => a + (b || 0), 0), w = (opt && opt.weight) || 1, maxN = (opt && opt.max) || 4e6;
+    const sorted = a => Array.from(a).sort((x, y) => x - y);
+    const G = new Map(), par = new Map(), B = [];            // B[f] = 열린 목록
+    let cur = 0, nodes = 0, path = null, over = false, full_ = true;
+    const s0 = sorted(start), k0 = keyOf(s0), h0 = bound(s0, F, mixing);
+    const ok0 = !mixing || amounts(s0, goal).ok;
+    if (ok0) { G.set(k0, 0); push(k0, 0, h0); } else over = true;
+    function push(k, g, h) { const f = g + Math.ceil(w * h); (B[f] || (B[f] = [])).push(k, g); if (f < cur) cur = f; }
+    function trace(k) {
+      // 병 순서가 바뀌므로 실제 병 번호로 다시 따라간다
+      const seq = [k]; while (par.has(seq[seq.length - 1])) seq.push(par.get(seq[seq.length - 1]));
+      seq.reverse();
+      const st = Array.from(start), out = [];
+      for (let i = 1; i < seq.length; i++) {
+        let hit = false;
+        for (let a = 0; a < st.length && !hit; a++) for (let b = 0; b < st.length && !hit; b++) {
+          if (a === b) continue;
+          const r = pour(st[a], st[b], mixing); if (!r) continue;
+          const t = st.slice(); t[a] = r[0]; t[b] = r[1];
+          if (keyOf(sorted(t)) === seq[i]) { st[a] = r[0]; st[b] = r[1]; out.push([a, b]); hit = true; }
+        }
+        if (!hit) throw new Error('trace');
+      }
+      return out;
+    }
+    function run(ms) {
+      const t0 = Date.now(); let tick = 0;
+      while (!over) {
+        while (cur < B.length && (!B[cur] || !B[cur].length)) cur++;
+        if (cur >= B.length) { over = true; break; }
+        const L = B[cur], g = L.pop(), k = L.pop();
+        if (G.get(k) !== g) continue;
+        const s = new Array(k.length); for (let i = 0; i < k.length; i++) s[i] = k.charCodeAt(i);
+        if (solved(s, goal)) { path = trace(k); over = true; break; }
+        if (++nodes > maxN) { over = true; full_ = false; break; }
+        for (let a = 0; a < s.length; a++) {
+          const ca = s[a]; if (!ca || (a && s[a - 1] === ca) || (full(ca) && (!mixing || TOP[ca] > 3))) continue;   // 가득 찬 빨강도 섞으려면 덜어야 할 때가 있다
+          let zero = false;
+          for (let b = 0; b < s.length; b++) {
+            if (a === b) continue;
+            const cb = s[b];
+            if (!cb) { if (zero || CUT[ca] === 1) continue; zero = true; }
+            else if (b && s[b - 1] === cb && b - 1 !== a) continue;
+            const r = pour(ca, cb, mixing); if (!r) continue;
+            const t = s.slice(); t[a] = r[0]; t[b] = r[1]; t.sort((x, y) => x - y);
+            if (r[3] && !amounts(t, goal).ok) continue;
+            const q = keyOf(t), old = G.get(q);
+            if (old !== undefined && old <= g + 1) continue;
+            G.set(q, g + 1); par.set(q, k); push(q, g + 1, bound(t, F, mixing));
+          }
+        }
+        if (ms !== undefined && (++tick & 63) === 0 && Date.now() - t0 > ms) return { done: false, nodes };
+      }
+      return { done: true, path, nodes, full: full_ };
+    }
+    return { run };
+  }
+  const solve = (st, goal, mixing, opt) => solver(st, goal, mixing, opt).run();
+  return { NAME, CH, MIX, FROM, mixOf, HT, TOP, RUN, CUT, enc, dec, amount, pour, full, solved, layers, amounts, solver, solve, bound };
+})();
+if (typeof module !== 'undefined') module.exports = MP;
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const SLUG = 'mix-pour', KEY = 'stdg:mix-pour:';
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem(KEY + k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } },
+};
+/* 판 하나: 목표 횟수;만들 병(빨 노 파 주 초 보 분의 병 수);병들(아래층부터);빈 병 수. 모두 풀어 본 판이고 횟수는 가장 적은 횟수다 */
+const DATA = {
+  new: '1;0001000;11.22;0|2;0000010;1133;1|2;1000010;111.33.111;0|3;0011000;2233.3311;1|5;1001000;4111.1412;1|5;0000110;3312.3321;1|5;1011000;1113.1122.3331;1|5;0110100;2223.2233.2333;1|5;0111000;1222.2233.3321;2|4;0100010;2211.2332;1|6;2000100;1121.3311.1121;1|6;1011000;1311.3313.1122;2|6;2101000;2111.1221.1122.2111;2|6;0101010;4222.1133.4122;2|4;0011000;2213.1333;1|6;1100010;2111.2223.1131;1|6;0011100;3313.2233.2231;1|5;0100100;2322.2232;1|5;1101000;1122.2211.1221;1|7;0110100;3223.2323.3322;2|7;1000110;3311.2113.1132;2|7;1011010;1112.1333.1133.1213;2|8;0111000;4332.3322.2142;2|7;0100010;2621.2632;1|6;2000100;1331.2111.1121;2|6;1010010;3133.1133.1311;2|7;1100100;5111.2252.2213;2|7;1000110;2113.3112.1133;2|7;2010010;3133.3111.1113.3111;2|8;0101010;2211.1223.1232;2|8;2100010;1122.3111.3121.2111;2|8;0110200;3233.2333.2232.2322;2|6;0002000;2121.1122;1|9;0211000;2332.2232.2213.2212;2|7;1011000;1231.3311.4431;2|7;1011010;1221.1133.3113.1133;2|8;0110010;2231.3233.2313;2|8;1100200;3321.2212.2311.3222;2|7;0210100;2232.2333.2322.3222;1|8;1102000;1121.2212.2111.2212;1|9;2100010;1211.1223.1162.1116;2|10;0100020;2362.3321.2161;2|9;1010020;1313.3331.3111.3131;2|10;1110100;1222.3323.1231.3213;2|6;1100100;2211.3122.2213;1|8;0110020;3622.6333.6122.6313;2|7;0120100;3232.3332.3322.2333;1|9;0100020;2632.6211.2313;2|9;1012000;1331.4131.2422.3111;2|8;1010100;1131.3233.2133;2|10;1010200;3232.3331.2113.3321;2|10;0111110;5533.3314.4455.2322.3214;2|9;0100120;1123.2232.3311.3232;2|8;2011000;2111.4311.1311.3341;1|9;0100110;1232.3233.2122;2|8;1002100;1213.2212.3111.2211;2|8;1010100;1321.3133.1332;1|10;1110100;2322.3223.1123.1313;2|10;0100110;3123.3215.2522;2|8;1000110;3112.3312.1113;1|11;2100100;3211.3122.2121.1211;2|8;0101010;1262.1123.2622;1|8;1010020;3133.6663.6131.3111;1|11;2021010;3112.3331.1311.1321.1333.1113;2|9;1000210;5535.1311.3325.1211;2|7;0012010;1233.3334.4113.4421;1|9;0111100;2313.2233.3221.2232;1|11;1001100;1312.2121.1312;2|8;2001100;2211.1121.1211.1331;1|11;1121000;1331.1313.1333.2221.2223;2|11;1210100;2123.3122.5333.1221.2252;2|12;1021010;1331.1333.3133.3121.1312;2|9;0001210;4452.2411.3352.3334;1|12;1001110;1332.2114.2461.6131;2|10;2011000;1312.1131.3211.1131;1|10;1021100;3212.3331.2334.3311.4133;2|11;2111000;2313.1211.1133.1121.2122;2|10;0210010;6223.1232.3323.6222;2|9;0001020;3312.1211.1313;1|10;2010100;1135.1333.3121.1151;1|12;1121100;3331.3241.3323.2333.4112.4224;2|9;1110110;2332.1122.3331.1221.3133;1|11;1202000;2241.2214.2421.4112.2212;1|12;1101200;2122.2131.1132.3221.3222;2|10;1120100;3113.2232.3313.1333.2232;1|10;1110100;1313.3321.3221.2322;1|11;0111110;2223.1232.2312.1331.2333;2|10;1200200;2122.2223.2123.1222.3321;1|11;1120010;1132.2333.1632.3331.1263;2|10;1100200;1513.2232.2232.2115;1|9;0110210;2233.2322.3332.2133.2331;1|9;0022200;1131.2233.2333.3332.3433.4222;1|11;0100210;5213.5255.2552.2331;1|12;0220100;2323.2223.2323.3233.2332;1|9;0110200;3322.3223.3232.3223;1|12;1101010;2661.1214.2121.2413;2|9;0211000;1332.2322.2221.2322;1|12;2111110;2333.3111.3312.1312.3111.1222.2112;2|12;1111110;2313.1112.2212.2311.1233.3332;2|10;1011010;3133.1211.3311.2131;1|13;2110020;3321.1132.6631.6112.3266.1161;2|13;1021020;1131.1233.3131.1113.3133.3233;2|13;0122000;3223.2323.1323.1122.2133;1|12;0002010;2311.1211.1322;1|13;1111100;2312.1212.3211.3321.2332;2|10;1011010;3411.3231.4113.1331;1|10;1010110;3111.3513.5333.1312;1|13;2101110;2125.1121.2132.5111.3321.1112;2|11;0110010;1333.2323.1232;1|14;1210200;1132.2313.2252.3522.2313.3222;2|12;1120010;3131.1231.3133.3321.3322;1|14;2101200;3222.3122.1211.3112.1121.2321;2|12;2001100;3112.1311.1211.1221;1|15;1121110;3233.1123.2333.2112.3212.1132.3313;2|10;0100120;3323.2112.1331.3222;1|11;1121000;1221.3322.1213.3331.3321;1|11;1000120;3331.3111.3121.1213;2|14;2011020;1121.3323.1131.3131.1131.1311;2|11;1021100;3131.1112.3332.3133.3232;1|12;0121110;1122.3315.3353.2332.2332.1233;1|12;0211010;1222.3231.2122.3223.2313;1|15;1010120;6233.1513.6513.1331.3131;2|15;0111120;2463.3223.3266.1622.2663.3413;2|15;2121010;1122.3131.1123.3133.1131.3131.2223;1|13;1002200;3312.1211.3251.2212.2151;2|12;0022110;2333.3331.2321.2331.3311.2213;2|14;2121000;2213.3312.1213.1131.3113.3122;2|12;0101020;1213.2122.1131.3232;1|13;2110120;1311.3133.1221.1333.1522.5551.3111;2|12;2020200;1323.1333.1131.2133.3331.2231;1|16;1220010;1213.2333.3221.2321.3231.3132;2|13;1010120;2313.1331.3121.1333.3131;1|16;0122100;3233.4225.3231.1322.3532.1324;2|13;0022110;3323.1313.3223.2121.2333.1133;1|15;2210100;3225.2322.1351.1231.2123.1112;2|15;1210110;3323.1212.2113.2321.1332.2525;2|13;1110010;1623.1362.2131.3213;1|12;0011220;3113.1322.3313.2232.1333.3312;1|13;0112000;2331.2123.2132.2122;1|13;0002210;2323.1212.1112.3233.2231;1|13;2210200;1112.2232.2311.3332.2223.1132.1232;1|17;2121000;1332.2412.1213.1343.3113.2131;2|14;2000210;1321.1131.5321.1231.3115;1|14;0210120;1331.1332.2123.2233.3222.3232;1|14;0211020;2112.2133.3212.2322.3112.2333;2|12;2020110;3111.1323.3131.1333.3332.1131;1|13;1010120;1311.3331.3651.3532.6131;1|16;1101210;1324.2513.2236.2261.1311.2425;2|15;1012200;3213.2213.1331.2121.2331.2231;2|16;1211110;2211.3223.2322.1221.3213.1322.1313;2|17;0112020;2324.1666.3236.1621.4226.3132;2|15;0200220;3122.2332.1222.2123.1233.3232;2|15;0011120;3313.2123.3213.3133.1312;1|16;1020210;3231.5335.3313.3313.3121.3213;1|13;1002200;1321.2132.2122.1311.2213;1|13;0221000;2232.1213.2332.2333.2322;1|13;0200220;2522.2122.5623.2322.3211.6333;1|14;0100220;3231.2321.1312.2223.3323;1|14;1110120;1232.6123.1163.2333.3221.1313;1|14;2000220;3151.3126.5362.1113.1133.2111;1|15;1110020;3312.3261.1313.1261.3321;1|15;0022110;3413.1143.1234.2333.3233.2343;2|16;1210200;3212.1232.3223.2131.3222.2323;1|15;1022110;3223.1323.3113.1311.3211.1322.3331;1|16;0112110;2321.3222.3131.3323.2121.2312;2|17;1121100;3232.1132.2331.2123.3123.3213;2|15;1111110;3212.1333.2212.3131.2312.1123;1|16;1202110;1222.3112.2112.3232.2221.1312.1212;2|15;2211010;1121.1113.3132.2311.1221.1322.2322;1|15;1110210;2312.1333.3221.3212.3311.3232;1|15;1122100;2311.2213.1332.1332.3332.2132.2112;1|15;0111220;1322.2332.2213.1133.3123.3332.2321;1|16;0112200;2322.1322.3123.1322.2312.3223;1|19;1121020;3133.2313.3113.2123.1312.1132.3132;2|16;1111110;3622.2112.1123.3232.4336.3141;2|15;1020120;1313.5333.3351.3131.1231.3313;1|15;1101110;6221.4324.1621.1132.2321;1|15;2011200;1311.3323.2211.1313.3212.1231;1|16;1211100;1212.2131.3222.3221.2323.3212;1|16;1121110;1123.3212.2113.3123.1313.3332.3322;1|16;1101120;2132.1221.3232.3111.2123.1311;1|16;1120120;3112.3332.3323.3113.3231.2131.3312;1|17;1121010;1313.3213.1134.4134.3342.3232;1|17;0120210;5323.2652.2335.3236.3323.3135;1|17;1101210;2125.2131.2213.1511.2321.3232;2|15;1102020;2112.2121.1232.3121.2111.1331;1|15;2111110;3311.5124.1112.3133.5121.1122.3342;1|16;2121010;3314.3311.1431.1322.3113.2323.1121;1|16;2020200;2321.3332.2133.3131.3131.1313;1|16;2101120;1121.1353.6123.5111.1261.2231.1221;1|17;2210010;2131.1261.2122.2321.3321.1361;1|17;1122100;2311.2122.1213.2133.3221.3132.3233;1|18;2210110;1512.5311.3213.2322.2125.1211.1533;1|19;0211120;3233.3232.2123.2332.2126.1121.2623;2|17;1201020;4162.3162.2121.2261.1214.6232;2|16;0120120;3632.3232.5133.2635.3321.3133;1|18;1210120;3231.3113.2323.2313.2232.1312.2211;2|19;2221000;3113.2232.1321.1212.2113.2323.1321;2|17;1121100;3223.1221.3231.3123.2313.3123;1|17;2112100;1231.2221.1123.1213.3131.1123.2212;1'.split('|'),
+  old: '2;1100000;11.1122.22;0|4;0010001;3377.7337;1|4;1010001;1777.7333.3111;1|5;0000011;7667.6776;1|5;0111000;3422.4333.2244;1|4;0001001;7444.7747;1|5;0010110;6633.5553.5366;1|5;1000110;5516.1666.5511;1|6;0101101;2224.7774.5552.5744;2|7;0010101;7353.7377.3555;2|6;0010001;3737.3773;1|5;0100001;7272.2277;1|6;1101000;2221.4144.2411;1|6;0011001;3373.7747.4443;1|6;0000110;6556.6565;1|7;0101010;2662.6264.2444;1|8;1100001;2771.2721.7211;1|7;0001100;5454.5454;1|8;0101100;2455.2545.4224;1|10;0110110;3626.6256.5522.5333;2|9;0100101;2725.2755.7527;1|8;0101001;2474.4772.7224;1|9;1010101;1375.7177.5551.3313;2|10;0011010;6344.6463.6343;2|8;1001001;7444.1417.1717;1|9;0101001;4774.2427.2742;1|11;1011001;3144.7134.3714.1377;2|9;0001101;4545.4577.4775;1|12;1010110;3536.6351.6651.5131;2|12;0111101;7472.3223.3552.5444.7735;2|13;0101101;4745.2575.7472.2425;2|11;1100101;5252.1212.1557.1777;2|11;0110111;7776.5533.2365.3256.2276;2|10;1100010;1621.6221.6261;1|12;1111001;4371.2227.1133.4744.1237;2|12;1011110;5563.4144.6613.6455.1313;2|13;1111000;3134.2114.3423.2412;2|11;1000011;6171.6761.1767;1|14;0111101;4573.2753.2243.4255.7743;2|15;1110110;2313.5132.5516.6625.3162;2|15;1101111;6726.5577.7165.5114.6442.4122;2|12;1011111;4174.1557.7744.5663.6651.3331;2|11;0010101;3735.5375.3757;1|14;1111010;6442.3334.1362.2121.6461;2|14;1011001;1373.7474.1314.1473;2|12;1010010;3136.1613.1636;1|13;1100111;6627.7166.7225.5152.1157;2|16;1110101;2513.3137.2517.2315.5772;2|16;1111011;7426.2364.6322.7677.1144.3131;2|16;1011111;5451.7774.7113.6651.6533.6434;2|14;1001111;4571.7541.5577.4466.6161;2|15;1110111;5513.5617.6622.2331.3577.2617;2|14;1111110;1225.5661.2362.1144.5336.3445;2|16;1011101;3374.4743.7154.1515.3571;2|16;1111010;4134.6122.6213.1246.3634;2|16;1111101;4371.3772.2451.5225.3744.1135;2|17;1111001;2734.3471.2712.1347.1423;2|17;1111011;6673.6344.1712.4421.7232.7316;2|17;1111110;2114.5333.5614.2523.4626.6145;2|17;1011101;3754.1741.3457.5351.3174;2|18;1111111;5772.1734.4553.3141.1576.4322.6662;2|17;1110111;3573.2357.7221.2661.6736.1551;2|17;1111011;7472.3332.1124.1642.6346.1767;2|17;1111100;1211.3423.5234.5215.3454;2|17;1111110;2463.5513.4556.3213.2414.1266;2|19;0111111;3433.2526.4252.7547.7546.6367;2|18;1111111;6641.7742.7332.5143.1515.3766.5422;2|20;1101111;1425.6462.7646.7125.4175.7251;2|20;1111101;3521.2347.5474.1532.2147.5137;2|18;1110111;2276.6375.1727.5563.1235.1136;2|19;1111111;4473.7122.3654.4257.7133.1526.6651;2|19;1111011;4164.4267.6731.4233.6273.2711;2|19;1011111;7354.1745.5647.1615.3461.7336;2|19;1110111;5253.7731.6727.5623.1361.1625;2|19;1111111;6713.5552.2165.3632.4712.3644.1774;2|19;1111101;3447.2731.1375.5752.2435.2411;2|20;1111011;7434.7263.7232.2374.6461.1611;2|20;1111110;1534.3454.2561.1463.2566.2123;2|19;1111111;4422.4723.1664.3655.1121.7573.3657;2|20;1110111;7333.6721.7217.6152.6352.6515;2|20;1111011;4262.7736.6763.7214.1311.4234;2|19;0111111;4746.3426.7675.5252.3647.3352;2|19;1111111;3322.7723.7461.1551.6563.5246.4147;2|20;1101111;7646.2651.2412.5424.1715.7657;2|21;1111101;3713.3545.2473.5752.1412.1742;2|21;0111111;2745.3657.3746.3326.2465.2745;2|21;1111111;1264.5526.7233.7563.3644.1421.7175;2|21;1111110;2316.4161.5251.4362.2455.4363;2|22;1111011;3743.1621.2726.1643.3641.7472;2|21;0111111;2463.7437.2362.7654.5756.2435;2|23;1111111;6347.1374.5257.1623.7541.6136.4252;2|21;1110111;1517.5672.5235.2163.3732.1676;2|20;1111101;2742.5132.4153.7147.3155.3742;2|21;0111111;4236.4265.4323.6757.4537.7526;2|22;1111111;3724.1356.1452.7616.2727.4355.1346;2|21;1011111;1753.1367.4756.5345.1341.6746;2|22;1110111;6525.6153.3713.7263.7215.6127;2|23;1111111;4552.4364.7626.1321.5247.5163.7173;2|24;1111111;3565.1761.6423.5453.1726.4727.1432;2|23;1111111;3271.4356.5217.1747.2616.2436.4355;2'.split('|'),
+};
+const TIPS = {
+  new: ['빨강을 누르고 노랑을 누르자. 섞여서 주황이 된다.', '맨 위 물감부터 따를 수 있다. 파랑을 빈 병에 덜고, 그 위에 빨강을 따르자.', '한 층에 한 층씩만 섞인다. 짝이 없는 빨강은 병에 그대로 남는다.', '파랑에 빨강을 따르면 보라가 되어 버린다. ‘만들 병’을 보고 섞을 짝을 고르자.', '방울이 보이는 섞인 색은 다시 섞이지 않는다. 주황 위에는 주황만 따를 수 있다.'],
+  old: ['병을 누르고 따를 병을 누르자. 같은 색 위나 빈 병에만 따를 수 있다.', '빈 병은 잠깐 덜어 두는 자리로 쓴다. 병마다 한 색으로 채우면 끝난다.'],
+};
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const board = $('board'), area = $('area'), msgEl = $('msg');
+const LIFT = 22, NECK = 13, BASE = 3, MSG = 46, CTRL = 60;
+
+let mode = 'new', idx = 0, st = [], goal = [], par = 0, hist = [], sel = -1, done = false, hinted = false;
+let prog = {}, els = [], geo = [], bw = 50, lh = 30, anim = null, drag = null, mark = null, job = null, letters = store.get('letters', true);
+const mixing = () => mode === 'new', RULE = $('rule').textContent;
+
+// ---------- 말끝 ----------
+const BAT = { 빨강: 1, 노랑: 1, 파랑: 1, 주황: 1, 초록: 1, 보라: 0, 분홍: 1 };
+const J = (w, a, b) => w + (BAT[w] ? a : b);                // J('보라','을','를')
+const nm = c => MP.NAME[c];
+function say(t, cls) { msgEl.textContent = t || ''; msgEl.className = cls || ''; }
+
+// ---------- 판 열기 ----------
+function parse(m, i) {
+  const [p, g, b, e] = DATA[m][i].split(';');
+  const s = b.split('.').map(t => MP.enc([...t].map(Number))); for (let k = 0; k < +e; k++) s.push(0);
+  return { par: +p, goal: [0, ...[...g].map(Number)], st: s };
+}
+function open(m, i, resume) {
+  stopJob(); endAnim();
+  mode = m; idx = Math.max(0, Math.min(i, DATA[m].length - 1));
+  prog = store.get('prog:' + mode, { cur: 0, stars: {} });
+  const p = parse(mode, idx), g = resume && store.get('game:' + mode, null);
+  goal = p.goal; par = p.par; st = p.st; hist = []; hinted = false; done = false; sel = -1; mark = null;
+  if (g && g.idx === idx && Array.isArray(g.st) && g.st.length === st.length && g.hist && g.hist.length) { st = g.st; hist = g.hist; hinted = !!g.hinted; } else { STDG.start(); }
+  prog.cur = idx; store.set('prog:' + mode, prog); store.set('mode', mode); save();
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+  $('stageNo').textContent = idx + 1; $('prevBtn').disabled = idx === 0; $('nextBtn').disabled = idx === DATA[mode].length - 1;
+  $('par').textContent = '목표 ' + par + '번';
+  $('rule').textContent = mixing() ? RULE : '물감을 따라 병마다 한 색으로 채운다. 빈 병이나 같은 색 위에만 따를 수 있고, 색은 섞이지 않는다.';
+  layout(); tell(); coach();
+}
+const save = () => store.set('game:' + mode, { idx, st, hist, hinted });
+
+// 지금 말해 줄 것: 망가졌으면 까닭, 아니면 이 판의 귀띔
+function tell() {
+  const am = mixing() ? MP.amounts(st, goal) : { ok: true };
+  $('undoBtn').classList.toggle('call', !am.ok && !done);
+  if (done) return say('');
+  if (!am.ok) return say(trouble(am), 'bad');
+  if (!anyPour()) { $('undoBtn').classList.add('call'); return say('더 따를 곳이 없다. 되돌리기를 누르자.', 'bad'); }
+  const t = TIPS[mode][idx];
+  if (t && hist.length <= (idx === 1 ? 1 : 0)) return say(t, 'say');
+  say(hist.length ? '' : mixing() ? '빨강·노랑·파랑은 서로 섞인다. ‘만들 병’대로 채우자.' : '병마다 한 색으로 채우자.');
+}
+function trouble(am) {
+  if (am.over) return (am.need ? J(nm(am.over), '이', '가') + ' ' + am.have + '층이 됐다. ' + am.need + '층이면 된다.' : J(nm(am.over), '은', '는') + ' 만들 병에 없다.') + ' 섞으면 되돌아가지 않으니 되돌리기를 누르자.';
+  if (am.short) {
+    const lack = am.need - am.have;
+    return lack > 0 ? '이대로면 ' + J(nm(am.short), '이', '가') + ' ' + lack + '층 모자란다. 되돌리기를 누르자.' : '이대로면 ' + J(nm(am.short), '이', '가') + ' ' + -lack + '층 남는다. 되돌리기를 누르자.';
+  }
+  return '이대로는 짝이 맞지 않는다. 되돌리기를 누르자.';
+}
+function anyPour() {
+  for (let a = 0; a < st.length; a++) for (let b = 0; b < st.length; b++) if (a !== b && useful(a, b)) return true;
+  return false;
+}
+const useful = (a, b) => MP.amount(st[a], st[b], mixing()) > 0 && !(st[b] === 0 && MP.CUT[st[a]] === 1);
+// 마개를 닫을 병: 가득 찬 한 색이고, 만들 병에 있는 만큼만
+function capped() {
+  const left = goal.slice(), out = [];
+  st.forEach((c, i) => { if (MP.full(c) && left[MP.TOP[c]] > 0) { left[MP.TOP[c]]--; out[i] = true; } else out[i] = false; });
+  return out;
+}
+
+// ---------- 그리기 ----------
+const esc = n => Math.round(n * 10) / 10;
+function layout() {
+  const W = area.clientWidth || 351, n = st.length, rows = n <= 5 ? 1 : 2, per = rows === 1 ? n : Math.ceil(n / 2);
+  const top = area.getBoundingClientRect().top + window.scrollY;
+  const room = (window.innerHeight - top - MSG - CTRL - 8) / rows;
+  const slot = Math.min(W / per, rows === 1 ? 92 : 84);
+  bw = Math.min(slot - 15, rows === 1 ? 58 : 52);
+  lh = Math.max(21, Math.min((room - LIFT - NECK - BASE - 12) / 4, rows === 1 ? 44 : 36, bw * 0.78));
+  const H = NECK + 4 * lh + BASE, rowH = LIFT + H + 12;
+  geo = [];
+  for (let i = 0; i < n; i++) {
+    const r = i < per ? 0 : 1, k = r ? n - per : per, j = r ? i - per : i;
+    geo.push({ x: W / 2 + (j - (k - 1) / 2) * slot, y: LIFT + r * rowH, slot, H, row: r });
+  }
+  board.setAttribute('width', W); board.setAttribute('height', rows * rowH); board.setAttribute('viewBox', `0 0 ${W} ${rows * rowH}`);
+  const R = Math.min(bw * 0.36, 18), w = bw / 2;
+  const body = `M${-w} 5V${esc(H - R)}Q${-w} ${H} ${esc(-w + R)} ${H}H${esc(w - R)}Q${w} ${H} ${w} ${esc(H - R)}V5`;
+  const inn = w - 2.5, body2 = `M${-inn} 4V${esc(H - R)}Q${-inn} ${H - 2.5} ${esc(-inn + R)} ${H - 2.5}H${esc(inn - R)}Q${inn} ${H - 2.5} ${inn} ${esc(H - R)}V4Z`;
+  board.innerHTML = `<defs><clipPath id="jar"><path d="${body2}"/></clipPath></defs>` + geo.map((g, i) => `<g class="bt" data-i="${i}" role="button" transform="translate(${esc(g.x)} ${esc(g.y)})">
+    <ellipse cx="0" cy="${H + 3}" rx="${esc(bw * 0.42)}" ry="3.5" fill="var(--shade)"/>
+    <g class="in"><path class="back" d="${body}"/><g class="liq" clip-path="url(#jar)"></g><path class="shine" d="M${esc(-w + 7)} ${NECK + 6}V${esc(H - R - 2)}"/><g class="cork"></g><path class="glass" d="${body}"/><rect class="lip" x="${esc(-w - 4)}" y="0" width="${bw + 8}" height="7" rx="3.5"/><g class="let"></g><g class="top"></g></g>
+    <g class="over"></g><text class="num" x="0" y="${H + 11}" dy="4">${i + 1}</text></g>`).join('') + '<path class="stream" id="stream" d="" visibility="hidden"/>';
+  els = [...board.querySelectorAll('.bt')];
+  board.style.marginBottom = matchMedia('(hover: hover) and (pointer: fine)').matches ? '8px' : '0';
+  renderAll(true);
+}
+const runsOf = c => { const L = MP.dec(c), o = []; for (const x of L) { const t = o[o.length - 1]; if (t && t.c === x) t.h++; else o.push({ c: x, h: 1 }); } return o; };
+// runs: 아래부터 {c 색, h 층 수(소수 가능), from 바뀌기 전 색, mix 0~1}
+function liquid(i, runs, moving) {
+  const g = geo[i], w = bw / 2, bottom = g.H - BASE + 1; let y = bottom, s = '', t = '';
+  runs.forEach((r, k) => {
+    const h = r.h * lh, y0 = y - h, last = k === runs.length - 1;
+    const rect = (col, op) => `<rect x="${-w}" y="${esc(y0)}" width="${bw}" height="${esc(h + (k ? 0.6 : 4))}" fill="var(--p${col})"${op === undefined ? '' : ` opacity="${esc(op * 10) / 10}"`}/>`;
+    s += r.from ? rect(r.from) + rect(r.c, r.mix) : rect(r.c);
+    if (last && h > 0.5) { // 맨 위는 물결
+      let d = `M${-w - 4} ${esc(y0 + 4)}V${esc(y0)}`; for (let q = 0; q < Math.ceil((bw + 30) / 10); q++) d += `q5 ${q % 2 ? 2.4 : -2.4} 10 0`;
+      s += `<path class="wave" d="${d}V${esc(y0 + 4)}Z" fill="var(--p${r.from && r.mix < 0.5 ? r.from : r.c})"/>`;
+    }
+    if (!moving) for (let q = 1; q < r.h; q++) s += `<path class="tick" d="M${-w} ${esc(y - q * lh)}H${w}"/>`;
+    if (k) s += `<path class="tick" d="M${-w} ${esc(y)}H${w}"/>`;
+    if (mixing() && r.c > 3 && !moving) for (let q = 0; q < r.h; q++) { const b = y - q * lh, v = (i * 3 + k + q) % 3; s += `<circle class="bub" cx="${esc(-w * 0.62 + v * 3)}" cy="${esc(b - lh * 0.3)}" r="2.6"/><circle class="bub" cx="${esc(w * 0.58 - v * 2)}" cy="${esc(b - lh * 0.66)}" r="3.2"/><circle class="bub" cx="${esc(w * 0.34 + v)}" cy="${esc(b - lh * 0.26)}" r="1.7"/>`; }
+    if (letters && !moving) for (let q = 0; q < r.h; q++) t += `<text class="lt" x="0" y="${esc(y - (q + 0.5) * lh)}" fill="var(--t${r.c})">${MP.CH[r.c]}</text>`;
+    y = y0;
+  });
+  els[i].querySelector('.liq').innerHTML = s; els[i].querySelector('.let').innerHTML = t;
+}
+let capsOn = [];
+function renderAll(fresh) {
+  const caps = capped();
+  st.forEach((c, i) => {
+    liquid(i, runsOf(c));
+    const still = fresh || capsOn[i] ? ' still' : '', cw = bw / 2 - 5;
+    els[i].querySelector('.cork').innerHTML = caps[i] ? `<g class="cap${still}"><path d="M${-cw} -9Q${-cw} -11 ${-cw + 2} -11H${cw - 2}Q${cw} -11 ${cw} -9L${cw - 2.5} 11H${-cw + 2.5}Z" fill="var(--cork)" stroke="var(--cork-d)" stroke-width="1.5" stroke-linejoin="round"/></g>` : '';
+    els[i].querySelector('.top').innerHTML = caps[i] ? `<g class="cap${still}"><circle cx="0" cy="3.5" r="10" fill="var(--good)" stroke="var(--panel)" stroke-width="2"/><path d="M-4.6 3.8l3.3 3.3 6-6.8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g>` : '';
+    const L = MP.dec(c).map(nm); els[i].setAttribute('aria-label', (i + 1) + '번 병. ' + (L.length ? '아래부터 ' + L.join(', ') + (L.length < 4 ? ', 빈자리 ' + (4 - L.length) + '층' : '') : '비었다') + (caps[i] ? '. 다 됐다' : ''));
+  });
+  capsOn = caps; marks(); goalCard(caps);
+  $('cnt').textContent = hist.length; $('cnt').classList.toggle('over', hist.length > par);
+  $('undoBtn').disabled = !hist.length || done; $('againBtn').disabled = !hist.length; $('hintBtn').disabled = done;
+}
+// 고른 병과 따를 수 있는 병 표시
+function marks() {
+  const hov = drag && drag.on ? drag.over : -1;
+  els.forEach((e, i) => {
+    e.classList.toggle('sel', i === sel); let o = '';
+    const can = sel >= 0 && i !== sel && MP.amount(st[sel], st[i], mixing()) > 0, H = geo[i].H;
+    e.classList.toggle('dim', sel >= 0 && i !== sel && !can);
+    if (mark && (mark.b === i || (mark.a === i && sel < 0))) o += `<rect class="ring on" x="${esc(-bw / 2 - 7)}" y="-5" width="${bw + 14}" height="${H + 10}" rx="16"/>`;
+    else if (can && hov === i) o += `<rect class="ring" x="${esc(-bw / 2 - 7)}" y="-4" width="${bw + 14}" height="${H + 9}" rx="16"/>`;
+    if (can) {
+      const a = MP.TOP[st[sel]], b = MP.TOP[st[i]], m = b && a !== b ? MP.mixOf(a, b) : 0, y = -12;
+      if (m) o += `<g class="bdg"><rect x="-24" y="${y - 10}" width="48" height="21" rx="10.5"/><path d="M-16.5 ${y + 0.5}h9M-12 ${y - 4}v9" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/><circle cx="11" cy="${y + 0.5}" r="8.5" fill="var(--p${m})"/><text x="11" y="${y + 0.8}" style="fill:var(--t${m});font-size:12px">${MP.CH[m]}</text></g>`;
+      else o += `<path class="arr" d="M-8 ${y - 5}h16l-8 10z"/>`;
+    }
+    e.querySelector('.over').innerHTML = o;
+  });
+}
+function goalCard(caps) {
+  const have = [0, 0, 0, 0, 0, 0, 0, 0]; st.forEach((c, i) => { if (caps[i]) have[MP.TOP[c]]++; });
+  const am = mixing() ? MP.amounts(st, goal) : { ok: true }, bad = am.ok ? 0 : am.over || am.short || 0, list = [];
+  for (const c of [1, 2, 3, 4, 5, 6, 7]) for (let k = 0; k < goal[c]; k++) list.push([c, k < have[c]]);
+  const w = list.length > 6 ? 23 : 26;
+  $('goals').innerHTML = list.map(([c, ok]) => `<svg width="${w}" height="38" viewBox="0 0 26 38"><path d="M4 4V30Q4 35 9 35H17Q22 35 22 30V4Z" fill="var(--p${c})" opacity="${ok ? 1 : 0.85}"/><path d="M4 4V30Q4 35 9 35H17Q22 35 22 30V4" fill="none" stroke="var(--glass)" stroke-width="1.6"/><rect x="2" y="2" width="22" height="4" rx="2" fill="var(--panel)" stroke="var(--glass)" stroke-width="1.4"/><text x="13" y="${ok || bad === c ? 16.5 : 20}" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" fill="var(--t${c})">${MP.CH[c]}</text>${ok ? '<circle cx="13" cy="32" r="7" fill="var(--good)" stroke="var(--panel)" stroke-width="1.5"/><path d="M9.8 32l2.4 2.4 4-4.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' : bad === c ? '<circle cx="13" cy="32" r="7" fill="var(--bad)" stroke="var(--panel)" stroke-width="1.5"/><path d="M13 28.4v4.2M13 35.2v.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>' : ''}</svg>`).join('');
+  $('goals').setAttribute('aria-label', '만들 병: ' + list.map(([c, ok]) => nm(c) + (ok ? ' 됨' : '')).join(', '));
+}
+
+// ---------- 따르기 ----------
+function pour(a, b) {
+  const r = MP.pour(st[a], st[b], mixing()); if (!r || done) return false;
+  stopJob(); endAnim(); mark = null;
+  const A = st[a], B = st[b]; hist.push(st.slice());
+  st = st.slice(); st[a] = r[0]; st[b] = r[1]; sel = -1; save();
+  done = MP.solved(st, goal);
+  if (calm.matches) { renderAll(); after(); return true; }
+  $('undoBtn').disabled = done; $('againBtn').disabled = false;
+  anim = { a, b, A, B, n: r[2], mix: r[3], t0: 0, dur: 235 };
+  els[b].querySelector('.over').innerHTML = ''; els.forEach((e, i) => { e.classList.toggle('sel', i === a); e.classList.remove('dim'); if (i !== b) e.querySelector('.over').innerHTML = ''; });
+  requestAnimationFrame(tick);
+  return true;
+}
+const clamp = v => Math.max(0, Math.min(1, v));
+function tick(t) {
+  if (!anim) return;
+  const m = anim; if (!m.t0) m.t0 = t;
+  const p = (t - m.t0) / m.dur; if (p >= 1) return endAnim();
+  const out = clamp((p - 0.06) / 0.56), inn = clamp((p - 0.32) / 0.6), ca = MP.TOP[m.A];
+  const s = runsOf(m.A); s[s.length - 1].h -= m.n * out; liquid(m.a, s.filter(r => r.h > 0.02), true);
+  const d = runsOf(m.B), top = d[d.length - 1];
+  if (m.mix) { top.h -= m.n; d.push({ c: m.mix, h: m.n + m.n * inn, from: top.c, mix: inn }); }
+  else if (top && top.c === ca) top.h += m.n * inn; else d.push({ c: ca, h: m.n * inn });
+  const D = d.filter(r => r.h > 0.02); liquid(m.b, D, true);
+  // 물줄기
+  const ga = geo[m.a], gb = geo[m.b], x1 = ga.x + (gb.x > ga.x ? bw / 2 : gb.x < ga.x ? -bw / 2 : 0), y1 = ga.y - 12, x2 = gb.x, y2 = gb.y + 2;
+  const fill = D.reduce((q, r) => q + r.h, 0) * lh, y3 = gb.y + gb.H - fill, e = clamp(p / 0.4) * 100, f = clamp((p - 0.5) / 0.45) * 100, str = $('stream');
+  str.setAttribute('d', `M${esc(x1)} ${esc(y1)}Q${esc((x1 + x2 * 2) / 3)} ${esc(Math.min(y1, y2) - 22)} ${esc(x2)} ${esc(y2)}L${esc(x2)} ${esc(Math.max(y3, y2 + 4))}`);
+  str.setAttribute('pathLength', 100); str.setAttribute('stroke-dasharray', `${esc(Math.max(0.1, e - f))} 200`); str.setAttribute('stroke-dashoffset', esc(-f));
+  str.setAttribute('stroke', `var(--p${ca})`); str.setAttribute('stroke-width', Math.min(9, bw * 0.17)); str.setAttribute('visibility', 'visible');
+  requestAnimationFrame(tick);
+}
+function endAnim() {
+  if (!anim) return; anim = null; const s = $('stream'); if (s) s.setAttribute('visibility', 'hidden');
+  renderAll(); after();
+}
+function after() {
+  tell(); if (idx === 0 || hist.length === 0) coach();
+  if (done) win();
+}
+function undo() {
+  if (done) return; endAnim(); stopJob(); if (!hist.length) return;
+  st = hist.pop(); sel = -1; mark = null; save(); renderAll(true); tell(); coach();
+}
+function again() {
+  if (!hist.length && !done) return; endAnim(); stopJob(); STDG.hideOverlay();
+  st = parse(mode, idx).st; hist = []; sel = -1; mark = null; done = false; hinted = false; save(); STDG.start(); renderAll(true); tell(); coach();
+}
+// 첫 판: 무엇을 누를지 테두리로 보여 준다
+function coach() {
+  if (idx !== 0 || done || hist.length) return;
+  const r = MP.solve(st, goal, mixing(), { max: 5000 }); if (r.path && r.path.length) { mark = { a: r.path[0][0], b: r.path[0][1] }; marks(); }
+}
+
+// ---------- 끝 ----------
+const starsOf = n => (n <= par ? 3 : n <= par + Math.max(1, Math.round(par * 0.25)) ? 2 : 1);
+function win() {
+  const n = hist.length, s = hinted ? Math.min(2, starsOf(n)) : starsOf(n), old = prog.stars[idx] || 0;
+  if (s > old) prog.stars[idx] = s;
+  store.set('prog:' + mode, prog); store.set('game:' + mode, null); STDG.finish({ win: true, score: s });
+  const last = idx === DATA[mode].length - 1;
+  const text = '★★★'.slice(0, s) + '☆☆☆'.slice(0, 3 - s) + '\n' + n + '번 따랐다. 가장 적은 횟수는 ' + par + '번.' + (hinted ? '\n힌트를 써서 별은 둘까지다.' : s < 3 ? '\n' + (n - par) + '번 줄이면 별 셋이다.' : '');
+  const here = idx, m = mode;
+  setTimeout(() => {
+    if (!done || idx !== here || mode !== m) return;
+    STDG.overlay((idx + 1) + '판을 풀었다', text, last ? [{ label: '판 고르기', primary: true, onClick: showPick }, { label: '다시', onClick: again }] : [{ label: '다음 판', primary: true, onClick: () => open(mode, idx + 1) }, { label: '다시', onClick: again }]);
+  }, calm.matches ? 100 : 420);
+}
+
+// ---------- 힌트: 지금 모양에서 가장 짧은 길의 다음 한 번 ----------
+function stopJob() { job = null; }
+function hint() {
+  if (done) return; endAnim(); stopJob(); sel = -1; mark = null; marks();
+  const list = [...hist, st];                                // 앞 모양일수록 길이 남아 있다: 반씩 좁혀 찾는다
+  job = { list, lo: -1, hi: list.length, k: list.length - 1, s: null, t0: performance.now(), unknown: false };
+  work();
+}
+function work() {
+  const j = job; if (!j) return;
+  if (!j.s) j.s = MP.solver(j.list[j.k], goal, mixing(), { max: 90000 });
+  const r = j.s.run(12);
+  if (r.done) {
+    j.s = null;
+    if (r.path) { if (j.k === j.list.length - 1) { job = null; return showHint(r.path); } j.lo = j.k; }
+    else { if (j.k === j.list.length - 1) j.unknown = !r.full; j.hi = j.k; }
+    if (j.hi - j.lo === 1) { job = null; return showBack(j.list.length - 1 - j.lo, j.unknown); }
+    j.k = (j.lo + j.hi) >> 1; if (j.k < 0) j.k = 0;
+  }
+  if (performance.now() - j.t0 > 160) say('길을 찾는 중…');
+  setTimeout(work, 0);
+}
+function showHint(path) {
+  hinted = true; save(); const [a, b] = path[0]; sel = a; mark = { a, b }; marks();
+  $('undoBtn').classList.remove('call');
+  say(reason(st[a], st[b]) + (path.length > 1 ? '' : ' 이것으로 끝난다.'), 'say');
+}
+function showBack(n, unknown) {
+  hinted = true; save(); $('undoBtn').classList.add('call');
+  const am = mixing() ? MP.amounts(st, goal) : { ok: true };
+  say(!am.ok ? trouble(am).replace('되돌리기를 누르자.', '되돌리기를 ' + n + '번 누르자.') : (unknown ? '여기서는 길이 잘 안 보인다. ' : '이대로는 어떻게 따라도 못 푼다. ') + '되돌리기를 ' + n + '번 누르면 길이 있다.', 'bad');
+}
+function reason(A, B) {
+  const r = MP.pour(A, B, mixing()), a = MP.TOP[A], b = MP.TOP[B], n = r[2], all = n === MP.RUN[A], under = all && MP.HT[A] > n ? MP.TOP[r[0]] : 0;
+  let t;
+  if (r[3]) t = `${J(nm(a), '을', '를')} ${nm(b)}에 따라 ${nm(r[3])} ${2 * n}층을 만든다.` + (MP.full(r[1]) ? ` ${nm(r[3])} 한 병이 찬다.` : '');
+  else if (b) t = MP.full(r[1]) ? `${J(nm(a), '을', '를')} 모으면 한 병이 찬다.` : `${nm(a)}끼리 모은다.`;
+  else t = `${J(nm(a), '을', '를')} 빈 병에 덜어 놓는다.`;
+  if (under) t += ` 그러면 아래 ${J(nm(under), '이', '가')} 드러난다.`; else if (!r[0] && b) t += ' 병 하나가 비어 쓸 수 있다.';
+  return t;
+}
+
+// ---------- 누르고 끌기 ----------
+const where = e => { const r = board.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return geo.findIndex(g => Math.abs(x - g.x) <= g.slot / 2 && y >= g.y - LIFT && y < g.y + g.H + 12); };
+function choose(i) {
+  if (!st[i]) { sel = -1; marks(); shake(i); return say('빈 병이다. 물감이 든 병부터 고르자.'); }
+  if (capsOn[i] && !(mixing() && MP.TOP[st[i]] <= 3)) { sel = -1; marks(); shake(i); return say('다 된 병이다.'); }
+  stopJob(); if (mark && mark.a !== i) { mark = null; if (idx === 0) { sel = i; coach(); } }
+  sel = i; marks();
+  const some = st.some((c, k) => k !== i && MP.amount(st[i], c, mixing()) > 0);
+  if (!some) return say(J(nm(MP.TOP[st[i]]), '을', '를') + ' 따를 곳이 없다.');
+  if (idx > 0 || hist.length) say(nm(MP.TOP[st[i]]) + ' ' + MP.RUN[st[i]] + '층. 어디에 따를까?');
+}
+function shake(i) { const e = els[i]; e.classList.remove('shake'); void e.getBoundingClientRect(); e.classList.add('shake'); setTimeout(() => e.classList.remove('shake'), 230); }
+function cannot(a, b) { // 왜 못 따르는가
+  const A = MP.TOP[st[a]], B = MP.TOP[st[b]];
+  if (MP.HT[st[b]] === 4) return '가득 찬 병에는 따를 수 없다.';
+  if (!mixing()) return nm(B) + ' 위에는 ' + J(nm(B), '만', '만') + ' 따를 수 있다.';
+  return (B > 3 ? J(nm(B), '은', '는') : J(nm(A), '은', '는')) + ' 섞인 색이라 다시 섞이지 않는다.';
+}
+function tapBottle(i) {
+  if (done || i < 0) return; endAnim(); if (done) return;
+  if (sel < 0) return choose(i);
+  if (i === sel) { if (mark && mark.a === i) return; sel = -1; marks(); return tell(); }   // 힌트가 들어 올린 병은 다시 눌러도 그대로 들고 있는다
+  if (pour(sel, i)) return;
+  const why = cannot(sel, i); shake(i);
+  if (st[i] && !(capsOn[i] && MP.TOP[st[i]] > 3)) { choose(i); } else { sel = -1; marks(); }
+  say(why);
+}
+area.addEventListener('pointerdown', e => {
+  if (e.button || drag) return; const i = where(e); if (i < 0) { if (sel >= 0) { sel = -1; marks(); tell(); } return; }
+  e.preventDefault(); const was = sel; tapBottle(i);
+  if (sel === i && (was !== i || (mark && mark.a === i))) { drag = { id: e.pointerId, i, x: e.clientX, y: e.clientY, on: false, over: -1 }; try { area.setPointerCapture(e.pointerId); } catch (_) { /* 시험용 이벤트 */ } }
+});
+area.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.on && Math.hypot(dx, dy) > 9) { drag.on = true; els[drag.i].classList.add('drag'); board.insertBefore(els[drag.i], $('stream')); }
+  if (!drag.on) return;
+  els[drag.i].querySelector('.in').style.transform = `translate(${dx}px,${dy - 13}px)`;
+  const o = where(e), v = o >= 0 && o !== drag.i ? o : -1; if (v !== drag.over) { drag.over = v; marks(); }
+});
+function drop(e, ok) {
+  if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if (!d.on) return;
+  const el = els[d.i]; el.classList.remove('drag'); el.querySelector('.in').style.transform = '';
+  const o = ok ? where(e) : -1;
+  if (o >= 0 && o !== d.i) { if (!pour(d.i, o)) { const why = cannot(d.i, o); shake(o); sel = -1; marks(); say(why); } } else { sel = -1; marks(); tell(); }
+}
+area.addEventListener('pointerup', e => drop(e, true));
+area.addEventListener('pointercancel', e => drop(e, false));
+
+// ---------- 판 고르는 창 ----------
+function showPick() {
+  endAnim(); const S = prog.stars, n = DATA[mode].length; let sum = 0;
+  $('grid').innerHTML = DATA[mode].map((_, i) => { const s = S[i] || 0; sum += s; return `<button data-i="${i}"${i === idx ? ' class="cur"' : ''} aria-label="${i + 1}판${s ? ', 별 ' + s + '개' : ''}">${i + 1}<i class="${s ? 'has' : ''}">${'★★★'.slice(0, s) + '☆☆☆'.slice(s)}</i></button>`; }).join('');
+  $('pickT').textContent = mixing() ? '새 규칙 판' : '원래 규칙 판'; $('pickS').textContent = '★ ' + sum + ' / ' + n * 3;
+  $('pick').classList.add('show'); const c = $('grid').querySelector('.cur'); if (c) $('grid').scrollTop = c.offsetTop - $('grid').offsetTop - 120;
+}
+const hidePick = () => $('pick').classList.remove('show');
+$('grid').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { hidePick(); open(mode, +b.dataset.i); } });
+$('pickX').onclick = hidePick; $('pick').addEventListener('click', e => { if (e.target === $('pick')) hidePick(); });
+
+$('newBtn').onclick = $('stageBtn').onclick = showPick;
+$('prevBtn').onclick = () => open(mode, idx - 1); $('nextBtn').onclick = () => open(mode, idx + 1);
+$('undoBtn').onclick = undo; $('againBtn').onclick = again; $('hintBtn').onclick = hint;
+$('letters').checked = letters; $('letters').onchange = e => { letters = e.target.checked; store.set('letters', letters); endAnim(); renderAll(true); };
+$('modeSeg').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.m === mode) return; save(); open(b.dataset.m, store.get('prog:' + b.dataset.m, { cur: 0 }).cur || 0, true); };
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Escape') { hidePick(); if (sel >= 0) { sel = -1; marks(); tell(); } return; }
+  if (document.querySelector('.overlay.show') || $('pick').classList.contains('show')) return;
+  if (/^[1-9]$/.test(e.key)) { const i = +e.key - 1; if (i < st.length) tapBottle(i); }
+  else if (e.key === 'z' || e.key === 'Z' || e.key === 'ㅋ') undo(); else if (e.key === 'h' || e.key === 'H' || e.key === 'ㅗ') hint();
+});
+let rz = 0; window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { endAnim(); layout(); }); });
+
+STDG.init(SLUG);
+{ const m = store.get('mode', 'new') === 'old' ? 'old' : 'new'; open(m, store.get('prog:' + m, { cur: 0 }).cur || 0, true); }
+</script>
+</body>
+</html>

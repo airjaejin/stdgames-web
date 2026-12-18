@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>다섯 줄 맞추기 · STDGames</title>
+<meta name="claude:search" content="다섯 줄 맞추기: 생각하는 퍼즐. 규칙: 공을 옮겨 같은 색 다섯 개를 한 줄로 만들면 사라진다. 옮길 때마다 공이 늘어난다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .rule { word-break: keep-all; }
+  .nexts { display: flex; gap: 4px; justify-content: center; align-items: center; height: 27px; }
+  .nexts i { width: 21px; height: 21px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; box-shadow: inset -2px -2px 3px rgba(0,0,0,.25); font-style: normal; font-size: 13px; line-height: 1; color: #fff; }
+  .nexts i.dk { color: #1a1c1f; }
+  .phase { text-align: center; font-size: 13px; color: var(--muted); margin: -6px 0 6px; min-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .phase.why { color: var(--ink); font-weight: 600; }
+  .controls { margin: 8px 0; }
+  .btn b { font-variant-numeric: tabular-nums; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>다섯 줄 맞추기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">공을 옮겨 같은 색 다섯 개를 한 줄로 만들면 사라진다. 옮길 때마다 공이 늘어난다.</p>
+  <div class="hud">
+    <div class="stat"><b id="score">0</b><span>점수</span></div>
+    <div class="stat"><div class="nexts" id="nexts"></div><span>다음 공</span></div>
+    <div class="stat"><b id="best">-</b><span>최고</span></div>
+  </div>
+  <div class="phase" id="phase"></div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="controls">
+    <button class="btn" id="hintBtn">힌트</button>
+    <button class="btn" id="undoBtn">되돌리기 <b id="undoLeft">3</b></button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>공을 누르면 골라지고(통통 튐), 빈 칸을 누르면 그리로 옮겨 간다. 다른 공을 누르면 그 공으로 바뀐다.</li>
+      <li>공은 위·아래·왼쪽·오른쪽으로 빈 칸을 따라서만 갈 수 있다. 길이 막혀 있으면 못 간다. 공을 고르면 갈 수 있는 칸에 작은 점이 보인다.</li>
+      <li>같은 색 공이 가로, 세로, 대각선으로 다섯 개 이상 이어지면 사라지고 점수를 얻는다. 길수록 점수가 크다(5개 10점, 6개 24점, 7개 42점...).</li>
+      <li>옮겨서 줄이 생기지 않으면 새 공 세 개가 빈 칸에 나온다. 다음에 나올 색은 위의 '다음 공'에 미리 보인다. 새 공이 줄을 만들어도 사라진다.</li>
+      <li>판이 공으로 꽉 차면 끝.</li>
+      <li>힌트는 둘 만한 한 수와 그 까닭을 보여 준다. 되돌리기는 한 판에 세 번, 바로 앞 한 수만 된다.</li>
+      <li>PC에서는 화살표로 칸을 옮기고 스페이스나 엔터로 누른다. H는 힌트, Z는 되돌리기.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+// 다섯 줄 맞추기 엔진. 판은 길이 81 배열, -1 빈 칸, 0..6 색.
+var FL = (function () {
+  var N = 9, COLORS = 7;
+  function empties(b) { var e = []; for (var i = 0; i < b.length; i++) if (b[i] < 0) e.push(i); return e; }
+  // a에서 b까지 빈 칸을 지나는 가장 짧은 길(a, ..., b) 또는 null
+  function path(b, a, t) {
+    if (b[t] >= 0) return null;
+    var prev = new Array(N * N).fill(-2); prev[a] = -1;
+    var q = [a], h = 0;
+    while (h < q.length) {
+      var c = q[h++]; if (c === t) break;
+      var x = c % N, y = (c - x) / N;
+      var nb = [];
+      if (x > 0) nb.push(c - 1); if (x < N - 1) nb.push(c + 1); if (y > 0) nb.push(c - N); if (y < N - 1) nb.push(c + N);
+      for (var k = 0; k < nb.length; k++) { var d = nb[k]; if (prev[d] === -2 && b[d] < 0) { prev[d] = c; q.push(d); } }
+    }
+    if (prev[t] === -2) return null;
+    var p = []; for (var c2 = t; c2 !== -1; c2 = prev[c2]) p.push(c2);
+    return p.reverse();
+  }
+  function reachable(b, a) {
+    var seen = new Array(N * N).fill(false); seen[a] = true; var q = [a], out = [];
+    while (q.length) {
+      var c = q.pop(), x = c % N, y = (c - x) / N;
+      var nb = [];
+      if (x > 0) nb.push(c - 1); if (x < N - 1) nb.push(c + 1); if (y > 0) nb.push(c - N); if (y < N - 1) nb.push(c + N);
+      for (var k = 0; k < nb.length; k++) { var d = nb[k]; if (!seen[d] && b[d] < 0) { seen[d] = true; out.push(d); q.push(d); } }
+    }
+    return out;
+  }
+  var DIRS = [[1, 0], [0, 1], [1, 1], [1, -1]];
+  // 칸 i를 지나는 같은 색 5개 이상 줄의 칸들
+  function linesAt(b, i) {
+    var col = b[i], out = [];
+    if (col < 0) return out;
+    var x0 = i % N, y0 = (i - x0) / N;
+    for (var d = 0; d < 4; d++) {
+      var dx = DIRS[d][0], dy = DIRS[d][1], run = [i];
+      for (var s = 1; ; s++) { var x = x0 + dx * s, y = y0 + dy * s; if (x < 0 || y < 0 || x >= N || y >= N || b[y * N + x] !== col) break; run.push(y * N + x); }
+      for (var s2 = 1; ; s2++) { var x2 = x0 - dx * s2, y2 = y0 - dy * s2; if (x2 < 0 || y2 < 0 || x2 >= N || y2 >= N || b[y2 * N + x2] !== col) break; run.push(y2 * N + x2); }
+      if (run.length >= 5) for (var k = 0; k < run.length; k++) if (out.indexOf(run[k]) < 0) out.push(run[k]);
+    }
+    return out;
+  }
+  function linesAtMany(b, cells) {
+    var out = [];
+    cells.forEach(function (i) { linesAt(b, i).forEach(function (j) { if (out.indexOf(j) < 0) out.push(j); }); });
+    return out;
+  }
+  function points(n) { return n < 5 ? 0 : 2 * n * (n - 4); }
+  function nextColors(rng) { return [0, 0, 0].map(function () { return Math.floor(rng() * COLORS); }); }
+  // 색들을 빈 칸에 놓는다. 놓은 칸 목록
+  function spawn(b, cols, rng) {
+    var placed = [];
+    for (var k = 0; k < cols.length; k++) {
+      var e = empties(b); if (!e.length) break;
+      var i = e[Math.floor(rng() * e.length)]; b[i] = cols[k]; placed.push(i);
+    }
+    return placed;
+  }
+  return { N: N, COLORS: COLORS, empties: empties, path: path, reachable: reachable, linesAt: linesAt, linesAtMany: linesAtMany, points: points, nextColors: nextColors, spawn: spawn };
+})();
+if (typeof module !== 'undefined') module.exports = FL;
+</script>
+<script>
+'use strict';
+STDG.init('five-lines');
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
+const N = FL.N;
+let rng, board, score, next, sel = -1, busy = false, over = false, gameId = 0;
+// 그리기용 상태
+let mover = null;      // {col, x, y} 옮겨 가는 공
+const scaleOf = {};    // 칸 -> 크기 배율 (터지기·나오기)
+let selT0 = 0, reach = [];
+let undoSnap = null, undoLeft = 3, hintMove = null, why = '', cur = -1;
+const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CNAME = ['빨강', '파랑', '초록', '노랑', '보라', '주황', '청록'];
+const GLY = ['●', '■', '▲', '◆', '▬', '○', '✚'];   // 색만으로 가리지 않게 공마다 무늬
+
+function bestVal() { const b = STDG.stats().best; return b == null ? '-' : b; }
+function hud() {
+  $('score').textContent = score;
+  $('best').textContent = bestVal();
+  $('nexts').innerHTML = next.map(c => '<i class="' + (c === 3 ? 'dk' : '') + '" style="background:' + colors.ball[c] + '" aria-label="' + CNAME[c] + '">' + GLY[c] + '</i>').join('');
+  const ph = $('phase');
+  ph.textContent = why || (over ? '' : sel >= 0 ? '옮길 빈 칸을 누르세요' : '옮길 공을 누르세요');
+  ph.classList.toggle('why', !!why);
+  $('undoLeft').textContent = undoLeft;
+  $('undoBtn').disabled = busy || !undoSnap || undoLeft <= 0;
+  $('hintBtn').disabled = busy || over;
+}
+// 같은 색이 지나는 가장 긴 줄 (칸 t에 col을 놓았다고 칠 때). from 칸은 비었다고 본다
+const LDIR = [[1, 0], [0, 1], [1, 1], [1, -1]];
+function runAt(b, t, col, from) {
+  let best = 0, open = 0;
+  const x0 = t % N, y0 = (t - x0) / N;
+  for (const [dx, dy] of LDIR) {
+    let n = 1, o = 0;
+    for (const sg of [1, -1]) {
+      for (let s = 1; ; s++) {
+        const x = x0 + dx * s * sg, y = y0 + dy * s * sg, i = y * N + x;
+        if (x < 0 || y < 0 || x >= N || y >= N) break;
+        if (i !== from && b[i] === col) { n++; continue; }
+        if (b[i] < 0 || i === from) o++;
+        break;
+      }
+    }
+    if (n > best || (n === best && o > open)) { best = n; open = o; }
+  }
+  return { n: best, open };
+}
+// 힌트: 가장 긴 줄을 만드는 한 수와 까닭
+function findHint() {
+  let best = null;
+  for (let i = 0; i < N * N; i++) {
+    if (board[i] < 0) continue;
+    const here = runAt(board, i, board[i], -1).n;
+    for (const t of FL.reachable(board, i)) {
+      const r = runAt(board, t, board[i], i);
+      const v = (r.n >= 5 ? 100 : r.n * 10 + r.open * 3) - here * 4;
+      if (!best || v > best.v) best = { v, from: i, to: t, n: r.n, here };
+    }
+  }
+  return best;
+}
+function showHint() {
+  if (busy || over) return;
+  const h = findHint();
+  if (!h) { why = '옮길 수 있는 공이 없다.'; hud(); return; }
+  sel = h.from; selT0 = performance.now(); reach = FL.reachable(board, h.from); hintMove = h;
+  const nm = CNAME[board[h.from]] + ' 공';
+  why = h.n >= 5 ? nm + '을 점선 칸에 두면 ' + h.n + '개가 이어져 사라진다.'
+    : nm + '을 점선 칸에 두면 같은 색 ' + h.n + '개가 이어진다.';
+  hud(); bounce();
+}
+function undo() {
+  if (busy || !undoSnap || undoLeft <= 0) return;
+  board = undoSnap.board; score = undoSnap.score; next = undoSnap.next; over = false;
+  undoSnap = null; undoLeft--; sel = -1; reach = []; why = ''; hintMove = null;
+  STDG.hideOverlay(); hud(); draw();
+}
+
+function newGame() {
+  gameId++;
+  rng = STDG.rng(Date.now() ^ Math.floor(Math.random() * 1e9));
+  board = new Array(N * N).fill(-1);
+  score = 0; sel = -1; busy = false; over = false; mover = null; reach = [];
+  undoSnap = null; undoLeft = 3; why = ''; hintMove = null;
+  for (const k in scaleOf) delete scaleOf[k];
+  STDG.hideOverlay();
+  const start = [];
+  for (let k = 0; k < 5; k++) start.push(Math.floor(rng() * FL.COLORS));
+  // 처음 공 다섯 개 (줄이 생기지 않음: 다섯 개가 다 한 줄일 확률은 무시할 만큼 작지만 확인)
+  FL.spawn(board, start, rng);
+  next = FL.nextColors(rng);
+  STDG.start(); hud(); draw();
+}
+
+const tick = () => new Promise(r => requestAnimationFrame(r));
+async function animate(ms, fn) {
+  if (RM) ms = 1;
+  const t0 = performance.now(), my = gameId;
+  for (;;) { await tick(); if (my !== gameId) throw new Error('stale'); const p = Math.min(1, (performance.now() - t0) / ms); fn(p); draw(); if (p >= 1) break; }
+}
+
+async function moveTo(t) {
+  const p = FL.path(board, sel, t);
+  if (!p) { STDG.toast('길이 막혀 있습니다'); return; }
+  undoSnap = { board: board.slice(), score, next: next.slice() };
+  busy = true; why = ''; hintMove = null; hud();
+  const from = sel, col = board[from];
+  board[from] = -1; sel = -1; reach = [];
+  mover = { col, x: from % N, y: Math.floor(from / N) };
+  const stepMs = Math.min(42, 240 / Math.max(1, p.length - 1));   // 긴 길도 0.25초 안에
+  await animate(stepMs * (p.length - 1), q => {
+    const f = q * (p.length - 1), k = Math.min(p.length - 2, Math.floor(f)), r = f - k;
+    const a = p[k], b = p[k + 1];
+    mover.x = (a % N) + ((b % N) - (a % N)) * r;
+    mover.y = Math.floor(a / N) + (Math.floor(b / N) - Math.floor(a / N)) * r;
+  });
+  mover = null; board[t] = col;
+  const cleared = FL.linesAt(board, t);
+  if (cleared.length) { await pop(cleared); }
+  else {
+    const placed = FL.spawn(board, next, rng);
+    next = FL.nextColors(rng);
+    placed.forEach(i => scaleOf[i] = 0);
+    hud();
+    await animate(200, q => placed.forEach(i => scaleOf[i] = q < 1 ? q * (1.15 - 0.15 * q) : 1));
+    placed.forEach(i => delete scaleOf[i]);
+    const c2 = FL.linesAtMany(board, placed);
+    if (c2.length) await pop(c2);
+    if (!FL.empties(board).length) { busy = false; return end(); }
+  }
+  busy = false; hud(); draw();
+}
+
+async function pop(cells) {
+  const gain = FL.points(cells.length);
+  await animate(220, q => cells.forEach(i => scaleOf[i] = q < 0.3 ? 1 + q * 0.6 : Math.max(0, 1.18 * (1 - (q - 0.3) / 0.7))));
+  cells.forEach(i => { board[i] = -1; delete scaleOf[i]; });
+  score += gain; hud();
+  STDG.toast(cells.length + '개 줄! +' + gain);
+}
+
+function end() {
+  over = true; hud(); draw();
+  STDG.finish({ win: false, score });
+  const old = STDG.stats().best;
+  const isNew = STDG.best(score, 'high');
+  hud();
+  setTimeout(() => STDG.overlay('판이 꽉 찼습니다', '점수 ' + score + (isNew ? '\n새 최고 기록입니다.' : '\n최고 ' + old), [
+    { label: '판 보기' }, ...(undoSnap && undoLeft > 0 ? [{ label: '되돌리기', onClick: undo }] : []), { label: '다시', primary: true, onClick: newGame },
+  ]), 400);
+}
+
+function tap(i) {
+  if (busy || over) return;
+  if (why) { why = ''; }
+  if (hintMove && board[i] >= 0 && i !== hintMove.from) hintMove = null;
+  if (board[i] >= 0) {
+    if (sel === i) { sel = -1; reach = []; }
+    else { sel = i; selT0 = performance.now(); reach = FL.reachable(board, i); if (!reach.length) STDG.toast('이 공은 갈 곳이 없습니다'); }
+    hud(); bounce(); return;
+  }
+  if (sel >= 0) moveTo(i).catch(e => { if (e.message !== 'stale') throw e; });
+}
+
+// ---------- 그리기 ----------
+let colors = { ball: [] }, S = 300, dpr = 1;
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  ['--panel', '--line', '--ink', '--muted', '--bg', '--accent'].forEach(k => colors[k] = cs.getPropertyValue(k).trim());
+  colors.ball = [1, 2, 3, 4, 5, 6, 7].map(k => cs.getPropertyValue('--c' + k).trim());
+  if (next) hud();
+}
+function resize() {
+  const w = Math.min(area.clientWidth || 320, 520);
+  // 판과 아래 단추가 한 화면에 들도록 높이에 맞춘다
+  const ctl = document.querySelector('.controls');
+  const room = innerHeight - (area.getBoundingClientRect().top + scrollY) - (ctl ? ctl.offsetHeight + 16 : 60) - 4;
+  S = Math.max(270, Math.floor(Math.min(w, room))); dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.style.width = S + 'px'; cv.style.height = S + 'px';
+  cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
+  draw();
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function ball(cx, cy, r, col) {
+  if (r <= 0.5) return;
+  ctx.fillStyle = colors.ball[col]; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.05, cx, cy, r);
+  g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(0.45, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.22)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  mark(col, cx, cy, r * 0.42);
+}
+// 색마다 다른 무늬 (색을 가리기 어려운 사람용)
+function mark(c, x, y, s) {
+  ctx.fillStyle = ctx.strokeStyle = c === 3 ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.8)'; ctx.lineWidth = s * 0.4;
+  ctx.beginPath();
+  if (c === 0) { ctx.arc(x, y, s * 0.55, 0, 7); ctx.fill(); }
+  else if (c === 1) ctx.fillRect(x - s * 0.5, y - s * 0.5, s, s);
+  else if (c === 2) { ctx.moveTo(x, y - s * 0.65); ctx.lineTo(x + s * 0.62, y + s * 0.45); ctx.lineTo(x - s * 0.62, y + s * 0.45); ctx.fill(); }
+  else if (c === 3) { ctx.moveTo(x, y - s * 0.7); ctx.lineTo(x + s * 0.6, y); ctx.lineTo(x, y + s * 0.7); ctx.lineTo(x - s * 0.6, y); ctx.fill(); }
+  else if (c === 4) ctx.fillRect(x - s * 0.7, y - s * 0.22, s * 1.4, s * 0.44);
+  else if (c === 5) { ctx.arc(x, y, s * 0.5, 0, 7); ctx.stroke(); }
+  else { ctx.fillRect(x - s * 0.65, y - s * 0.18, s * 1.3, s * 0.36); ctx.fillRect(x - s * 0.18, y - s * 0.65, s * 0.36, s * 1.3); }
+}
+function draw() {
+  if (!board) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, S, S);
+  const cell = S / N;
+  ctx.fillStyle = colors['--line']; rr(0, 0, S, S, 10); ctx.fill();
+  for (let i = 0; i < N * N; i++) {
+    const x = (i % N) * cell, y = Math.floor(i / N) * cell;
+    ctx.fillStyle = colors['--panel']; rr(x + 1.5, y + 1.5, cell - 3, cell - 3, cell * 0.14); ctx.fill();
+  }
+  ctx.fillStyle = colors['--muted'];
+  for (const i of reach) { ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.arc((i % N + 0.5) * cell, (Math.floor(i / N) + 0.5) * cell, cell * 0.08, 0, Math.PI * 2); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  const t = performance.now();
+  for (let i = 0; i < N * N; i++) {
+    if (board[i] < 0) continue;
+    let cx = (i % N + 0.5) * cell, cy = (Math.floor(i / N) + 0.5) * cell, r = cell * 0.38;
+    if (scaleOf[i] !== undefined) r *= scaleOf[i];
+    if (i === sel) {
+      cy -= Math.abs(Math.sin((t - selT0) / 160)) * cell * 0.12;
+      ctx.strokeStyle = colors['--accent']; ctx.lineWidth = 2.5; rr((i % N) * cell + 2.5, Math.floor(i / N) * cell + 2.5, cell - 5, cell - 5, cell * 0.14); ctx.stroke();
+    }
+    ball(cx, cy, r, board[i]);
+  }
+  if (hintMove && sel === hintMove.from) {
+    const i = hintMove.to; ctx.strokeStyle = colors['--accent']; ctx.lineWidth = 3; ctx.setLineDash([5, 4]);
+    rr((i % N) * cell + 3, Math.floor(i / N) * cell + 3, cell - 6, cell - 6, cell * 0.14); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (cur >= 0) {
+    ctx.strokeStyle = colors['--ink']; ctx.lineWidth = 2;
+    rr((cur % N) * cell + 1, Math.floor(cur / N) * cell + 1, cell - 2, cell - 2, cell * 0.16); ctx.stroke();
+  }
+  if (mover) ball((mover.x + 0.5) * cell, (mover.y + 0.5) * cell, cell * 0.38, mover.col);
+}
+let braf = 0;
+function bounce() {
+  if (braf) return;
+  const f = () => { braf = 0; if (!busy) draw(); if (sel >= 0) braf = requestAnimationFrame(f); };
+  braf = requestAnimationFrame(f);
+}
+
+// ---------- 입력 ----------
+area.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  const rect = cv.getBoundingClientRect();
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  const c = Math.floor(x / (S / N)), r = Math.floor(y / (S / N));
+  cur = -1;
+  if (r >= 0 && r < N && c >= 0 && c < N) tap(r * N + c);
+});
+$('hintBtn').onclick = showHint;
+$('undoBtn').onclick = undo;
+document.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('button, summary, a, input')) return;
+  const d = { ArrowUp: -N, ArrowDown: N, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (d) {
+    e.preventDefault();
+    if (cur < 0) cur = sel >= 0 ? sel : 40;
+    else { const x = cur % N + (d === 1 ? 1 : d === -1 ? -1 : 0), y = Math.floor(cur / N) + (d === N ? 1 : d === -N ? -1 : 0); if (x >= 0 && x < N && y >= 0 && y < N) cur = y * N + x; }
+    if (!busy) draw();
+  } else if ((e.key === ' ' || e.key === 'Enter') && cur >= 0) { e.preventDefault(); tap(cur); if (!busy) draw(); }
+  else if (e.key === 'h' || e.key === 'H') showHint();
+  else if (e.key === 'z' || e.key === 'Z') undo();
+});
+area.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+$('newBtn').onclick = newGame;
+
+readColors();
+if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); const f = () => { readColors(); draw(); }; mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }
+window.addEventListener('resize', resize);
+newGame(); resize();
+</script>
+</body>
+</html>

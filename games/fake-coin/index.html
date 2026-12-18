@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가짜 동전 찾기 · STDGames</title>
+<meta name="claude:search" content="가짜 동전 찾기: 생각 퀴즈. 규칙: 무게가 다른 동전 하나를 정해진 횟수만 저울에 달아 찾는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .modes { display: flex; justify-content: center; margin: 0 0 8px; } .modes .seg button { font-size: 14px; padding: 6px 14px; min-height: 40px; }
+  .task { display: flex; align-items: center; gap: 6px; max-width: 420px; margin: 0 auto 6px; min-height: 66px; } .task > button { width: 44px; height: 52px; flex: none; border: 0; background: none; font-size: 26px; color: var(--accent); cursor: pointer; padding: 0; } .task > button:disabled { visibility: hidden; }
+  .task div { flex: 1; text-align: center; word-break: keep-all; line-height: 1.4; } .task b { font-size: 17px; } .task b i { font-style: normal; color: var(--good); } .task span { display: block; font-size: 14px; color: var(--muted); }
+  .scale { position: relative; height: 158px; max-width: 400px; margin: 0 auto; --a: 0deg; --d: 0px; } .scale > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .scale .beam { transform: rotate(var(--a)); transform-origin: 180px 20px; transition: transform .25s cubic-bezier(.3,1.4,.6,1); }
+  .pan { position: absolute; top: 20px; width: 43%; height: 116px; cursor: pointer; touch-action: manipulation; transition: transform .25s cubic-bezier(.3,1.4,.6,1); border: 0; padding: 0; background: none; } .pan.l { left: 1%; transform: translateY(var(--d)); } .pan.r { right: 1%; transform: translateY(calc(var(--d) * -1)); }
+  .pan svg.rope { position: absolute; inset: 0; width: 100%; height: 100%; } .pan .plate { position: absolute; left: 0; right: 0; bottom: 0; height: 9px; border-radius: 3px 3px 10px 10px; background: var(--scaleInk); } .pan .hold { position: absolute; left: 2px; right: 2px; bottom: 10px; display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: 3px; } .pan .hold.many { left: -2px; right: -2px; gap: 2px; }
+  .pan.on::before { content: ''; position: absolute; inset: 30px -2px -7px; border: 2px dashed var(--accent); border-radius: 12px; opacity: .75; } .pan .here { position: absolute; left: 0; right: 0; bottom: 34px; text-align: center; font-size: 13px; color: var(--accent); pointer-events: none; }
+  .wrap { --scaleInk: #5f6670; } @media (prefers-color-scheme: dark) { .wrap { --scaleInk: #a5adb8; } }
+  .coin { width: 42px; height: 42px; border: 0; background: none; padding: 0; cursor: pointer; touch-action: none; border-radius: 50%; flex: none; -webkit-tap-highlight-color: transparent; } .coin svg { width: 100%; height: 100%; display: block; overflow: visible; } .pan .coin { width: 33px; height: 33px; } .pan .hold.many .coin { width: 30px; height: 30px; }
+  .coin.sel { box-shadow: 0 0 0 4px var(--accent); } .coin.dim { opacity: .38; } .coin.fake { box-shadow: 0 0 0 4px var(--bad); } .coin.good { box-shadow: 0 0 0 4px var(--good); } .coin.pop { animation: pop .2s ease-out; }
+  .pool { display: grid; gap: 5px; justify-content: center; margin: 8px auto 4px; } .hole { width: 42px; height: 42px; border-radius: 50%; border: 1.5px dashed var(--line); box-sizing: border-box; }
+  .status { text-align: center; font-size: 15px; min-height: 44px; display: flex; align-items: center; justify-content: center; margin: 2px auto 0; max-width: 420px; word-break: keep-all; line-height: 1.45; } .legend { text-align: center; font-size: 13px; color: var(--muted); min-height: 18px; margin: 0 0 6px; word-break: keep-all; }
+  .btnrow { display: flex; gap: 7px; max-width: 420px; margin: 0 auto; } .btnrow .btn { flex: 1; padding: 0 2px; white-space: nowrap; font-size: 15px; } .btnrow .btn.primary { flex: 1.25; }
+  .hist { max-width: 420px; margin: 8px auto 0; display: grid; gap: 4px; } .hist div { display: grid; grid-template-columns: 22px 1fr 24px 1fr; align-items: center; font-size: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 2px 8px; font-variant-numeric: tabular-nums; } .hist i { font-style: normal; color: var(--muted); font-size: 13px; } .hist b { text-align: center; font-size: 17px; } .hist span:nth-child(2) { text-align: right; }
+  .after { max-width: 420px; margin: 10px auto 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14.5px; word-break: keep-all; line-height: 1.55; } .after h3 { margin: 0 0 4px; font-size: 16px; } .after p { margin: 4px 0; } .after .g { color: var(--good); } .after .b { color: var(--bad); }
+  .scale, .pool, .status, .legend, .ghost { user-select: none; -webkit-user-select: none; }
+  .ghost { position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -50%) scale(1.15); }
+  @keyframes pop { from { transform: scale(.75); } to { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .coin.pop { animation: none; } .scale .beam, .pan { transition: none; } }
+  @media (max-height: 700px) { .rule { margin-bottom: 6px; } .modes { margin-bottom: 4px; } .task { margin-bottom: 2px; min-height: 60px; } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>가짜 동전 찾기</h1>
+  <button class="icon-btn" id="newBtn">처음부터</button>
+</div>
+<div class="wrap">
+  <p class="rule">무게가 다른 동전 하나를 정해진 횟수만 저울에 달아 찾는다.</p>
+  <div class="modes"><div class="seg" id="modeSeg"><button data-m="stage">단계</button><button data-m="day">오늘</button><button data-m="free">새 문제</button></div></div>
+  <div class="task"><button id="prev" aria-label="앞 단계">‹</button><div><b id="title"></b><span id="desc"></span></div><button id="next" aria-label="다음 단계">›</button></div>
+  <div class="scale" id="scale">
+    <svg viewBox="0 0 360 158" preserveAspectRatio="none" aria-hidden="true"><path d="M180 20 V150 M150 152 H210" stroke="var(--scaleInk)" stroke-width="6" stroke-linecap="round" fill="none"/><g class="beam"><path d="M81 20 H279" stroke="var(--scaleInk)" stroke-width="6" stroke-linecap="round"/></g><circle cx="180" cy="20" r="7" fill="var(--scaleInk)"/></svg>
+    <div class="pan l" data-p="L" role="button" tabindex="0"></div><div class="pan r" data-p="R" role="button" tabindex="0"></div>
+  </div>
+  <div class="status" id="status" aria-live="polite"></div>
+  <div class="pool" id="pool"></div>
+  <div class="legend" id="legend"></div>
+  <div class="btnrow" id="btns"></div>
+  <div class="after" id="after" hidden></div>
+  <div class="hist" id="hist"></div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>담을 접시를 누르고 동전을 누르면 그 접시에 올라간다. 끌어서 옮겨도 된다. 접시의 동전을 누르면 내려온다.</li>
+      <li><b>달기</b>를 누르면 저울이 한 번 줄어든다. 동전의 색이 바뀌어 무엇을 알게 됐는지 보여 준다.</li>
+      <li>저울은 늘 <b>가장 까다로운 쪽</b>으로 기운다. 그래서 운으로는 찾을 수 없고, 어떻게 기울어도 찾을 수 있게 달아야 한다.</li>
+      <li>저울 한 번의 결과는 왼쪽, 평형, 오른쪽 셋이다. 그래서 한 번이면 3가지, 두 번이면 9가지, 세 번이면 27가지까지 가른다. 남은 경우를 셋으로 고르게 나누는 것이 열쇠다.</li>
+      <li>되돌리기와 힌트는 몇 번이든 쓸 수 있다. 쓰지 않고 풀면 단계에 별이 붙는다.</li>
+    </ul>
+    <p style="margin:10px 0 4px;font-weight:600">동전 표시</p>
+    <div class="seg" id="autoSeg"><button data-a="1">저절로 바뀜</button><button data-a="0">스스로 따지기</button></div>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 가짜 동전 찾기
+ * 동전마다 남은 가능성: H = 가짜라면 무겁다, L = 가짜라면 가볍다, U = 무거울 수도 가벼울 수도 있다, G = 진짜가 확실하다.
+ * none = 가짜가 하나도 없을 수도 있다. needType = 무거운지 가벼운지까지 맞혀야 한다.
+ * 저울은 언제나 가장 까다로운 쪽으로 기운다(운으로 맞히는 일이 없다). */
+const FC = (function () {
+  const count = st => { const c = { H: 0, L: 0, U: 0, G: 0 }; for (const k of st.kind) c[k]++; return c; };
+  // 남은 경우의 수: 무거운지 가벼운지까지 세면 U는 두 가지
+  const cases = st => { const c = count(st); return c.H + c.L + 2 * c.U + (st.none ? 1 : 0); };
+  const solved = st => { const c = count(st); return c.H + c.L + (st.needType ? 2 : 1) * c.U + (st.none ? 1 : 0) <= 1; };
+  // 세 결과: 0 평형, 1 왼쪽이 무겁다, 2 오른쪽이 무겁다
+  function after(st, left, right, res) {
+    const kind = st.kind.map((k, i) => {
+      const a = left.includes(i), b = right.includes(i);
+      if (res === 0) return a || b ? 'G' : k;
+      if (!a && !b) return 'G'; const heavy = (res === 1) === a; // 이 동전이 놓인 쪽이 내려갔는가
+      if (k === 'U') return heavy ? 'H' : 'L'; return (heavy ? k === 'H' : k === 'L') ? k : 'G';
+    });
+    return { kind, none: res === 0 && st.none, needType: st.needType };
+  }
+  const possible = st => cases(st) > 0;
+  // ---------- 개수만으로 풀 수 있는지 ----------
+  const memo = new Map();
+  function ok(h, l, u, g, none, type, w) { // w번 안에 반드시 찾을 수 있는가
+    const tot = h + l + (type ? 2 : 1) * u + (none ? 1 : 0); if (tot <= 1) return true; if (w === 0) return false;
+    const all = h + l + 2 * u + (none ? 1 : 0), cap = Math.pow(3, w); if (all > cap + (type ? 0 : 1) && h + l + (none ? 1 : 0) + u > cap) return false;
+    if (h + l + (none ? 1 : 0) + (type ? 2 * u : 0) > cap) return false;
+    const key = (((((h * 32 + l) * 32 + u) * 4 + Math.min(g, 3)) * 2 + (none ? 1 : 0)) * 2 + (type ? 1 : 0)) * 8 + w, m = memo.get(key); if (m !== undefined) return m;
+    const r = !!split(h, l, u, g, none, type, w); memo.set(key, r); return r;
+  }
+  // 잘 나누는 달기 하나: [왼쪽 h,l,u,g, 오른쪽 h,l,u,g]. 없으면 null
+  function split(h, l, u, g, none, type, w, all) {
+    const out = []; let best = null;
+    for (let uu = u; uu >= 0; uu--) for (let ul = Math.ceil(uu / 2); ul <= uu; ul++) { const ur = uu - ul;
+      for (let hh = 0; hh <= h; hh++) for (let hl = 0; hl <= hh; hl++) { const hr = hh - hl;
+        for (let ll = 0; ll <= l; ll++) for (let lr = 0; lr <= l - ll; lr++) {
+          const a = hl + ll + ul, b = hr + lr + ur, d = Math.abs(a - b); if (a + b === 0 || d > g) continue;
+          const off = [h - hh, l - ll - lr, u - uu], onG = a + b;
+          if (!ok(off[0], off[1], off[2], g + onG, none, type, w - 1)) continue;
+          if (!ok(hl + ul, lr + ur, 0, g + h + l + u - (hl + ul + lr + ur), false, type, w - 1)) continue;
+          if (!ok(hr + ur, ll + ul, 0, g + h + l + u - (hr + ur + ll + ul), false, type, w - 1)) continue;
+          const s = [hl, ll, ul, a < b ? d : 0, hr, lr, ur, b < a ? d : 0];
+          if (!all) return s; out.push(s);
+        } } }
+    return all ? out : best;
+  }
+  const solvable = (st, w) => { const c = count(st); return ok(c.H, c.L, c.U, c.G, st.none, st.needType, w); };
+  function advise(st, w, rnd) { // 지금 자리에서 좋은 달기를 실제 동전 번호로
+    const c = count(st); let S = split(c.H, c.L, c.U, c.G, st.none, st.needType, w, true); if (!S || !S.length) return null;
+    // 저울에 올리는 동전이 적고, 진짜를 덜 쓰고, 가장 나쁜 결과가 작은 것부터
+    const bad = s => { const b = [c.H - s[0] - s[4] + c.L - s[1] - s[5] + 2 * (c.U - s[2] - s[6]) + (st.none ? 1 : 0), s[0] + s[2] + s[5] + s[6], s[4] + s[6] + s[1] + s[2]]; return Math.max(...b) * 100 + s.reduce((p, q) => p + q, 0) + (s[3] + s[7]) * 3; };
+    S = S.sort((a, b) => bad(a) - bad(b)); const s = S[0], by = k => st.kind.map((x, i) => x === k ? i : -1).filter(i => i >= 0), H = by('H'), L = by('L'), U = by('U'), G = by('G');
+    const left = [...H.splice(0, s[0]), ...L.splice(0, s[1]), ...U.splice(0, s[2]), ...G.splice(0, s[3])], right = [...H.splice(0, s[4]), ...L.splice(0, s[5]), ...U.splice(0, s[6]), ...G.splice(0, s[7])];
+    return { left: left.sort((a, b) => a - b), right: right.sort((a, b) => a - b) };
+  }
+  // 까다로운 저울: 있을 수 있는 결과 가운데 풀리지 않는 쪽, 모두 풀리면 경우가 많이 남는 쪽
+  function judge(st, left, right, w) {
+    let best = null; for (const res of [0, 1, 2]) { const s = after(st, left, right, res); if (!possible(s)) continue; const v = (solvable(s, w - 1) ? 0 : 1000) + cases(s) + (res === 0 ? 0 : .3) + (res === 1 ? .1 : 0); if (!best || v > best.v) best = { res, s, v }; } return best;
+  }
+  // 답 확인: 다른 가능성이 하나라도 남아 있으면 그쪽이 답이 된다. 답 = {coin, type} 또는 {none:true}
+  function answer(st, a) {
+    const list = []; st.kind.forEach((k, i) => { if (k === 'H' || k === 'U') list.push({ coin: i, type: 'H' }); if (k === 'L' || k === 'U') list.push({ coin: i, type: 'L' }); }); if (st.none) list.push({ none: true });
+    const same = x => a.none ? !!x.none : !x.none && x.coin === a.coin && (!st.needType || x.type === a.type), other = list.filter(x => !same(x));
+    return { ok: other.length === 0 && list.length > 0, real: other[0] || list[0], left: list };
+  }
+  const start = (spec) => ({ kind: [...spec.kind], none: !!spec.none, needType: !!spec.needType });
+  // 동전 묶음에서 꼭 필요한 저울 횟수
+  function need(st) { for (let w = 0; w <= 4; w++) if (solvable(st, w)) return w; return 9; }
+  // 오늘의 문제, 새 문제: 빨강(H) 파랑(L) 모름(U) 진짜(G)를 섞어 꼭 w번이 드는 것
+  function random(rnd, w) {
+    const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1)), cap = Math.pow(3, w);
+    for (let t = 0; t < 500; t++) {
+      const type = ri(0, 3), k = { H: 0, L: 0, U: 0, G: 0 }; let none = rnd() < .3, needType = false;
+      if (type === 0) k[rnd() < .5 ? 'L' : 'H'] = ri(cap / 3 + 1 | 0, Math.min(cap, 16));
+      else if (type === 1) { const n = ri(cap / 3 + 1 | 0, Math.min(cap, 16)); k.H = ri(1, n - 1); k.L = n - k.H; }
+      else if (type === 2) { k.U = ri(3, w === 3 ? 13 : 5); k.G = rnd() < .5 ? 1 : 0; needType = rnd() < .5; }
+      else { k.U = ri(1, w === 3 ? 8 : 3); k.H = ri(0, w === 3 ? 6 : 3); k.L = ri(0, w === 3 ? 6 : 3); k.G = rnd() < .5 ? 1 : 0; needType = rnd() < .4; if (k.H + k.L === 0) continue; }
+      const kind = [...'HLUG'].flatMap(x => Array(k[x]).fill(x)); if (kind.length < 4 || kind.length > 16) continue; const st = { kind, none, needType }; if (need(st) !== w) continue;
+      if (cases(st) < cap * .6) continue; return { kind: kind.join(''), none, needType, w };
+    }
+    return { kind: 'LLLLLLLL', none: true, needType: false, w: 2 };
+  }
+  return { count, cases, solved, after, possible, ok, split, solvable, advise, judge, answer, start, need, random };
+})();
+if (typeof module !== 'undefined') module.exports = FC;
+</script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id), KEY = 'stdg:fake-coin:save', X = (k, n) => k.repeat(n);
+  const STAGES = [
+    { kind: 'LLL', w: 1 }, { kind: 'HHL', w: 1 }, { kind: X('L', 9), w: 2 }, { kind: X('L', 8), w: 2, none: true }, { kind: X('H', 5) + X('L', 4), w: 2 }, { kind: 'UUG', w: 1 }, { kind: 'UUUU', w: 2 },
+    { kind: 'UUU', w: 2, needType: true }, { kind: 'UUUUUG', w: 2 }, { kind: 'HHUUUG', w: 2 }, { kind: 'HHHHLLLLGGGG', w: 2 }, { kind: X('U', 12), w: 3, needType: true }, { kind: X('U', 13), w: 3 }, { kind: X('U', 12), w: 3, needType: true, none: true },
+  ];
+  let D = { mode: 'stage', stage: 0, done: {}, auto: true, day: null }; try { D = Object.assign(D, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* 저장이 막힌 브라우저 */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { /* 저장이 막힌 브라우저 */ } };
+  let G = null, drag = null, timer = 0;
+  const COL = { U: ['#f2b632', '#b37a08', '#3b2a05'], H: ['#e5484d', '#a3262b', '#ffffff'], L: ['#3f7fe8', '#2355ad', '#ffffff'], G: ['#c3c8cf', '#8d949e', '#4b525c'] };
+  const face = (i, k) => { const c = COL[k]; return '<svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="19.5" fill="' + c[0] + '" stroke="' + c[1] + '" stroke-width="2"/><circle cx="21" cy="21" r="15.5" fill="none" stroke="' + c[1] + '" stroke-opacity=".5" stroke-width="1.2"/>' + (k === 'H' ? '<path d="M16 30 h10 l-5 5.4 z" fill="#fff"/>' : k === 'L' ? '<path d="M16 12 h10 l-5 -5.4 z" fill="#fff"/>' : '') + '<text x="21" y="' + (k === 'H' ? 25 : k === 'L' ? 29 : 27) + '" font-size="16" font-weight="800" text-anchor="middle" fill="' + c[2] + '">' + (i + 1) + '</text></svg>'; };
+  const KNAME = { U: '아직 모르는 동전', H: '가짜라면 무거운 동전', L: '가짜라면 가벼운 동전', G: '진짜 동전' };
+  const look = i => D.auto || G.mode === 'over' ? G.st.kind[i] : G.first.kind[i];
+  const coin = (i, cls) => '<button class="coin ' + (cls || '') + '" data-c="' + i + '" aria-label="' + (i + 1) + '번, ' + KNAME[look(i)] + '">' + face(i, look(i)) + '</button>';
+  const nums = a => a.map(i => i + 1).join(' '), wa = n => (/[136780]$/.test(String(n)) ? '과' : '와'), cnt = n => n + '가지';
+  function describe(p) {
+    const c = FC.count(FC.start(p)), t = [];
+    if (c.U) t.push(c.H || c.L ? '노란 동전은 무거운지 가벼운지 모릅니다.' : '가짜가 무거운지 가벼운지 모릅니다.');
+    if (c.H && c.L) t.push('가짜라면 빨강은 무겁고 파랑은 가볍습니다.'); else if (c.H) t.push(c.U ? '빨강은 가짜라면 무겁습니다.' : '가짜 하나는 조금 무겁습니다.'); else if (c.L) t.push(c.U ? '파랑은 가짜라면 가볍습니다.' : '가짜 하나는 조금 가볍습니다.');
+    if (p.needType) t.push(t.length === 1 ? '그것까지 맞히세요.' : '무거운지 가벼운지까지 맞히세요.'); if (c.G) t.push('회색은 진짜입니다.'); if (p.none) t.push('가짜가 없을 수도 있습니다.'); return t.join(' ');
+  }
+  function begin() {
+    clearTimeout(timer); let p; if (D.mode === 'stage') p = STAGES[D.stage]; else { const rnd = STDG.rng(D.mode === 'day' ? 'fc' + STDG.todaySeed() : 'fc' + Math.random()); p = D.mode === 'free' && G && G.keep ? G.p : FC.random(rnd, rnd() < .6 ? 2 : 3); }
+    G = { p, st: FC.start(p), first: FC.start(p), w: p.w, L: [], R: [], side: 'L', shown: null, hist: [], mode: 'weigh', sel: null, help: 0, busy: false, msg: '' }; STDG.start(); tilt(null); draw();
+  }
+  function tilt(res) { const a = res === 1 ? -8 : res === 2 ? 8 : 0; $('scale').style.setProperty('--a', a + 'deg'); $('scale').style.setProperty('--d', (a ? -Math.sign(a) * 14 : 0) + 'px'); }
+  function draw() {
+    const n = G.p.kind.length, ds = D.done[D.stage];
+    $('modeSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === D.mode)); $('autoSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.a === '1') === D.auto));
+    $('prev').style.visibility = $('next').style.visibility = D.mode === 'stage' ? '' : 'hidden'; $('prev').disabled = D.stage === 0; $('next').disabled = D.stage === STAGES.length - 1;
+    $('title').innerHTML = (D.mode === 'stage' ? D.stage + 1 + '단계' + (ds === 2 ? ' <i aria-label="도움 없이 풂">★</i>' : ds ? ' <i aria-label="풂">✓</i>' : '') : D.mode === 'day' ? '오늘' : '새 문제') + ' · 동전 ' + n + '개, 저울 ' + G.p.w + '번'; $('desc').textContent = describe(G.p);
+    const on = [...G.L, ...G.R], per = n <= 5 ? n : n <= 10 ? Math.ceil(n / 2) : n <= 14 ? 7 : 8, pick = G.mode === 'pick';
+    for (const [k, el] of [['L', document.querySelector('.pan.l')], ['R', document.querySelector('.pan.r')]]) {
+      el.classList.toggle('on', G.mode === 'weigh' && !G.shown && G.side === k); el.setAttribute('aria-label', (k === 'L' ? '왼쪽' : '오른쪽') + ' 접시' + (G[k].length ? ', ' + nums(G[k]) + '번' : ', 비어 있음'));
+      el.innerHTML = '<svg class="rope" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0 L3 96 M50 0 L97 96" stroke="var(--scaleInk)" stroke-opacity=".45" stroke-width="1.4" fill="none" vector-effect="non-scaling-stroke"/></svg><div class="hold' + (G[k].length > 8 ? ' many' : '') + '">' + G[k].map(i => coin(i, (G.fresh === i ? 'pop' : '') + (pick && G.sel === i ? ' sel' : '') + (G.mode === 'over' && G.end.real.coin === i ? ' fake' : ''))).join('') + '</div><div class="plate"></div>' + (!G[k].length && G.mode === 'weigh' && G.side === k ? '<div class="here">여기에 담기</div>' : '');
+    }
+    G.fresh = -1; $('pool').style.gridTemplateColumns = 'repeat(' + per + ', 42px)';
+    $('pool').innerHTML = G.st.kind.map((k, i) => on.includes(i) ? '<span class="hole"></span>' : coin(i, (pick && G.sel === i ? 'sel' : '') + (G.mode === 'over' && G.end.mine.coin === i ? (G.end.ok ? ' good' : ' sel') : '') + (G.mode === 'over' && !G.end.ok && G.end.real.coin === i ? ' fake' : ''))).join('');
+    const c = FC.count(D.auto || G.mode === 'over' ? G.st : G.first), leg = []; if (c.U) leg.push('노랑 모름'); if (c.H) leg.push('▼ 가짜라면 무거움'); if (c.L) leg.push('▲ 가짜라면 가벼움'); if (c.G) leg.push('회색 진짜'); $('legend').textContent = leg.join(' · ');
+    $('status').innerHTML = '<span>' + (G.msg || idle()) + '</span>';
+    $('hist').innerHTML = G.hist.map((h, i) => '<div><i>' + (i + 1) + '</i><span>' + nums(h.L) + '</span><b aria-label="' + (h.res === 0 ? '평형' : h.res === 1 ? '왼쪽이 무겁다' : '오른쪽이 무겁다') + '">' + (h.res === 0 ? '=' : h.res === 1 ? '&gt;' : '&lt;') + '</b><span>' + nums(h.R) + '</span></div>').join('');
+    const B = (id, t, p, dis) => '<button class="btn' + (p ? ' primary' : '') + '" data-b="' + id + '"' + (dis ? ' disabled' : '') + '>' + t + '</button>'; let h = '';
+    if (G.mode === 'weigh') h = B('undo', '되돌리기', 0, !on.length && !G.hist.length) + B('hint', '힌트') + B('found', '찾았다') + (G.shown ? B('clear', '내려놓기', 1) : B('weigh', '달기 ' + G.w, 1, !G.L.length || !G.R.length || G.busy));
+    else if (pick) { h = B('back', G.w ? '더 달기' : '되돌리기'); if (G.p.none) h += B('none', '모두 진짜', G.sel === null && G.type === 'none'); h += G.p.needType ? B('heavy', '무겁다', G.sel !== null, G.sel === null) + B('light', '가볍다', G.sel !== null, G.sel === null) : B('this', '이 동전이 가짜', 1, G.sel === null); }
+    else h = B('again', '다시') + (D.mode === 'stage' ? (D.stage < STAGES.length - 1 ? B('nextStage', '다음 단계', G.end.ok) : '') : B('newFree', '새 문제', 1));
+    $('btns').innerHTML = h;
+  }
+  function idle() {
+    if (G.mode === 'pick') return '가짜라고 생각하는 동전을 고르세요.'; if (G.shown) return '';
+    const n = FC.cases(G.st), cap = Math.pow(3, G.w); if (!D.auto) return '저울을 ' + G.w + '번 더 쓸 수 있습니다.'; if (FC.solved(G.st)) return '이제 가짜를 알 수 있습니다. <b>찾았다</b>를 누르세요.';
+    return '남은 경우 ' + cnt(n) + (G.p.needType || !FC.count(G.st).U ? ' · 저울 ' + G.w + '번이면 ' + cap + '가지까지' : ' · 저울 ' + G.w + '번 남음');
+  }
+  function settle() { if (G.shown) { G.L = []; G.R = []; G.shown = null; G.msg = ''; tilt(null); } } // 달아 본 뒤 접시를 비운다
+  function put(i, side) { // side: 'L' 'R' 또는 null(내려놓기)
+    if (G.busy || G.mode !== 'weigh') return; settle(); G.L = G.L.filter(x => x !== i); G.R = G.R.filter(x => x !== i);
+    if (side) { if (G[side].length >= 10) { STDG.toast('접시가 가득 찼어요'); draw(); return; } G[side].push(i); G.fresh = i; } G.msg = ''; draw();
+  }
+  function tapCoin(i) {
+    if (G.busy) return; if (G.mode === 'pick') { G.sel = G.sel === i ? null : i; G.msg = ''; draw(); return; } if (G.mode !== 'weigh') return;
+    if (!G.shown && (G.L.includes(i) || G.R.includes(i))) put(i, null); else put(i, G.side);
+  }
+  function weigh() {
+    if (G.busy || G.shown || !G.L.length || !G.R.length || G.w <= 0) return;
+    if (G.L.length !== G.R.length && !G.warned) { G.warned = true; G.msg = '개수가 다르면 많은 쪽이 무거워서 알 수 있는 것이 없습니다. 같은 수로 올려 보세요.'; draw(); return; } if (G.L.length !== G.R.length) { STDG.toast('양쪽에 같은 수를 올리세요'); return; }
+    const before = FC.cases(G.st), j = FC.judge(G.st, G.L, G.R, G.w); G.busy = true; G.msg = '…'; tilt(j.res); draw();
+    timer = setTimeout(() => {
+      G.hist.push({ L: G.L.slice(), R: G.R.slice(), res: j.res, st: G.st, w: G.w }); G.st = j.s; G.w--; G.shown = j; G.busy = false; const now = FC.cases(j.s);
+      G.msg = '<b>' + (j.res === 0 ? '평형입니다.' : j.res === 1 ? '왼쪽이 무겁습니다.' : '오른쪽이 무겁습니다.') + '</b>' + (D.auto ? ' 남은 경우 ' + before + ' → ' + now + '가지' : ''); if (G.w === 0) { G.msg += (D.auto ? '<br>' : ' ') + '이제 가짜를 고르세요.'; G.mode = 'pick'; G.sel = null; } draw();
+    }, 250);
+  }
+  const acts = {
+    weigh, clear() { settle(); draw(); },
+    undo() { if (G.busy) return; if (G.mode === 'weigh' && !G.shown && (G.L.length || G.R.length)) { G.L = []; G.R = []; G.msg = ''; draw(); return; } const h = G.hist.pop(); if (!h) return; if (G.shown) G.shown = null; G.st = h.st; G.w = h.w; G.L = h.L; G.R = h.R; G.shown = null; G.mode = 'weigh'; G.help++; G.msg = ''; tilt(null); draw(); },
+    hint() {
+      if (G.busy) return; settle(); G.help++; if (FC.solved(G.st)) { G.msg = '남은 경우가 하나뿐입니다. <b>찾았다</b>를 누르고 고르세요.'; draw(); return; }
+      const a = FC.advise(G.st, G.w); if (!a) { G.msg = '지금 남은 ' + cnt(FC.cases(G.st)) + '는 저울 ' + G.w + '번으로 다 가를 수 없습니다. 되돌려서 다르게 달아 보세요.'; G.L = []; G.R = []; draw(); return; }
+      G.L = a.left; G.R = a.right; const r = [0, 1, 2].map(x => FC.after(G.st, a.left, a.right, x)).map(s => FC.possible(s) ? FC.cases(s) : 0); G.msg = '이렇게 달면 평형일 때 ' + r[0] + ', 왼쪽이 무거울 때 ' + r[1] + ', 오른쪽이 무거울 때 ' + r[2] + '가지가 남습니다.'; draw();
+    },
+    found() { if (G.busy) return; settle(); G.L = []; G.R = []; G.mode = 'pick'; G.sel = null; G.msg = ''; draw(); }, back() { G.msg = ''; if (G.w) { G.mode = 'weigh'; draw(); } else acts.undo(); },
+    none() { finish({ none: true }); }, this() { finish({ coin: G.sel }); }, heavy() { finish({ coin: G.sel, type: 'H' }); }, light() { finish({ coin: G.sel, type: 'L' }); },
+    again() { if (D.mode === 'free') G.keep = true; begin(); }, nextStage() { D.stage++; save(); begin(); }, newFree() { D.mode = 'free'; save(); begin(); },
+  };
+  function leftover(list) { // 아직 될 수 있던 것을 말로
+    const none = list.some(x => x.none), L = list.filter(x => !x.none), ids = [...new Set(L.map(x => x.coin + 1 + '번'))];
+    if (list.length > 6) return '될 수 있는 경우가 ' + (G.p.needType ? list.length : ids.length + none) + '가지나 남아 있었습니다.';
+    if (!G.p.needType) return none ? ids.join(', ') + '이 가짜이거나 모두 진짜일 수 있었습니다.' : ids.join(', ') + ' 가운데 어느 것이든 가짜일 수 있었습니다.';
+    const T = L.map(x => [x.coin + 1 + '번이 ', x.type === 'H' ? '무겁' : '가볍']); return (none ? '모두 진짜이거나 ' : '') + T.map(([a, b], i) => i < T.length - 1 ? a + b + '거나' : a + (b === '무겁' ? '무거울' : '가벼울')).join(' ') + ' 수 있었습니다.';
+  }
+  function finish(a) {
+    const r = FC.answer(G.st, a); G.end = { ok: r.ok, real: r.real, mine: a }; G.mode = 'over'; const clean = !G.help;
+    if (D.mode === 'stage' && r.ok) D.done[D.stage] = Math.max(D.done[D.stage] || 0, clean ? 2 : 1); if (D.mode === 'day' && (!D.day || D.day.d !== STDG.todaySeed())) D.day = { d: STDG.todaySeed(), ok: r.ok }; save(); STDG.finish({ win: r.ok, score: r.ok ? 1 : 0 });
+    // 밝히기: 가짜와 진짜를 하나씩 올려 보여 준다
+    const good = G.st.kind.findIndex((_, i) => i !== r.real.coin); if (r.real.none) { G.L = [0]; G.R = [1]; tilt(0); } else { G.L = [r.real.coin]; G.R = [good]; tilt(r.real.type === 'H' ? 1 : 2); }
+    G.msg = r.ok ? '<b>' + (r.real.none ? '맞습니다. 모두 진짜입니다.' : '찾았습니다. ' + (r.real.coin + 1) + '번이 ' + (r.real.type === 'H' ? '무겁습니다.' : '가볍습니다.')) + '</b>' : '<b>' + (r.real.none ? '가짜는 없었습니다.' : '가짜는 ' + (r.real.coin + 1) + '번이었습니다.') + '</b>';
+    const flow = [FC.cases(G.first), ...G.hist.map((h, i) => FC.cases(i + 1 < G.hist.length ? G.hist[i + 1].st : G.st))], steps = G.hist.length ? flow.map(x => x + '가지').join(' → ') : '';
+    let h = '<h3 class="' + (r.ok ? 'g' : 'b') + '">' + (r.ok ? '어떻게 기울어도 찾는 길입니다' : '아직 하나로 좁혀지지 않았습니다') + '</h3>';
+    if (r.ok) h += '<p>남은 경우가 ' + steps + '로 줄었습니다.' + (clean && D.mode === 'stage' ? ' 도움 없이 풀어 별을 붙였습니다.' : '') + '</p>';
+    else {
+      h += '<p>' + leftover(r.left) + ' 저울은 그중 고르지 않은 쪽을 답으로 삼습니다.</p>';
+      const f = FC.advise(G.first, G.p.w), q = [0, 1, 2].map(x => FC.after(G.first, f.left, f.right, x)).map(s => FC.possible(s) ? FC.cases(s) : 0); h += '<p>좋은 첫 저울 하나: <b>' + nums(f.left) + '</b> 대 <b>' + nums(f.right) + '</b>. 평형이면 ' + q[0] + '가지, 왼쪽이 무거우면 ' + q[1] + '가지, 오른쪽이 무거우면 ' + q[2] + '가지만 남습니다.</p>';
+    }
+    if (D.mode === 'day') h += '<p>오늘의 동전은 내일 바뀝니다.</p>'; $('after').innerHTML = h; $('after').hidden = false; draw();
+  }
+  const begin0 = begin; begin = function () { $('after').hidden = true; begin0(); };
+  // 누르기와 끌기
+  const at = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest ? el : null; };
+  document.querySelector('.wrap').addEventListener('pointerdown', e => { const c = e.target.closest('.coin'); if (!c || !G) return; drag = { i: +c.dataset.c, x: e.clientX, y: e.clientY, id: e.pointerId, g: null, html: c.innerHTML, w: c.offsetWidth }; });
+  window.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return; if (!drag.g && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 9 && G.mode === 'weigh' && !G.busy) { const g = document.createElement('div'); g.className = 'ghost'; g.style.width = g.style.height = '42px'; g.innerHTML = drag.html; document.body.appendChild(g); drag.g = g; }
+    if (drag.g) { drag.g.style.left = e.clientX + 'px'; drag.g.style.top = e.clientY + 'px'; }
+  });
+  const drop = e => { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if (d.g) { d.g.remove(); skip = performance.now(); if (e.type === 'pointerup') { const el = at(e.clientX, e.clientY), pan = el && el.closest('.pan'); if (pan) { put(d.i, pan.dataset.p); G.side = pan.dataset.p; draw(); } else put(d.i, null); } } };
+  let skip = -1e9; window.addEventListener('pointerup', drop); window.addEventListener('pointercancel', drop);
+  document.querySelector('.wrap').addEventListener('click', e => {
+    if (performance.now() - skip < 60) return; const c = e.target.closest('.coin'); if (c) { tapCoin(+c.dataset.c); return; } const p = e.target.closest('.pan'); if (p && G.mode === 'weigh' && !G.busy) { settle(); G.side = p.dataset.p; draw(); return; }
+    const b = e.target.closest('#btns button'); if (b && !b.disabled) acts[b.dataset.b]();
+  });
+  document.querySelectorAll('.pan').forEach(p => p.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === p) { e.preventDefault(); p.click(); } }));
+  $('newBtn').onclick = () => { if (D.mode === 'free') G.keep = true; begin(); }; $('prev').onclick = () => { if (D.stage > 0) { D.stage--; save(); begin(); } }; $('next').onclick = () => { if (D.stage < STAGES.length - 1) { D.stage++; save(); begin(); } };
+  $('modeSeg').onclick = e => { const b = e.target.closest('button'); if (b) { D.mode = b.dataset.m; save(); begin(); } }; $('autoSeg').onclick = e => { const b = e.target.closest('button'); if (b) { D.auto = b.dataset.a === '1'; save(); draw(); } };
+  STDG.init('fake-coin'); begin(); window.FCUI = { g: () => G, d: () => D, STAGES, go: (m, s) => { D.mode = m; if (s !== undefined) D.stage = s; begin(); }, acts, tapCoin };
+})();
+</script>
+</body>
+</html>

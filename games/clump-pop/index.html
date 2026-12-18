@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>덩어리 터뜨리기 · STDGames</title>
+<meta name="claude:search" content="덩어리 터뜨리기: 생각하는 퍼즐. 규칙: 붙어 있는 같은 색 덩어리를 눌러 터뜨린다. 클수록 점수가 크다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .rule { word-break: keep-all; }
+  .modes { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; }
+  .phase { text-align: center; font-size: 13px; color: var(--muted); margin: 0 0 4px; min-height: 1.5em; font-variant-numeric: tabular-nums; }
+  .hud { margin: 0 0 4px; }
+  .hud .stat { padding: 1px 10px; display: flex; align-items: baseline; gap: 6px; }
+  .hud .stat b { display: inline; font-size: 17px; }
+  .controls { margin: 8px 0; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>덩어리 터뜨리기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">붙어 있는 같은 색 덩어리를 눌러 터뜨린다. 클수록 점수가 크다.</p>
+  <div class="modes">
+    <div class="seg" id="modeSeg"><button data-v="daily" class="on">오늘의 판</button><button data-v="random">무작위</button></div>
+    <div class="seg" id="colSeg"><button data-v="4" class="on">4색</button><button data-v="5">5색</button></div>
+  </div>
+  <div class="hud">
+    <div class="stat"><b id="score">0</b><span>점수</span></div>
+    <div class="stat"><b id="left">0</b><span>남은 조각</span></div>
+    <div class="stat"><b id="best">-</b><span id="bestLabel">최고</span></div>
+  </div>
+  <div class="phase" id="phase"></div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="restartBtn">처음부터</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>위·아래·옆으로 붙어 있는 같은 색 조각이 둘 이상이면 덩어리다. 덩어리를 누르면 한꺼번에 터진다.</li>
+      <li>터진 자리 위의 조각은 아래로 떨어지고, 통째로 빈 세로줄이 생기면 오른쪽 줄들이 왼쪽으로 붙는다.</li>
+      <li>점수는 (조각 수 − 2)². 2개는 0점, 5개는 9점, 12개는 100점. 작은 덩어리를 아껴 큰 덩어리로 키우는 것이 요령이다.</li>
+      <li>판을 모두 비우면 1000점 보너스. 더 터뜨릴 덩어리가 없으면 끝.</li>
+      <li>PC에서는 마우스를 올리면 덩어리와 얻을 점수가 미리 보인다. 휴대폰에서는 누르는 동안 보이고, 같은 덩어리에서 손을 떼면 터진다.</li>
+      <li><b>오늘의 판</b>은 하루 동안 누구나 같은 판이다. 되돌리기로 여러 길을 시험해 보자. <b>무작위</b>는 새 판마다 다르다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+// 덩어리 터뜨리기 엔진. 판은 세로줄 배열 cols[x] = 아래에서 위로 [{id, c}]
+var CPOP = (function () {
+  var W = 10, H = 12, BONUS = 1000;
+  function make(rng, k) {
+    var cols = [], id = 0;
+    for (var x = 0; x < W; x++) { var col = []; for (var y = 0; y < H; y++) col.push({ id: id++, c: Math.floor(rng() * k) }); cols.push(col); }
+    return cols;
+  }
+  function at(cols, x, y) { return x >= 0 && x < cols.length && y >= 0 && y < cols[x].length ? cols[x][y] : null; }
+  // (x,y)가 속한 같은 색 덩어리 [[x,y],...]
+  function group(cols, x, y) {
+    var t = at(cols, x, y); if (!t) return [];
+    var seen = {}, out = [], st = [[x, y]]; seen[x + ',' + y] = 1;
+    while (st.length) {
+      var p = st.pop(); out.push(p);
+      var nb = [[p[0] + 1, p[1]], [p[0] - 1, p[1]], [p[0], p[1] + 1], [p[0], p[1] - 1]];
+      for (var i = 0; i < 4; i++) {
+        var q = nb[i], k = q[0] + ',' + q[1], u = at(cols, q[0], q[1]);
+        if (!seen[k] && u && u.c === t.c) { seen[k] = 1; st.push(q); }
+      }
+    }
+    return out;
+  }
+  function remove(cols, cells) {
+    var kill = {}; cells.forEach(function (p) { kill[p[0] + ',' + p[1]] = 1; });
+    var out = [];
+    for (var x = 0; x < cols.length; x++) {
+      var col = cols[x].filter(function (t, y) { return !kill[x + ',' + y]; });
+      if (col.length) out.push(col);
+    }
+    return out;
+  }
+  function hasMoves(cols) {
+    for (var x = 0; x < cols.length; x++) for (var y = 0; y < cols[x].length; y++) {
+      var c = cols[x][y].c, r = at(cols, x + 1, y), u = at(cols, x, y + 1);
+      if ((r && r.c === c) || (u && u.c === c)) return true;
+    }
+    return false;
+  }
+  function count(cols) { var n = 0; cols.forEach(function (c) { n += c.length; }); return n; }
+  function points(n) { return n < 2 ? 0 : (n - 2) * (n - 2); }
+  return { W: W, H: H, BONUS: BONUS, make: make, at: at, group: group, remove: remove, hasMoves: hasMoves, count: count, points: points };
+})();
+if (typeof module !== 'undefined') module.exports = CPOP;
+</script>
+<script>
+'use strict';
+STDG.init('clump-pop');
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
+const W = CPOP.W, H = CPOP.H;
+let mode = 'daily', K = 4, cols, score, hist, over, busy = false, hover = null, initial;
+let anim = null; // {from: id->[x,y], popping: Set(id), t0, phase}
+
+const KEY = 'stdg:clump-pop:best';
+function loadBest() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+function saveBest(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+function bestKey() { return mode === 'daily' ? 'd:' + STDG.todaySeed() + ':' + K : 'r:' + K; }
+function clone(c) { return c.map(col => col.map(t => ({ id: t.id, c: t.c }))); }
+
+function newGame(keepSeed) {
+  const seed = mode === 'daily' ? 'clump-pop:' + STDG.todaySeed() + ':' + K : (Date.now() ^ Math.floor(Math.random() * 1e9));
+  if (!keepSeed || !initial) initial = CPOP.make(STDG.rng(seed), K);
+  cols = clone(initial); score = 0; hist = []; over = false; busy = false; hover = null; anim = null;
+  STDG.hideOverlay(); STDG.start(); hud(); resize();
+}
+function hud() {
+  $('score').textContent = score;
+  $('left').textContent = CPOP.count(cols);
+  const b = loadBest()[bestKey()];
+  $('best').textContent = b != null ? b : '-';
+  $('bestLabel').textContent = mode === 'daily' ? '오늘 최고' : '최고';
+  $('undoBtn').disabled = !hist.length || busy;
+  let p = '';
+  if (hover && hover.length >= 2) p = hover.length + '개 · +' + CPOP.points(hover.length) + '점';
+  else if (!over) p = '덩어리를 눌러 터뜨리세요';
+  $('phase').textContent = p;
+}
+
+function posMap(c) { const m = {}; c.forEach((col, x) => col.forEach((t, y) => m[t.id] = [x, y])); return m; }
+function popGroup(g) {
+  if (busy || over || g.length < 2) return;
+  hist.push({ cols: clone(cols), score });
+  const before = posMap(cols);
+  const ids = new Set(g.map(p => cols[p[0]][p[1]].id));
+  const gain = CPOP.points(g.length);
+  const next = CPOP.remove(cols, g);
+  anim = { before, popping: ids, t0: performance.now(), prev: cols, gain };
+  cols = next; score += gain; hover = null; busy = true;
+  if (!CPOP.count(cols)) { score += CPOP.BONUS; }
+  hud(); loop();
+}
+function afterAnim() {
+  busy = false; anim = null; hud(); draw();
+  if (!CPOP.hasMoves(cols)) end();
+}
+function end() {
+  over = true;
+  const left = CPOP.count(cols), cleared = left === 0;
+  STDG.finish({ win: cleared, score });
+  STDG.best(score, 'high');
+  const b = loadBest(), k = bestKey(), old = b[k], isNew = old == null || score > old;
+  if (isNew) { b[k] = score; saveBest(b); }
+  hud();
+  setTimeout(() => STDG.overlay(cleared ? '판을 다 비웠습니다!' : '더 터뜨릴 덩어리가 없습니다',
+    '점수 ' + score + (cleared ? ' (보너스 ' + CPOP.BONUS + ' 포함)' : ' · 남은 조각 ' + left) + (isNew ? '\n새 기록입니다.' : '\n기록 ' + old), [
+      { label: '되돌리기', onClick: undo },
+      { label: mode === 'daily' ? '처음부터' : '새 판', primary: true, onClick: () => newGame(mode === 'daily') },
+    ]), 350);
+}
+function undo() {
+  if (busy || !hist.length) return;
+  const h = hist.pop(); cols = h.cols; score = h.score; over = false; hover = null; STDG.hideOverlay(); hud(); draw();
+}
+
+// ---------- 그리기 ----------
+let colors = {}, CW = 300, CH = 360, cell = 30, dpr = 1;
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  ['--panel', '--line', '--ink', '--muted', '--bg', '--accent'].forEach(k => colors[k] = cs.getPropertyValue(k).trim());
+  colors.t = [1, 2, 3, 4, 5].map(k => cs.getPropertyValue('--c' + k).trim());
+}
+function resize() {
+  const w = Math.min(area.clientWidth || 320, 480);
+  // 판과 아래 단추가 한 화면에 들도록 높이에 맞춘다 (너무 작아지지는 않게)
+  const ctl = document.querySelector('.controls');
+  const room = innerHeight - (area.getBoundingClientRect().top + scrollY) - (ctl ? ctl.offsetHeight + 16 : 60) - 4;
+  cell = Math.max(26, Math.min(Math.floor(w / W), Math.floor(room / H)));
+  CW = cell * W; CH = cell * H; dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.style.width = CW + 'px'; cv.style.height = CH + 'px';
+  cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr);
+  draw();
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+// 색마다 다른 작은 무늬 (색을 구별하기 어려운 사람용)
+function mark(c, cx, cy, s) {
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath();
+  if (c === 0) ctx.arc(cx, cy, s * 0.16, 0, Math.PI * 2);
+  else if (c === 1) { ctx.rect(cx - s * 0.14, cy - s * 0.14, s * 0.28, s * 0.28); }
+  else if (c === 2) { ctx.moveTo(cx, cy - s * 0.18); ctx.lineTo(cx + s * 0.17, cy + s * 0.13); ctx.lineTo(cx - s * 0.17, cy + s * 0.13); ctx.closePath(); }
+  else if (c === 3) { ctx.moveTo(cx, cy - s * 0.19); ctx.lineTo(cx + s * 0.17, cy); ctx.lineTo(cx, cy + s * 0.19); ctx.lineTo(cx - s * 0.17, cy); ctx.closePath(); }
+  else { ctx.rect(cx - s * 0.2, cy - s * 0.06, s * 0.4, s * 0.12); }
+  ctx.fill();
+}
+function tile(x, y, c, sc, hi) {
+  const s = cell * sc, o = (cell - s) / 2;
+  ctx.fillStyle = colors.t[c]; rr(x + o + 1, y + o + 1, s - 2, s - 2, s * 0.22); ctx.fill();
+  if (hi) { ctx.strokeStyle = colors['--ink']; ctx.lineWidth = 2; ctx.stroke(); }
+  mark(c, x + cell / 2, y + cell / 2, s);
+}
+const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const POP = RM ? 0 : 90, FALL = RM ? 0 : 150;
+function draw() {
+  if (!cols) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, CW, CH);
+  ctx.fillStyle = colors['--line']; rr(0, 0, CW, CH, 8); ctx.globalAlpha = 0.5; ctx.fill(); ctx.globalAlpha = 1;
+  const t = anim ? performance.now() - anim.t0 : 0;
+  const hset = new Set((hover || []).map(p => p[0] + ',' + p[1]));
+  if (anim && t < POP) {
+    const p = t / POP;
+    anim.prev.forEach((col, x) => col.forEach((tl, y) => {
+      const sc = anim.popping.has(tl.id) ? Math.max(0, 1 - p) * (1 + 0.2 * Math.sin(p * Math.PI)) : 1;
+      tile(x * cell, (H - 1 - y) * cell, tl.c, sc, false);
+    }));
+    return;
+  }
+  const p = anim ? Math.min(1, (t - POP) / FALL) : 1;
+  const e = p < 1 ? 1 - Math.pow(1 - p, 3) : 1;
+  cols.forEach((col, x) => col.forEach((tl, y) => {
+    let px = x, py = y;
+    if (anim && p < 1) { const b = anim.before[tl.id]; px = b[0] + (x - b[0]) * e; py = b[1] + (y - b[1]) * e; }
+    tile(px * cell, (H - 1 - py) * cell, tl.c, 1, hset.has(x + ',' + y));
+  }));
+}
+let raf = 0;
+function loop() {
+  if (raf) return;
+  const f = () => { raf = 0; draw(); if (anim) { if (performance.now() - anim.t0 < POP + FALL) raf = requestAnimationFrame(f); else afterAnim(); } };
+  raf = requestAnimationFrame(f);
+}
+
+// ---------- 입력 ----------
+function cellAt(e) {
+  const r = cv.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left) / cell), y = H - 1 - Math.floor((e.clientY - r.top) / cell);
+  return CPOP.at(cols, x, y) ? [x, y] : null;
+}
+function setHover(c) {
+  const g = c && !busy && !over ? CPOP.group(cols, c[0], c[1]) : null;
+  const ng = g && g.length >= 2 ? g : null;
+  const key = a => a ? a.map(p => p.join(',')).sort().join(';') : '';
+  if (key(ng) !== key(hover)) { hover = ng; hud(); draw(); }
+}
+let downCell = null;
+area.addEventListener('pointerdown', e => { e.preventDefault(); downCell = cellAt(e); setHover(downCell); });
+area.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || downCell) setHover(cellAt(e)); });
+area.addEventListener('pointerup', e => {
+  const c = cellAt(e); const d = downCell; downCell = null;
+  if (!c || !d || busy || over) return;
+  const g = CPOP.group(cols, d[0], d[1]);
+  if (g.some(p => p[0] === c[0] && p[1] === c[1])) {
+    if (g.length >= 2) popGroup(g); else STDG.toast('혼자인 조각은 못 터뜨립니다');
+  } else { hover = null; hud(); draw(); }
+});
+area.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hover = null; hud(); draw(); } });
+area.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+function segs(id, fn) {
+  document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v); newGame();
+  });
+}
+segs('modeSeg', v => mode = v);
+segs('colSeg', v => K = +v);
+$('newBtn').onclick = () => { if (mode === 'daily') { STDG.toast('오늘의 판은 하루 하나입니다. 처음부터 다시 시작합니다'); newGame(true); } else newGame(); };
+$('restartBtn').onclick = () => newGame(true);
+$('undoBtn').onclick = undo;
+
+readColors();
+if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); const f = () => { readColors(); draw(); }; mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }
+window.addEventListener('resize', resize);
+newGame();
+</script>
+</body>
+</html>

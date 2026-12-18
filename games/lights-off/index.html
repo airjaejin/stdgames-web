@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>불 끄기 · STDGames</title>
+<meta name="claude:search" content="불 끄기: 생각하는 퍼즐. 규칙: 칸을 누르면 그 칸과 이웃이 뒤집힌다. 불을 모두 끈다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  /* 네 칸이 375px 한 줄에 들도록: 숫자가 늘어도 줄이 바뀌어 판이 밀리지 않게 */
+  .hud { flex-wrap: nowrap; gap: 6px; margin: 4px 0 8px; }
+  .hud .stat { min-width: 0; flex: 1 1 0; max-width: 96px; padding: 2px 4px; white-space: nowrap; }
+  .lvbar { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 0 0 6px; }
+  .lvbar .btn { min-width: 48px; padding: 0 10px; }
+  .lvbar b { min-width: 96px; text-align: center; font-size: 17px; }
+  #cv { border-radius: 10px; }
+  .msg { text-align: center; color: var(--muted); font-size: 13px; min-height: 20px; margin-top: 6px; word-break: keep-all; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>불 끄기</h1>
+  <button class="icon-btn" id="newBtn">처음부터</button>
+</div>
+<div class="wrap">
+  <p class="rule">칸을 누르면 그 칸과 이웃이 뒤집힌다. 불을 모두 끈다.</p>
+  <div class="lvbar">
+    <button class="btn" id="prevBtn" aria-label="앞 단계">◀</button>
+    <b id="lvName">1단계</b>
+    <button class="btn" id="nextBtn" aria-label="다음 단계">▶</button>
+  </div>
+  <div class="hud">
+    <div class="stat"><b id="moves">0</b><span>누른 수</span></div>
+    <div class="stat"><b id="min">-</b><span>최소</span></div>
+    <div class="stat"><b id="time">0:00</b><span>시간</span></div>
+    <div class="stat"><b id="best">-</b><span>이 단계 최고</span></div>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="msg" id="msg"></div>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="hintBtn">힌트</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>칸을 누르면 그 칸과 위·아래·왼쪽·오른쪽 이웃 칸의 불이 켜짐↔꺼짐으로 뒤집힙니다.</li>
+      <li>모든 불을 끄면 성공입니다. '최소'는 지금 판을 끄는 데 꼭 필요한 가장 적은 누름 수입니다. 최소 그대로 끄면 별 셋입니다.</li>
+      <li>같은 칸을 두 번 누르면 원래대로 돌아오므로, 답에서는 칸마다 누르거나 안 누르거나 둘 중 하나입니다. 누르는 순서는 상관없습니다.</li>
+      <li><b>힌트</b>는 지금 상태에서 가장 짧은 답에 들어가는 칸 하나를 깜빡여 보여 줍니다(힌트를 써도 별은 줄지 않습니다).</li>
+      <li>판은 다 꺼진 상태에서 칸을 무작위로 눌러 만들기 때문에 언제나 끌 수 있습니다. 4×4와 5×5에는 답이 여럿인 판도 있는데, 최소는 그중 가장 짧은 답으로 셉니다.</li>
+      <li>30단계(3×3부터 7×7까지)가 있고, 깬 단계와 단계마다 가장 적은 누름 수가 이 브라우저에 남습니다.</li>
+      <li>키보드: Ctrl+Z 되돌리기, H 힌트.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+var CORE = (function () {
+  var LEVELS = 30;
+  function sizeOf(L) { return L <= 3 ? 3 : L <= 8 ? 4 : L <= 15 ? 5 : L <= 23 ? 6 : 7; }
+  function press(N, b, i) {
+    var r = (i / N) | 0, c = i % N;
+    b[i] ^= 1;
+    if (r > 0) b[i - N] ^= 1; if (r < N - 1) b[i + N] ^= 1;
+    if (c > 0) b[i - 1] ^= 1; if (c < N - 1) b[i + 1] ^= 1;
+  }
+  // GF(2)에서 가장 적게 누르는 답 (누를 칸 0/1 배열). 풀 수 없으면 null
+  function solveMin(N, board) {
+    var M = N * N, rows = [];
+    for (var i = 0; i < M; i++) {
+      var row = new Uint8Array(M + 1), r = (i / N) | 0, c = i % N;
+      row[i] = 1;
+      if (r > 0) row[i - N] = 1; if (r < N - 1) row[i + N] = 1;
+      if (c > 0) row[i - 1] = 1; if (c < N - 1) row[i + 1] = 1;
+      row[M] = board[i] ? 1 : 0;
+      rows.push(row);
+    }
+    var pivCol = [], rank = 0, isPiv = new Uint8Array(M);
+    for (var col = 0; col < M && rank < M; col++) {
+      var p = -1;
+      for (var k = rank; k < M; k++) if (rows[k][col]) { p = k; break; }
+      if (p < 0) continue;
+      var t = rows[p]; rows[p] = rows[rank]; rows[rank] = t;
+      for (var k = 0; k < M; k++) if (k !== rank && rows[k][col]) { var rk = rows[k], rr = rows[rank]; for (var j = col; j <= M; j++) rk[j] ^= rr[j]; }
+      pivCol.push(col); isPiv[col] = 1; rank++;
+    }
+    for (var k = rank; k < M; k++) if (rows[k][M]) return null;
+    var free = []; for (var col = 0; col < M; col++) if (!isPiv[col]) free.push(col);
+    var best = null, bestW = 1e9;
+    for (var mask = 0; mask < (1 << free.length); mask++) {
+      var x = new Uint8Array(M);
+      for (var f = 0; f < free.length; f++) if (mask & (1 << f)) x[free[f]] = 1;
+      for (var k = 0; k < rank; k++) {
+        var v = rows[k][M], rk = rows[k];
+        for (var f = 0; f < free.length; f++) if (x[free[f]] && rk[free[f]]) v ^= 1;
+        x[pivCol[k]] = v;
+      }
+      var w = 0; for (var j = 0; j < M; j++) w += x[j];
+      if (w < bestW) { bestW = w; best = x; }
+    }
+    return { x: best, count: bestW, nullity: free.length };
+  }
+  function presses(L) { var N = sizeOf(L), base = { 3: 2, 4: 3, 5: 4, 6: 6, 7: 8 }[N], first = { 3: 1, 4: 4, 5: 9, 6: 16, 7: 24 }[N]; return base + (L - first); }
+  function level(L, rngFn) {
+    var N = sizeOf(L), rnd = rngFn('lights-off-' + L), k = presses(L);
+    for (var tries = 0; tries < 200; tries++) {
+      var b = new Uint8Array(N * N), cells = [];
+      for (var i = 0; i < N * N; i++) cells.push(i);
+      for (var i = cells.length - 1; i > 0; i--) { var j = (rnd() * (i + 1)) | 0, t = cells[i]; cells[i] = cells[j]; cells[j] = t; }
+      for (var q = 0; q < k; q++) press(N, b, cells[q]);
+      var s = solveMin(N, b);
+      if (s && s.count >= Math.max(2, Math.ceil(k * 0.7))) return { L: L, N: N, board: Array.from(b), min: s.count };
+    }
+    return null;
+  }
+  return { LEVELS: LEVELS, sizeOf: sizeOf, press: press, solveMin: solveMin, level: level };
+})();
+if (typeof module !== 'undefined') module.exports = CORE;
+</script>
+<script>
+'use strict';
+STDG.init('lights-off');
+const PROG_KEY = 'stdg:lights-off:cleared', BEST_KEY = 'stdg:lights-off:bestMoves', CUR_KEY = 'stdg:lights-off:level';
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), area = document.getElementById('area'), msgEl = document.getElementById('msg');
+let LV = null, board = null, moves = 0, hist = [], hints = 0, flash = -1, flashT = 0, time = 0, done = false, started = false;
+let colors = {}, size = 0, timerId = 0, lastTick = 0;
+
+function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+function fmt(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  ['--panel', '--ink', '--muted', '--line', '--accent', '--bad', '--good', '--c4', '--bg'].forEach(k => colors[k.slice(2)] = cs.getPropertyValue(k).trim());
+}
+function cleared() { return lsGet(PROG_KEY) || 0; }
+function bests() { return lsGet(BEST_KEY) || {}; }
+
+function loadLevel(L) {
+  L = Math.max(1, Math.min(CORE.LEVELS, L));
+  LV = CORE.level(L, STDG.rng);
+  lsSet(CUR_KEY, L);
+  board = LV.board.slice(); moves = 0; hist = []; hints = 0; flash = -1; time = 0; done = false; started = false;
+  msgEl.textContent = LV.N + '×' + LV.N + ' · 최소 ' + LV.min + '번이면 다 끌 수 있어요';
+  syncUI(); resize();
+}
+function startTimer() {
+  clearInterval(timerId); lastTick = Date.now();
+  timerId = setInterval(() => {
+    const now = Date.now();
+    if (LV && started && !done && !document.hidden) { time += (now - lastTick) / 1000; document.getElementById('time').textContent = fmt(time); }
+    lastTick = now;
+  }, 1000);
+}
+document.addEventListener('visibilitychange', () => { lastTick = Date.now(); });
+function syncUI() {
+  const L = LV.L, cl = cleared();
+  document.getElementById('lvName').textContent = L + '단계 ' + LV.N + '×' + LV.N + (L <= cl ? ' ✓' : '');
+  document.getElementById('prevBtn').disabled = L <= 1;
+  document.getElementById('nextBtn').disabled = L >= CORE.LEVELS || L > cl;
+  document.getElementById('moves').textContent = moves;
+  document.getElementById('min').textContent = LV.min;
+  document.getElementById('time').textContent = fmt(time);
+  const b = bests()[L];
+  document.getElementById('best').textContent = b ? b + '번' : '-';
+  document.getElementById('undoBtn').disabled = !hist.length || done;
+  document.getElementById('hintBtn').disabled = done;
+  if (!done && !moves) msgEl.textContent = LV.N + '×' + LV.N + ' · 최소 ' + LV.min + '번이면 다 끌 수 있어요';
+  else if (!done) msgEl.textContent = '남은 불 ' + board.filter(x => x).length + '개 · 여기서 최소 ' + CORE.solveMin(LV.N, board).count + '번 더';
+}
+function tap(i) {
+  if (!LV || done) return;
+  if (!started) { started = true; STDG.start(); }
+  hist.push({ b: board.slice(), m: moves }); if (hist.length > 500) hist.shift();
+  CORE.press(LV.N, board, i); moves++;
+  if (flash === i) flash = -1;
+  after();
+}
+function undo() { if (!LV || done || !hist.length) return; const h = hist.pop(); board = h.b; moves = h.m; after(); }
+function after() {
+  syncUI(); draw();
+  if (board.every(x => !x)) win();
+}
+function stars() { return Math.max(1, (moves <= LV.min ? 3 : moves <= LV.min + Math.ceil(LV.min / 2) ? 2 : 1)); }
+function win() {
+  done = true; flash = -1;
+  const L = LV.L, b = bests(), prev = b[L], isBest = !prev || moves < prev;
+  if (isBest) { b[L] = moves; lsSet(BEST_KEY, b); }
+  if (L > cleared()) lsSet(PROG_KEY, L);
+  STDG.finish({ win: true, score: moves });
+  STDG.best(cleared(), 'high');
+  syncUI(); draw();
+  const st = stars(), last = L >= CORE.LEVELS;
+  msgEl.textContent = '다 껐어요!';
+  STDG.overlay('★'.repeat(st) + '☆'.repeat(3 - st) + '  ' + L + '단계 성공', moves + '번 눌렀어요 (최소 ' + LV.min + '번) · ' + fmt(time) + (hints ? '\n힌트 ' + hints + '번 사용' : '') + (prev && !isBest ? '\n이 단계 최고 ' + prev + '번' : ''),
+    last ? [{ label: '다시', primary: true, onClick: () => loadLevel(L) }, { label: '닫기' }]
+      : [{ label: '다음', primary: true, onClick: () => loadLevel(L + 1) }, { label: '다시', onClick: () => loadLevel(L) }]);
+}
+function hint() {
+  if (!LV || done) return;
+  const s = CORE.solveMin(LV.N, board);
+  if (!s || !s.count) return;
+  const cells = []; s.x.forEach((v, i) => { if (v) cells.push(i); });
+  flash = cells[Math.floor(Math.random() * cells.length)];
+  hints++; flashT = performance.now();
+  const r = Math.floor(flash / LV.N) + 1, c = flash % LV.N + 1;
+  msgEl.textContent = '깜빡이는 칸(위에서 ' + r + '줄, 왼쪽에서 ' + c + '칸)을 누르면 남은 최소 수가 ' + s.count + '번에서 ' + (s.count - 1) + '번으로 준다.';
+  anim();
+}
+function anim() { draw(); if (flash >= 0 && performance.now() - flashT < 4000) requestAnimationFrame(anim); else { flash = -1; draw(); } }
+
+function resize() {
+  if (!LV) return;
+  size = Math.floor(Math.min(area.clientWidth, 440));
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.width = size + 'px'; cv.style.height = size + 'px';
+  cv.width = Math.round(size * dpr); cv.height = Math.round(size * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+function rrect(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function draw() {
+  if (!LV || !size) return;
+  const C = colors, N = LV.N, s = size / N, g = Math.max(3, s * 0.07);
+  ctx.globalAlpha = 1; ctx.fillStyle = C.panel; ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < N * N; i++) {
+    const x = (i % N) * s + g / 2, y = Math.floor(i / N) * s + g / 2, w = s - g;
+    rrect(x, y, w, w, Math.min(10, s * 0.16));
+    if (board[i]) {
+      const grd = ctx.createRadialGradient(x + w / 2, y + w / 2, w * 0.1, x + w / 2, y + w / 2, w * 0.7);
+      grd.addColorStop(0, '#fff6c8'); grd.addColorStop(1, C.c4);
+      ctx.fillStyle = grd; ctx.fill();
+    } else {
+      ctx.fillStyle = C.ink; ctx.globalAlpha = 0.12; ctx.fill(); ctx.globalAlpha = 1;
+    }
+    if (i === flash) {
+      const ph = (performance.now() - flashT) / 250;
+      ctx.lineWidth = 4; ctx.strokeStyle = C.accent; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(ph * Math.PI);
+      ctx.stroke(); ctx.globalAlpha = 1;
+    }
+  }
+}
+cv.addEventListener('pointerdown', e => {
+  if (!LV || done) return;
+  e.preventDefault();
+  const r = cv.getBoundingClientRect(), N = LV.N;
+  const c = Math.floor((e.clientX - r.left) / (r.width / N)), w = Math.floor((e.clientY - r.top) / (r.height / N));
+  if (c < 0 || c >= N || w < 0 || w >= N) return;
+  tap(w * N + c);
+});
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { undo(); e.preventDefault(); }
+  else if (e.key === 'h' || e.key === 'H') hint();
+});
+document.getElementById('undoBtn').onclick = undo;
+document.getElementById('hintBtn').onclick = hint;
+document.getElementById('prevBtn').onclick = () => loadLevel(LV.L - 1);
+document.getElementById('nextBtn').onclick = () => { if (LV.L <= cleared()) loadLevel(LV.L + 1); };
+document.getElementById('newBtn').onclick = () => loadLevel(LV.L);
+window.addEventListener('resize', resize);
+if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); draw(); });
+readColors(); startTimer();
+loadLevel(Math.min(lsGet(CUR_KEY) || 1, cleared() + 1));
+</script>
+</body>
+</html>

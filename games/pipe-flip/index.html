@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>관 잇기 색 뒤집기 · STDGames</title>
+<meta name="claude:search" content="관 잇기 색 뒤집기: 생각하는 퍼즐. 규칙: 관을 돌려 물을 끝까지 보낸다. 물이 지나간 관은 색이 뒤집힌다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .rule { word-break: keep-all; }
+  .lvbar { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 0 0 4px; }
+  .lvbar .btn { min-width: 48px; padding: 0 10px; }
+  .lvbar b { min-width: 110px; text-align: center; font-size: 17px; }
+  .phase { text-align: center; font-size: 13px; color: var(--muted); margin: -4px 0 8px; min-height: 1.5em; word-break: keep-all; }
+  .phase.why { color: var(--ink); font-weight: 600; }
+  .hud .stat b { font-variant-numeric: tabular-nums; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>관 잇기 색 뒤집기</h1>
+  <button class="icon-btn" id="newBtn">처음부터</button>
+</div>
+<div class="wrap">
+  <p class="rule">관을 돌려 물을 끝까지 보낸다. 물이 지나간 관은 색이 뒤집힌다.</p>
+  <div class="lvbar">
+    <button class="btn" id="prevBtn" aria-label="이전 단계">◀</button>
+    <b id="lvName">1단계</b>
+    <button class="btn" id="nextBtn" aria-label="다음 단계">▶</button>
+  </div>
+  <div class="hud">
+    <div class="stat"><b id="flows">1</b><span>흘리기 남음</span></div>
+    <div class="stat"><b id="orange">0</b><span>주황 관</span></div>
+    <div class="stat"><b id="rots">0</b><span>돌린 수</span></div>
+  </div>
+  <div class="phase" id="phase"></div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="controls">
+    <button class="btn primary" id="flowBtn">흘리기</button>
+    <button class="btn" id="hintBtn">힌트</button>
+    <button class="btn" id="undoBtn">되돌리기</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>목표: 판의 관을 <b>모두 파랑</b>으로 만든다. 처음에는 몇 개가 주황이다.</li>
+      <li>관을 누르면 시계 방향으로 90도 돈다. 돌리는 것은 마음껏 해도 된다.</li>
+      <li>왼쪽 ▶ 출발점에서 물이 들어온다. 지금 물이 닿는 관은 안쪽에 물줄기가 보인다(미리 보기). 오른쪽 ◀ 도착점까지 물이 닿으면 <b>흘리기</b>를 누를 수 있다.</li>
+      <li><b>흘리기</b>를 누르면 물이 흐르고, 물이 지나간 관은 <b>모두</b> 색이 뒤집힌다(주황↔파랑). 세 갈래 관에서 갈라진 물줄기도 지나간 것으로 친다. 그래서 파란 관을 지나가면 그 관은 주황이 된다.</li>
+      <li>단계마다 흘리기 횟수가 정해져 있다. 그 안에 모두 파랑이 되면 성공. 1번짜리 단계는 물길이 주황 관만 정확히 지나가게 만들면 된다. 2번 이상 단계는 두 번째 흐름으로 첫 흐름의 실수를 되돌리는 식으로 푼다.</li>
+      <li>모든 단계는 거꾸로 만들어서(다 파란 판에서 흘려 보기) 반드시 풀린다. 단, 2번 이상 단계는 만들 때 쓴 것보다 한 번 여유를 준다.</li>
+      <li>주황 관은 가운데가 비어 있고, 파란 관은 가운데가 차 있다. 힌트는 돌릴 관 하나와 그 까닭을 보여 준다. 되돌리기는 마지막 흘리기를 무른다.</li>
+      <li>PC에서는 화살표로 칸을 옮기고 스페이스로 돌린다. 엔터는 흘리기, H는 힌트.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+// 관 잇기 색 뒤집기 엔진.
+// 칸: shape 0 빈칸, 1 곧은 관, 2 굽은 관, 3 세 갈래 관. rot 0..3 (시계 방향 90도씩)
+// 방향 비트: 위 1, 오른쪽 2, 아래 4, 왼쪽 8. 색: 0 목표색(파랑), 1 뒤집을 색(주황)
+var PF = (function () {
+  var BASE = [0, 5, 3, 7];
+  // [마지막 단계, 판 크기, 만들 때 흘린 횟수]. 흘리기 한도는 1번짜리는 1, 나머지는 하나 더 여유
+  var TABLE = [[3, 4, 1], [6, 4, 2], [9, 5, 1], [14, 5, 2], [16, 6, 1], [20, 6, 2], [24, 6, 3]];
+  var DX = { 1: 0, 2: 1, 4: 0, 8: -1 }, DY = { 1: -1, 2: 0, 4: 1, 8: 0 }, OPP = { 1: 4, 2: 8, 4: 1, 8: 2 };
+  function rotMask(m, r) { for (var k = 0; k < r; k++) m = ((m << 1) | (m >> 3)) & 15; return m; }
+  function mask(lv, i, rot) { return rotMask(BASE[lv.shape[i]], rot[i]); }
+  // 물 흐름: 지나는 칸(BFS 순서와 깊이), 도착점에 닿았는지
+  function flow(lv, rot) {
+    var W = lv.W, H = lv.H, start = lv.src * W;
+    var depth = new Array(W * H).fill(-1), order = [], sink = false;
+    if (!(mask(lv, start, rot) & 8)) return { cells: [], depth: depth, sink: false };
+    depth[start] = 0; order.push(start);
+    for (var h = 0; h < order.length; h++) {
+      var c = order[h], m = mask(lv, c, rot), x = c % W, y = (c - x) / W;
+      for (var d = 1; d <= 8; d <<= 1) {
+        if (!(m & d)) continue;
+        var nx = x + DX[d], ny = y + DY[d];
+        if (d === 2 && nx === W && y === lv.snk) { sink = true; continue; }
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        var n = ny * W + nx;
+        if (depth[n] >= 0 || !(mask(lv, n, rot) & OPP[d])) continue;
+        depth[n] = depth[c] + 1; order.push(n);
+      }
+    }
+    return { cells: order, depth: depth, sink: sink };
+  }
+  function allTarget(lv, col) { for (var i = 0; i < col.length; i++) if (lv.shape[i] && col[i]) return false; return true; }
+  // 출발점에서 도착점까지 칸을 한 번씩 지나는 길 하나를 찾아 그 길에 맞게 돌린다(나머지 칸은 아무렇게나)
+  function randomConnect(lv, rng) {
+    var W = lv.W, H = lv.H;
+    for (var attempt = 0; attempt < 60; attempt++) {
+      var used = new Array(W * H).fill(false), path = [], budget = 4000;
+      var ok = (function dfs(c, entry) {
+        if (--budget < 0) return false;
+        var s = lv.shape[c]; if (!s || used[c]) return false;
+        used[c] = true;
+        var x = c % W, y = (c - x) / W;
+        var exits = [1, 2, 4, 8].filter(function (d) {
+          if (d === entry) return false;
+          if (s === 1) return d === OPP[entry];
+          if (s === 2) return d !== OPP[entry];
+          return true;
+        });
+        for (var i = exits.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)); var t = exits[i]; exits[i] = exits[j]; exits[j] = t; }
+        for (var k = 0; k < exits.length; k++) {
+          var d = exits[k], nx = x + DX[d], ny = y + DY[d];
+          if (d === 2 && nx === W && y === lv.snk) { path.push([c, entry, d]); return true; }
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          path.push([c, entry, d]);
+          if (dfs(ny * W + nx, OPP[d])) return true;
+          path.pop();
+        }
+        used[c] = false; return false;
+      })(lv.src * W, 8);
+      if (!ok) continue;
+      var rot = []; for (var i2 = 0; i2 < W * H; i2++) rot.push(Math.floor(rng() * 4));
+      path.forEach(function (p) {
+        var need = p[1] | p[2], opts = [];
+        for (var r = 0; r < 4; r++) if ((rotMask(BASE[lv.shape[p[0]]], r) & need) === need) opts.push(r);
+        rot[p[0]] = opts[Math.floor(rng() * opts.length)];
+      });
+      return rot;
+    }
+    return null;
+  }
+  // 단계 만들기: 다 파란 판에서 거꾸로 k번 흘려 시작 색을 만든다 → 같은 k번으로 반드시 풀린다
+  function level(L) {
+    var rng = STDG.rng('pipe-flip-' + L);
+    var row = TABLE.filter(function (t) { return L <= t[0]; })[0];
+    var W = row[1], H = W, k = row[2];
+    for (var tries = 0; tries < 200; tries++) {
+      var lv = { W: W, H: H, src: Math.floor(rng() * H), snk: Math.floor(rng() * H), shape: [], k: k, flows: k === 1 ? 1 : k + 1, L: L };
+      for (var i = 0; i < W * H; i++) { var u = rng(); lv.shape.push(u < 0.42 ? 3 : u < 0.78 ? 2 : u < 0.97 ? 1 : 0); }
+      if (!lv.shape[lv.src * W] || !lv.shape[lv.snk * W + W - 1]) continue;
+      var col = new Array(W * H).fill(0), sols = [], fail = false;
+      for (var f = 0; f < k; f++) {
+        var rot = randomConnect(lv, rng);
+        if (!rot) { fail = true; break; }
+        var fl = flow(lv, rot);
+        if (!fl.sink) { fail = true; break; }
+        fl.cells.forEach(function (c) { col[c] ^= 1; });
+        sols.push(rot);
+      }
+      if (fail) continue;
+      var orange = 0; for (var j = 0; j < W * H; j++) if (lv.shape[j] && col[j]) orange++;
+      var cellsN = lv.shape.filter(function (s) { return s; }).length;
+      if (orange < Math.max(3, cellsN * 0.2)) continue;
+      lv.col = col; lv.sols = sols;
+      var start = []; for (var q = 0; q < W * H; q++) start.push(Math.floor(rng() * 4));
+      lv.rot = start;
+      return lv;
+    }
+    return null;
+  }
+  return { BASE: BASE, rotMask: rotMask, mask: mask, flow: flow, allTarget: allTarget, randomConnect: randomConnect, level: level, LEVELS: 24 };
+})();
+if (typeof module !== 'undefined') module.exports = PF;
+</script>
+<script>
+'use strict';
+STDG.init('pipe-flip');
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
+const PKEY = 'stdg:pipe-flip:progress';
+function loadProg() { try { return JSON.parse(localStorage.getItem(PKEY)) || { done: [] }; } catch (e) { return { done: [] }; } }
+function saveProg(p) { try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch (e) {} }
+function unlocked() { const d = loadProg().done; return Math.min(PF.LEVELS, Math.max(1, ...d.map(x => x + 1))); }
+
+let L = unlocked(), lv, rot, col, left, rots, hist, over, busy = false, preview;
+let spin = {};     // 칸 -> 돌기 시작 시각
+let hintCell = -1, why = '', cur = -1;
+const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const flowKey = cells => cells.slice().sort((a, b) => a - b).join(',');
+// 힌트: 만들 때 쓴 물길 가운데 아직 안 흘린 것 하나를 목표로, 다른 관 하나를 고른다
+function findHint() {
+  if (!lv.sols) return null;
+  const used = hist.map(h => h.flowed);
+  const solKeys = lv.sols.map(r => flowKey(PF.flow(lv, r).cells));
+  const rest = solKeys.map((k, i) => i).filter(i => !used.includes(solKeys[i]));
+  if (used.some(k => !solKeys.includes(k)) || !rest.length) return { cell: -1, why: '앞서 흘린 물길이 풀이와 다르다. 되돌리기로 무른 뒤 힌트를 다시 누른다.' };
+  const tgt = lv.sols[rest[0]], tf = PF.flow(lv, tgt), T = new Set(tf.cells);
+  const turns = i => { const want = PF.mask(lv, i, tgt); for (let r = 1; r < 4; r++) if (PF.rotMask(PF.BASE[lv.shape[i]], (rot[i] + r) % 4) === want) return r; return 0; };
+  for (const i of tf.cells) if (PF.mask(lv, i, rot) !== PF.mask(lv, i, tgt)) {
+    const n = turns(i);
+    return { cell: i, why: '표시한 관을 ' + n + '번 돌리면 물길이 한 칸 더 이어진다.' + (lv.k === 1 ? ' 이 물길은 주황 관만 지난다.' : '') };
+  }
+  const cf = PF.flow(lv, rot);
+  for (const i of cf.cells) if (!T.has(i) && PF.mask(lv, i, rot) !== PF.mask(lv, i, tgt)) {
+    const n = turns(i);
+    return { cell: i, why: '물이 표시한 관으로 샌다. ' + n + '번 돌리면 샐 곳이 막힌다.' };
+  }
+  const nOr = tf.cells.filter(c => col[c]).length;
+  return { cell: -1, why: '이제 흘린다. 물이 닿는 관 ' + tf.cells.length + '개 가운데 주황 ' + nOr + '개가 파랑이 된다.' };
+}
+function showHint() {
+  if (over) return;
+  if (flip) endFlip();
+  if (over) return;
+  const h = findHint(); if (!h) return;
+  hintCell = h.cell; why = h.why; hud(); draw();
+}
+function endFlip() { if (flip) { flip = null; afterFlip(); } }
+let flip = null;   // {t0, depth, cells}
+
+function startLevel() {
+  lv = PF.level(L);
+  rot = lv.rot.slice(); col = lv.col.slice(); left = lv.flows; rots = 0; hist = []; over = false; busy = false; spin = {}; flip = null;
+  hintCell = -1; why = '';
+  STDG.hideOverlay(); STDG.start(); resize(); update();
+}
+function update() { preview = PF.flow(lv, rot); hud(); draw(); }
+function orangeCount() { let n = 0; for (let i = 0; i < col.length; i++) if (lv.shape[i] && col[i]) n++; return n; }
+function hud() {
+  $('lvName').textContent = L + '단계 / ' + PF.LEVELS;
+  $('prevBtn').disabled = L <= 1;
+  $('nextBtn').disabled = L >= PF.LEVELS || L >= unlocked();
+  $('flows').textContent = left + ' / ' + lv.flows;
+  $('orange').textContent = orangeCount();
+  $('rots').textContent = rots;
+  $('flowBtn').disabled = over || busy || !left || !preview.sink;
+  $('undoBtn').disabled = busy || !hist.length;
+  let p = '';
+  if (!over) {
+    if (preview.sink) p = '물이 도착점에 닿습니다. 흘리면 물이 닿는 관 ' + preview.cells.length + '개가 뒤집힙니다';
+    else p = '관을 눌러 돌려서 출발점과 도착점을 이으세요';
+  }
+  if (why && !over) p = why;
+  $('phase').textContent = p;
+  $('phase').classList.toggle('why', !!why && !over);
+}
+function rotate(i) {
+  if (flip) endFlip();   // 물 흐르는 모습은 누르면 바로 끝난다 (손이 묶이지 않게)
+  if (over || busy || !lv.shape[i]) return;
+  if (i === hintCell) { hintCell = -1; } why = '';
+  rot[i] = (rot[i] + 1) % 4; rots++; spin[i] = performance.now();
+  update(); loop();
+}
+function doFlow() {
+  if (flip) endFlip();
+  if (over || busy || !left) return;
+  const f = PF.flow(lv, rot);
+  if (!f.sink) { STDG.toast('물이 도착점에 닿지 않습니다'); return; }
+  hist.push({ col: col.slice(), left, rot: rot.slice(), flowed: flowKey(f.cells) });
+  hintCell = -1; why = '';
+  left--; busy = false;
+  flip = { t0: performance.now(), depth: f.depth, cells: f.cells, max: Math.max(...f.cells.map(c => f.depth[c])), old: col.slice() };
+  f.cells.forEach(c => col[c] ^= 1);
+  hud(); loop();
+}
+function afterFlip() {
+  flip = null; busy = false; update();
+  if (PF.allTarget(lv, col)) return finish(true);
+  if (!left) return finish(false);
+}
+function finish(win) {
+  over = true; hud();
+  STDG.finish({ win, score: win ? left : 0 });
+  if (win) {
+    const p = loadProg(); if (!p.done.includes(L)) p.done.push(L); saveProg(p); hud();
+    const btns = [{ label: '다시', onClick: startLevel }];
+    if (L < PF.LEVELS) btns.push({ label: '다음 단계', primary: true, onClick: () => { L++; startLevel(); } });
+    setTimeout(() => STDG.overlay(L < PF.LEVELS ? L + '단계 성공!' : '모든 단계를 깼습니다!', '흘리기 ' + (lv.flows - left) + '번, 돌리기 ' + rots + '번', btns), 250);
+  } else {
+    setTimeout(() => STDG.overlay('흘리기를 다 썼습니다', '주황 관이 ' + orangeCount() + '개 남았습니다.', [
+      { label: '되돌리기', onClick: undo }, { label: '처음부터', primary: true, onClick: startLevel }]), 250);
+  }
+}
+function undo() {
+  if (flip) { flip = null; busy = false; }
+  if (busy || !hist.length) return;
+  const h = hist.pop(); col = h.col; left = h.left; over = false; hintCell = -1; why = ''; STDG.hideOverlay(); update();
+}
+
+// ---------- 그리기 ----------
+let colors = {}, S = 300, dpr = 1, cell = 50, ox = 0, oy = 0;
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  ['--panel', '--line', '--ink', '--muted', '--bg', '--accent', '--good'].forEach(k => colors[k] = cs.getPropertyValue(k).trim());
+  colors.A = cs.getPropertyValue('--c2').trim(); // 파랑 (목표)
+  colors.B = cs.getPropertyValue('--c6').trim(); // 주황
+  colors.water = '#8fe3ff';
+}
+function resize() {
+  const w = Math.min(area.clientWidth || 320, 480);
+  S = Math.max(240, Math.floor(w)); dpr = Math.min(2, window.devicePixelRatio || 1);
+  cell = Math.floor(S / (lv.W + 0.9)); ox = Math.floor((S - cell * lv.W) / 2); oy = Math.round(cell * 0.18);
+  const H = cell * lv.H + 2 * oy;
+  cv.style.width = S + 'px'; cv.style.height = H + 'px';
+  cv.width = Math.round(S * dpr); cv.height = Math.round(H * dpr);
+  draw();
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function pipePath(m) {
+  // 중심에서 각 열린 쪽으로
+  const h = cell / 2;
+  ctx.beginPath();
+  [[1, 0, -h], [2, h, 0], [4, 0, h], [8, -h, 0]].forEach(([d, dx, dy]) => { if (m & d) { ctx.moveTo(0, 0); ctx.lineTo(dx, dy); } });
+}
+const SPIN = RM ? 0 : 130, STEP = RM ? 0 : 70, FLIP = RM ? 1 : 180;
+function draw() {
+  if (!lv) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, S, cell * lv.H + 2 * oy);
+  const now = performance.now(), W = lv.W;
+  const wet = new Set(preview ? preview.cells : []);
+  for (let i = 0; i < W * lv.H; i++) {
+    const x = ox + (i % W) * cell, y = oy + Math.floor(i / W) * cell;
+    ctx.fillStyle = colors['--line']; ctx.globalAlpha = 0.35; rr(x + 2, y + 2, cell - 4, cell - 4, cell * 0.14); ctx.fill(); ctx.globalAlpha = 1;
+    if (!lv.shape[i]) continue;
+    // 뒤집기 애니메이션
+    let c = col[i], sx = 1, water = wet.has(i) && !flip;
+    if (flip && flip.depth[i] >= 0) {
+      const tt = now - flip.t0 - flip.depth[i] * STEP;
+      if (tt < 0) c = flip.old[i];
+      else if (tt < FLIP) { const p = tt / FLIP; sx = Math.abs(Math.cos(p * Math.PI)); c = p < 0.5 ? flip.old[i] : col[i]; water = true; }
+      else water = true;
+    }
+    const tint = c ? colors.B : colors.A;
+    ctx.save(); ctx.translate(x + cell / 2, y + cell / 2); ctx.scale(sx, 1);
+    ctx.fillStyle = tint; ctx.globalAlpha = 0.18; rr(-cell / 2 + 3, -cell / 2 + 3, cell - 6, cell - 6, cell * 0.14); ctx.fill(); ctx.globalAlpha = 1;
+    let ang = rot[i] * Math.PI / 2;
+    if (spin[i] !== undefined) { const p = (now - spin[i]) / SPIN; if (p < 1) ang -= (1 - p) * (1 - p) * Math.PI / 2; }
+    ctx.rotate(ang);
+    const m = PF.BASE[lv.shape[i]];
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = tint; ctx.lineWidth = cell * 0.3; pipePath(m); ctx.stroke();
+    ctx.fillStyle = tint; ctx.beginPath(); ctx.arc(0, 0, cell * 0.15, 0, Math.PI * 2); ctx.fill();
+    if (c) { ctx.fillStyle = colors['--panel']; ctx.beginPath(); ctx.arc(0, 0, cell * 0.075, 0, Math.PI * 2); ctx.fill(); }   // 주황은 가운데가 빈 고리 (색만으로 가리지 않게)
+    if (water) { ctx.strokeStyle = colors.water; ctx.lineWidth = cell * 0.1; pipePath(m); ctx.stroke(); }
+    ctx.restore();
+  }
+  for (const [i, st] of [[hintCell, 'hint'], [cur, 'cur']]) {
+    if (i < 0) continue;
+    const x = ox + (i % W) * cell, y = oy + Math.floor(i / W) * cell;
+    ctx.strokeStyle = st === 'hint' ? colors['--accent'] : colors['--ink']; ctx.lineWidth = st === 'hint' ? 3 : 2;
+    if (st === 'hint') ctx.setLineDash([6, 4]);
+    rr(x + 2, y + 2, cell - 4, cell - 4, cell * 0.14); ctx.stroke(); ctx.setLineDash([]);
+  }
+  // 출발점, 도착점
+  const sy = oy + (lv.src + 0.5) * cell, ky = oy + (lv.snk + 0.5) * cell, a = cell * 0.2;
+  ctx.fillStyle = colors.water; ctx.strokeStyle = colors['--ink']; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(ox - a * 1.6, sy - a); ctx.lineTo(ox - 2, sy); ctx.lineTo(ox - a * 1.6, sy + a); ctx.closePath(); ctx.fill(); ctx.stroke();
+  const ex = ox + W * cell;
+  ctx.fillStyle = preview && preview.sink ? colors['--good'] : colors['--muted'];
+  ctx.beginPath(); ctx.moveTo(ex + a * 1.6, ky - a); ctx.lineTo(ex + 2, ky); ctx.lineTo(ex + a * 1.6, ky + a); ctx.closePath(); ctx.fill();
+}
+let raf = 0;
+function loop() {
+  if (raf) return;
+  const f = () => {
+    raf = 0; draw();
+    const now = performance.now();
+    let more = false;
+    for (const k in spin) { if (now - spin[k] < SPIN) more = true; else delete spin[k]; }
+    if (flip) { if (now - flip.t0 < flip.max * STEP + FLIP + 60) more = true; else { afterFlip(); } }
+    if (more) raf = requestAnimationFrame(f);
+  };
+  raf = requestAnimationFrame(f);
+}
+
+// ---------- 입력 ----------
+area.addEventListener('pointerdown', e => {
+  e.preventDefault(); cur = -1;
+  const r = cv.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left - ox) / cell), y = Math.floor((e.clientY - r.top - oy) / cell);
+  if (x >= 0 && x < lv.W && y >= 0 && y < lv.H) rotate(y * lv.W + x);
+});
+area.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+document.addEventListener('keydown', e => {
+  if (document.querySelector('.overlay.show') || e.target !== document.body) return;
+  const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+  if (d) {
+    e.preventDefault();
+    if (cur < 0) cur = lv.src * lv.W;
+    else { const x = cur % lv.W + d[0], y = Math.floor(cur / lv.W) + d[1]; if (x >= 0 && x < lv.W && y >= 0 && y < lv.H) cur = y * lv.W + x; }
+    draw();
+  } else if (e.key === ' ' && cur >= 0) { e.preventDefault(); rotate(cur); }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doFlow(); }
+  else if (e.key === 'h' || e.key === 'H') showHint();
+});
+$('hintBtn').onclick = showHint;
+$('flowBtn').onclick = doFlow;
+$('undoBtn').onclick = undo;
+$('newBtn').onclick = startLevel;
+$('prevBtn').onclick = () => { if (L > 1) { L--; startLevel(); } };
+$('nextBtn').onclick = () => { if (L < unlocked()) { L++; startLevel(); } };
+
+readColors();
+if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); const f = () => { readColors(); draw(); }; mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }
+window.addEventListener('resize', resize);
+startLevel();
+</script>
+</body>
+</html>

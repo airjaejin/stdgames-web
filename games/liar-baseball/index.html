@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>거짓말 숫자야구 · STDGames</title>
+<meta name="claude:search" content="거짓말 숫자야구: 생각 퀴즈. 규칙: 숨은 세 자리 수를 맞힌다. 대답 가운데 하나는 거짓말이다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .modes { display: flex; justify-content: center; margin: 0 0 8px; } .modes .seg button { font-size: 14px; padding: 6px 14px; min-height: 40px; }
+  .fox { display: flex; align-items: center; gap: 12px; max-width: 420px; margin: 0 auto 10px; }
+  .fox svg { width: 68px; height: 68px; flex: none; }
+  .bubble { position: relative; flex: 1; min-height: 60px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; padding: 8px 12px; display: flex; flex-direction: column; justify-content: center; word-break: keep-all; line-height: 1.4; }
+  .bubble::before { content: ''; position: absolute; left: -8px; top: 50%; width: 13px; height: 13px; background: var(--panel); border-left: 1.5px solid var(--line); border-bottom: 1.5px solid var(--line); transform: translateY(-50%) rotate(45deg); }
+  .bubble b { font-size: 19px; } .bubble span { font-size: 13px; color: var(--muted); }
+  .log { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(5, 40px); gap: 5px 8px; max-width: 420px; margin: 0 auto; }
+  .log.four { grid-template-rows: repeat(4, 40px); }
+  .row { display: flex; align-items: center; gap: 6px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--panel); padding: 0 8px; font-size: 14px; color: inherit; min-width: 0; text-align: left; font-family: inherit; }
+  button.row { cursor: pointer; touch-action: manipulation; }
+  .row.empty { border-style: dashed; background: transparent; color: var(--muted); } .row i { font-style: normal; font-size: 13px; color: var(--muted); width: 14px; flex: none; text-align: center; }
+  .row b { font-size: 18px; letter-spacing: 2px; font-variant-numeric: tabular-nums; } .row u { text-decoration: none; margin-left: auto; display: flex; gap: 3px; }
+  .chip { font-size: 13px; font-weight: 700; border-radius: 6px; padding: 1px 5px; border: 1.5px solid transparent; white-space: nowrap; }
+  .chip.s { background: var(--good); color: #fff; } .chip.b { background: #f2b21b; color: #33260a; } .chip.o { border-color: var(--line); color: var(--muted); }
+  .row.sus { border-color: var(--bad); border-style: solid; } .row.sus b { text-decoration: line-through; text-decoration-color: var(--bad); text-decoration-thickness: 2px; } .row.sus i { color: var(--bad); font-weight: 700; }
+  .row.lie { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--panel)); } .row.win { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--panel)); }
+  .row.new { animation: pop .2s ease-out; }
+  .legend { text-align: center; font-size: 13px; color: var(--muted); margin: 6px 0 10px; min-height: 19px; word-break: keep-all; }
+  .entry { display: flex; justify-content: center; gap: 8px; max-width: 420px; margin: 0 auto 8px; align-items: stretch; }
+  .slot { width: 56px; height: 52px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; cursor: pointer; padding: 0; color: inherit; } .slot.cur { border-color: var(--accent); }
+  .entry .btn { flex: 1; max-width: 170px; min-height: 52px; font-size: 17px; }
+  .pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; max-width: 420px; margin: 0 auto; touch-action: manipulation; }
+  .pad button { height: 50px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--panel); box-shadow: var(--shadow); font-size: 23px; font-weight: 700; cursor: pointer; color: inherit; padding: 0; position: relative; }
+  .pad button.used { opacity: .35; } .pad button.no { color: var(--muted); } .pad button.no::after { content: ''; position: absolute; left: 22%; right: 22%; top: 50%; border-top: 2.5px solid var(--bad); transform: rotate(-35deg); }
+  .pad button.act { font-size: 14px; font-weight: 600; } .pad button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btnrow { display: flex; gap: 8px; max-width: 420px; margin: 8px auto 0; } .btnrow .btn { flex: 1; padding: 0 4px; white-space: nowrap; }
+  .think { max-width: 420px; margin: 10px auto 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; word-break: keep-all; } .think h3 { margin: 0 0 6px; font-size: 15px; } .think p { margin: 4px 0; } .think table { border-collapse: collapse; width: 100%; } .think td { padding: 3px 0; } .think td:last-child { text-align: right; font-variant-numeric: tabular-nums; } .think .zero { color: var(--muted); }
+  @keyframes pop { from { transform: scale(.9); } to { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .row.new { animation: none; } }
+  @media (max-height: 700px) { .rule { margin-bottom: 6px; } .fox { margin-bottom: 6px; } .fox svg { width: 52px; height: 52px; } .bubble { min-height: 50px; padding: 4px 12px; } .log { grid-template-rows: repeat(5, 40px); gap: 3px 8px; } .log.four { grid-template-rows: repeat(4, 40px); } .legend { margin: 3px 0 5px; } .pad { gap: 6px; } .pad button { height: 44px; } .slot, .entry .btn { height: 44px; min-height: 44px; } .entry { margin-bottom: 6px; } .btnrow { margin-top: 6px; } .modes { margin-bottom: 5px; } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>거짓말 숫자야구</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">숨은 세 자리 수를 맞힌다. 대답 가운데 하나는 거짓말이다.</p>
+  <div class="modes"><div class="seg" id="modeSeg"><button data-m="free">새 수</button><button data-m="day">오늘의 수</button></div></div>
+  <div class="fox"><div id="face"></div><div class="bubble" aria-live="polite"><b id="say"></b><span id="sub"></span></div></div>
+  <div class="log" id="log"></div>
+  <div class="legend" id="legend"></div>
+  <div id="play">
+    <div class="entry"><button class="slot" data-s="0"></button><button class="slot" data-s="1"></button><button class="slot" data-s="2"></button><button class="btn primary" id="ok">부르기</button></div>
+    <div class="pad" id="pad"></div>
+    <div class="btnrow"><button class="btn" id="thinkBtn">따져 보기</button><button class="btn" id="pickBtn">하나 골라 줘</button></div>
+  </div>
+  <div class="btnrow" id="after" hidden><button class="btn primary" id="again">한 판 더</button></div>
+  <div class="think" id="think" hidden></div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>숨은 수는 1부터 9까지 가운데 서로 다른 숫자 셋이다.</li>
+      <li><b>S(스트라이크)</b>는 숫자와 자리가 모두 맞은 것, <b>B(볼)</b>는 숫자만 맞고 자리가 다른 것이다. 하나도 없으면 아웃이다.</li>
+      <li>여우 심판은 <b>처음 네 번의 대답 가운데 꼭 한 번</b> 거짓말을 한다. 다섯 번째부터는 모두 참말이다. 다 맞혔을 때는 속이지 않는다.</li>
+      <li>의심스러운 대답을 누르면 표시가 된다. 서로 어긋나는 대답을 찾으면 어느 것이 거짓말인지 알 수 있다.</li>
+      <li><b>메모</b>를 켜고 숫자를 누르면 아닌 숫자에 줄을 그어 둘 수 있다.</li>
+      <li>컴퓨터에서는 1~9, Backspace, Enter로 한다.</li>
+    </ul>
+    <p style="margin:10px 0 4px;font-weight:600">규칙 견주기</p>
+    <div class="seg" id="ruleSeg"><button data-r="lie">새 규칙: 거짓말 하나</button><button data-r="plain">원래 규칙: 모두 참말</button></div>
+    <p id="rec" style="margin:10px 0 0;color:var(--muted);font-size:14px"></p>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 거짓말 숫자야구: 1~9 가운데 서로 다른 세 수. 처음 네 번의 대답 가운데 꼭 하나는 거짓말이다. */
+const LB = (function () {
+  const ALL = []; for (let a = 1; a <= 9; a++) for (let b = 1; b <= 9; b++) for (let c = 1; c <= 9; c++) if (a !== b && b !== c && a !== c) ALL.push([a, b, c]);
+  const LIE_IN = 4; // 처음 몇 번의 대답 안에 거짓말이 들어 있는가
+  // 대답을 수 하나로: 스트라이크 × 4 + 볼
+  function judge(secret, g) { let s = 0, b = 0; for (let i = 0; i < 3; i++) { if (g[i] === secret[i]) s++; else if (secret.includes(g[i])) b++; } return s * 4 + b; }
+  const ANS = [0, 1, 2, 3, 4, 5, 6, 8]; // 나올 수 있는 대답 (3스트라이크 빼고). 2스트라이크 1볼은 있을 수 없다
+  const str = a => a === 12 ? '3스트라이크' : a === 0 ? '아웃' : [a >> 2 ? (a >> 2) + '스트라이크' : '', a & 3 ? (a & 3) + '볼' : ''].filter(Boolean).join(' ');
+  // 기록 log = [{g, a}], lies: 거짓말이 있는 규칙인지. 어떤 수가 숨은 수일 수 있는지
+  function wrongOnes(x, log) { const w = []; for (let i = 0; i < log.length; i++) if (judge(x, log[i].g) !== log[i].a) w.push(i); return w; }
+  function possible(x, log, lies) {
+    const w = wrongOnes(x, log); if (!lies) return w.length === 0;
+    return log.length < LIE_IN ? w.length <= 1 : w.length === 1 && w[0] < LIE_IN;
+  }
+  const candidates = (log, lies) => ALL.filter(x => !log.some(l => l.g.join() === x.join()) && possible(x, log, lies));
+  // 거짓말 고르기: 참말이 아니면서, 그럴듯한 대답 가운데 하나 (남는 수가 많은 대답일수록 자주)
+  function lieFor(secret, g, log, rnd) {
+    const t = judge(secret, g), before = candidates(log, true), opt = ANS.filter(a => a !== t), w = opt.map(a => before.filter(x => judge(x, g) === a).length + .5), tot = w.reduce((p, q) => p + q, 0);
+    let k = rnd() * tot; for (let i = 0; i < opt.length; i++) if ((k -= w[i]) <= 0) return opt[i]; return opt[0];
+  }
+  // 몇 번째 대답이 참말인지(거짓말인지) 확실한 것: lieAt[i] = 그 대답이 거짓말일 때 남는 수의 개수
+  const lieCounts = log => log.slice(0, LIE_IN).map((_, i) => ALL.filter(x => { const w = wrongOnes(x, log); return w.length === 1 && w[0] === i && !log.some(l => l.g.join() === x.join()); }).length);
+  return { ALL, LIE_IN, judge, ANS, str, wrongOnes, possible, candidates, lieFor, lieCounts };
+})();
+if (typeof module !== 'undefined') module.exports = LB;
+</script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id), KEY = 'stdg:liar-baseball:save', TRIES = { lie: 10, plain: 8 }, NTH = ['첫째', '둘째', '셋째', '넷째'];
+  let D = { rule: 'lie', mode: 'free', best: {}, streak: {}, day: null }; try { D = Object.assign(D, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* 저장이 막힌 브라우저 */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { /* 저장이 막힌 브라우저 */ } };
+  let G = null;
+  const fox = mood => '<svg viewBox="0 0 100 100" role="img" aria-label="여우 심판"><path d="M12 10 L40 30 L18 52 Z M88 10 L60 30 L82 52 Z" fill="#e8772e"/><path d="M18 19 L33 31 L21 43 Z M82 19 L67 31 L79 43 Z" fill="#5b3a2a"/><path d="M50 22 C76 22 90 42 86 58 C82 76 62 92 50 93 C38 92 18 76 14 58 C10 42 24 22 50 22 Z" fill="#f08a3c"/><path d="M14 58 C24 54 40 60 50 80 C60 60 76 54 86 58 C82 76 62 92 50 93 C38 92 18 76 14 58 Z" fill="#fff6ea"/>' +
+    (mood === 'wink' ? '<path d="M27 52 q7 -6 14 0" stroke="#33221a" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="66" cy="50" r="5" fill="#33221a"/><path d="M40 78 q10 9 20 0" stroke="#33221a" stroke-width="3.4" fill="none" stroke-linecap="round"/>' : mood === 'wow' ? '<circle cx="34" cy="50" r="6.5" fill="#33221a"/><circle cx="66" cy="50" r="6.5" fill="#33221a"/><circle cx="36" cy="48" r="2" fill="#fff"/><circle cx="68" cy="48" r="2" fill="#fff"/><ellipse cx="50" cy="84" rx="5" ry="4.5" fill="#33221a"/>' : '<circle cx="34" cy="50" r="5" fill="#33221a"/><circle cx="66" cy="50" r="5" fill="#33221a"/><path d="M42 80 q8 5 16 0" stroke="#33221a" stroke-width="3" fill="none" stroke-linecap="round"/>') +
+    '<ellipse cx="50" cy="70" rx="6" ry="4.6" fill="#33221a"/></svg>';
+  const say = (b, s, mood) => { $('say').textContent = b; $('sub').textContent = s || ''; $('face').innerHTML = fox(mood); };
+  const chips = a => a === 12 ? '<span class="chip s">3S</span>' : a === 0 ? '<span class="chip o">아웃</span>' : (a >> 2 ? '<span class="chip s">' + (a >> 2) + 'S</span>' : '') + (a & 3 ? '<span class="chip b">' + (a & 3) + 'B</span>' : '');
+  const iga = n => /[013678]$/.test(String(n)) ? '이' : '가';
+  function newGame() {
+    const rnd = STDG.rng(D.mode === 'day' ? 'lb' + STDG.todaySeed() : 'lb' + Math.random()), lies = D.mode === 'day' || D.rule === 'lie';
+    G = { rnd, lies, secret: LB.ALL[Math.floor(rnd() * LB.ALL.length)], lieAt: lies ? Math.floor(rnd() * LB.LIE_IN) : -1, log: [], sus: {}, cur: [null, null, null], at: 0, no: {}, memo: false, over: false, help: 0, max: lies ? TRIES.lie : TRIES.plain, show: false };
+    STDG.start(); say('세 자리 수를 불러 봐.', lies ? '처음 네 번 중 한 번은 거짓말이야.' : '이번에는 모두 참말만 할게.'); draw();
+  }
+  function draw() {
+    $('modeSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === D.mode)); $('ruleSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.r === (G.lies ? 'lie' : 'plain')));
+    $('log').classList.toggle('four', G.max === 8);
+    $('log').innerHTML = Array.from({ length: G.max }, (_, i) => {
+      const l = G.log[i]; if (!l) return '<div class="row empty"><i>' + (i + 1) + '</i></div>';
+      const can = G.lies && i < LB.LIE_IN && !G.over, cls = 'row' + (G.over && i === G.lieIdx ? ' lie' : '') + (l.a === 12 ? ' win' : '') + (!G.over && G.sus[i] ? ' sus' : '') + (i === G.log.length - 1 && !G.over ? ' new' : '');
+      const inner = '<i>' + (G.sus[i] && !G.over ? '?' : i + 1) + '</i><b>' + l.g.join('') + '</b><u>' + chips(l.a) + '</u>', name = l.g.join(' ') + ', ' + LB.str(l.a);
+      return can ? '<button class="' + cls + '" data-i="' + i + '" aria-pressed="' + !!G.sus[i] + '" aria-label="' + name + ', 거짓말 의심 표시">' + inner + '</button>' : '<div class="' + cls + '" aria-label="' + name + '">' + inner + '</div>';
+    }).join('');
+    const n = G.log.length; $('legend').textContent = G.over ? '' : !n ? 'S 숫자와 자리가 맞음 · B 숫자만 맞음' : !G.lies ? '남은 기회 ' + (G.max - n) + '번' : n < LB.LIE_IN ? '남은 기회 ' + (G.max - n) + '번 · 의심스러운 대답을 눌러 표시' : '남은 기회 ' + (G.max - n) + '번 · 이제부터는 모두 참말';
+    document.querySelectorAll('.slot').forEach((s, i) => { s.textContent = G.cur[i] || ''; s.classList.toggle('cur', i === G.at && !G.memo); s.setAttribute('aria-label', (i + 1) + '번째 자리 ' + (G.cur[i] || '비어 있음')); });
+    $('ok').disabled = G.cur.includes(null);
+    $('pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => '<button data-d="' + d + '" class="' + (G.cur.includes(d) ? 'used ' : '') + (G.no[d] ? 'no' : '') + '"' + (G.no[d] ? ' aria-label="' + d + ', 아닌 숫자로 표시됨"' : '') + '>' + d + '</button>').join('') + '<button class="act' + (G.memo ? ' on' : '') + '" data-d="memo" aria-pressed="' + G.memo + '">메모</button>';
+    $('play').hidden = G.over; $('after').hidden = !G.over; $('thinkBtn').textContent = G.show ? '접기' : '따져 보기'; think();
+    const k = G.lies ? 'lie' : 'plain', b = D.best[k]; $('rec').textContent = b ? (k === 'lie' ? '거짓말 하나' : '모두 참말') + ' 규칙에서 가장 빨리 맞힌 것은 ' + b + '번 만, 이어서 맞힌 판은 ' + (D.streak[k] || 0) + '판입니다.' : '';
+  }
+  // 따져 보기: 어느 대답이 거짓말이면 몇 개가 남는지
+  function think() {
+    const el = $('think'); if (!G.show || G.over) { el.hidden = !G.over; return; }
+    const C = LB.candidates(G.log, G.lies), n = G.log.length; let h = '<h3>숨은 수가 될 수 있는 것 ' + C.length + '개</h3>';
+    if (!n) h += '<p>아직 아무 대답도 듣지 않았습니다.</p>';
+    else if (G.lies) {
+      const c = LB.lieCounts(G.log), rows = G.log.slice(0, LB.LIE_IN).map((l, i) => '<tr class="' + (c[i] ? '' : 'zero') + '"><td>' + l.g.join('') + '의 대답이 거짓말이면</td><td>' + (c[i] ? c[i] + '개' : '맞는 수가 없음 → 참말') + '</td></tr>');
+      if (n < LB.LIE_IN) rows.push('<tr><td>아직 거짓말이 없었다면</td><td>' + LB.candidates(G.log, false).length + '개</td></tr>');
+      h += '<table>' + rows.join('') + '</table>'; const left = c.filter(Boolean).length; if (n >= LB.LIE_IN && left === 1) h += '<p>거짓말은 <b>' + G.log[c.findIndex(Boolean)].g.join('') + '</b>의 대답입니다.</p>';
+    }
+    if (n && C.length <= 12) h += '<p>' + C.map(x => x.join('')).join(' · ') + '</p>'; el.innerHTML = h; el.hidden = false;
+  }
+  function digit(d) {
+    if (G.over) return; if (G.memo) { G.no[d] = !G.no[d]; draw(); return; }
+    const k = G.cur.indexOf(d); if (k >= 0) { G.cur[k] = null; G.at = k; draw(); return; }
+    if (G.at > 2) G.at = G.cur.indexOf(null) < 0 ? 2 : G.cur.indexOf(null); G.cur[G.at] = d; const nx = G.cur.indexOf(null); G.at = nx < 0 ? 3 : nx; draw();
+  }
+  function back() { if (G.over) return; let k = -1; for (let i = 2; i >= 0; i--) if (G.cur[i] !== null) { k = i; break; } if (k < 0) return; G.cur[k] = null; G.at = k; draw(); }
+  function call() {
+    if (G.over || G.cur.includes(null)) return; const g = G.cur.slice(); if (G.log.some(l => l.g.join() === g.join())) { STDG.toast('이미 부른 수예요'); return; }
+    const t = LB.judge(G.secret, g), i = G.log.length; let a = t; if (t !== 12 && i === G.lieAt) { a = LB.lieFor(G.secret, g, G.log, G.rnd); G.lieIdx = i; }
+    G.log.push({ g, a }); G.cur = [null, null, null]; G.at = 0;
+    if (t === 12) { end(true); return; } if (G.log.length >= G.max) { end(false); return; }
+    say(LB.str(a) + (a === 0 ? '!' : ''), G.lies && G.log.length === LB.LIE_IN ? '거짓말은 이미 했어. 이제부터는 모두 참말이야.' : g.join(' ') + '의 대답이야.'); draw();
+  }
+  function end(win) {
+    const n = G.log.length, k = G.lies ? 'lie' : 'plain'; G.left = win ? [] : LB.candidates(G.log, G.lies); G.over = true; G.show = false;
+    if (win) { if (!G.help && (!D.best[k] || n < D.best[k])) D.best[k] = n; D.streak[k] = (D.streak[k] || 0) + 1; } else D.streak[k] = 0;
+    if (D.mode === 'day' && (!D.day || D.day.d !== STDG.todaySeed())) D.day = { d: STDG.todaySeed(), n: win ? n : 0 }; save(); STDG.finish({ win, score: win ? n : 0 });
+    say(win ? n + '번 만에 맞혔네!' : '답은 ' + G.secret.join(' ') + iga(G.secret[2]) + ' 맞아.', G.lies ? (G.lieIdx === undefined ? '거짓말을 하기도 전에 들켰어.' : NTH[G.lieIdx] + ' 대답이 거짓말이었지.') : '', win ? 'wow' : 'wink'); draw();
+    let h = '<h3>되짚어 보기</h3>';
+    if (G.lieIdx !== undefined) { const l = G.log[G.lieIdx]; h += '<p><b>' + l.g.join('') + '</b>의 참말은 <b>' + LB.str(LB.judge(G.secret, l.g)) + '</b>입니다. 여우는 ' + LB.str(l.a) + (/크$/.test(LB.str(l.a)) ? '라고' : '이라고') + ' 속였습니다.</p>'; const o = exposedAt(); if (o) h += '<p>' + o + '</p>'; }
+    if (G.lies && G.lieIdx === undefined) h += '<p>거짓말은 ' + NTH[G.lieAt] + ' 대답에서 할 차례였습니다.</p>';
+    if (!win && G.left.length > 1) h += '<p>마지막까지 될 수 있던 수는 ' + G.left.length + '개였습니다.</p>';
+    if (D.mode === 'day') h += '<p>오늘의 첫 기록은 ' + (D.day.n ? D.day.n + '번 만입니다.' : '못 맞힘입니다.') + ' 내일 새 수가 나옵니다.</p>'; if (win && G.help) h += '<p>도움을 ' + G.help + '번 받아 가장 빠른 기록에는 넣지 않았습니다.</p>';
+    $('think').innerHTML = h; $('think').hidden = false;
+  }
+  // 몇 번째 대답을 들었을 때 거짓말이 어느 것인지 정해졌는가
+  function exposedAt() {
+    for (let m = G.lieIdx + 1; m <= G.log.length; m++) { const part = G.log.slice(0, m).filter(l => l.a !== 12), c = LB.lieCounts(part), none = part.length < LB.LIE_IN ? LB.candidates(part, false).length : 0; if (!none && c.filter(Boolean).length === 1) return m === G.lieIdx + 1 ? '앞의 대답과 바로 어긋나서 그때 이미 드러난 거짓말이었습니다.' : m + '번째 대답(' + G.log[m - 1].g.join('') + ')까지 들으면 이것만 거짓말일 수 있었습니다.'; } return '';
+  }
+  function pick() { // 남은 수를 가장 고르게 나누는 수를 하나 골라 칸에 적어 준다
+    if (G.over) return; const C = LB.candidates(G.log, G.lies); if (!C.length) return; G.help++; let best = null, bs = -1; const S = C.length > 60 ? Array.from({ length: 40 }, () => C[Math.floor(Math.random() * C.length)]) : C;
+    for (const g of S) { const m = new Map(); for (const x of C) { const a = LB.judge(x, g); m.set(a, (m.get(a) || 0) + 1); } let e = 0; for (const v of m.values()) e -= v / C.length * Math.log(v / C.length); if (e > bs) { bs = e; best = g; } }
+    G.cur = best.slice(); G.at = 3; G.memo = false; draw(); STDG.toast(C.length === 1 ? '남은 수는 이것 하나예요' : C.length + '개 가운데 골랐어요');
+  }
+  $('pad').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.d === 'memo') { G.memo = !G.memo; draw(); } else digit(+b.dataset.d); };
+  document.querySelector('.entry').onclick = e => { const s = e.target.closest('.slot'); if (!s || G.over) return; const i = +s.dataset.s; G.cur[i] = null; G.at = i; G.memo = false; draw(); };
+  $('ok').onclick = call; $('thinkBtn').onclick = () => { G.show = !G.show; if (G.show) G.help++; draw(); if (G.show) $('think').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; $('pickBtn').onclick = pick; $('newBtn').onclick = $('again').onclick = () => { if (D.mode === 'day' && G.over) D.mode = 'free'; save(); newGame(); };
+  $('log').onclick = e => { const b = e.target.closest('button'); if (b) { G.sus[b.dataset.i] = !G.sus[b.dataset.i]; draw(); } };
+  $('modeSeg').onclick = e => { const b = e.target.closest('button'); if (b) { D.mode = b.dataset.m; save(); newGame(); } };
+  $('ruleSeg').onclick = e => { const b = e.target.closest('button'); if (b) { D.rule = b.dataset.r; D.mode = 'free'; save(); newGame(); window.scrollTo(0, 0); } };
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^[1-9]$/.test(e.key)) { const f = document.activeElement; if (f && f.tagName === 'BUTTON') f.blur(); digit(+e.key); } else if (e.key === 'Backspace') { e.preventDefault(); back(); } else if (e.key === 'Enter' && !(e.target.closest && e.target.closest('button, summary, a') && e.target.id !== 'ok')) { e.preventDefault(); if (G.over) $('again').click(); else call(); }
+  });
+  STDG.init('liar-baseball'); newGame(); window.LBUI = { g: () => G, digit, call, newGame, set: o => { Object.assign(D, o); newGame(); } };
+})();
+</script>
+</body>
+</html>

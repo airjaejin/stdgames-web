@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>규칙 더한 숫자 채우기 · STDGames</title>
+<meta name="claude:search" content="규칙 더한 숫자 채우기: 생각하는 퍼즐. 규칙: 가로줄, 세로줄, 2×3 칸마다 1~6을 한 번씩 쓴다. 판마다 합 묶음, 부등호, 온도계 같은 규칙이 더해진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  /* 작은 폰(375×667)에서도 판과 단추가 한 화면에 들어오게 위쪽을 조인다 */
+  .topbar { padding: 6px 12px; }
+  .rule { font-size: 13px; line-height: 1.45; margin: 0 0 6px; word-break: keep-all; text-wrap: balance; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; }
+  .seg button { padding: 0 11px; min-height: 40px; font-size: 14px; white-space: nowrap; }
+  .tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-top: 8px; }
+  .tools .btn { padding: 0 4px; font-size: 14px; min-height: 44px; white-space: nowrap; touch-action: manipulation; }
+  .btn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn:focus-visible, .seg button:focus-visible, .chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dock { position: relative; margin-top: 8px; }
+  /* 힌트 카드: 단추 자리를 덮어 나온다. 판은 그대로 보인다 */
+  .hintcard {
+    position: absolute; left: 0; right: 0; top: 0; min-height: 100%; z-index: 5;
+    background: var(--panel); border: 2px solid var(--warn); border-radius: var(--radius);
+    box-shadow: 0 6px 24px rgba(0,0,0,.18); padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  }
+  .hintcard[hidden] { display: none; }
+  .hintcard p { margin: 0; font-size: 14.5px; line-height: 1.5; word-break: keep-all; }
+  .hintcard .row { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+  .hintcard .row small { margin-right: auto; color: var(--muted); font-size: 13px; }
+  .hintcard .btn { min-height: 40px; font-size: 14px; }
+  .help ul { margin: 8px 0 0; padding-left: 18px; word-break: keep-all; }
+  .help li { margin: 3px 0; }
+
+  :root { --cage: #8e4ec6; --thermo: #f4c3b5; --arrow: #0f8f9e; --arrow-bg: #d9f1f3; --shape: #d5d8dd; --diag: #8fb4f2; --hl: #fff3c4; --dotfill: #ffffff; --doted: #1f2328; }
+  @media (prefers-color-scheme: dark) { :root { --cage: #c79bf0; --thermo: #7a3f33; --arrow: #4cc9d6; --arrow-bg: #17393d; --shape: #454b54; --diag: #35558f; --hl: #4a3f17; --dotfill: #f2f3f5; --doted: #f2f3f5; } }
+  .clock { text-align: right; line-height: 1.15; min-width: 72px; }
+  .clock b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .clock span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .chips { display: flex; gap: 6px; justify-content: center; }
+  .chip { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 11px 0 7px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; font-size: 14px; font-weight: 600; touch-action: manipulation; }
+  .chip::after { content: ''; position: absolute; inset: -5px -2px; }
+  .chip.on { border-color: var(--accent); }
+  .chip svg { width: 24px; height: 24px; flex: none; }
+  .chiptext { margin: 3px 0 6px; text-align: center; font-size: 13.5px; line-height: 20px; min-height: 20px; word-break: keep-all; }
+  #bd { display: block; width: min(100%, max(280px, calc(100vh - 326px)), 480px); width: min(100%, max(280px, calc(100dvh - 326px)), 480px); touch-action: none; cursor: pointer; }
+  #bd text { font-family: inherit; text-anchor: middle; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .g { fill: var(--ink); font-size: 33px; font-weight: 700; }
+  .v { fill: var(--accent); font-size: 33px; font-weight: 600; }
+  .v.bad, .g.bad { fill: var(--bad); }
+  .m { fill: var(--muted); font-size: 14px; font-weight: 600; }
+  .m.same { fill: var(--accent); }
+  .m.cut { fill: var(--bad); }
+  .lab { paint-order: stroke; stroke: var(--panel); stroke-width: 3.5px; stroke-linejoin: round; fill: var(--cage); font-size: 14.5px; font-weight: 700; }
+  .flash { animation: flash .24s ease-in-out 4 alternate; }
+  @keyframes flash { from { opacity: 1; } to { opacity: .15; } }
+  .pop { animation: pop .2s ease-out both; transform-box: fill-box; transform-origin: center; }
+  @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.35); } 100% { transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .flash, .pop { animation: none; } }
+  .pad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .pad button { min-height: 50px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow); cursor: pointer; font-size: 23px; font-weight: 700; line-height: 1.05; padding: 0; touch-action: manipulation; }
+  .pad button small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .pad button.done { opacity: .35; }
+  .pad.memo button { color: var(--muted); font-size: 18px; border-style: dashed; border-color: var(--accent); }
+  .hintcard { scroll-margin: 8px; }
+  .dock { max-width: 480px; margin-left: auto; margin-right: auto; }
+  .pick { margin-top: 12px; }
+  .pick h2 { font-size: 14px; margin: 0 0 8px; font-weight: 600; }
+  .pick .chips { flex-wrap: wrap; }
+  .pick .chip { min-height: 40px; }
+  .busy { opacity: .4; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>규칙 더한 숫자 채우기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">가로줄, 세로줄, 2×3 칸마다 1~6을 한 번씩 쓴다. 판마다 합 묶음, 부등호, 온도계 같은 규칙이 더해진다.</p>
+  <div class="bar">
+    <div class="seg" id="tabs">
+      <button data-k="daily">오늘의 판</button><button data-k="easy">쉬움</button><button data-k="normal">보통</button><button data-k="hard">어려움</button>
+    </div>
+    <div class="clock"><b id="time">0:00</b><span id="best">최고 -</span></div>
+  </div>
+  <div class="chips" id="chips" aria-label="이 판에 더해진 규칙"></div>
+  <p class="chiptext" id="chipText"></p>
+  <div class="board-area"><svg id="bd" viewBox="-2 -2 364 364" role="img" aria-label="숫자판"></svg></div>
+  <div class="dock">
+    <div class="pad" id="pad"></div>
+    <div class="tools">
+      <button class="btn" id="undoBtn">되돌리기</button>
+      <button class="btn" id="eraseBtn">지우기</button>
+      <button class="btn" id="memoBtn">메모</button>
+      <button class="btn" id="hintBtn">힌트</button>
+    </div>
+    <div class="hintcard" id="hint" hidden></div>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>칸을 누르고 아래 숫자를 누른다. 가로줄, 세로줄, 굵은 선으로 나뉜 2×3 상자마다 1~6이 한 번씩 들어간다.</li>
+      <li>판 위의 이름표가 이 판에 더해진 규칙이다. 이름표를 누르면 판에서 그 표시가 깜빡인다.</li>
+      <li>흰 점은 1 차이라는 뜻이다. 점이 없다고 해서 1 차이가 아니라는 뜻은 아니다.</li>
+      <li><b>메모</b>를 켜면 칸에 후보 숫자를 작게 적는다. 숫자를 넣으면 같은 줄의 메모는 저절로 지워진다.</li>
+      <li>규칙에 어긋난 숫자와 표시는 빨갛게 보인다. 모든 판은 답이 하나이고, 찍지 않고 풀린다.</li>
+      <li><b>힌트</b>는 다음 한 칸과 그 까닭을 알려 준다. 횟수 제한은 없지만, 힌트를 쓴 판은 최고 기록에 넣지 않는다.</li>
+      <li>키보드: 화살표, 1~6, 지우기(Backspace), 메모(M), 힌트(H), 되돌리기(Ctrl+Z).</li>
+    </ul>
+  </details>
+  <section class="help pick">
+    <h2>규칙 하나만 골라 쉬운 판 하기</h2>
+    <div class="chips" id="pick"></div>
+  </section>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 규칙 더한 숫자 채우기: 판 만들기, 사람처럼 푸는 풀이, 까닭 설명 (화면과 떨어져 Node에서도 돈다)
+ * 판 p = { rules:['cage',..], diag, clues:[..], given:[36], sol:[36] }
+ * 규칙 조각: cage{cells,sum} lt{a,b: a<b} thermo{cells: 둥근 끝부터} arrow{cells: 동그라미부터}
+ *            par{cell,odd} dot{a,b: 1 차이} / 대각선은 p.diag */
+var RS = (function () {
+  var NN = 36, FULL = 63, i, j;
+  var ROW = [], COL = [], BOX = [], POP = new Uint8Array(64);
+  for (i = 1; i < 64; i++) POP[i] = POP[i >> 1] + (i & 1);
+  for (i = 0; i < NN; i++) { ROW.push((i / 6) | 0); COL.push(i % 6); BOX.push(((ROW[i] >> 1) * 2) + ((COL[i] / 3) | 0)); }
+  var UNITS = [];
+  function unit(k, f) { var c = []; for (var q = 0; q < NN; q++) if (f(q)) c.push(q); UNITS.push({ k: k, cells: c }); }
+  for (i = 0; i < 6; i++) (function (u) { unit('row', function (q) { return ROW[q] === u; }); })(i);
+  for (i = 0; i < 6; i++) (function (u) { unit('col', function (q) { return COL[q] === u; }); })(i);
+  for (i = 0; i < 6; i++) (function (u) { unit('box', function (q) { return BOX[q] === u; }); })(i);
+  unit('dia', function (q) { return ROW[q] === COL[q]; });
+  unit('dia', function (q) { return ROW[q] + COL[q] === 5; });
+  function seesTable(nu) {
+    var S = [];
+    for (var a = 0; a < NN; a++) S.push(new Uint8Array(NN));
+    for (var u = 0; u < nu; u++) { var c = UNITS[u].cells; for (var x = 0; x < 6; x++) for (var y = 0; y < 6; y++) if (x !== y) S[c[x]][c[y]] = 1; }
+    return S;
+  }
+  function peerList(S) { return S.map(function (r) { var o = []; for (var q = 0; q < NN; q++) if (r[q]) o.push(q); return o; }); }
+  var SEES = [seesTable(18), seesTable(20)], PEER = [peerList(SEES[0]), peerList(SEES[1])];
+  var NU = function (p) { return p.diag ? 20 : 18; };
+  function shuffle(a, rnd) { for (var x = a.length - 1; x > 0; x--) { var y = (rnd() * (x + 1)) | 0, t = a[x]; a[x] = a[y]; a[y] = t; } return a; }
+  function digits(m) { var o = []; for (var d = 1; d <= 6; d++) if (m & (1 << (d - 1))) o.push(d); return o; }
+  function minD(m) { return m ? 32 - Math.clz32(m & -m) : 9; }
+  function maxD(m) { return m ? 32 - Math.clz32(m) : 0; }
+  function orth(q) { var o = []; if (ROW[q]) o.push(q - 6); if (ROW[q] < 5) o.push(q + 6); if (COL[q]) o.push(q - 1); if (COL[q] < 5) o.push(q + 1); return o; }
+
+  /* ---------- 낱낱이 세는 풀이 (답이 하나인지 따로 확인할 때) ---------- */
+  function cellsOf(c) { return c.cells || (c.t === 'par' ? [c.cell] : [c.a, c.b]); }
+  function clueOk(c, v) { // 지금까지 채운 것만 보고 어긋났으면 false
+    var x, s = 0, e = 0, k, seen = 0;
+    if (c.t === 'cage') {
+      for (x = 0; x < c.cells.length; x++) { k = v[c.cells[x]]; if (!k) e++; else { if (seen & (1 << k)) return false; seen |= 1 << k; s += k; } }
+      return e ? s + e * (e + 1) / 2 <= c.sum && s + e * (13 - e) / 2 >= c.sum : s === c.sum;
+    }
+    if (c.t === 'lt') return !v[c.a] || !v[c.b] || v[c.a] < v[c.b];
+    if (c.t === 'dot') return !v[c.a] || !v[c.b] || Math.abs(v[c.a] - v[c.b]) === 1;
+    if (c.t === 'par') return !v[c.cell] || (v[c.cell] % 2 === 1) === c.odd;
+    if (c.t === 'thermo') {
+      var last = 0, at = -1;
+      for (x = 0; x < c.cells.length; x++) { k = v[c.cells[x]]; if (k) { if (at >= 0 && k - last < x - at) return false; last = k; at = x; } }
+      return true;
+    }
+    if (c.t === 'arrow') {
+      for (x = 1; x < c.cells.length; x++) { k = v[c.cells[x]]; if (!k) e++; else s += k; }
+      k = v[c.cells[0]];
+      return k ? (e ? s + e <= k : s === k) : s + e <= 6;
+    }
+    return true;
+  }
+  function count(p, limit, out) {
+    var v = p.given.slice(), n = 0, by = [], S = PEER[p.diag ? 1 : 0], nodes = 0;
+    for (var q = 0; q < NN; q++) by.push([]);
+    p.clues.forEach(function (c) { cellsOf(c).forEach(function (x) { by[x].push(c); }); });
+    function okAt(x) { var k; for (k = 0; k < S[x].length; k++) if (v[S[x][k]] === v[x]) return false; for (k = 0; k < by[x].length; k++) if (!clueOk(by[x][k], v)) return false; return true; }
+    for (q = 0; q < NN; q++) if (v[q] && !okAt(q)) return 0;
+    (function rec() {
+      nodes++;
+      var best = -1, bl = null;
+      for (var x = 0; x < NN; x++) if (!v[x]) {
+        var l = [];
+        for (var d = 1; d <= 6; d++) { v[x] = d; if (okAt(x)) l.push(d); }
+        v[x] = 0;
+        if (!bl || l.length < bl.length) { bl = l; best = x; if (l.length < 2) break; }
+      }
+      if (best < 0) { n++; if (out && n === 1) for (x = 0; x < NN; x++) out[x] = v[x]; return n >= limit; }
+      for (var y = 0; y < bl.length; y++) { v[best] = bl[y]; if (rec()) return true; }
+      v[best] = 0;
+      return false;
+    })();
+    return n;
+  }
+
+  /* ---------- 규칙 조각 하나만 보고 남는 후보 ---------- */
+  // cand에서 이 조각을 지키는 채우기에 나오는 숫자만 남긴 값 배열을 돌려준다 (c의 칸 차례대로)
+  function sumSets(cells, cand, sum, S, strict, sets, allowed) {
+    // 칸마다 하나씩 골라 합이 sum. strict면 모두 다르게, 아니면 서로 보는 칸끼리만 다르게
+    var k = cells.length, pick = new Array(k), any = false, musts = FULL;
+    var lo = new Array(k + 1), hi = new Array(k + 1); lo[k] = hi[k] = 0;
+    for (var x = k - 1; x >= 0; x--) { lo[x] = lo[x + 1] + (cand[cells[x]] ? minD(cand[cells[x]]) : 99); hi[x] = hi[x + 1] + maxD(cand[cells[x]]); }
+    (function rec(x, left) {
+      if (x === k) {
+        if (left !== 0) return;
+        any = true; var m = 0;
+        for (var y = 0; y < k; y++) { allowed[y] |= 1 << (pick[y] - 1); m |= 1 << (pick[y] - 1); }
+        musts &= m;
+        if (sets) { var key = pick.slice().sort().join('+'); if (sets.indexOf(key) < 0) sets.push(key); }
+        return;
+      }
+      if (left < lo[x] || left > hi[x]) return;
+      var c = cand[cells[x]];
+      for (var d = 1; d <= 6; d++) if (c & (1 << (d - 1))) {
+        var ok = true;
+        for (var y = 0; y < x; y++) if (pick[y] === d && (strict || S[cells[y]][cells[x]])) { ok = false; break; }
+        if (ok) { pick[x] = d; rec(x + 1, left - d); }
+      }
+    })(0, sum);
+    return any ? musts : 0;
+  }
+  function restrict(p, c, cand, info) {
+    var S = SEES[p.diag ? 1 : 0], x, r, k;
+    if (c.t === 'cage') { r = new Array(c.cells.length).fill(0); k = sumSets(c.cells, cand, c.sum, S, true, info && (info.sets = []), r); if (info) info.musts = k; return r; }
+    if (c.t === 'par') return [cand[c.cell] & (c.odd ? 21 : 42)];
+    if (c.t === 'lt') { var a = cand[c.a], b = cand[c.b]; return [a & ((1 << Math.max(0, maxD(b) - 1)) - 1), b & ~((1 << minD(a)) - 1) & FULL]; }
+    if (c.t === 'dot') { a = cand[c.a]; b = cand[c.b]; return [a & ((b << 1) | (b >> 1)), b & ((a << 1) | (a >> 1))]; }
+    if (c.t === 'thermo') {
+      r = c.cells.map(function (q) { return cand[q]; });
+      var low = 0, high = 7;
+      for (x = 0; x < r.length; x++) { r[x] &= ~((1 << low) - 1) & FULL; low = minD(r[x]); if (low > 6) low = 6; }
+      for (x = r.length - 1; x >= 0; x--) { r[x] &= (1 << Math.max(0, high - 1)) - 1; high = maxD(r[x]); }
+      return r;
+    }
+    if (c.t === 'arrow') {
+      r = new Array(c.cells.length).fill(0);
+      var cc = c.cells[0], sh = c.cells.slice(1), keep = cand[cc];
+      for (var d = 1; d <= 6; d++) if (keep & (1 << (d - 1))) {
+        var rr = new Array(sh.length).fill(0), saved = [];
+        // 동그라미를 보는 화살표 칸은 같은 숫자를 못 쓴다 (합이라 저절로 다르지만 한 칸짜리를 위해 남긴다)
+        var sets = info ? [] : null;
+        for (x = 0; x < sh.length; x++) { saved.push(cand[sh[x]]); if (S[cc][sh[x]]) cand[sh[x]] &= ~(1 << (d - 1)); }
+        var any = sumSets(sh, cand, d, S, false, sets, rr), ok = false;
+        for (x = 0; x < sh.length; x++) { cand[sh[x]] = saved[x]; if (rr[x]) ok = true; }
+        if (ok) { r[0] |= 1 << (d - 1); for (x = 0; x < sh.length; x++) r[x + 1] |= rr[x]; if (info) { info.sets = (info.sets || []).concat(sets.map(function (s) { return s + '=' + d; })); } }
+      }
+      return r;
+    }
+  }
+
+  /* ---------- 사람처럼 한 걸음씩 ---------- */
+  function state(p, vals, known) {
+    var st = { p: p, val: new Uint8Array(NN), cand: new Uint8Array(NN).fill(FULL), left: NN }, q;
+    if (known) for (q = 0; q < NN; q++) st.cand[q] &= known[q] || FULL;
+    for (q = 0; q < NN; q++) if (vals[q]) put(st, q, vals[q]);
+    return st;
+  }
+  function put(st, q, d) {
+    if (st.val[q]) return; st.val[q] = d; st.left--;
+    var b = 1 << (d - 1), P = PEER[st.p.diag ? 1 : 0][q]; st.cand[q] = b;
+    for (var x = 0; x < P.length; x++) if (!st.val[P[x]]) st.cand[P[x]] &= ~b;
+  }
+  function copy(st) { return { p: st.p, val: st.val.slice(), cand: st.cand.slice(), left: st.left }; }
+  function apply(st, s) { if (s.put) put(st, s.put[0], s.put[1]); else s.elim.forEach(function (e) { st.cand[e[0]] &= ~e[1]; }); }
+  function dead(st) { for (var q = 0; q < NN; q++) if (!st.cand[q]) return true; return false; }
+
+  // 숫자를 바로 넣을 수 있는 걸음. first면 하나만
+  function placements(st, first) {
+    var out = [], nu = NU(st.p), seen = {}, u, d, x, q;
+    function add(s) { if (seen[s.put[0]] === undefined) { seen[s.put[0]] = 1; out.push(s); } }
+    var order = []; for (u = 12; u < 18; u++) order.push(u); for (u = 0; u < 12; u++) order.push(u); for (u = 18; u < nu; u++) order.push(u);
+    for (q = 0; q < NN; q++) if (!st.val[q] && POP[st.cand[q]] === 1 && nsByPeers(st, q) >= 5) { add({ k: 'ns', put: [q, minD(st.cand[q])], cost: 1 }); if (first) return out; }
+    for (x = 0; x < order.length; x++) {
+      u = order[x]; var c = UNITS[u].cells;
+      for (d = 1; d <= 6; d++) {
+        var b = 1 << (d - 1), at = -1, n = 0;
+        for (var y = 0; y < 6; y++) { q = c[y]; if (st.val[q] === d) { n = 9; break; } if (!st.val[q] && (st.cand[q] & b)) { n++; at = q; } }
+        if (n === 1) { add({ k: 'hs', u: u, put: [at, d], cost: UNITS[u].k === 'box' ? 1.2 : 1.6 }); if (first) return out; }
+      }
+    }
+    for (q = 0; q < NN; q++) if (!st.val[q] && POP[st.cand[q]] === 1) { add({ k: 'ns', put: [q, minD(st.cand[q])], cost: 1.8 }); if (first) return out; }
+    return out;
+  }
+  function nsByPeers(st, q) { // 이웃에 이미 놓인 서로 다른 숫자의 수
+    var m = 0, P = PEER[st.p.diag ? 1 : 0][q]; for (var x = 0; x < P.length; x++) if (st.val[P[x]]) m |= 1 << (st.val[P[x]] - 1); return POP[m];
+  }
+  function clueCost(st, c) {
+    var e = 0; cellsOf(c).forEach(function (q) { if (!st.val[q]) e++; });
+    if (c.t === 'par') return 0.4;
+    if (c.t === 'lt') return 1; if (c.t === 'dot') return 1.4; if (c.t === 'thermo') return 1.5;
+    return c.t === 'cage' ? [0, 1, 1.8, 3, 4.5, 6][e] : [0, 1, 1.8, 3, 4.5][Math.min(4, e)];
+  }
+  // 후보를 지우는 걸음들
+  function elims(st, level, first) {
+    var out = [], p = st.p, nu = NU(p), x, y, q, u, d, e;
+    function add(s) { if (s.elim.length) out.push(s); return first && out.length; }
+    for (x = 0; x < p.clues.length; x++) {
+      var c = p.clues[x], cells = cellsOf(c), r = restrict(p, c, st.cand); e = [];
+      for (y = 0; y < cells.length; y++) { var gone = st.cand[cells[y]] & ~r[y]; if (gone && !st.val[cells[y]]) e.push([cells[y], gone]); }
+      if (e.length && add({ k: 'clue', c: x, elim: e, cost: clueCost(st, c) })) return out;
+    }
+    if (level >= 2) {
+      // 한 줄이나 상자에서 숫자가 들어갈 칸이 모두 다른 줄·상자 하나에 모인 때
+      for (u = 0; u < nu; u++) for (d = 1; d <= 6; d++) {
+        var b = 1 << (d - 1), pos = [], done = false;
+        for (y = 0; y < 6; y++) { q = UNITS[u].cells[y]; if (st.val[q] === d) { done = true; break; } if (!st.val[q] && (st.cand[q] & b)) pos.push(q); }
+        if (done || pos.length < 2 || pos.length > 3) continue;
+        for (var v = 0; v < nu; v++) {
+          if (v === u || !pos.every(function (z) { return UNITS[v].cells.indexOf(z) >= 0; })) continue;
+          e = UNITS[v].cells.filter(function (z) { return !st.val[z] && (st.cand[z] & b) && UNITS[u].cells.indexOf(z) < 0; }).map(function (z) { return [z, b]; });
+          if (e.length && add({ k: 'lock', u: u, v: v, d: d, pos: pos, elim: e, cost: 3.2 })) return out;
+        }
+      }
+      for (u = 0; u < nu; u++) {
+        var free = UNITS[u].cells.filter(function (z) { return !st.val[z]; });
+        for (x = 0; x < free.length; x++) for (y = x + 1; y < free.length; y++) {
+          var m = st.cand[free[x]] | st.cand[free[y]];
+          if (POP[m] !== 2) continue;
+          e = free.filter(function (z) { return z !== free[x] && z !== free[y] && (st.cand[z] & m); }).map(function (z) { return [z, st.cand[z] & m]; });
+          if (e.length && add({ k: 'np', u: u, cells: [free[x], free[y]], m: m, elim: e, cost: 3.6 })) return out;
+        }
+      }
+    }
+    if (level >= 3) {
+      for (x = 0; x < p.clues.length; x++) {
+        c = p.clues[x]; if (c.t !== 'cage') continue;
+        var info = {}; restrict(p, c, st.cand, info);
+        if (!info.musts) continue;
+        for (d = 1; d <= 6; d++) {
+          b = 1 << (d - 1); if (!(info.musts & b)) continue;
+          var at = c.cells.filter(function (z) { return st.cand[z] & b; });
+          if (at.some(function (z) { return st.val[z]; })) continue;
+          e = [];
+          for (q = 0; q < NN; q++) if (!st.val[q] && (st.cand[q] & b) && c.cells.indexOf(q) < 0 && at.every(function (z) { return SEES[p.diag ? 1 : 0][q][z]; })) e.push([q, b]);
+          if (e.length && add({ k: 'must', c: x, d: d, pos: at, elim: e, cost: 5 })) return out;
+        }
+      }
+      for (u = 0; u < nu; u++) {
+        free = UNITS[u].cells.filter(function (z) { return !st.val[z]; });
+        for (d = 1; d <= 6; d++) for (var d2 = d + 1; d2 <= 6; d2++) {
+          m = (1 << (d - 1)) | (1 << (d2 - 1));
+          var has = free.filter(function (z) { return st.cand[z] & m; });
+          if (has.length !== 2 || !free.some(function (z) { return st.cand[z] & (1 << (d - 1)); }) || !free.some(function (z) { return st.cand[z] & (1 << (d2 - 1)); })) continue;
+          e = has.filter(function (z) { return st.cand[z] & ~m; }).map(function (z) { return [z, st.cand[z] & ~m]; });
+          if (e.length && add({ k: 'hp', u: u, cells: has, m: m, elim: e, cost: 4.5 })) return out;
+        }
+        for (x = 0; x < free.length; x++) for (y = x + 1; y < free.length; y++) for (var w = y + 1; w < free.length; w++) {
+          m = st.cand[free[x]] | st.cand[free[y]] | st.cand[free[w]];
+          if (POP[m] !== 3) continue;
+          e = free.filter(function (z) { return z !== free[x] && z !== free[y] && z !== free[w] && (st.cand[z] & m); }).map(function (z) { return [z, st.cand[z] & m]; });
+          if (e.length && add({ k: 'nt', u: u, cells: [free[x], free[y], free[w]], m: m, elim: e, cost: 5.5 })) return out;
+        }
+      }
+      var cages = p.clues.filter(function (c) { return c.t === 'cage'; });
+      if (cages.length) for (u = 0; u < 18; u++) {
+        var rest = UNITS[u].cells.slice(), sum = 21, use = [];
+        cages.forEach(function (c) { if (c.cells.every(function (z) { return UNITS[u].cells.indexOf(z) >= 0; })) { use.push(c); sum -= c.sum; rest = rest.filter(function (z) { return c.cells.indexOf(z) < 0; }); } });
+        if (!use.length || !rest.length || rest.length > 2 || rest.every(function (z) { return st.val[z]; })) continue;
+        r = new Array(rest.length).fill(0); sumSets(rest, st.cand, sum, SEES[0], true, null, r); e = [];
+        for (y = 0; y < rest.length; y++) if (!st.val[rest[y]] && (st.cand[rest[y]] & ~r[y])) e.push([rest[y], st.cand[rest[y]] & ~r[y]]);
+        if (e.length && add({ k: 'sum21', u: u, cells: rest, sum: sum, use: use, elim: e, cost: rest.length === 1 ? 3.5 : 5 })) return out;
+      }
+    }
+    return out;
+  }
+  // 이 걸음이 지금 상태에서도 맞는 말인지 (까닭 사슬을 줄일 때 쓴다)
+  function holds(st, s) {
+    var b, u;
+    if (s.k === 'ns') return POP[st.cand[s.put[0]]] === 1;
+    if (s.k === 'hs') { b = 1 << (s.put[1] - 1); return UNITS[s.u].cells.every(function (z) { return z === s.put[0] || !(st.cand[z] & b); }); }
+    if (s.k === 'clue') { var c = st.p.clues[s.c], cells = cellsOf(c), r = restrict(st.p, c, st.cand); return s.elim.every(function (e) { return !(r[cells.indexOf(e[0])] & e[1]); }); }
+    if (s.k === 'lock') { b = 1 << (s.d - 1); return UNITS[s.u].cells.every(function (z) { return !(st.cand[z] & b) || UNITS[s.v].cells.indexOf(z) >= 0; }); }
+    if (s.k === 'np' || s.k === 'nt') return s.cells.every(function (z) { return !(st.cand[z] & ~s.m); });
+    if (s.k === 'hp') return UNITS[s.u].cells.every(function (z) { return s.cells.indexOf(z) >= 0 || !(st.cand[z] & s.m); });
+    if (s.k === 'must') { var info = {}; restrict(st.p, st.p.clues[s.c], st.cand, info); if (!(info.musts & (1 << (s.d - 1)))) return false; var at = st.p.clues[s.c].cells.filter(function (z) { return st.cand[z] & (1 << (s.d - 1)); }); return s.elim.every(function (e) { return at.every(function (z) { return SEES[st.p.diag ? 1 : 0][e[0]][z]; }); }); }
+    if (s.k === 'sum21') { r = new Array(s.cells.length).fill(0); sumSets(s.cells, st.cand, s.sum, SEES[0], true, null, r); return s.elim.every(function (e) { return !(r[s.cells.indexOf(e[0])] & e[1]); }); }
+    return false;
+  }
+
+  /* ---------- 빠른 풀이: 갈 데까지 다 지우고 풀리는지만 ---------- */
+  function fix(st, level) {
+    for (;;) {
+      var pl = placements(st, false);
+      if (pl.length) { for (var x = 0; x < pl.length; x++) { if (!st.val[pl[x].put[0]]) { if (!(st.cand[pl[x].put[0]] & (1 << (pl[x].put[1] - 1)))) return false; put(st, pl[x].put[0], pl[x].put[1]); } } if (!st.left) return true; continue; }
+      var el = elims(st, 1, false);
+      if (!el.length && level > 1) el = elims(st, 2, false);
+      if (!el.length && level > 2) el = elims(st, 3, false);
+      if (!el.length) return st.left === 0;
+      for (x = 0; x < el.length; x++) apply(st, el[x]);
+      if (dead(st)) return false;
+    }
+  }
+  function solvable(p, level) { return fix(state(p, p.given), level); }
+
+  // 쉬운 걸음부터 하나씩 풀며 얼마나 어려운지 잰다
+  function rate(p, level) {
+    var st = state(p, p.given), cost = 0, hard = 0, choices = [], used = {}, steps = 0;
+    while (st.left) {
+      var pl = placements(st, false), s;
+      if (pl.length) { choices.push(pl.length); pl.sort(function (a, b) { return a.cost - b.cost; }); s = pl[0]; }
+      else {
+        var el = elims(st, level, false); if (!el.length) return null;
+        el.sort(function (a, b) { return a.cost - b.cost; }); s = el[0]; choices.push(el.length * 0.5);
+        if (s.cost > 3) hard++;
+      }
+      used[s.k] = (used[s.k] || 0) + 1; cost += s.cost; steps++; apply(st, s);
+    }
+    return { cost: Math.round(cost * 10) / 10, hard: hard, steps: steps, used: used, open: Math.round(choices.reduce(function (a, b) { return a + b; }, 0) / choices.length * 10) / 10 };
+  }
+
+  /* ---------- 판 만들기 ---------- */
+  function fullGrid(rnd, diag) {
+    var v = new Array(NN).fill(0), P = PEER[diag ? 1 : 0];
+    function rec() {
+      var best = -1, bl = null;
+      for (var q = 0; q < NN; q++) if (!v[q]) { var l = []; for (var d = 1; d <= 6; d++) { var ok = true; for (var y = 0; y < P[q].length; y++) if (v[P[q][y]] === d) { ok = false; break; } if (ok) l.push(d); } if (!bl || l.length < bl.length || (l.length === bl.length && rnd() < 0.3)) { bl = l; best = q; } if (!l.length) return false; }
+      if (best < 0) return true;
+      shuffle(bl, rnd);
+      for (var x = 0; x < bl.length; x++) { v[best] = bl[x]; if (rec()) return true; }
+      v[best] = 0; return false;
+    }
+    rec(); return v;
+  }
+  var PLACE = {
+    cage: function (sol, rnd, o, use) {
+      var own = new Array(NN).fill(-1), out = [], cover = 0;
+      shuffle(Array.from({ length: NN }, function (_, q) { return q; }), rnd).forEach(function (q0) {
+        if (own[q0] >= 0 || cover >= o.cover) return;
+        var want = o.sizes[(rnd() * o.sizes.length) | 0], cells = [q0], m = 1 << sol[q0];
+        while (cells.length < want) {
+          var front = []; cells.forEach(function (q) { orth(q).forEach(function (z) { if (own[z] < 0 && cells.indexOf(z) < 0 && !(m & (1 << sol[z]))) front.push(z); }); });
+          if (!front.length) break;
+          var z = front[(rnd() * front.length) | 0]; cells.push(z); m |= 1 << sol[z];
+        }
+        if (cells.length < 2) return;
+        cells.sort(function (a, b) { return a - b; });
+        cells.forEach(function (q) { own[q] = out.length; }); cover += cells.length;
+        out.push({ t: 'cage', cells: cells, sum: cells.reduce(function (a, q) { return a + sol[q]; }, 0) });
+      });
+      return out;
+    },
+    edges: function (sol, rnd, n, use, f) {
+      var all = [];
+      for (var q = 0; q < NN; q++) { if (COL[q] < 5) all.push([q, q + 1]); if (ROW[q] < 5) all.push([q, q + 6]); }
+      var out = []; shuffle(all, rnd).forEach(function (e) { if (out.length >= n || use.edge[e[0] + '-' + e[1]]) return; var c = f(e[0], e[1]); if (c) { out.push(c); use.edge[e[0] + '-' + e[1]] = 1; } });
+      return out;
+    },
+    lt: function (sol, rnd, o, use) { return PLACE.edges(sol, rnd, o.n, use, function (a, b) { return sol[a] < sol[b] ? { t: 'lt', a: a, b: b } : { t: 'lt', a: b, b: a }; }); },
+    dot: function (sol, rnd, o, use) { return PLACE.edges(sol, rnd, o.n, use, function (a, b) { return Math.abs(sol[a] - sol[b]) === 1 ? { t: 'dot', a: a, b: b } : null; }); },
+    par: function (sol, rnd, o, use) {
+      var out = []; shuffle(Array.from({ length: NN }, function (_, q) { return q; }), rnd).forEach(function (q) { if (out.length < o.n && !use.cell[q]) { use.cell[q] = 1; out.push({ t: 'par', cell: q, odd: sol[q] % 2 === 1 }); } }); return out;
+    },
+    thermo: function (sol, rnd, o, use) {
+      var out = [];
+      for (var t = 0; t < 400 && out.length < o.n; t++) {
+        var q = (rnd() * NN) | 0; if (use.cell[q] || sol[q] > 3) continue;
+        var path = [q], want = o.min + ((rnd() * (o.max - o.min + 1)) | 0);
+        while (path.length < want) {
+          var h = path[path.length - 1], nx = orth(h).filter(function (z) { return !use.cell[z] && sol[z] > sol[h]; });
+          if (!nx.length) break;
+          // 작은 걸음을 좋아하면 길게 이어진다
+          nx.sort(function (a, b) { return sol[a] - sol[b]; }); path.push(nx[rnd() < 0.7 ? 0 : (rnd() * nx.length) | 0]);
+        }
+        if (path.length < o.min) continue;
+        path.forEach(function (z) { use.cell[z] = 1; }); out.push({ t: 'thermo', cells: path });
+      }
+      return out;
+    },
+    arrow: function (sol, rnd, o, use) {
+      var out = [];
+      for (var t = 0; t < 600 && out.length < o.n; t++) {
+        var q = (rnd() * NN) | 0; if (use.cell[q] || sol[q] < 3) continue;
+        var path = [q], left = sol[q];
+        while (left > 0 && path.length < 4) {
+          var h = path[path.length - 1], nx = orth(h).filter(function (z) { return !use.cell[z] && path.indexOf(z) < 0 && sol[z] <= left; });
+          if (!nx.length) break;
+          var z = nx[(rnd() * nx.length) | 0]; path.push(z); left -= sol[z];
+        }
+        if (left !== 0 || path.length < 3) continue;
+        path.forEach(function (z) { use.cell[z] = 1; }); out.push({ t: 'arrow', cells: path });
+      }
+      return out;
+    },
+    diag: function () { return []; }
+  };
+  var RULES = ['cage', 'lt', 'thermo', 'par', 'dot', 'arrow', 'diag'];
+  // 난이도와 규칙 수에 따른 조각 양
+  var AMOUNT = {
+    1: { cage: { cover: 30, sizes: [2, 2, 2, 3, 3] }, lt: { n: 22 }, thermo: { n: 5, min: 3, max: 5 }, par: { n: 18 }, dot: { n: 20 }, arrow: { n: 6 }, diag: {} },
+    2: { cage: { cover: 20, sizes: [2, 2, 3, 3, 4] }, lt: { n: 14 }, thermo: { n: 3, min: 3, max: 5 }, par: { n: 12 }, dot: { n: 13 }, arrow: { n: 4 }, diag: {} },
+    3: { cage: { cover: 18, sizes: [2, 3, 3, 4] }, lt: { n: 10 }, thermo: { n: 2, min: 3, max: 5 }, par: { n: 8 }, dot: { n: 10 }, arrow: { n: 3 }, diag: {} }
+  };
+  var LEVEL = { easy: 1, normal: 2, hard: 3 };
+  function tryMake(diff, rules, rnd) {
+    var lv = LEVEL[diff], p = { diff: diff, rules: rules.slice(), diag: rules.indexOf('diag') >= 0, clues: [], given: new Array(NN).fill(0) };
+    p.sol = fullGrid(rnd, p.diag);
+    var use = { cell: {}, edge: {} }, am = AMOUNT[rules.length];
+    rules.slice().sort(function (a, b) { return (a === 'par') - (b === 'par'); }).forEach(function (r) { p.clues = p.clues.concat(PLACE[r](p.sol, rnd, am[r], use)); });
+    // 모자라면 숫자를 하나씩 보탠다
+    var st = state(p, p.given), q, x;
+    while (!fix(st, lv)) {
+      var pool = []; for (q = 0; q < NN; q++) if (!st.val[q]) for (x = 0; x < POP[st.cand[q]] - 1; x++) pool.push(q);
+      if (!pool.length) return null;
+      q = pool[(rnd() * pool.length) | 0]; p.given[q] = p.sol[q]; put(st, q, p.sol[q]);
+    }
+    // 없어도 되는 숫자를 뺀다
+    var gs = []; for (q = 0; q < NN; q++) if (p.given[q]) gs.push(q);
+    shuffle(gs, rnd).forEach(function (g) { p.given[g] = 0; if (!solvable(p, lv)) p.given[g] = p.sol[g]; });
+    return p;
+  }
+  // 없어도 되는 조각을 뺀다 (규칙마다 least개는 남긴다)
+  function trim(p, rnd, least, maxDrop) {
+    var lv = LEVEL[p.diff], cnt = {}, dropped = 0; p.clues.forEach(function (c) { cnt[c.t] = (cnt[c.t] || 0) + 1; });
+    shuffle(p.clues.slice(), rnd).forEach(function (c) {
+      if (cnt[c.t] <= least[c.t] || dropped >= maxDrop) return;
+      var keep = p.clues; p.clues = keep.filter(function (z) { return z !== c; });
+      if (solvable(p, lv)) { cnt[c.t]--; dropped++; } else p.clues = keep;
+    });
+    return p;
+  }
+
+  /* ---------- 힌트: 다음 한 칸까지 가는 짧은 까닭 사슬 ---------- */
+  // 받침에 맞는 조사 (숫자 읽는 소리 기준)
+  function bat(n) { n = Math.abs(n); if (n >= 10 && n % 10 === 0) return 1; return [1, 2, 0, 1, 0, 0, 1, 2, 2, 0][n % 10]; } // 0 없음, 1 받침, 2 ㄹ받침
+  function J(n, a, b) { return n + (bat(n) ? a : b); }
+  function list(m) { return (typeof m === 'number' ? digits(m) : m).join(', '); }
+  function listJ(m, a, b) { var l = typeof m === 'number' ? digits(m) : m; return l.slice(0, -1).map(function (x) { return x + ', '; }).join('') + J(l[l.length - 1], a, b); }
+  var UNAME = { row: '가로줄', col: '세로줄', box: '2×3 상자', dia: '대각선' };
+  function side(from, to) { return to === from - 1 ? '왼쪽' : to === from + 1 ? '오른쪽' : to === from - 6 ? '위' : '아래'; }
+
+  function hint(p, vals, known) {
+    var lv = 3, st = state(p, vals, known), pl = placements(st, false), best = null;
+    if (!st.left) return null;
+    if (pl.length) { pl.sort(function (a, b) { return a.cost - b.cost; }); return [pl[0]]; }
+    // 후보를 한 번만 지우면 바로 나오는 칸이 있는지
+    var el = elims(st, lv, false);
+    el.sort(function (a, b) { return a.cost - b.cost; });
+    for (var x = 0; x < el.length; x++) {
+      var t = copy(st); apply(t, el[x]); pl = placements(t, false);
+      if (pl.length) { pl.sort(function (a, b) { return a.cost - b.cost; }); var c = el[x].cost + pl[0].cost; if (!best || c < best.c) best = { c: c, s: [el[x], pl[0]] }; }
+    }
+    var chain = best && best.s;
+    if (!chain) {
+      chain = []; t = copy(st);
+      for (var guard = 0; guard < 200; guard++) {
+        pl = placements(t, false);
+        if (pl.length) { pl.sort(function (a, b) { return a.cost - b.cost; }); chain.push(pl[0]); break; }
+        el = elims(t, lv, false); if (!el.length) return null;
+        el.sort(function (a, b) { return a.cost - b.cost; }); chain.push(el[0]); apply(t, el[0]);
+      }
+    }
+    function works(ch) { var t = copy(st); for (var q = 0; q < ch.length; q++) { if (!holds(t, ch[q])) return false; apply(t, ch[q]); } return true; }
+    // 없어도 되는 걸음과 없어도 되는 칸을 덜어 낸다
+    for (x = chain.length - 2; x >= 0; x--) { var ch = chain.filter(function (_, q) { return q !== x; }); if (works(ch)) chain = ch; }
+    for (x = chain.length - 2; x >= 0; x--) {
+      for (var y = chain[x].elim.length - 1; y >= 0 && chain[x].elim.length > 1; y--) {
+        var s2 = Object.assign({}, chain[x], { elim: chain[x].elim.filter(function (_, q) { return q !== y; }) });
+        ch = chain.slice(); ch[x] = s2; if (works(ch)) chain = ch;
+      }
+    }
+    return chain;
+  }
+
+  // 까닭 한마디. st는 이 걸음을 하기 전 상태. said: 이 말대로라면 남는 숫자 (다음 말과 이어 붙일 때 쓴다)
+  function explain(st, s) {
+    var p = st.p, c, t = '', q = s.put ? s.put[0] : s.elim[0][0], gone = s.elim ? s.elim[0][1] : 0, one = s.elim && s.elim.length === 1;
+    var left = s.elim ? st.cand[q] & ~gone : 0, no = one ? '이 칸에 ' + listJ(gone, '은', '는') + ' 못 들어간다.' : '줄 그은 숫자는 못 들어간다.';
+    function say(text, said) { return { text: text, said: said === undefined ? FULL & ~gone : said }; }
+    function atLeast(n) { return n >= 6 ? '6이다.' : n + ' 이상이다.'; }
+    function atMost(n) { return n <= 1 ? '1이다.' : n + ' 이하다.'; }
+    function up(n) { return FULL & ~((1 << (n - 1)) - 1); }
+    function down(n) { return (1 << n) - 1; }
+    if (s.k === 'hs') return say('이 ' + UNAME[UNITS[s.u].k] + '에서 ' + J(s.put[1], '이', '가') + ' 들어갈 곳은 이 칸뿐이다.');
+    if (s.k === 'ns') {
+      var m = 0; PEER[p.diag ? 1 : 0][q].forEach(function (z) { if (st.val[z]) m |= 1 << (st.val[z] - 1); });
+      var ot = FULL & ~m & ~(1 << (s.put[1] - 1)), wh = p.diag && (ROW[q] === COL[q] || ROW[q] + COL[q] === 5) ? '같은 줄, 상자, 대각선' : '같은 줄이나 상자';
+      if (!ot) return say(listJ(m, '은', '는') + ' ' + wh + '에 이미 있다. 이 칸에 남는 숫자는 ' + s.put[1] + '뿐이다.');
+      return say((m ? listJ(m, '은', '는') + ' ' + wh + '에 있고, ' : '') + listJ(ot, '은', '는') + ' 앞에서 지웠다. ' + s.put[1] + '만 남는다.');
+    }
+    if (s.k === 'lock') return say('이 ' + UNAME[UNITS[s.u].k] + '에서 ' + J(s.d, '은', '는') + ' 테두리 친 칸에만 들어갈 수 있고, 그 칸은 모두 같은 ' + UNAME[UNITS[s.v].k] + '에 있다. 그래서 그 ' + UNAME[UNITS[s.v].k] + '의 다른 칸에는 ' + J(s.d, '이', '가') + ' 못 들어간다.');
+    if (s.k === 'np' || s.k === 'nt') return say('테두리 친 ' + (s.k === 'np' ? '두' : '세') + ' 칸에는 ' + list(s.m) + '만 남았다. 이 숫자들은 그 칸들이 나눠 가지니, 같은 ' + UNAME[UNITS[s.u].k] + '의 다른 칸에는 못 들어간다.');
+    if (s.k === 'hp') { var dd = digits(s.m); return say('이 ' + UNAME[UNITS[s.u].k] + '에서 ' + J(dd[0], '과', '와') + ' ' + J(dd[1], '은', '는') + ' 테두리 친 두 칸에만 들어갈 수 있다. 그래서 두 칸에 다른 숫자는 못 들어간다.'); }
+    if (s.k === 'must') return say('이 묶음에는 어떻게 채워도 ' + J(s.d, '이', '가') + ' 들어가고, 그 자리는 테두리 친 칸 가운데 하나다. 그 칸들과 같은 줄이나 상자에 있는 칸에는 ' + J(s.d, '이', '가') + ' 못 들어간다.');
+    if (s.k === 'sum21') {
+      t = UNAME[UNITS[s.u].k] + ' 여섯 칸의 합은 늘 21이다(1+2+3+4+5+6). 묶음의 합 ' + listJ(s.use.map(function (z) { return z.sum; }), '을', '를') + ' 빼면 남은 ' + (s.cells.length === 1 ? '칸은 ' : '두 칸의 합은 ') + J(s.sum, '이다', '다') + '.';
+      return s.cells.length === 1 ? say(t, 1 << (s.sum - 1)) : say(t + ' ' + no);
+    }
+    c = p.clues[s.c];
+    if (c.t === 'par') return c.odd ? say('회색 동그라미 칸에는 홀수(1, 3, 5)만 들어간다.', 21) : say('회색 네모 칸에는 짝수(2, 4, 6)만 들어간다.', 42);
+    if (c.t === 'lt') {
+      var small = s.elim.some(function (e) { return e[0] === c.a; }), big = s.elim.some(function (e) { return e[0] === c.b; });
+      if (small && big) return say('부등호는 벌어진 쪽이 크다. ' + no);
+      if (small) { var mb = maxD(st.cand[c.b]), w = side(c.a, c.b); return say('이 칸은 ' + w + ' 칸보다 작다. ' + (st.val[c.b] ? w + ' 칸이 ' + J(mb, '이니', '니') : mb < 6 ? w + ' 칸이 커야 ' + J(mb, '이니', '니') : '가장 큰 6은 들어갈 수 없으니') + ' 이 칸은 ' + atMost(mb - 1), down(mb - 1)); }
+      var ma = minD(st.cand[c.a]); w = side(c.b, c.a);
+      return say('이 칸은 ' + w + ' 칸보다 크다. ' + (st.val[c.a] ? w + ' 칸이 ' + J(ma, '이니', '니') : ma > 1 ? w + ' 칸이 적어도 ' + J(ma, '이니', '니') : '가장 작은 1은 들어갈 수 없으니') + ' 이 칸은 ' + atLeast(ma + 1), up(ma + 1));
+    }
+    if (c.t === 'dot') {
+      var o = q === c.a ? c.b : c.a, v = st.val[o], nb = ((st.cand[o] << 1) | (st.cand[o] >> 1)) & FULL; w = side(q, o);
+      if (!one) return say('흰 점으로 이어진 두 칸은 1 차이다. ' + no);
+      if (v) { var al = digits(nb); return say('흰 점으로 이어진 ' + w + ' 칸이 ' + J(v, '이다', '다') + '. 1 차이니 이 칸은 ' + (al.length > 1 ? al[0] + ' 아니면 ' + J(al[1], '이다', '다') : J(al[0], '이다', '다')) + '.', nb); }
+      if (POP[gone] === 1) { var g0 = minD(gone), need = [g0 - 1, g0 + 1].filter(function (z) { return z >= 1 && z <= 6; }); return say('흰 점으로 이어진 두 칸은 1 차이다. 이 칸이 ' + J(g0, '이면', '면') + ' ' + w + ' 칸은 ' + (need.length > 1 ? need[0] + ' 아니면 ' + need[1] : need[0]) + (bat(need[need.length - 1]) ? '이어야' : '여야') + ' 하는데, ' + (need.length > 1 ? '둘 다' : J(need[0], '은', '는')) + ' 못 들어간다.'); }
+      return say('흰 점으로 이어진 두 칸은 1 차이다. ' + w + ' 칸에 ' + list(st.cand[o]) + '만 남아 있으니 ' + no);
+    }
+    if (c.t === 'thermo') {
+      t = '온도계는 둥근 끝에서 멀어질수록 숫자가 커진다. ';
+      if (!one) return say(t + no);
+      var x = c.cells.indexOf(q), lo = minD(left), hi = maxD(left), cutLow = minD(gone) < lo, cutHigh = maxD(gone) > hi;
+      if (cutLow && !cutHigh) return say(t + (x && st.val[c.cells[x - 1]] ? '앞 칸이 ' + J(st.val[c.cells[x - 1]], '이니', '니') : '앞쪽 ' + (x === 1 ? '칸이' : x + '칸이') + ' 이보다 작아야 하니') + ' 이 칸은 ' + atLeast(lo), up(lo));
+      if (cutHigh && !cutLow) { var n = c.cells.length - 1 - x; return say(t + (n && st.val[c.cells[x + 1]] ? '다음 칸이 ' + J(st.val[c.cells[x + 1]], '이니', '니') : '뒤쪽 ' + (n === 1 ? '칸이' : n + '칸이') + ' 이보다 커야 하니') + ' 이 칸은 ' + atMost(hi), down(hi)); }
+      return say(t + no);
+    }
+    var info = {}, cells = cellsOf(c), free; restrict(p, c, st.cand, info);
+    if (c.t === 'cage') {
+      free = cells.filter(function (z) { return !st.val[z]; });
+      var got = cells.filter(function (z) { return st.val[z]; }).map(function (z) { return st.val[z]; }), sum = c.sum - got.reduce(function (a, b) { return a + b; }, 0);
+      var sets = []; (info.sets || []).forEach(function (k) { var l = k.split('+').map(Number); got.forEach(function (g) { var z = l.indexOf(g); if (z >= 0) l.splice(z, 1); }); k = l.join('+'); if (sets.indexOf(k) < 0) sets.push(k); });
+      if (free.length === 1) return say('묶음의 합이 ' + J(c.sum, '이니', '니') + ' 남은 칸은 ' + c.sum + ' − ' + got.join(' − ') + ' = ' + J(sum, '이다', '다') + '.', left);
+      var kn = ['', '한', '두', '세', '네', '다섯'][free.length], all = []; // 후보를 안 봤을 때 가능한 짝의 수와 견준다
+      sumSets(free, new Uint8Array(NN).fill(FULL & ~got.reduce(function (a, g) { return a | 1 << (g - 1); }, 0)), sum, SEES[0], true, all, new Array(free.length).fill(0));
+      var now = all.length > sets.length ? '남은 숫자로는 ' : '';
+      t = got.length ? '묶음의 합이 ' + J(c.sum, '이니', '니') + ' 남은 ' + kn + ' 칸의 합은 ' + J(sum, '이다', '다') + '. ' : '합이 ' + c.sum + '인 ' + kn + ' 칸 묶음이다. ';
+      if (sets.length === 1) return POP[left] === 1 && one ? say(t + now + sets[0] + '뿐이고, 이 칸은 ' + J(minD(left), '이다', '다') + '.', left) : say(t + (now ? '이제 들어갈 수 있는 숫자는 ' : '들어갈 수 있는 숫자는 ') + sets[0].replace(/\+/g, ', ') + '뿐이다.');
+      if (sets.length <= 3) return say(t + now + sets.join(' 아니면 ') + '뿐이다. ' + no);
+      if (one) { var g = digits(gone), bad = maxD(gone) > maxD(left) ? g[g.length - 1] : g[0]; return say(t + '이 칸이 ' + J(bad, '이면', '면') + ' 남은 ' + (free.length === 2 ? '칸으로 ' : ['', '', '', '두', '세', '네'][free.length] + ' 칸으로 ') + J(sum - bad, '을', '를') + ' 만들 수 없다.' + (POP[gone] > 1 ? ' ' + no : '')); }
+      return say(t + no);
+    }
+    // 화살표
+    var sh = cells.slice(1), cc = cells[0], onC = s.elim.some(function (e) { return e[0] === cc; }), rule = '화살표 위 숫자를 더한 값이 동그라미 숫자다. ';
+    free = sh.filter(function (z) { return !st.val[z]; });
+    if (onC && one) {
+      if (!free.length) return say('화살표 위 숫자를 더하면 ' + sh.map(function (z) { return st.val[z]; }).join(' + ') + ' = ' + J(minD(left), '이니', '니') + ' 동그라미는 ' + J(minD(left), '이다', '다') + '.', left);
+      if (minD(gone) < minD(left) && maxD(gone) < maxD(left)) return say(rule + ['', '', '두', '세', '네'][sh.length] + ' 칸을 더하면 적어도 ' + J(minD(left), '이니', '니') + ' 동그라미는 ' + atLeast(minD(left)), up(minD(left)));
+      return say(rule + no);
+    }
+    if (st.val[cc]) {
+      sets = (info.sets || []).map(function (z) { return z.split('=')[0]; }).filter(function (z, k, a) { return a.indexOf(z) === k; });
+      if (free.length === 1) { var ss = sh.filter(function (z) { return st.val[z]; }).map(function (z) { return st.val[z]; }); return say('동그라미가 ' + J(st.val[cc], '이니', '니') + ' 화살표에 남은 칸은 ' + st.val[cc] + ' − ' + ss.join(' − ') + ' = ' + J(minD(left), '이다', '다') + '.', left); }
+      if (sets.length <= 2) return say('화살표 위 숫자를 더하면 동그라미의 ' + J(st.val[cc], '이', '가') + ' 된다. ' + sets.join(' 아니면 ') + '뿐이다.' + (one && POP[left] > 1 ? ' ' + no : ''));
+      return say('화살표 위 숫자를 더하면 동그라미의 ' + J(st.val[cc], '이', '가') + ' 된다. ' + no);
+    }
+    if (one && maxD(gone) > maxD(left)) return say('화살표 위 숫자를 더하면 동그라미 숫자이니 커야 ' + J(maxD(st.cand[cc]), '이다', '다') + '. 그래서 이 칸은 ' + atMost(maxD(left)), down(maxD(left)));
+    return say(rule + no);
+  }
+  // 화면에 보일 힌트 카드들. 짧은 사슬은 한 장으로 합친다
+  function hintCards(p, vals, known) {
+    var ch = hint(p, vals, known); if (!ch) return null;
+    var st = state(p, vals, known), cards = [];
+    ch.forEach(function (s) {
+      var area = [], mark = [], clue = -1;
+      if (s.k === 'hs') area = UNITS[s.u].cells;
+      else if (s.k === 'lock') { area = UNITS[s.u].cells.concat(UNITS[s.v].cells); mark = s.pos; }
+      else if (s.k === 'np' || s.k === 'nt' || s.k === 'hp') { area = UNITS[s.u].cells; mark = s.cells; }
+      else if (s.k === 'must') { area = p.clues[s.c].cells; mark = s.pos; clue = s.c; }
+      else if (s.k === 'sum21') { area = UNITS[s.u].cells; mark = s.cells; }
+      else if (s.k === 'clue') { area = cellsOf(p.clues[s.c]); clue = s.c; }
+      var ex = explain(st, s);
+      cards.push({ k: s.k, text: ex.text, said: ex.said, area: area, mark: mark, clue: clue, put: s.put || null, elim: s.elim || [], after: s.elim ? s.elim.map(function (e) { return [e[0], st.cand[e[0]] & ~e[1]]; }) : [] });
+      apply(st, s);
+    });
+    // 잇따른 홀짝 카드는 한 장으로 모은다
+    for (var k = cards.length - 1; k > 0; k--) {
+      var f = cards[k - 1], g = cards[k];
+      if (f.clue < 0 || g.clue < 0 || p.clues[f.clue].t !== 'par' || p.clues[g.clue].t !== 'par') continue;
+      if (f.text !== g.text) f.text = '회색 네모 칸에는 짝수(2, 4, 6)만, 회색 동그라미 칸에는 홀수(1, 3, 5)만 들어간다.';
+      ['area', 'elim', 'after'].forEach(function (x) { f[x] = f[x].concat(g[x]); }); cards.splice(k, 1);
+    }
+    // 마지막 '하나만 남는다'는 바로 앞 카드가 같은 칸을 말했으면 붙인다
+    if (cards.length >= 2) {
+      var z = cards.length - 1, a = cards[z - 1], b = cards[z];
+      if (b.k === 'ns' && a.elim.length === 1 && a.elim[0][0] === b.put[0]) {
+        var rest = a.said & ~(1 << (b.put[1] - 1));
+        if (rest) a.text += ' ' + listJ(rest, '은', '는') + ' 이미 안 되니 이 칸은 ' + J(b.put[1], '이다', '다') + '.';
+        else if (!/ [1-6](이다|다)\.$/.test(a.text)) a.text += ' 그래서 이 칸은 ' + J(b.put[1], '이다', '다') + '.';
+        a.put = b.put; cards.pop();
+      }
+    }
+    return cards;
+  }
+  // 이 숫자가 왜 틀렸는지. vals는 맞게 놓인 숫자만
+  function whyNot(p, vals, q, d) {
+    var z, u, v = vals.slice(); v[q] = 0;
+    for (u = 0; u < NU(p); u++) if (UNITS[u].cells.indexOf(q) >= 0) for (z = 0; z < 6; z++) if (v[UNITS[u].cells[z]] === d) return { text: '같은 ' + UNAME[UNITS[u].k] + '에 ' + J(d, '이', '가') + ' 이미 있다.', area: [UNITS[u].cells[z]] };
+    var st = state(p, v, null), b = 1 << (d - 1);
+    for (z = 0; z < p.clues.length; z++) {
+      var cells = cellsOf(p.clues[z]), x = cells.indexOf(q); if (x < 0) continue;
+      var r = restrict(p, p.clues[z], st.cand);
+      if ((st.cand[q] & b) && !(r[x] & b)) return { text: explain(st, { k: 'clue', c: z, elim: [[q, b]] }).text, area: cells, clue: z };
+    }
+    return { text: '지금은 어긋나 보이지 않아도, 이 숫자로는 끝까지 채울 수 없다.', area: [] };
+  }
+
+  /* ---------- 난이도에 맞는 판 고르기 ---------- */
+  var LEAST = { easy: { cage: 8, lt: 14, thermo: 3, par: 10, dot: 10, arrow: 4 }, normal: { cage: 4, lt: 6, thermo: 2, par: 5, dot: 5, arrow: 2 }, hard: { cage: 3, lt: 3, thermo: 1, par: 3, dot: 3, arrow: 1 } };
+  var DROP = { easy: 4, normal: 7, hard: 99 };
+  var COMBO = {
+    normal: [['cage', 'lt'], ['cage', 'thermo'], ['lt', 'dot'], ['cage', 'par'], ['arrow', 'dot'], ['cage', 'diag'], ['thermo', 'dot'], ['cage', 'arrow'], ['lt', 'par'], ['thermo', 'arrow'], ['cage', 'dot'], ['lt', 'arrow'], ['par', 'dot'], ['thermo', 'diag']],
+    hard: [['cage', 'diag'], ['cage', 'arrow', 'lt'], ['cage', 'dot', 'diag'], ['cage', 'thermo', 'dot'], ['arrow', 'dot', 'diag'], ['cage', 'lt'], ['cage', 'par', 'diag'], ['cage', 'thermo', 'lt'], ['cage', 'arrow', 'dot'], ['arrow', 'lt', 'diag'], ['cage', 'arrow', 'par']]
+  };
+  function giv(p) { var n = 0; p.given.forEach(function (x) { if (x) n++; }); return n; }
+  // 클수록 그 난이도답다
+  function fit(diff, p, r) {
+    var g = giv(p);
+    if (diff === 'easy') return -Math.max(0, r.cost - 52) * 0.4 - r.hard * 6 - Math.max(0, 3.2 - r.open) * 6 - Math.max(0, g - 6) * 3;
+    if (diff === 'normal') return -Math.max(0, 66 - r.cost) * 0.4 - Math.max(0, r.cost - 92) * 0.5 - Math.max(0, r.hard - 5) * 3 - (r.hard < 1 ? 6 : 0) - Math.max(0, g - 3) * 4;
+    return -Math.max(0, 98 - r.cost) * 0.4 - Math.max(0, r.cost - 118) * 0.4 - Math.max(0, 6 - r.hard) * 2 - Math.max(0, r.hard - 11) * 1.5 - g * 3;
+  }
+  // 한 번에 하나씩 만들어 보는 일꾼: step()을 tries번 부르면 가장 알맞은 판이 나온다 (같은 씨앗이면 늘 같은 판)
+  function maker(diff, rules, rnd, tries) {
+    var best = null, n = 0;
+    return {
+      step: function () {
+        n++;
+        var p = tryMake(diff, rules, rnd);
+        if (p) { trim(p, rnd, LEAST[diff], DROP[diff]); var r = rate(p, LEVEL[diff]); if (r) { var f = fit(diff, p, r); if (!best || f > best.f) best = { f: f, p: p, r: r }; } }
+        if (n >= tries && best) return true;
+        // 지금까지는 늘 tries번 안에 판이 나왔다. 그래도 끝없이 돌지 않게 한도를 두고, 넘으면 쉬운 판 하나로 갈음한다
+        if (n >= tries * LIMIT && !best) { var fb = spare(rules); if (fb) best = { f: 0, p: fb, r: fb.rate }; return true; }
+        return false;
+      },
+      best: function () { if (best) { best.p.rate = best.r; } return best && best.p; }
+    };
+  }
+  function make(diff, rules, rnd, tries) { var m = maker(diff, rules, rnd, tries || TRIES[diff]); while (!m.step()); return m.best(); }
+  var LIMIT = 25;
+  // 갈음할 판: 첫 규칙 하나만 쓴 쉬운 판. 씨앗을 바꿔 가며 몇 번만 해 본다
+  function spare(rules) {
+    for (var k = 1; k <= 20; k++) {
+      var a = k * 2654435761 >>> 0, rnd = function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      var p = tryMake('easy', [rules[0]], rnd); if (!p) continue; trim(p, rnd, LEAST.easy, DROP.easy); var r = rate(p, LEVEL.easy); if (r) { p.rate = r; return p; }
+    }
+    return null;
+  }
+  var TRIES = { easy: 10, normal: 12, hard: 12 };
+  return {
+    ROW: ROW, COL: COL, BOX: BOX, UNITS: UNITS, SEES: SEES, PEER: PEER, POP: POP, RULES: RULES, AMOUNT: AMOUNT, LEVEL: LEVEL, NU: NU,
+    digits: digits, minD: minD, maxD: maxD, cellsOf: cellsOf, clueOk: clueOk, count: count, restrict: restrict, state: state, put: put, copy: copy, apply: apply,
+    placements: placements, elims: elims, holds: holds, fix: fix, solvable: solvable, rate: rate, fullGrid: fullGrid, tryMake: tryMake, trim: trim, shuffle: shuffle, orth: orth, nsByPeers: nsByPeers,
+    J: J, list: list, listJ: listJ, hint: hint, explain: explain, hintCards: hintCards, whyNot: whyNot, UNAME: UNAME,
+    maker: maker, make: make, spare: spare, COMBO: COMBO, TRIES: TRIES, giv: giv
+  };
+})();
+if (typeof module !== 'undefined') module.exports = RS;
+</script>
+<script>
+'use strict';
+const SLUG = 'rule-sudoku', LS = 'stdg:' + SLUG + ':';
+STDG.init(SLUG);
+const $ = id => document.getElementById(id);
+function lsGet(k, d) { try { const v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } }
+function lsDel(k) { try { localStorage.removeItem(LS + k); } catch (e) { /* 저장이 막힌 브라우저 */ } }
+const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s) % 60).padStart(2, '0');
+const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const DIFF = { easy: '쉬움', normal: '보통', hard: '어려움' }, FIRST_SEED = 855;
+const ico = s => '<svg viewBox="0 0 24 24" aria-hidden="true">' + s + '</svg>';
+const RULE = {
+  cage: { name: '합 묶음', text: '점선 안의 합이 왼쪽 위 수와 같다. 같은 숫자는 못 쓴다.', icon: ico('<rect x="2.5" y="2.5" width="19" height="19" rx="3" fill="none" stroke="var(--cage)" stroke-width="2" stroke-dasharray="3.4 2.4"/><text x="12" y="17" font-size="13" font-weight="700" text-anchor="middle" fill="var(--cage)">9</text>') },
+  lt: { name: '부등호', text: '벌어진 쪽에 있는 칸이 더 크다.', icon: ico('<path d="M17 4.5 7 12l10 7.5" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>') },
+  thermo: { name: '온도계', text: '둥근 끝에서 멀어질수록 숫자가 커진다.', icon: ico('<path d="M6.5 17.5 19 5" stroke="var(--thermo)" stroke-width="6" stroke-linecap="round"/><circle cx="6.5" cy="17.5" r="5.5" fill="var(--thermo)"/>') },
+  arrow: { name: '화살표', text: '화살표 위 숫자를 더하면 동그라미 안 숫자.', icon: ico('<circle cx="7" cy="17" r="4.8" fill="var(--arrow-bg)" stroke="var(--arrow)" stroke-width="2"/><path d="M10.5 13.5 20 4M13.5 4H20v6.5" fill="none" stroke="var(--arrow)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>') },
+  par: { name: '홀짝', text: '회색 네모는 짝수, 회색 동그라미는 홀수.', icon: ico('<rect x="1.5" y="7" width="10" height="10" rx="1.5" fill="var(--shape)" stroke="var(--muted)"/><circle cx="18" cy="12" r="5" fill="var(--shape)" stroke="var(--muted)"/>') },
+  dot: { name: '이웃 점', text: '흰 점 양쪽 칸은 1 차이. 점 없는 곳은 따로 뜻이 없다.', icon: ico('<path d="M2 5h20v14H2zM12 5v14" fill="none" stroke="var(--muted)" stroke-width="1.6"/><circle cx="12" cy="12" r="4.4" fill="var(--dotfill)" stroke="var(--doted)" stroke-width="2"/>') },
+  diag: { name: '대각선', text: '긴 대각선 두 줄에도 1~6이 한 번씩 들어간다.', icon: ico('<rect x="2.5" y="2.5" width="19" height="19" rx="2" fill="none" stroke="var(--muted)" stroke-width="1.4"/><path d="m4 4 16 16M20 4 4 20" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/>') }
+};
+const bd = $('bd'), hintEl = $('hint');
+let tab = lsGet('tab', 'easy'), G = null, sel = -1, memo = false, hist = [], chipOn = 0, H = null, flash = '', popAt = -1, busy = false, job = 0;
+if (tab !== 'daily' && !DIFF[tab]) tab = 'easy';
+
+/* ---------- 판 열기 ---------- */
+function rulesFor(diff, rnd) {
+  if (diff === 'easy') { const c = lsGet('cyc', 0); lsSet('cyc', c + 1); return [RS.RULES[c % RS.RULES.length]]; }
+  const l = RS.COMBO[diff], last = lsGet('last:' + diff, ''); let c;
+  do c = l[(rnd() * l.length) | 0]; while (c.join() === last);
+  lsSet('last:' + diff, c.join()); return c;
+}
+// 여러 판을 만들어 보고 고른다. 화면이 멈추지 않게 조금씩 나눠 돈다
+function makeBoard(diff, rules, rnd, tries, done) {
+  const m = RS.maker(diff, rules, rnd, tries), me = ++job; busy = true;
+  const slow = setTimeout(() => { if (busy && me === job) { bd.classList.add('busy'); $('chipText').textContent = '판을 만드는 중…'; } }, 150);
+  (function run() {
+    if (me !== job) { clearTimeout(slow); return; }
+    const t0 = performance.now(); let end = false;
+    while (!end && performance.now() - t0 < 24) end = m.step();
+    if (!end) { setTimeout(run, 0); return; }
+    clearTimeout(slow); busy = false; bd.classList.remove('busy'); const p = m.best();
+    if (p) done(p); else { STDG.toast('판을 만들지 못해 다시 만든다.'); makeBoard('easy', [RS.RULES[0]], STDG.rng((Math.random() * 4294967296) >>> 0), RS.TRIES.easy, done); }
+  })();
+}
+function begin(key, p) {
+  G = { key, p, val: p.given.slice(), memo: new Array(36).fill(0), known: new Array(36).fill(63), time: 0, hints: 0, done: false };
+  if (key === 'daily') G.date = STDG.todaySeed();
+  STDG.start(); save(); show();
+}
+function newBoard(key, rules) {
+  closeHint(); STDG.hideOverlay();
+  if (key === 'daily') {
+    const rnd = STDG.rng(SLUG + ':' + STDG.todaySeed()), c = RS.COMBO.normal[(rnd() * RS.COMBO.normal.length) | 0];
+    makeBoard('normal', c, rnd, RS.TRIES.normal, p => begin(key, p)); return;
+  }
+  const first = !lsGet('seen', 0); lsSet('seen', 1);
+  const rnd = STDG.rng(first ? FIRST_SEED : (Math.random() * 4294967296) >>> 0);
+  makeBoard(key, rules || rulesFor(key, rnd), rnd, RS.TRIES[key], p => begin(key, p));
+}
+function openTab(k) {
+  if (G && !busy) save();
+  tab = k; lsSet('tab', k); markTabs(); closeHint();
+  const s = lsGet('save:' + k, null);
+  if (s && s.p && s.val && s.val.length === 36 && (k === 'daily' ? s.date === STDG.todaySeed() : !s.done)) { job++; busy = false; bd.classList.remove('busy'); G = s; show(); }
+  else newBoard(k);
+}
+function save() { if (G) lsSet('save:' + G.key, G); }
+function show() { closeHint(); hintEl.hidden = true; sel = -1; hist = []; chipOn = 0; popAt = -1; drawChips(); draw(); sync(); if (G.done) doneCard(); }
+function markTabs() { document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.k === tab)); }
+
+/* ---------- 규칙 이름표 ---------- */
+function drawChips() {
+  $('chips').innerHTML = G.p.rules.map((r, i) => `<button class="chip${i === chipOn ? ' on' : ''}" data-i="${i}">${RULE[r].icon}${RULE[r].name}</button>`).join('');
+  $('chipText').textContent = RULE[G.p.rules[chipOn]].text;
+}
+// 다 푼 판을 보고 있을 때 단추 자리에 나오는 카드
+function doneCard() {
+  const daily = G.key === 'daily';
+  hintEl.innerHTML = '<p></p><div class="row"><button class="btn primary"></button></div>';
+  hintEl.querySelector('p').textContent = (daily ? '오늘의 판을 풀었어요. 내일 새 판이 나와요.' : '다 채웠어요.') + ' 걸린 시간 ' + fmt(G.time);
+  const b = hintEl.querySelector('button'); b.textContent = daily ? '보통 판 하기' : '다음 판';
+  b.onclick = () => { if (daily) openTab('normal'); else newBoard(G.key); };
+  hintEl.hidden = false;
+}
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b || !G) return;
+  chipOn = +b.dataset.i; drawChips(); flash = G.p.rules[chipOn]; draw(); setTimeout(() => { flash = ''; }, 1000);
+});
+$('pick').innerHTML = RS.RULES.map(r => `<button class="chip" data-r="${r}">${RULE[r].icon}${RULE[r].name}</button>`).join('');
+$('pick').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  ask(() => { if (G) save(); tab = 'easy'; lsSet('tab', tab); markTabs(); newBoard('easy', [b.dataset.r]); window.scrollTo({ top: 0 }); }, 'easy');
+});
+
+/* ---------- 그리기 (칸 하나 60) ---------- */
+const X = q => (q % 6) * 60, Y = q => Math.floor(q / 6) * 60;
+function bads() { // 어긋난 칸과 조각
+  const p = G.p, v = G.val, cells = new Set(), clues = new Set();
+  for (let u = 0; u < RS.NU(p); u++) { const c = RS.UNITS[u].cells; for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) if (v[c[a]] && v[c[a]] === v[c[b]]) { cells.add(c[a]); cells.add(c[b]); } }
+  p.clues.forEach((c, i) => { if (!RS.clueOk(c, v)) clues.add(i); });
+  return { cells, clues };
+}
+function cagePath(cells, lw) { // lw: 왼쪽 위 합 글자 너비만큼 점선을 비운다
+  const has = new Set(cells), I = 5, at = (r, c) => r >= 0 && c >= 0 && r < 6 && c < 6 && has.has(r * 6 + c); let d = '';
+  cells.forEach(q => {
+    const r = Math.floor(q / 6), c = q % 6, x = c * 60, y = r * 60;
+    const end = (side, diag) => side ? (diag ? -I : 0) : I; // 모서리에서 선을 얼마나 줄이거나 늘일지
+    const lab = q === cells[0];
+    if (!at(r - 1, c)) d += `M${x + (lab ? lw + 6 : end(at(r, c - 1), at(r - 1, c - 1)))} ${y + I}H${x + 60 - end(at(r, c + 1), at(r - 1, c + 1))}`;
+    if (!at(r + 1, c)) d += `M${x + end(at(r, c - 1), at(r + 1, c - 1))} ${y + 60 - I}H${x + 60 - end(at(r, c + 1), at(r + 1, c + 1))}`;
+    if (!at(r, c - 1)) d += `M${x + I} ${y + (lab ? 19 : end(at(r - 1, c), at(r - 1, c - 1)))}V${y + 60 - end(at(r + 1, c), at(r + 1, c - 1))}`;
+    if (!at(r, c + 1)) d += `M${x + 60 - I} ${y + end(at(r - 1, c), at(r - 1, c + 1))}V${y + 60 - end(at(r + 1, c), at(r + 1, c + 1))}`;
+  });
+  return d;
+}
+function draw() {
+  if (!G) return;
+  const p = G.p, v = G.val, B = bads(), o = [], S = RS.SEES[p.diag ? 1 : 0], card = H && H.card;
+  const fl = t => flash === t ? ' class="flash"' : '', mid = q => [X(q) + 30, Y(q) + 30];
+  o.push('<rect x="0" y="0" width="360" height="360" fill="var(--panel)"/>');
+  // 칸 바탕: 힌트가 떠 있으면 힌트 자리, 아니면 고른 칸과 같은 줄
+  const bg = (q, c, a) => o.push(`<rect x="${X(q)}" y="${Y(q)}" width="60" height="60" fill="${c}" opacity="${a}"/>`);
+  if (card) (card.area || []).forEach(q => bg(q, 'var(--hl)', 1));
+  else if (sel >= 0) for (let q = 0; q < 36; q++) { if (q === sel) bg(q, 'var(--accent)', .3); else if (v[sel] && v[q] === v[sel]) bg(q, 'var(--accent)', .2); else if (S[sel][q]) bg(q, 'var(--accent)', .08); }
+  if (p.diag) o.push(`<g${fl('diag')}><path d="M0 0 360 360M360 0 0 360" stroke="var(--diag)" stroke-width="5" opacity=".75"/></g>`);
+  const g = { par: [], thermo: [], arrow: [], cage: [], lt: [], dot: [] };
+  p.clues.forEach((c, i) => {
+    const bad = B.clues.has(i);
+    if (c.t === 'par') { const [x, y] = mid(c.cell); g.par.push(c.odd ? `<circle cx="${x}" cy="${y}" r="23" fill="var(--shape)" stroke="${bad ? 'var(--bad)' : 'none'}" stroke-width="2.5"/>` : `<rect x="${x - 22}" y="${y - 22}" width="44" height="44" rx="4" fill="var(--shape)" stroke="${bad ? 'var(--bad)' : 'none'}" stroke-width="2.5"/>`); }
+    if (c.t === 'thermo') { const m = c.cells.map(mid), d = 'M' + m.map(a => a.join(' ')).join('L'); g.thermo.push(bad ? `<path d="${d}" fill="none" stroke="var(--bad)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${m[0][0]}" cy="${m[0][1]}" r="23" fill="var(--bad)"/>` : '', `<path d="${d}" fill="none" stroke="var(--thermo)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${m[0][0]}" cy="${m[0][1]}" r="21" fill="var(--thermo)"/>`); }
+    if (c.t === 'arrow') {
+      const m = c.cells.map(mid), col = bad ? 'var(--bad)' : 'var(--arrow)', dx = Math.sign(m[1][0] - m[0][0]), dy = Math.sign(m[1][1] - m[0][1]), n = m.length - 1, ex = Math.sign(m[n][0] - m[n - 1][0]), ey = Math.sign(m[n][1] - m[n - 1][1]), tx = m[n][0] + ex * 17, ty = m[n][1] + ey * 17;
+      const pts = [[m[0][0] + dx * 23, m[0][1] + dy * 23], ...m.slice(1, n), [tx, ty]];
+      g.arrow.push(`<circle cx="${m[0][0]}" cy="${m[0][1]}" r="23" fill="var(--arrow-bg)" stroke="${col}" stroke-width="2.6"/><path d="M${pts.map(a => a.join(' ')).join('L')}M${tx - ex * 9 - ey * 8} ${ty - ey * 9 - ex * 8}L${tx} ${ty}L${tx - ex * 9 + ey * 8} ${ty - ey * 9 + ex * 8}" fill="none" stroke="${col}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`);
+    }
+    if (c.t === 'cage') { const q = c.cells[0], w = c.sum > 9 ? 19 : 11, col = bad ? 'var(--bad)' : 'var(--cage)'; g.cage.push(`<path d="${cagePath(c.cells, w)}" fill="none" stroke="${col}" stroke-width="${bad ? 2.4 : 1.7}" stroke-dasharray="5 3.4"/><text class="lab" x="${X(q) + 4 + w / 2}" y="${Y(q) + 15}"${bad ? ' style="fill:var(--bad)"' : ''}>${c.sum}</text>`); }
+    if (c.t === 'lt' || c.t === 'dot') {
+      const [ax, ay] = mid(c.a), [bx, by] = mid(c.b), x = (ax + bx) / 2, y = (ay + by) / 2, col = bad ? 'var(--bad)' : 'var(--ink)';
+      if (c.t === 'dot') g.dot.push(`<circle cx="${x}" cy="${y}" r="7" fill="var(--dotfill)" stroke="${bad ? 'var(--bad)' : 'var(--doted)'}" stroke-width="2.2"/>`);
+      else { const ux = Math.sign(bx - ax), uy = Math.sign(by - ay); const d = `M${x + ux * 4.5 - uy * 8.5} ${y + uy * 4.5 - ux * 8.5}L${x - ux * 5} ${y - uy * 5}L${x + ux * 4.5 + uy * 8.5} ${y + uy * 4.5 + ux * 8.5}`; g.lt.push(`<path d="${d}" fill="none" stroke="var(--panel)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`); }
+    }
+  });
+  ['par', 'thermo', 'arrow'].forEach(t => o.push(`<g${fl(t)}>${g[t].join('')}</g>`));
+  let thin = '', thick = '';
+  for (let k = 1; k < 6; k++) { if (k === 3) thick += `M${k * 60} 0V360`; else thin += `M${k * 60} 0V360`; if (k % 2 === 0) thick += `M0 ${k * 60}H360`; else thin += `M0 ${k * 60}H360`; }
+  o.push(`<path d="${thin}" stroke="var(--line)" stroke-width="1.4"/>`);
+  o.push(`<g${fl('cage')}>${g.cage.join('')}</g>`);
+  o.push(`<path d="${thick}" stroke="var(--ink)" stroke-width="2.4"/><rect x="0" y="0" width="360" height="360" rx="4" fill="none" stroke="var(--ink)" stroke-width="3"/>`);
+  // 숫자와 메모
+  const cut = {}; if (card) (card.elim || []).forEach(e => { cut[e[0]] = e[1]; });
+  for (let q = 0; q < 36; q++) {
+    const x = X(q), y = Y(q);
+    if (v[q]) {
+      const bad = B.cells.has(q) || (card && card.wrong === q), d = popAt >= 0 ? (Math.abs(q % 6 - popAt % 6) + Math.abs(Math.floor(q / 6) - Math.floor(popAt / 6))) * 22 : 0;
+      o.push(`<text class="${p.given[q] ? 'g' : 'v'}${bad ? ' bad' : ''}${popAt >= 0 ? ' pop' : ''}"${popAt >= 0 ? ` style="animation-delay:${d}ms"` : ''} x="${x + 30}" y="${y + 42}">${v[q]}</text>`); continue;
+    }
+    if (card && card.put && card.put[0] === q) continue;
+    const show = cut[q] ? cut[q] | (card.after.find(a => a[0] === q) || [0, 0])[1] : G.memo[q];
+    for (let d = 1; d <= 6; d++) if (show & (1 << (d - 1))) {
+      const mx = x + 14 + ((d - 1) % 3) * 16, my = y + (d < 4 ? 32 : 50), gone = cut[q] & (1 << (d - 1));
+      o.push(`<text class="m${gone ? ' cut' : sel >= 0 && v[sel] === d ? ' same' : ''}" x="${mx}" y="${my}">${d}</text>`);
+      if (gone) o.push(`<path d="M${mx - 6} ${my + 1}L${mx + 6} ${my - 11}" stroke="var(--bad)" stroke-width="2" stroke-linecap="round"/>`);
+    }
+  }
+  const box = (q, c, w, dash) => o.push(`<rect x="${X(q) + 2.5}" y="${Y(q) + 2.5}" width="55" height="55" rx="5" fill="none" stroke="${c}" stroke-width="${w}"${dash ? ' stroke-dasharray="6 4"' : ''}/>`);
+  if (card) {
+    (card.mark || []).forEach(q => box(q, 'var(--warn)', 3.4));
+    if (card.put) { box(card.put[0], 'var(--good)', 4); o.push(`<text x="${X(card.put[0]) + 30}" y="${Y(card.put[0]) + 42}" style="fill:var(--good);font-size:33px;font-weight:700">${card.put[1]}</text>`); }
+    else (card.elim || []).forEach(e => box(e[0], 'var(--accent)', 3, true));
+    if (card.wrong >= 0) box(card.wrong, 'var(--bad)', 4);
+  } else if (sel >= 0) box(sel, 'var(--accent)', 3.4);
+  o.push(`<g${fl('lt')}>${g.lt.join('')}</g><g${fl('dot')}>${g.dot.join('')}</g>`);
+  bd.innerHTML = o.join('');
+}
+function sync() {
+  $('time').textContent = fmt(G.time);
+  const b = lsGet('best:' + G.key, null); $('best').textContent = G.key === 'daily' ? (streak() ? streak() + '일째' : '하루 한 판') : '최고 ' + (b === null ? '-' : fmt(b));
+  const cnt = new Array(7).fill(0); G.val.forEach(x => cnt[x]++);
+  [...$('pad').children].forEach((b, i) => { const l = 6 - cnt[i + 1]; b.querySelector('small').textContent = l > 0 ? l + '개' : ' '; b.classList.toggle('done', l <= 0); });
+  $('pad').classList.toggle('memo', memo); $('memoBtn').classList.toggle('on', memo); $('memoBtn').setAttribute('aria-pressed', memo);
+  $('undoBtn').disabled = !hist.length || G.done; $('hintBtn').disabled = G.done; $('eraseBtn').disabled = G.done;
+}
+
+/* ---------- 넣기, 지우기, 되돌리기 ---------- */
+for (let d = 1; d <= 6; d++) { const b = document.createElement('button'); b.innerHTML = d + '<small></small>'; b.setAttribute('aria-label', d + ' 넣기'); b.onclick = () => input(d); $('pad').appendChild(b); }
+function push() { hist.push({ val: G.val.slice(), memo: G.memo.slice() }); if (hist.length > 200) hist.shift(); }
+function place(q, d) {
+  push(); G.val[q] = d; G.memo[q] = 0;
+  RS.PEER[G.p.diag ? 1 : 0][q].forEach(z => { G.memo[z] &= ~(1 << (d - 1)); });
+  G.p.clues.forEach(c => { if (c.t === 'cage' && c.cells.includes(q)) c.cells.forEach(z => { G.memo[z] &= ~(1 << (d - 1)); }); });
+  after(q);
+}
+function input(d) {
+  if (!G || G.done || busy) return; closeHint();
+  if (sel < 0) { STDG.toast('먼저 칸을 누르세요'); return; }
+  if (G.p.given[sel]) { STDG.toast('처음부터 있던 숫자예요'); return; }
+  if (memo) { if (G.val[sel]) { STDG.toast('숫자를 지우면 메모할 수 있어요'); return; } push(); G.memo[sel] ^= 1 << (d - 1); after(sel); return; }
+  if (G.val[sel] === d) { push(); G.val[sel] = 0; after(sel); return; }
+  place(sel, d);
+}
+function erase() { if (!G || G.done || sel < 0 || G.p.given[sel] || (!G.val[sel] && !G.memo[sel])) return; closeHint(); push(); G.val[sel] = 0; G.memo[sel] = 0; after(sel); }
+function undo() { if (!G || G.done || !hist.length) return; closeHint(); const h = hist.pop(); G.val = h.val; G.memo = h.memo; save(); draw(); sync(); }
+function after(q) {
+  save(); draw(); sync();
+  if (G.val.every(x => x)) { const B = bads(); if (!B.cells.size && !B.clues.size) win(q); else STDG.toast('빨갛게 보이는 곳이 어긋났어요'); }
+}
+function dayNo(s) { const a = s.split('-').map(Number); return Math.round(Date.UTC(a[0], a[1] - 1, a[2]) / 864e5); }
+function streak() { const d = lsGet('daily', null); return d && dayNo(STDG.todaySeed()) - dayNo(d.date) <= 1 ? d.streak : 0; }
+function win(q) {
+  G.done = true; sel = -1; popAt = q; const t = G.time = Math.max(1, Math.floor(G.time)), key = G.key, lines = [];
+  lines.push((key === 'daily' ? '오늘의 판' : DIFF[key]) + ' · ' + fmt(t) + (G.hints ? ' · 힌트 ' + G.hints + '번' : ' · 힌트 없이'));
+  if (key === 'daily') { const d = lsGet('daily', null), n = dayNo(STDG.todaySeed()); if (!d || d.date !== STDG.todaySeed()) { const st = d && n - dayNo(d.date) === 1 ? d.streak + 1 : 1; lsSet('daily', { date: STDG.todaySeed(), streak: st }); } lines.push(streak() > 1 ? streak() + '일째 이어 풀었어요' : '내일 풀면 이틀째예요'); }
+  else if (!G.hints) { const b = lsGet('best:' + key, null); if (b === null || t < b) { lsSet('best:' + key, t); lines.push(b === null ? '이 난이도의 첫 기록이에요' : '새 최고 기록이에요 (지난 기록 ' + fmt(b) + ')'); } else lines.push('최고 기록 ' + fmt(b)); }
+  else lines.push('힌트를 쓴 판은 기록에 넣지 않아요');
+  save(); draw(); sync(); doneCard(); STDG.finish({ win: true, score: t });
+  const next = key === 'daily' ? [{ label: '판 보기' }, { label: '보통 판 하기', primary: true, onClick: () => openTab('normal') }] : [{ label: '판 보기' }, { label: '다음 판', primary: true, onClick: () => newBoard(key) }];
+  setTimeout(() => STDG.overlay('다 채웠어요!', lines.join('\n'), next), calm() ? 60 : 480);
+}
+
+/* ---------- 힌트 ---------- */
+function closeHint() { if (!H) return; H = null; hintEl.hidden = true; if (G) draw(); }
+function hint() {
+  if (!G || G.done || busy) return; if (H) { closeHint(); return; }
+  G.hints++; const sol = G.p.sol, bad = G.val.findIndex((x, q) => x && x !== sol[q]);
+  if (bad >= 0) {
+    const ok = G.val.map((x, q) => x === sol[q] ? x : 0), w = RS.whyNot(G.p, ok, bad, G.val[bad]);
+    H = { card: { wrong: bad, area: w.area.length ? w.area : [], text: '이 칸의 ' + RS.J(G.val[bad], '은', '는') + ' 맞지 않는다. ' + w.text, erase: bad } }; sel = -1; card(); return;
+  }
+  // 내 메모도 아는 것으로 친다 (답이 메모에 들어 있고 둘 이상 적었을 때만)
+  const known = G.known.map((k, q) => !G.val[q] && RS.POP[G.memo[q]] > 1 && (G.memo[q] & (1 << (sol[q] - 1))) ? k & G.memo[q] : k);
+  const cards = RS.hintCards(G.p, G.val, known); if (!cards) { STDG.toast('더 알려 줄 것이 없어요'); return; }
+  H = { cards, i: 0, card: cards[0] }; sel = -1; card();
+}
+function card() {
+  const c = H.card, last = !H.cards || H.i === H.cards.length - 1, n = H.cards ? H.cards.length : 1;
+  hintEl.innerHTML = '<p></p><div class="row"><small></small><button class="btn" data-a="close">닫기</button><button class="btn primary" data-a="go"></button></div>';
+  hintEl.querySelector('p').textContent = c.text;
+  hintEl.querySelector('small').textContent = n > 1 ? '까닭 ' + (H.i + 1) + (n < 5 ? '/' + n : '') : '';
+  hintEl.querySelector('[data-a=go]').textContent = c.erase >= 0 ? '지우기' : last ? c.put[1] + ' 넣기' : '메모하고 다음';
+  hintEl.hidden = false; draw(); save();
+  hintEl.scrollIntoView({ block: 'nearest' }); // 글이 세 줄이면 낮은 화면에서 단추가 잘린다. 카드가 다 보이는 만큼만 올린다
+}
+hintEl.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !H) return;
+  if (b.dataset.a === 'close') { closeHint(); return; }
+  const c = H.card;
+  if (c.erase >= 0) { const q = c.erase; closeHint(); push(); G.val[q] = 0; sel = q; after(q); return; }
+  if (c.put) { const [q, d] = c.put; closeHint(); sel = q; place(q, d); return; }
+  if (!H.kept) { push(); H.kept = true; }
+  c.after.forEach(([q, m]) => { G.known[q] &= m; if (!G.val[q]) G.memo[q] = G.memo[q] ? G.memo[q] & m || m : m; });
+  H.i++; H.card = H.cards[H.i]; card(); sync();
+});
+
+/* ---------- 누르기와 자판 ---------- */
+bd.addEventListener('pointerdown', e => {
+  if (!G || busy) return; e.preventDefault();
+  const r = bd.getBoundingClientRect(), k = 364 / r.width, c = Math.floor(((e.clientX - r.left) * k - 2) / 60), w = Math.floor(((e.clientY - r.top) * k - 2) / 60);
+  if (c < 0 || w < 0 || c > 5 || w > 5 || G.done) return;
+  closeHint(); sel = w * 6 + c; draw();
+});
+document.addEventListener('keydown', e => {
+  if (!G || document.querySelector('.overlay.show') || e.altKey) return; const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 'z') { undo(); e.preventDefault(); return; }
+  if (e.ctrlKey || e.metaKey) return;
+  if (k >= '1' && k <= '6') input(+k); else if (k === 'backspace' || k === 'delete' || k === '0') erase();
+  else if (k === 'm') $('memoBtn').click(); else if (k === 'h') hint(); else if (k === 'escape') { closeHint(); sel = -1; draw(); }
+  else if (k.startsWith('arrow')) { if (sel < 0) sel = 14; else { const r = Math.floor(sel / 6), c = sel % 6; if (k === 'arrowup' && r) sel -= 6; if (k === 'arrowdown' && r < 5) sel += 6; if (k === 'arrowleft' && c) sel--; if (k === 'arrowright' && c < 5) sel++; } closeHint(); draw(); }
+  else return;
+  e.preventDefault();
+});
+$('undoBtn').onclick = undo; $('eraseBtn').onclick = erase; $('hintBtn').onclick = hint;
+$('memoBtn').onclick = () => { memo = !memo; sync(); };
+function ask(go, key) { // 하던 판이 있으면 묻는다
+  const s = key === tab ? G : lsGet('save:' + key, null), used = s && !s.done && s.val.some((x, q) => x && !s.p.given[q]);
+  if (used) STDG.overlay('새 판을 할까요?', '하던 판은 사라져요.', [{ label: '계속하기' }, { label: '새 판', primary: true, onClick: go }]); else go();
+}
+$('newBtn').onclick = () => {
+  if (busy) return;
+  if (tab === 'daily') { STDG.overlay('오늘의 판', '오늘의 판은 하루에 하나예요. 처음부터 다시 풀까요?', [{ label: '그만두기' }, { label: '다시 풀기', primary: true, onClick: () => newBoard('daily') }]); return; }
+  ask(() => newBoard(tab), tab);
+};
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.k !== tab) openTab(b.dataset.k); });
+let tick = Date.now();
+setInterval(() => { const n = Date.now(); if (G && !G.done && !busy && !document.hidden) { G.time += Math.min(2, (n - tick) / 1000); $('time').textContent = fmt(G.time); save(); } tick = n; }, 1000);
+document.addEventListener('visibilitychange', () => { tick = Date.now(); });
+markTabs(); openTab(tab);
+</script>
+</body>
+</html>

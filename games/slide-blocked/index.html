@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>막힌 칸 숫자 밀기 · STDGames</title>
+<meta name="claude:search" content="막힌 칸 숫자 밀기: 생각하는 퍼즐. 규칙: 고정된 벽이 있는 판에서 숫자 조각을 밀어 차례대로 놓는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .rule { word-break: keep-all; }
+  .modes { display: flex; justify-content: center; margin: 0 0 8px; }
+  .seg button { padding: 8px 9px; font-size: 14px; }
+  .phase { text-align: center; font-size: 13px; color: var(--muted); margin: -4px 0 6px; min-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .phase.why { color: var(--ink); font-weight: 600; }
+  .hud .stat b { font-variant-numeric: tabular-nums; }
+  .controls { margin: 8px 0; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>막힌 칸 숫자 밀기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">고정된 벽이 있는 판에서 숫자 조각을 밀어 차례대로 놓는다.</p>
+  <div class="modes"><div class="seg" id="modeSeg">
+    <button data-m="a" class="on">3×3 벽1</button><button data-m="b">4×4 벽1</button><button data-m="c">4×4 벽2</button><button data-m="d">5×5 벽3</button>
+  </div></div>
+  <div class="hud">
+    <div class="stat"><b id="moves">0</b><span>수</span></div>
+    <div class="stat"><b id="opt">…</b><span>최소</span></div>
+    <div class="stat"><b id="best">-</b><span>내 최고</span></div>
+  </div>
+  <div class="phase" id="phase"></div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="controls">
+    <button class="btn" id="restartBtn">처음 배치로</button>
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="hintBtn">힌트</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>빈칸 옆의 숫자 조각을 누르면 빈칸으로 미끄러진다. 빈칸과 같은 가로줄·세로줄에 있는 조각을 누르면 그 사이 조각들이 한꺼번에 밀린다(밀린 조각 수만큼 수가 늘어난다).</li>
+      <li>키보드 화살표로도 밀 수 있다(→는 빈칸 왼쪽 조각을 오른쪽으로). H는 힌트, Z는 되돌리기.</li>
+      <li>짙은 빗금 칸은 <b>벽</b>이다. 움직이지 않고, 조각도 들어갈 수 없다.</li>
+      <li>목표: 1, 2, 3...을 왼쪽 위부터 글 읽는 순서로, 벽 칸은 건너뛰고 차례대로 놓는다. 빈칸은 마지막(오른쪽 아래 쪽 마지막 열린 칸). 제자리에 있는 조각은 초록 테두리.</li>
+      <li>판은 다 맞춘 상태에서 무작위로 밀어서 섞으므로 반드시 풀린다.</li>
+      <li>힌트는 밀 조각 하나를 점선으로 보이고 까닭을 알려 준다(작은 판은 남은 최소 수로, 5×5는 제자리와의 거리로). 되돌리기는 한 번 민 것을 무른다.</li>
+      <li>'최소'는 컴퓨터가 계산한 가장 적은 수. 3×3과 4×4에서만 계산하고, 계산이 오래 걸리면 '-'로 둔다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+// 막힌 칸 숫자 밀기 엔진. 판: 길이 W*H 배열, -1 벽, 0 빈칸, 1..n 숫자.
+var SB = (function () {
+  var MODES = {
+    a: { W: 3, H: 3, walls: 1, walk: 80, solve: true, label: '3×3 벽 1' },
+    b: { W: 4, H: 4, walls: 1, walk: 45, solve: true, label: '4×4 벽 1' },
+    c: { W: 4, H: 4, walls: 2, walk: 45, solve: true, label: '4×4 벽 2' },
+    d: { W: 5, H: 5, walls: 3, walk: 300, solve: false, label: '5×5 벽 3' }
+  };
+  function neighbors(W, H, i) {
+    var x = i % W, y = (i - x) / W, out = [];
+    if (y > 0) out.push(i - W); if (x < W - 1) out.push(i + 1); if (y < H - 1) out.push(i + W); if (x > 0) out.push(i - 1);
+    return out;
+  }
+  // 벽 배치에서 정답 판
+  function solved(W, H, wallSet) {
+    var b = [], k = 1, open = [];
+    for (var i = 0; i < W * H; i++) { if (wallSet[i]) b.push(-1); else { b.push(0); open.push(i); } }
+    for (var j = 0; j < open.length - 1; j++) b[open[j]] = k++;
+    return b;
+  }
+  function wallsOk(W, H, wallSet) {
+    var open = [], i;
+    for (i = 0; i < W * H; i++) if (!wallSet[i]) open.push(i);
+    for (i = 0; i < open.length; i++) {
+      var d = neighbors(W, H, open[i]).filter(function (n) { return !wallSet[n]; }).length;
+      if (d < 2) return false;
+    }
+    var seen = {}, st = [open[0]]; seen[open[0]] = 1; var cnt = 1;
+    while (st.length) { var c = st.pop(); neighbors(W, H, c).forEach(function (n) { if (!wallSet[n] && !seen[n]) { seen[n] = 1; cnt++; st.push(n); } }); }
+    return cnt === open.length;
+  }
+  // 열린 칸 사이 거리표: dist[tile][cell]
+  function distTable(b, W, H) {
+    var goal = solved(W, H, b.map(function (v) { return v < 0; }));
+    var n = Math.max.apply(null, goal), dist = [null];
+    for (var t = 1; t <= n; t++) {
+      var home = goal.indexOf(t), d = new Array(W * H).fill(99); d[home] = 0; var q = [home];
+      for (var h = 0; h < q.length; h++) neighbors(W, H, q[h]).forEach(function (m) { if (b[m] >= 0 && d[m] === 99) { d[m] = d[q[h]] + 1; q.push(m); } });
+      dist.push(d);
+    }
+    return dist;
+  }
+  function heur(b, dist) { var h = 0; for (var i = 0; i < b.length; i++) if (b[i] > 0) h += dist[b[i]][i]; return h; }
+  function isSolved(b, W, H) { var g = solved(W, H, b.map(function (v) { return v < 0; })); for (var i = 0; i < b.length; i++) if (g[i] !== b[i]) return false; return true; }
+  function make(mode, rng) {
+    var m = MODES[mode], W = m.W, H = m.H;
+    for (;;) {
+      var ws = {}, placed = 0;
+      while (placed < m.walls) { var c = Math.floor(rng() * W * H); if (!ws[c]) { ws[c] = 1; placed++; } }
+      if (!wallsOk(W, H, ws)) continue;
+      var b = solved(W, H, ws), gap = b.indexOf(0), prev = -1;
+      for (var s = 0; s < m.walk; s++) {
+        var nb = neighbors(W, H, gap).filter(function (n) { return b[n] >= 0 && n !== prev; });
+        var n = nb[Math.floor(rng() * nb.length)];
+        b[gap] = b[n]; b[n] = 0; prev = gap; gap = n;
+      }
+      var dist = distTable(b, W, H);
+      if (heur(b, dist) < (W * H) * 0.8) continue; // 너무 쉬운 판은 다시
+      return { W: W, H: H, b: b };
+    }
+  }
+  // 빈칸과 같은 줄에서 사이가 막히지 않은 칸 i를 누르면 밀 수 있는 칸들(빈칸 쪽부터)
+  function slideRun(b, W, H, i) {
+    var gap = b.indexOf(0);
+    if (b[i] <= 0) return null;
+    var gx = gap % W, gy = (gap - gx) / W, x = i % W, y = (i - x) / W, step;
+    if (gx === x) step = y > gy ? W : -W; else if (gy === y) step = x > gx ? 1 : -1; else return null;
+    var cells = [];
+    for (var c = gap + step; ; c += step) { if (b[c] < 0) return null; cells.push(c); if (c === i) break; }
+    return cells;
+  }
+  // 반복 깊어지는 A*(IDA*)를 조금씩 돌리는 풀이기. step(노드 수) → null(계속), {len}, {fail}
+  function solver(b0, W, H) {
+    var b = b0.slice(), dist = distTable(b, W, H), NB = [];
+    for (var i = 0; i < W * H; i++) NB.push(b[i] < 0 ? [] : neighbors(W, H, i).filter(function (n) { return b[n] >= 0; }));
+    var gap = b.indexOf(0), h = heur(b, dist), bound = h, depth = 0, next = Infinity;
+    var idx = [0], from = [-1];
+    return {
+      step: function (budget) {
+        while (budget-- > 0) {
+          if (h === 0) return { len: depth };
+          var list = NB[gap], k = idx[depth], moved = false;
+          while (k < list.length) {
+            var n = list[k++];
+            if (n === from[depth]) continue;
+            var t = b[n], dh = dist[t][gap] - dist[t][n], f = depth + 1 + h + dh;
+            if (f > bound) { if (f < next) next = f; continue; }
+            idx[depth] = k;
+            b[gap] = t; b[n] = 0; depth++; from[depth] = gap; idx[depth] = 0; gap = n; h += dh;
+            moved = true; break;
+          }
+          if (moved) continue;
+          idx[depth] = k;
+          if (depth === 0) {
+            if (next === Infinity) return { fail: true };
+            bound = next; next = Infinity; idx[0] = 0; continue;
+          }
+          var p = from[depth], tt = b[p];
+          h += dist[tt][gap] - dist[tt][p];
+          b[gap] = tt; b[p] = 0; gap = p; depth--;
+        }
+        return null;
+      }
+    };
+  }
+  return { MODES: MODES, neighbors: neighbors, solved: solved, wallsOk: wallsOk, distTable: distTable, heur: heur, isSolved: isSolved, make: make, slideRun: slideRun, solver: solver };
+})();
+if (typeof module !== 'undefined') module.exports = SB;
+</script>
+<script>
+'use strict';
+STDG.init('slide-blocked');
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
+const BKEY = 'stdg:slide-blocked:best';
+function loadBest() { try { return JSON.parse(localStorage.getItem(BKEY)) || {}; } catch (e) { return {}; } }
+function saveBest(o) { try { localStorage.setItem(BKEY, JSON.stringify(o)); } catch (e) {} }
+
+let mode = 'a', W, H, b, start, goal, moves, over, opt, solveId = 0;
+let anim = null; // {t0, from: {tile: cell}}
+let hist = [], hintCell = -1, why = '', hintId = 0, lastGap = -1;
+const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 힌트: 작은 판은 한 수씩 밀어 본 뒤 남은 최소 수를 풀이기로 센다 (조금씩 나눠 계산)
+function showHint() {
+  if (over || anim) return;
+  const my = ++hintId, g = b.indexOf(0), cand = SB.neighbors(W, H, g).filter(n => b[n] > 0);
+  const greedy = () => {
+    const dist = SB.distTable(b, W, H);
+    let best = null;
+    for (const n of cand) {
+      const nb = b.slice(); nb[g] = nb[n]; nb[n] = 0;
+      const v = SB.heur(nb, dist) + (n === lastGap ? 3 : 0);   // 바로 되돌리는 수는 덜 고른다
+      if (!best || v < best.v) best = { n, v, d: dist[b[n]][g] - dist[b[n]][n] };
+    }
+    hintCell = best.n; why = b[best.n] + jo(b[best.n]) + ' 밀면 ' + (best.d < 0 ? '제자리에 한 칸 가까워진다.' : '다른 조각이 지나갈 길이 열린다.');
+    hud(); draw();
+  };
+  if (!SB.MODES[mode].solve) { greedy(); return; }
+  why = '힌트 계산 중…'; hintCell = -1; hud();
+  const runs = cand.map(n => { const nb = b.slice(); nb[g] = nb[n]; nb[n] = 0; return { n, s: SB.solver(nb, W, H), len: null }; });
+  const t0 = performance.now();
+  const slice = () => {
+    if (my !== hintId) return;
+    const ts = performance.now();
+    for (const r of runs) {
+      while (r.len === null && performance.now() - ts < 12) { const x = r.s.step(3000); if (x) r.len = x.len !== undefined ? x.len : Infinity; }
+      if (r.len === null) break;
+    }
+    if (runs.every(r => r.len !== null)) {
+      const best = runs.reduce((a, r) => r.len < a.len ? r : a);
+      hintCell = best.n;
+      why = best.len === 0 ? b[best.n] + jo(b[best.n]) + ' 밀면 다 맞춰진다.' : b[best.n] + jo(b[best.n]) + ' 밀면 남은 최소 수가 ' + best.len + '수가 된다.';
+      hud(); draw(); return;
+    }
+    if (performance.now() - t0 > 4000) { greedy(); return; }
+    setTimeout(slice, 0);
+  };
+  setTimeout(slice, 0);
+}
+// 숫자 뒤 '을/를' (끝자리 읽기: 1 3 6 7 8 0 은 받침)
+function jo(n) { return [1, 1, 0, 1, 0, 0, 1, 1, 1, 0][n % 10] ? '을' : '를'; }
+function undo() {
+  if (anim || !hist.length) return;
+  const h = hist.pop(); b = h.b; moves = h.moves; lastGap = -1; over = false;
+  hintId++; hintCell = -1; why = ''; STDG.hideOverlay(); hud(); draw();
+}
+
+let gameNo = 0;
+function newGame(same) {
+  gameNo++;
+  if (!same || !start) {
+    const g = SB.make(mode, STDG.rng(Date.now() ^ Math.floor(Math.random() * 1e9)));
+    W = g.W; H = g.H; start = g.b.slice(); opt = null;
+    runSolver();
+  }
+  b = start.slice(); goal = SB.solved(W, H, b.map(v => v < 0));
+  moves = 0; over = false; anim = null; hist = []; hintId++; hintCell = -1; why = ''; lastGap = -1;
+  STDG.hideOverlay(); STDG.start(); resize(); hud();
+}
+function runSolver() {
+  const my = ++solveId;
+  if (!SB.MODES[mode].solve) { opt = 'skip'; return; }
+  opt = 'busy';
+  const s = SB.solver(start, W, H), t0 = performance.now();
+  const slice = () => {
+    if (my !== solveId) return;
+    const ts = performance.now();
+    let r = null;
+    while (!r && performance.now() - ts < 12) r = s.step(4000);
+    if (r) { opt = r.len !== undefined ? r.len : 'fail'; hud(); return; }
+    if (performance.now() - t0 > 6000) { opt = 'fail'; hud(); return; }
+    setTimeout(slice, 0);
+  };
+  setTimeout(slice, 0);
+}
+function hud() {
+  $('moves').textContent = moves;
+  $('opt').textContent = opt === 'busy' ? '…' : typeof opt === 'number' ? opt + '수' : '-';
+  const bb = loadBest()[mode]; $('best').textContent = bb != null ? bb + '수' : '-';
+  let p = '';
+  if (!over) {
+    if (opt === 'busy') p = '최소 수 계산 중…';
+    else if (typeof opt === 'number') p = '최소 ' + opt + '수로 풀 수 있습니다';
+    else if (opt === 'skip') p = '큰 판은 최소 수를 계산하지 않습니다';
+    else p = '최소 수는 계산하지 못했습니다(너무 깊음)';
+  }
+  if (why && !over) p = why;
+  $('phase').textContent = p;
+  $('phase').classList.toggle('why', !!why && !over);
+  $('undoBtn').disabled = !hist.length;
+  $('hintBtn').disabled = over;
+}
+function tap(i) {
+  if (over || anim || i < 0 || i >= b.length) return;
+  const run = SB.slideRun(b, W, H, i);
+  if (!run) { if (b[i] > 0) STDG.toast('빈칸과 같은 줄에서 막히지 않은 조각만 밀립니다'); return; }
+  const from = {};
+  let gap = b.indexOf(0);
+  hist.push({ b: b.slice(), moves }); lastGap = gap;
+  hintId++; hintCell = -1; why = '';
+  for (const c of run) { from[b[c]] = c; b[gap] = b[c]; b[c] = 0; gap = c; moves++; }
+  anim = { t0: performance.now(), from };
+  hud(); loop();
+}
+function afterAnim() {
+  anim = null; draw();
+  if (SB.isSolved(b, W, H)) finish();
+}
+function finish() {
+  over = true;
+  STDG.finish({ win: true, score: moves });
+  STDG.best(moves, 'low');
+  const bb = loadBest(), old = bb[mode], isNew = old == null || moves < old;
+  if (isNew) { bb[mode] = moves; saveBest(bb); }
+  hud();
+  const o = typeof opt === 'number' ? '\n최소 ' + opt + '수' + (moves === opt ? ' · 최소 수로 풀었습니다!' : ' (' + (moves - opt) + '수 더)') : '';
+  const gid = gameNo, txt = moves + '수' + o + (isNew ? '\n새 기록입니다.' : '\n내 최고 ' + old + '수');
+  setTimeout(() => gid === gameNo && STDG.overlay('다 맞췄습니다!', txt , [
+    { label: '같은 판 다시', onClick: () => newGame(true) }, { label: '새 판', primary: true, onClick: () => newGame() }]), 250);
+}
+
+// ---------- 그리기 ----------
+let colors = {}, S = 300, dpr = 1, cell = 60;
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  ['--panel', '--line', '--ink', '--muted', '--bg', '--accent', '--good'].forEach(k => colors[k] = cs.getPropertyValue(k).trim());
+}
+function resize() {
+  const w = Math.min(area.clientWidth || 320, 420);
+  // 판과 아래 단추가 한 화면에 들도록 높이에 맞춘다
+  const ctl = document.querySelector('.controls');
+  const room = innerHeight - (area.getBoundingClientRect().top + scrollY) - (ctl ? ctl.offsetHeight + 16 : 60) - 4;
+  cell = Math.max(52, Math.min(Math.floor(w / W), Math.floor(room / H))); S = cell * W; dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.style.width = S + 'px'; cv.style.height = cell * H + 'px';
+  cv.width = Math.round(S * dpr); cv.height = Math.round(cell * H * dpr);
+  draw();
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+const SLIDE = RM ? 1 : 100;
+function draw() {
+  if (!b) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, S, cell * H);
+  ctx.fillStyle = colors['--line']; ctx.globalAlpha = 0.5; rr(0, 0, S, cell * H, 10); ctx.fill(); ctx.globalAlpha = 1;
+  const p = anim ? Math.min(1, (performance.now() - anim.t0) / SLIDE) : 1, e = 1 - (1 - p) * (1 - p);
+  for (let i = 0; i < b.length; i++) {
+    const x = (i % W) * cell, y = Math.floor(i / W) * cell;
+    if (b[i] < 0) {
+      ctx.save(); rr(x + 3, y + 3, cell - 6, cell - 6, cell * 0.1); ctx.fillStyle = colors['--muted']; ctx.fill(); ctx.clip();
+      ctx.strokeStyle = colors['--bg']; ctx.globalAlpha = 0.35; ctx.lineWidth = cell * 0.06;
+      for (let t = -cell; t < cell * 2; t += cell / 5) { ctx.beginPath(); ctx.moveTo(x + t, y); ctx.lineTo(x + t - cell, y + cell); ctx.stroke(); }
+      ctx.restore();
+    }
+  }
+  for (let i = 0; i < b.length; i++) {
+    const v = b[i]; if (v <= 0) continue;
+    let x = (i % W) * cell, y = Math.floor(i / W) * cell;
+    if (anim && anim.from[v] !== undefined && p < 1) { const f = anim.from[v]; const fx = (f % W) * cell, fy = Math.floor(f / W) * cell; x = fx + (x - fx) * e; y = fy + (y - fy) * e; }
+    const ok = goal[i] === v;
+    ctx.fillStyle = colors['--panel']; rr(x + 3, y + 3, cell - 6, cell - 6, cell * 0.14); ctx.fill();
+    ctx.lineWidth = ok ? 3 : 1.5; ctx.strokeStyle = ok ? colors['--good'] : colors['--line']; ctx.stroke();
+    ctx.fillStyle = colors['--ink']; ctx.font = '700 ' + Math.round(cell * 0.4) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(v), x + cell / 2, y + cell / 2 + 1);
+  }
+  if (hintCell >= 0 && !anim) {
+    const x = (hintCell % W) * cell, y = Math.floor(hintCell / W) * cell;
+    ctx.strokeStyle = colors['--accent']; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); rr(x + 1.5, y + 1.5, cell - 3, cell - 3, cell * 0.16); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+let raf = 0;
+function loop() {
+  if (raf) return;
+  const f = () => { raf = 0; draw(); if (anim) { if (performance.now() - anim.t0 < SLIDE) raf = requestAnimationFrame(f); else afterAnim(); } };
+  raf = requestAnimationFrame(f);
+}
+
+// ---------- 입력 ----------
+area.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / cell), y = Math.floor((e.clientY - r.top) / cell);
+  if (x >= 0 && x < W && y >= 0 && y < H) tap(y * W + x);
+});
+area.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+document.addEventListener('keydown', e => {
+  if (document.querySelector('.overlay.show') || !b) return;
+  const g = b.indexOf(0), gx = g % W, gy = Math.floor(g / W);
+  const m = { ArrowLeft: gx < W - 1 ? g + 1 : -1, ArrowRight: gx > 0 ? g - 1 : -1, ArrowUp: gy < H - 1 ? g + W : -1, ArrowDown: gy > 0 ? g - W : -1 }[e.key];
+  if (m === undefined) { if (e.key === 'h' || e.key === 'H') showHint(); else if (e.key === 'z' || e.key === 'Z') undo(); return; }
+  e.preventDefault(); if (m >= 0 && b[m] > 0) tap(m);
+});
+document.querySelectorAll('#modeSeg button').forEach(btn => btn.onclick = () => {
+  mode = btn.dataset.m; document.querySelectorAll('#modeSeg button').forEach(x => x.classList.toggle('on', x === btn)); newGame();
+});
+$('newBtn').onclick = () => newGame();
+$('restartBtn').onclick = () => newGame(true);
+$('undoBtn').onclick = undo;
+$('hintBtn').onclick = showHint;
+
+readColors();
+if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); const f = () => { readColors(); draw(); }; mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }
+window.addEventListener('resize', resize);
+newGame();
+</script>
+</body>
+</html>

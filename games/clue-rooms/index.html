@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>방 추리 · STDGames</title>
+<meta name="claude:search" content="방 추리: 생각하는 퍼즐. 규칙: 단서로 사람들을 방 격자에 놓고 범인을 찾는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .rule { margin-bottom: 6px; }
+  .toprow { display: flex; justify-content: center; align-items: stretch; gap: 6px; margin: 0 0 6px; }
+  .toprow .seg button { padding: 6px 12px; }
+  .mini { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0 6px; min-width: 58px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+  .mini b { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .mini span { font-size: 12px; color: var(--muted); }
+  .tray { display: flex; justify-content: center; gap: 4px; margin: 6px 0 0; }
+  .chip {
+    flex: 1 1 0; max-width: 64px; min-width: 0; min-height: 44px; padding: 0 2px; border-radius: 22px;
+    border: 2px solid transparent; cursor: pointer; font-weight: 700; font-size: 14px; color: #fff; white-space: nowrap;
+    box-shadow: var(--shadow);
+  }
+  .chip.victim { font-size: 13px; }
+  .chip.sel { border-color: var(--panel); outline: 3px solid var(--accent); }
+  .chip.placed { opacity: .45; }
+  .chip.mode { background: var(--panel); color: var(--ink); border-color: var(--line); }
+  .chip.mode.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .clues { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 10px 4px; margin-top: 6px; font-size: 14px; overflow-y: auto; overscroll-behavior: contain; }
+  .clues h3 { margin: 2px 0 2px; font-size: 13px; color: var(--muted); font-weight: 600; line-height: 1.4; }
+  .clues h3.hint { color: var(--ink); }
+  .clues ol { margin: 0; padding-left: 22px; }
+  .clues li { min-height: 40px; cursor: pointer; line-height: 1.3; border-top: 1px solid var(--line); word-break: keep-all; }
+  .clues li::marker { color: var(--muted); }
+  .clues li { display: list-item; padding: 10px 0 9px; box-sizing: border-box; }
+  .clues li.used { color: var(--muted); text-decoration: line-through; }
+  .clues li.fail { color: var(--bad); font-weight: 600; }
+  .clues li.fail::before { content: '✗ '; }
+  .clues li.hint { background: color-mix(in srgb, var(--warn) 22%, transparent); }
+  .clues .fixed { margin: 4px 0 4px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 6px; }
+  .controls { margin: 6px 0 8px; gap: 6px; }
+  .controls .btn { padding: 0 12px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>방 추리</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">단서로 사람들을 방 격자에 놓고 범인을 찾는다.</p>
+  <div class="toprow">
+    <div class="seg" id="sizeSeg">
+      <button data-n="5" aria-label="5×5, 5명">5×5</button>
+      <button data-n="6" aria-label="6×6, 6명">6×6</button>
+    </div>
+    <div class="mini"><b id="time">0:00</b><span>시간</span></div>
+    <div class="mini"><b id="placedN">0/0</b><span>놓은 사람</span></div>
+    <div class="mini"><b id="best">-</b><span>최고</span></div>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="tray" id="tray"></div>
+  <div class="clues" id="clueBox">
+    <h3 id="clueHead">단서 (누르면 다 쓴 단서로 흐리게)</h3>
+    <ol id="clueList"></ol>
+    <p class="fixed">늘 맞는 것: 가로줄 하나, 세로줄 하나에는 한 사람만 있었다. 가구 칸에는 아무도 없었다. 범인은 피해자와 한 방에 단둘이 있었던 사람이다.</p>
+  </div>
+  <div class="controls" id="ctrl">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="clearBtn">치우기</button>
+    <button class="btn" id="hintBtn">힌트</button>
+    <button class="btn" id="giveBtn">답 보기</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>아래 이름표를 누른 다음 칸을 누르면 그 사람이 놓입니다. 놓인 사람을 누르면 다시 집어 옮길 수 있고, 같은 칸을 한 번 더 누르면 빠집니다.</li>
+      <li>"× 표시"를 켜면 칸을 눌러 '여기는 아무도 없다' 표시를 할 수 있습니다.</li>
+      <li>창가 칸은 바깥 벽에 파란 창이 그려진 칸입니다. "옆 칸"은 위아래왼오른쪽으로 맞닿은 칸입니다. 대각선은 따로 말합니다.</li>
+      <li>같은 가로줄이나 세로줄에 두 사람이 있으면 빨갛게 보입니다.</li>
+      <li>모두 놓으면 맞았는지 알려 줍니다. 틀리면 어긋난 단서가 빨갛게 보입니다.</li>
+      <li>늘 맞는 것: 가로줄 하나, 세로줄 하나에 한 사람. 가구 칸에는 아무도 없다. 범인은 피해자와 한 방에 단둘이 있던 사람이다. 5×5는 5명, 6×6은 6명이다.</li>
+      <li>힌트는 잘못 놓은 사람을 먼저 빼 주고, 아니면 단서로 자리가 하나로 정해지는 사람을 까닭과 함께 놓아 준다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script>
+'use strict';
+/*CORE-START*/
+const CR_ROOMS = ['거실', '부엌', '서재', '침실', '욕실', '현관', '창고', '다락방'];
+const CR_FURN = [
+  { name: '책장', icon: '📚' }, { name: '소파', icon: '🛋️' }, { name: '식탁', icon: '🍽️' },
+  { name: '침대', icon: '🛏️' }, { name: '화분', icon: '🌵' }, { name: '피아노', icon: '🎹' },
+];
+const CR_NAMES = ['민수', '지은', '서준', '하린', '도윤', '수아', '태호', '유나', '현우', '소연'];
+function crBat(w) { const c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; }
+function crJ(w, a, b) { return w + (crBat(w) ? a : b); }
+function crShuffle(a, rnd) { for (let i = a.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function crNbrs(v, n) {
+  const r = (v / n) | 0, c = v % n, o = [];
+  if (r > 0) o.push(v - n); if (r < n - 1) o.push(v + n);
+  if (c > 0) o.push(v - 1); if (c < n - 1) o.push(v + 1);
+  return o;
+}
+function crLayout(n, rnd) {
+  const N = n * n;
+  const k = n === 5 ? 3 + ((rnd() * 2) | 0) : 4 + ((rnd() * 2) | 0);
+  for (;;) {
+    const roomOf = new Int8Array(N).fill(-1);
+    const seeds = crShuffle(Array.from({ length: N }, (_, i) => i), rnd).slice(0, k);
+    seeds.forEach((v, g) => { roomOf[v] = g; });
+    // 작은 방부터 (조금 무작위로) 한 칸씩 넓힌다
+    const sizes = new Array(k).fill(1);
+    let left = N - k, stuck = 0;
+    while (left > 0 && stuck < 200) {
+      let g = 0, bestS = 1e9;
+      for (let h = 0; h < k; h++) { const sc = sizes[h] + rnd() * 2.5; if (sc < bestS) { bestS = sc; g = h; } }
+      const front = [];
+      for (let v = 0; v < N; v++) if (roomOf[v] === -1 && crNbrs(v, n).some(w => roomOf[w] === g)) front.push(v);
+      if (!front.length) { stuck++; sizes[g] += 0.5; continue; }
+      roomOf[front[(rnd() * front.length) | 0]] = g; sizes[g] = Math.floor(sizes[g]) + 1; left--;
+    }
+    if (left > 0) continue;
+    const real = new Array(k).fill(0);
+    roomOf.forEach(g => real[g]++);
+    if (Math.min(...real) < 3) continue;
+    // 방 번호를 위에서부터 차례로 다시 매긴다
+    const remap = new Array(k).fill(-1); let id = 0;
+    for (let v = 0; v < N; v++) if (remap[roomOf[v]] < 0) remap[roomOf[v]] = id++;
+    for (let v = 0; v < N; v++) roomOf[v] = remap[roomOf[v]];
+    const names = crShuffle(CR_ROOMS.slice(), rnd).slice(0, k);
+    return { k, roomOf, roomNames: names };
+  }
+}
+// 사람들이 놓일 수 있는 모든 자리를 늘어놓는다 (줄·세로줄마다 한 명, 가구 칸 제외, 피해자 방에 정확히 한 명 더)
+// 판 만들기는 화면이 멈추지 않게 잘게 나눌 수 있는 제너레이터로 둔다. crEnumerate·crGenerate 는 끝까지 한 번에 돌린 값과 같다
+function crRun(it) { let r; while (!(r = it.next()).done); return r.value; }
+function crEnumerate(pz) { return crRun(crEnumerateSteps(pz)); }
+function* crEnumerateSteps(pz) {
+  const n = pz.n, P = n, V = P - 1, roomOf = pz.roomOf, furn = pz.furnAt;
+  let cap = 1 << 14, buf = new Int8Array(cap * P), count = 0;
+  const pl = new Int8Array(P);
+  const free = [], fr = [], fc = [], fg = [];
+  for (let v = 0; v < n * n; v++) if (furn[v] < 0) { free.push(v); fr.push(1 << ((v / n) | 0)); fc.push(1 << (v % n)); fg.push(roomOf[v]); }
+  const F = free.length;
+  let vr = -1;
+  // 피해자를 먼저 놓고, 피해자 방에 두 사람째가 들어오면 바로 버린다. i는 0..V-1 용의자
+  function rec(i, rows, cols, same) {
+    if (i === V) {
+      if (same !== 1) return;
+      if (count === cap) { const nb = new Int8Array(cap * 2 * P); nb.set(buf); buf = nb; cap *= 2; }
+      buf.set(pl, count * P); count++;
+      return;
+    }
+    // 남은 사람이 모두 다른 방에 가도 피해자 방이 비면 안 된다
+    for (let k = 0; k < F; k++) {
+      if ((rows & fr[k]) || (cols & fc[k])) continue;
+      const s2 = fg[k] === vr ? same + 1 : same;
+      if (s2 > 1) continue;
+      pl[i] = free[k];
+      rec(i + 1, rows | fr[k], cols | fc[k], s2);
+    }
+  }
+  for (const v of free) {
+    pl[V] = v; vr = roomOf[v];
+    rec(0, 1 << ((v / n) | 0), 1 << (v % n), 0);
+    yield;
+  }
+  return { buf, count, P };
+}
+function crMakeClues(pz, rnd) {
+  const n = pz.n, P = n, V = P - 1, N = n * n, roomOf = pz.roomOf, sol = pz.sol, names = pz.names;
+  const R = v => (v / n) | 0, Cc = v => v % n;
+  const out = [];
+  const add = (kind, w, text, f) => { if (f(sol, 0)) out.push({ kind, w, text, f }); };
+  const nm = i => names[i];
+  // 가구 옆 칸
+  const nearType = {};
+  for (let v = 0; v < N; v++) if (pz.furnAt[v] >= 0) {
+    const t = pz.furnAt[v];
+    if (!nearType[t]) nearType[t] = new Uint8Array(N);
+    for (const w of crNbrs(v, n)) nearType[t][w] = 1;
+  }
+  for (let i = 0; i < P; i++) {
+    const p = nm(i);
+    for (let g = 0; g < pz.k; g++) {
+      const rn = pz.roomNames[g];
+      add('in', 0.7, `${crJ(p, '은', '는')} ${rn}에 있었다.`, (a, o) => roomOf[a[o + i]] === g);
+      add('notin', 1.0, `${crJ(p, '은', '는')} ${rn}에 없었다.`, (a, o) => roomOf[a[o + i]] !== g);
+    }
+    for (const t in nearType) {
+      const arr = nearType[t], fn = CR_FURN[t].name;
+      add('furn', 1.3, `${crJ(p, '은', '는')} ${fn} 바로 옆 칸에 있었다.`, (a, o) => arr[a[o + i]] === 1);
+      add('nofurn', 0.6, `${crJ(p, '은', '는')} ${fn} 옆 칸에 있지 않았다.`, (a, o) => arr[a[o + i]] !== 1);
+    }
+    add('win', 1.1, `${crJ(p, '은', '는')} 창가에 있었다.`, (a, o) => pz.win[a[o + i]] === 1);
+    add('nowin', 0.7, `${crJ(p, '은', '는')} 창가에 있지 않았다.`, (a, o) => pz.win[a[o + i]] !== 1);
+    add('edge', 0.7, `${crJ(p, '은', '는')} 맨 윗줄에 있었다.`, (a, o) => R(a[o + i]) === 0);
+    add('edge', 0.7, `${crJ(p, '은', '는')} 맨 아랫줄에 있었다.`, (a, o) => R(a[o + i]) === n - 1);
+    add('edge', 0.7, `${crJ(p, '은', '는')} 맨 왼쪽 세로줄에 있었다.`, (a, o) => Cc(a[o + i]) === 0);
+    add('edge', 0.7, `${crJ(p, '은', '는')} 맨 오른쪽 세로줄에 있었다.`, (a, o) => Cc(a[o + i]) === n - 1);
+    add('corner', 0.8, `${crJ(p, '은', '는')} 네 귀퉁이 칸 가운데 하나에 있었다.`, (a, o) => {
+      const v = a[o + i], r = R(v), c = Cc(v); return (r === 0 || r === n - 1) && (c === 0 || c === n - 1);
+    });
+    if (i !== V) add('alone', 1.1, `${crJ(p, '은', '는')} 방에 혼자 있었다.`, (a, o) => {
+      const g = roomOf[a[o + i]]; for (let j = 0; j < P; j++) if (j !== i && roomOf[a[o + j]] === g) return false; return true;
+    });
+    for (let j = 0; j < P; j++) {
+      if (j === i) continue;
+      const q = nm(j);
+      if (i < j) {
+        add('same', 1.3, `${crJ(p, '과', '와')} ${crJ(q, '은', '는')} 같은 방에 있었다.`, (a, o) => roomOf[a[o + i]] === roomOf[a[o + j]]);
+        add('diff', 1.0, `${crJ(p, '과', '와')} ${crJ(q, '은', '는')} 서로 다른 방에 있었다.`, (a, o) => roomOf[a[o + i]] !== roomOf[a[o + j]]);
+        add('diag', 1.4, `${crJ(p, '과', '와')} ${crJ(q, '은', '는')} 대각선으로 맞닿은 칸에 있었다.`, (a, o) => {
+          const x = a[o + i], y = a[o + j]; return Math.abs(R(x) - R(y)) === 1 && Math.abs(Cc(x) - Cc(y)) === 1;
+        });
+      }
+      add('north', 1.2, `${crJ(p, '은', '는')} ${q}보다 위쪽 줄에 있었다.`, (a, o) => R(a[o + i]) < R(a[o + j]));
+      add('west', 1.2, `${crJ(p, '은', '는')} ${q}보다 왼쪽 세로줄에 있었다.`, (a, o) => Cc(a[o + i]) < Cc(a[o + j]));
+    }
+  }
+  for (let g = 0; g < pz.k; g++) {
+    const rn = pz.roomNames[g];
+    let cnt = 0; for (let i = 0; i < P; i++) if (roomOf[sol[i]] === g) cnt++;
+    const text = cnt === 0 ? `${rn}에는 아무도 없었다.` : `${rn}에는 ${cnt}명이 있었다.`;
+    add('count', cnt === 0 ? 1.0 : 0.9, text, (a, o) => { let c = 0; for (let i = 0; i < P; i++) if (roomOf[a[o + i]] === g) c++; return c === cnt; });
+  }
+  return out;
+}
+const CR_CAP = { north: 2, west: 2, diag: 2, edge: 2, furn: 3, nofurn: 1, nowin: 1, in: 1, corner: 1 };
+function crFilter(E, idx, f) {
+  const out = [], P = E.P, b = E.buf;
+  for (const x of idx) if (f(b, x * P)) out.push(x);
+  return out;
+}
+function crCountWith(E, clues, limit) {
+  const P = E.P, b = E.buf; let c = 0;
+  outer: for (let x = 0; x < E.count; x++) {
+    const o = x * P;
+    for (const cl of clues) if (!cl.f(b, o)) continue outer;
+    if (++c >= limit) return c;
+  }
+  return c;
+}
+function crGenerate(n, rnd) { return crRun(crGenSteps(n, rnd)); }
+function* crGenSteps(n, rnd) {
+  const N = n * n, P = n, V = P - 1;
+  const lay = crLayout(n, rnd);
+  const pz = { n, k: lay.k, roomOf: lay.roomOf, roomNames: lay.roomNames };
+  // 정답 자리: 줄마다 한 명, 피해자 방에 정확히 한 명 더
+  let sol;
+  for (;;) {
+    const cols = crShuffle(Array.from({ length: n }, (_, i) => i), rnd);
+    const rows = crShuffle(Array.from({ length: n }, (_, i) => i), rnd);
+    sol = rows.map((r, i) => r * n + cols[i]);
+    const vr = pz.roomOf[sol[V]];
+    let same = 0; for (let i = 0; i < V; i++) if (pz.roomOf[sol[i]] === vr) same++;
+    if (same === 1) break;
+  }
+  pz.sol = sol;
+  pz.killer = sol.findIndex((v, i) => i !== V && pz.roomOf[v] === pz.roomOf[sol[V]]);
+  // 가구
+  const furnAt = new Int8Array(N).fill(-1);
+  const used = new Set(sol);
+  const fcount = n === 5 ? 3 + ((rnd() * 2) | 0) : 4 + ((rnd() * 3) | 0);
+  const types = crShuffle(CR_FURN.map((_, i) => i), rnd);
+  const freeCells = crShuffle(Array.from({ length: N }, (_, i) => i).filter(v => !used.has(v)), rnd);
+  for (let i = 0; i < fcount; i++) furnAt[freeCells[i]] = types[i % types.length];
+  pz.furnAt = furnAt;
+  // 창: 바깥 칸 몇 개 (가구 없는 칸), side 0 위 1 오른쪽 2 아래 3 왼쪽
+  const win = new Uint8Array(N), winSide = new Int8Array(N).fill(-1);
+  const border = [];
+  for (let v = 0; v < N; v++) {
+    const r = (v / n) | 0, c = v % n;
+    if (furnAt[v] >= 0) continue;
+    if (r === 0) border.push([v, 0]); if (r === n - 1) border.push([v, 2]);
+    if (c === 0) border.push([v, 3]); if (c === n - 1) border.push([v, 1]);
+  }
+  crShuffle(border, rnd);
+  const wcount = 3 + ((rnd() * 2) | 0);
+  for (const [v, sd] of border) {
+    if (win[v]) continue;
+    win[v] = 1; winSide[v] = sd;
+    if (win.reduce((a, b) => a + b, 0) >= wcount) break;
+  }
+  pz.win = win; pz.winSide = winSide;
+  // 이름
+  const nm = crShuffle(CR_NAMES.slice(), rnd).slice(0, P - 1);
+  nm.push('피해자');
+  pz.names = nm;
+  // 단서 고르기
+  const E = yield* crEnumerateSteps(pz);
+  const pool = crShuffle(crMakeClues(pz, rnd), rnd);
+  let cand = Array.from({ length: E.count }, (_, i) => i);
+  const chosen = [];
+  const kindN = {};
+  let guard = 0;
+  while (cand.length > 1 && pool.length && guard++ < 500) {
+    const sample = [];
+    for (let t = 0; t < 8 && pool.length; t++) sample.push(pool.splice((rnd() * pool.length) | 0, 1)[0]);
+    let best = null, bestScore = -1, bestNext = null;
+    const keep = [];
+    // 후보가 많으면 일부만 보고 얼마나 줄이는지 어림한다
+    const big = cand.length > 4000;
+    const probe = big ? cand.filter((_, i) => i % Math.ceil(cand.length / 3000) === 0) : cand;
+    for (const cl of sample) {
+      // 갈래가 꽉 찬 단서와 더는 줄이지 못하는 단서는 버린다 (후보는 줄기만 하므로 다시 쓸모 있어지지 않는다)
+      if ((kindN[cl.kind] || 0) >= (CR_CAP[cl.kind] || 3)) continue;
+      const next = crFilter(E, probe, cl.f);
+      if (next.length === probe.length) { if (big) keep.push(cl); continue; }
+      keep.push(cl);
+      const cut = 1 - next.length / probe.length;
+      const score = Math.sqrt(cut) * cl.w * (0.75 + rnd() * 0.5);
+      if (score > bestScore) { bestScore = score; best = cl; bestNext = next; }
+    }
+    for (const cl of keep) if (cl !== best) pool.push(cl);
+    if (!best) { if (big && !keep.length && !pool.length) break; continue; }
+    if (big) bestNext = crFilter(E, cand, best.f);
+    chosen.push(best); cand = bestNext; kindN[best.kind] = (kindN[best.kind] || 0) + 1;
+    yield;
+  }
+  if (cand.length !== 1) return null;
+  // 없어도 되는 단서를 뺀다
+  // 단서마다 어떤 자리에서 맞는지 미리 적어 두고, 자리마다 어긋나는 단서 수를 센다
+  const M = E.count, fails = new Uint8Array(M), pass = new Map();
+  for (const cl of chosen) {
+    const m = new Uint8Array(M);
+    for (let x = 0; x < M; x++) { if (cl.f(E.buf, x * P)) m[x] = 1; else fails[x]++; }
+    pass.set(cl, m);
+    yield;
+  }
+  const order = crShuffle(chosen.slice(), rnd);
+  let clues = chosen.slice();
+  for (const cl of order) {
+    // 이 단서를 빼면 새로 답이 되는 자리: 이 단서 하나만 어긋나던 자리
+    const m = pass.get(cl);
+    let opens = false;
+    for (let x = 0; x < M; x++) if (fails[x] === 1 && !m[x]) { opens = true; break; }
+    if (opens) continue;
+    clues = clues.filter(c => c !== cl);
+    for (let x = 0; x < M; x++) if (!m[x]) fails[x]--;
+  }
+  pz.clues = crShuffle(clues, rnd);
+  pz.placements = E.count;
+  Object.defineProperty(pz, 'E', { value: E }); // 힌트가 다시 쓴다 (JSON 에는 안 나온다)
+  return pz;
+}
+// 플레이어 배치(사람 i → 칸, 없으면 -1)가 단서를 어기는지
+function crFailing(pz, pl) {
+  const a = Int8Array.from(pl);
+  return pz.clues.map(cl => !cl.f(a, 0));
+}
+/*CORE-END*/
+
+STDG.init('clue-rooms');
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const ls = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 막힘 */ } },
+};
+let size = +(ls.get('stdg:clue-rooms:size') || 5);
+let pz, pl, xs, sel, xMode, history, done, cell, dpr, colors, t0, timerId, usedClues, failMarks, hintClue = -1, hints = 0, genTok = 0;
+
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  const g = k => cs.getPropertyValue(k).trim();
+  colors = { ink: g('--ink'), line: g('--line'), panel: g('--panel'), muted: g('--muted'), bad: g('--bad'), good: g('--good'), accent: g('--accent'), pal: [] };
+  for (let i = 1; i <= 8; i++) colors.pal.push(g('--c' + i));
+}
+const bestKey = () => 'stdg:clue-rooms:best:' + size;
+const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+function showBest() { const b = ls.get(bestKey()); $('best').textContent = b === null ? '-' : fmt(+b); }
+// 사람 색: 피해자는 잉크색, 나머지는 방 색과 겹치지 않게 뒤쪽 색부터
+const personColor = i => i === pz.n - 1 ? '#555' : colors.pal[(7 - i + 8) % 8];
+const roomColor = g => colors.pal[g % 8];
+const personInk = i => i !== pz.n - 1 && (7 - i + 8) % 8 === 3 ? '#1f2328' : '#fff'; // 노란 사람은 어두운 글씨
+
+// 판 만들기를 12ms씩 나눠 돌린다. 계산에 1.5초를 넘게 쓰면 5×5 로 바꾼다 (옛 동작과 같은 한도)
+function newGame() {
+  const tok = ++genTok, want = size;
+  document.querySelectorAll('#sizeSeg button').forEach(b => b.classList.toggle('on', +b.dataset.n === size));
+  if (pz) setHead('판을 만드는 중…');
+  let it = crGenSteps(want, Math.random), used = 0, n = want;
+  (function step() {
+    if (tok !== genTok) return;
+    const s0 = performance.now();
+    while (performance.now() - s0 < 12) {
+      const r = it.next();
+      if (!r.done) continue;
+      if (r.value) { start(r.value); return; }
+      if (used + performance.now() - s0 > 1500) n = 5;
+      it = crGenSteps(n, Math.random);
+    }
+    used += performance.now() - s0;
+    setTimeout(step, 0);
+  })();
+}
+function start(p) {
+  pz = p;
+  pl = new Array(pz.n).fill(-1); xs = new Set(); sel = 0; xMode = false; history = []; done = false;
+  usedClues = new Set(); failMarks = null; hintClue = -1; hints = 0;
+  STDG.start(); setHead('');
+  showBest();
+  t0 = Date.now(); clearInterval(timerId); timerId = setInterval(tick, 500); tick();
+  resize(); renderAll();
+}
+function elapsed() { return Math.floor((Date.now() - t0) / 1000); }
+function tick() { if (!done) $('time').textContent = fmt(elapsed()); }
+
+function resize() {
+  // 판 크기: 폭, 그리고 판·이름표·단서·단추가 한 화면에 들도록 남은 높이에서 단서 줄 자리를 뺀 값
+  const area = $('area'), box = $('clueBox');
+  const top = area.getBoundingClientRect().top + window.scrollY;
+  const rest = 50 + 6 + 62 + 22; // 이름표 줄, 단서 칸 머리와 여백, 단추 줄
+  const want = Math.min(pz.clues.length * 40 + 40, 5 * 40 + 40);
+  const avail = (window.innerHeight || 667) - top - rest - want;
+  const W = Math.min(area.clientWidth || 340, 520, Math.max(240, avail));
+  dpr = window.devicePixelRatio || 1;
+  cell = Math.floor((W - 12) / pz.n);
+  const px = cell * pz.n + 12;
+  cv.style.width = px + 'px'; cv.style.height = px + 'px';
+  cv.width = Math.round(px * dpr); cv.height = Math.round(px * dpr);
+  // 단서 칸은 남은 높이를 다 쓰고, 넘치면 그 안에서 굴린다
+  const boxTop = top + px + 50 + 6;
+  box.style.maxHeight = Math.max(120, (window.innerHeight || 667) - boxTop - 62 - 4) + 'px';
+  draw();
+}
+
+function conflicts() {
+  const bad = new Set(), n = pz.n;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    if (pl[i] < 0 || pl[j] < 0) continue;
+    if (((pl[i] / n) | 0) === ((pl[j] / n) | 0) || pl[i] % n === pl[j] % n) { bad.add(i); bad.add(j); }
+  }
+  return bad;
+}
+
+function draw() {
+  const n = pz.n, s = cell, P = 6, roomOf = pz.roomOf;
+  ctx.setTransform(dpr, 0, 0, dpr, P * dpr, P * dpr);
+  ctx.clearRect(-P, -P, s * n + 2 * P, s * n + 2 * P);
+  ctx.fillStyle = colors.panel; ctx.fillRect(0, 0, s * n, s * n);
+  for (let v = 0; v < n * n; v++) {
+    ctx.globalAlpha = 0.22; ctx.fillStyle = roomColor(roomOf[v]);
+    ctx.fillRect((v % n) * s, ((v / n) | 0) * s, s, s);
+  }
+  ctx.globalAlpha = 1;
+  // 고른 사람이 있으면 이미 쓰인 줄을 옅게
+  if (sel >= 0 && !done) {
+    ctx.fillStyle = colors.ink; ctx.globalAlpha = 0.06;
+    pl.forEach((v, i) => {
+      if (v < 0 || i === sel) return;
+      ctx.fillRect(0, ((v / n) | 0) * s, s * n, s);
+      ctx.fillRect((v % n) * s, 0, s, s * n);
+    });
+    ctx.globalAlpha = 1;
+  }
+  ctx.strokeStyle = colors.line; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = 1; i < n; i++) {
+    ctx.moveTo(i * s, 0); ctx.lineTo(i * s, s * n);
+    ctx.moveTo(0, i * s); ctx.lineTo(s * n, i * s);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = colors.ink; ctx.lineWidth = Math.max(2.5, s * 0.05); ctx.lineCap = 'round'; ctx.beginPath();
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    const v = r * n + c;
+    if (c < n - 1 && roomOf[v] !== roomOf[v + 1]) { ctx.moveTo((c + 1) * s, r * s); ctx.lineTo((c + 1) * s, (r + 1) * s); }
+    if (r < n - 1 && roomOf[v] !== roomOf[v + n]) { ctx.moveTo(c * s, (r + 1) * s); ctx.lineTo((c + 1) * s, (r + 1) * s); }
+  }
+  ctx.stroke();
+  ctx.strokeRect(0, 0, s * n, s * n);
+  // 창
+  ctx.strokeStyle = '#4aa3df'; ctx.lineWidth = Math.max(4, s * 0.1); ctx.lineCap = 'butt';
+  for (let v = 0; v < n * n; v++) {
+    if (!pz.win[v]) continue;
+    const x = (v % n) * s, y = ((v / n) | 0) * s, sd = pz.winSide[v], a = s * 0.22;
+    ctx.beginPath();
+    if (sd === 0) { ctx.moveTo(x + a, y); ctx.lineTo(x + s - a, y); }
+    if (sd === 2) { ctx.moveTo(x + a, y + s); ctx.lineTo(x + s - a, y + s); }
+    if (sd === 3) { ctx.moveTo(x, y + a); ctx.lineTo(x, y + s - a); }
+    if (sd === 1) { ctx.moveTo(x + s, y + a); ctx.lineTo(x + s, y + s - a); }
+    ctx.stroke();
+  }
+  // 방 이름: 방의 첫 칸 왼쪽 위
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.font = '600 ' + Math.max(12, Math.round(s * 0.22)) + 'px system-ui, sans-serif';
+  const first = new Array(pz.k).fill(-1);
+  for (let v = 0; v < n * n; v++) if (first[roomOf[v]] < 0) first[roomOf[v]] = v;
+  first.forEach((v, g) => {
+    ctx.fillStyle = colors.ink; ctx.globalAlpha = 0.75;
+    ctx.fillText(pz.roomNames[g], (v % n) * s + 4, ((v / n) | 0) * s + 3);
+    ctx.globalAlpha = 1;
+  });
+  // 가구
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let v = 0; v < n * n; v++) {
+    if (pz.furnAt[v] < 0) continue;
+    const f = CR_FURN[pz.furnAt[v]], x = (v % n + 0.5) * s, y = (((v / n) | 0) + 0.5) * s;
+    ctx.fillStyle = colors.ink;
+    ctx.font = Math.round(s * 0.4) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    ctx.fillText(f.icon, x, y - s * 0.06);
+    ctx.font = '600 ' + Math.max(11, Math.round(s * 0.18)) + 'px system-ui, sans-serif';
+    ctx.fillStyle = colors.muted; ctx.fillText(f.name, x, y + s * 0.32); ctx.fillStyle = colors.ink;
+  }
+  // ×
+  ctx.strokeStyle = colors.muted; ctx.lineWidth = Math.max(1.5, s * 0.04);
+  for (const v of xs) {
+    if (pl.includes(v)) continue;
+    const x = (v % n + 0.5) * s, y = (((v / n) | 0) + 0.5) * s, d = s * 0.13;
+    ctx.beginPath(); ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d); ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d); ctx.stroke();
+  }
+  // 사람
+  const bad = conflicts();
+  pl.forEach((v, i) => {
+    if (v < 0) return;
+    const x = (v % n + 0.5) * s, y = (((v / n) | 0) + 0.5) * s;
+    ctx.fillStyle = personColor(i);
+    ctx.beginPath(); ctx.arc(x, y, s * 0.3, 0, Math.PI * 2); ctx.fill();
+    if (bad.has(i)) { ctx.strokeStyle = colors.bad; ctx.lineWidth = 4; ctx.stroke(); }
+    if (i === sel) { ctx.strokeStyle = colors.accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, s * 0.38, 0, Math.PI * 2); ctx.stroke(); }
+    if (done && i === pz.killer) { ctx.strokeStyle = colors.bad; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, s * 0.42, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.fillStyle = personInk(i);
+    ctx.font = '700 ' + Math.round(s * 0.24) + 'px system-ui, sans-serif';
+    ctx.fillText(pz.names[i].slice(0, i === pz.n - 1 ? 1 : 2), x, y + 1);
+  });
+}
+
+function renderTray() {
+  const tray = $('tray'); tray.innerHTML = '';
+  pz.names.forEach((nm, i) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (i === pz.n - 1 ? ' victim' : '') + (sel === i ? ' sel' : '') + (pl[i] >= 0 ? ' placed' : '');
+    b.style.background = personColor(i); b.style.color = personInk(i); b.textContent = nm;
+    b.setAttribute('aria-pressed', sel === i ? 'true' : 'false');
+    b.onclick = () => { if (done) return; xMode = false; sel = sel === i ? -1 : i; renderAll(); };
+    tray.appendChild(b);
+  });
+  const m = document.createElement('button');
+  m.className = 'chip mode' + (xMode ? ' on' : '');
+  m.textContent = '×'; m.setAttribute('aria-label', '× 표시');
+  m.onclick = () => { if (done) return; xMode = !xMode; if (xMode) sel = -1; renderAll(); };
+  tray.appendChild(m);
+}
+function renderClues() {
+  const ol = $('clueList'); ol.innerHTML = '';
+  pz.clues.forEach((cl, i) => {
+    const li = document.createElement('li');
+    li.textContent = cl.text;
+    if (usedClues.has(i)) li.className = 'used';
+    if (failMarks && failMarks[i]) li.className = 'fail';
+    if (i === hintClue || (Array.isArray(hintClue) && hintClue.includes(i))) li.classList.add('hint');
+    li.onclick = () => { if (usedClues.has(i)) usedClues.delete(i); else usedClues.add(i); renderClues(); };
+    ol.appendChild(li);
+  });
+}
+function renderAll() {
+  $('placedN').textContent = pl.filter(v => v >= 0).length + '/' + pz.n;
+  renderTray(); renderClues(); draw();
+}
+
+function cellAt(e) {
+  const rect = cv.getBoundingClientRect();
+  const c = Math.floor((e.clientX - rect.left - 6) / cell), r = Math.floor((e.clientY - rect.top - 6) / cell);
+  if (r < 0 || c < 0 || r >= pz.n || c >= pz.n) return -1;
+  return r * pz.n + c;
+}
+function snap() { return { pl: pl.slice(), xs: new Set(xs) }; }
+cv.addEventListener('pointerdown', e => {
+  if (done) return;
+  const v = cellAt(e); if (v < 0) return;
+  const here = pl.indexOf(v);
+  failMarks = null;
+  if (xMode) {
+    if (here >= 0 || pz.furnAt[v] >= 0) return;
+    history.push(snap());
+    if (xs.has(v)) xs.delete(v); else xs.add(v);
+    renderAll(); return;
+  }
+  hintClue = -1;
+  if (sel < 0) {
+    if (here >= 0) { sel = here; renderAll(); }
+    else setHead('먼저 판 아래 이름표에서 사람을 고른다.', true);
+    return;
+  }
+  if (here === sel) { history.push(snap()); pl[sel] = -1; sel = -1; renderAll(); return; }
+  if (pz.furnAt[v] >= 0) { setHead('가구 칸에는 사람이 설 수 없다.', true); return; }
+  setHead('');
+  history.push(snap());
+  if (here >= 0) pl[here] = -1;
+  pl[sel] = v; xs.delete(v);
+  // 다음에 놓을 사람을 자동으로 고른다
+  const next = pl.findIndex((x, i) => x < 0 && i !== sel);
+  sel = next;
+  renderAll();
+  checkDone();
+});
+
+function checkDone() {
+  if (pl.some(v => v < 0)) return;
+  if (conflicts().size) { STDG.toast('같은 줄에 두 사람이 있다'); setHead('빨간 테두리: 같은 가로줄이나 세로줄에 두 사람이 있다.', true); return; }
+  const right = pl.every((v, i) => v === pz.sol[i]);
+  if (right) { finish(true); return; }
+  failMarks = crFailing(pz, pl);
+  const k = failMarks.filter(Boolean).length;
+  const victimRoom = pz.roomOf[pl[pz.n - 1]];
+  const withV = pl.filter((v, i) => i !== pz.n - 1 && pz.roomOf[v] === victimRoom).length;
+  const why = withV !== 1 ? '피해자 방에 다른 사람이 꼭 한 명 있어야 한다.' : k ? `어긋난 단서 ${k}개 (✗ 빨간 줄)` : '단서는 다 맞지만 정답이 아니다.';
+  STDG.toast(withV !== 1 ? '피해자와 단둘이 있던 사람이 한 명이어야 한다' : k ? `어긋난 단서 ${k}개 (빨간 줄)` : '단서는 다 맞지만 정답이 아니다');
+  setHead(why, true);
+  if (k) { const f = failMarks.indexOf(true), li = $('clueList').children[f]; if (li) li.scrollIntoView({ block: 'nearest' }); }
+  renderClues();
+}
+
+function finish(win) {
+  done = true; clearInterval(timerId); sel = -1;
+  const secs = elapsed(); $('time').textContent = fmt(secs);
+  STDG.finish({ win, score: win ? secs : undefined });
+  let rec = false;
+  if (win) {
+    const prev = ls.get(bestKey());
+    rec = prev === null || secs < +prev;
+    if (rec) ls.set(bestKey(), secs);
+    rec = rec && prev !== null;
+  } else {
+    pl = pz.sol.slice();
+  }
+  showBest(); renderAll();
+  const killer = pz.names[pz.killer], room = pz.roomNames[pz.roomOf[pz.sol[pz.n - 1]]];
+  STDG.overlay(win ? '사건 해결!' : '정답',
+    `범인은 ${killer}. ${room}에서 피해자와 단둘이 있었다.` + (win ? `\n${fmt(secs)} · 힌트 ${hints}번` : '') + (rec ? '\n새 기록!' : ''),
+    [{ label: '판 보기' }, { label: '다음 판', primary: true, onClick: newGame }]);
+}
+function setHead(t, strong) { const h = $('clueHead'); h.textContent = t || '단서 (누르면 다 쓴 단서로 흐리게)'; h.classList.toggle('hint', !!strong); }
+// 힌트. 맞게 놓인 사람은 그대로 두고 남은 자리를 모두 늘어놓은 것(pz.E)에서 따진다
+function hint() {
+  if (done || !pz) return;
+  const E = pz.E || (pz.E2 = pz.E2 || crEnumerate(pz)), P = E.P, b = E.buf, n = pz.n;
+  const nm = i => pz.names[i], ok = pl.map((v, i) => v >= 0 && v === pz.sol[i]);
+  const fixedOk = (o, skip) => { for (let i = 0; i < n; i++) if (ok[i] && i !== skip && b[o + i] !== pl[i]) return false; return true; };
+  hints++; failMarks = null;
+  // 1) 잘못 놓은 사람: 그 자리를 어기는 단서를 찾아 뺀다
+  const w = pl.findIndex((v, i) => v >= 0 && !ok[i]);
+  if (w >= 0) {
+    const S = []; for (let x = 0; x < E.count; x++) { const o = x * P; if (b[o + w] === pl[w] && fixedOk(o, -1)) S.push(o); }
+    let c = -1, direct = false;
+    if (S.length) { // 그 사람을 말하는 단서를 먼저 찾는다
+      c = pz.clues.findIndex(cl => cl.text.includes(nm(w)) && S.every(o => !cl.f(b, o))); direct = c >= 0;
+      if (c < 0) c = pz.clues.findIndex(cl => S.every(o => !cl.f(b, o)));
+    }
+    history.push(snap()); pl[w] = -1; sel = w; hintClue = c;
+    setHead(`힌트: ${crJ(nm(w), '은', '는')} 그 칸이 아니다. ` + (!S.length ? '이미 놓인 사람들과 함께 두면 줄이 겹치거나 피해자 방이 맞지 않는다.' : direct ? '노란 단서와 맞지 않는다.' : c >= 0 ? '거기 두면 노란 단서를 맞출 자리가 남지 않는다.' : '그 자리면 단서를 다 맞출 수 없다.'), true);
+    renderAll(); scrollHint(); return;
+  }
+  // 2) 단서 하나와 지금 놓인 사람들만으로 자리가 하나로 정해지는 사람
+  const S0 = []; for (let x = 0; x < E.count; x++) if (fixedOk(x * P, -1)) S0.push(x * P);
+  const todo = pl.map((v, i) => v < 0 ? i : -1).filter(i => i >= 0);
+  if (!todo.length) { hints--; return; }
+  // 단서 하나, 안 되면 단서 둘을 함께 보아 자리가 하나로 정해지는 사람
+  const K = pz.clues.length, pass = pz.clues.map(cl => S0.map(o => cl.f(b, o)));
+  const forced = keep => { const at = new Array(n).fill(-2); for (let x = 0; x < S0.length; x++) { if (!keep(x)) continue; const o = S0[x]; for (const i of todo) { const v = b[o + i]; at[i] = at[i] === -2 ? v : at[i] === v ? v : -1; } } return todo.find(i => at[i] >= 0); };
+  let found = null;
+  for (let c = 0; c < K && !found; c++) { const i = forced(x => pass[c][x]); if (i !== undefined) found = { i, cs: [c] }; }
+  for (let c = 0; c < K && !found; c++) for (let d = c + 1; d < K && !found; d++) { const i = forced(x => pass[c][x] && pass[d][x]); if (i !== undefined) found = { i, cs: [c, d] }; }
+  const i = found ? found.i : todo[0];
+  history.push(snap()); pl[i] = pz.sol[i]; xs.delete(pz.sol[i]); hintClue = found ? found.cs : -1;
+  sel = pl.findIndex((x, j) => x < 0);
+  setHead(found ? `힌트: 노란 단서${found.cs.length > 1 ? ' 둘을' : '를'} 지금 놓인 사람들과 함께 보면 ${nm(i)}의 자리는 이 칸뿐이다.` : `힌트: 단서 여럿을 함께 봐야 하는 자리라 ${crJ(nm(i), '을', '를')} 놓았다.`, true);
+  renderAll(); scrollHint(); checkDone();
+}
+function scrollHint() { const li = $('clueList').children[Array.isArray(hintClue) ? hintClue[0] : hintClue]; if (li) li.scrollIntoView({ block: 'nearest' }); }
+
+$('newBtn').onclick = newGame;
+$('undoBtn').onclick = () => { if (!done && history.length) { const h = history.pop(); pl = h.pl; xs = h.xs; failMarks = null; hintClue = -1; setHead(''); renderAll(); } };
+$('clearBtn').onclick = () => { if (!done) { history.push(snap()); pl.fill(-1); xs.clear(); sel = 0; failMarks = null; hintClue = -1; setHead(''); renderAll(); } };
+$('hintBtn').onclick = hint;
+$('giveBtn').onclick = () => {
+  if (done) return;
+  STDG.overlay('답을 볼까요?', '이 판은 진 것으로 셉니다.', [
+    { label: '답 보기', primary: true, onClick: () => finish(false) }, { label: '계속 풀기' }]);
+};
+$('sizeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  size = +b.dataset.n; ls.set('stdg:clue-rooms:size', size); newGame();
+});
+window.addEventListener('resize', () => { if (pz) resize(); });
+if (window.matchMedia) {
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  if (mq.addEventListener) mq.addEventListener('change', () => { readColors(); if (pz) renderAll(); });
+}
+readColors();
+newGame();
+</script>
+</body>
+</html>

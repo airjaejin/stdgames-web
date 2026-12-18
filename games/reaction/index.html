@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>반응 속도 · STDGames</title>
+<meta name="claude:search" content="반응 속도: 손 빠르기 게임. 규칙: 화면 색이 바뀌는 순간 누른다. 다섯 번의 평균을 잰다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .pad {
+    width: 100%; max-width: 520px; height: 340px; border-radius: 16px; margin: 0 auto;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
+    background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 16px;
+  }
+  .pad .big { font-size: 34px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .pad .sub { font-size: 15px; margin-top: 8px; opacity: .85; word-break: keep-all; }
+  .pad.wait { background: #b8342a; color: #fff; border-color: #b8342a; }
+  .pad.go { background: #1f9d55; color: #fff; border-color: #1f9d55; }
+  .pad.early { background: var(--warn); color: #15171a; border-color: var(--warn); }
+  .pad.shown { background: var(--panel); }
+  .trials { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 520px; margin: 12px auto 0; }
+  .trials div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; text-align: center; padding: 5px 0; line-height: 1.35; }
+  .trials b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .trials span { font-size: 13px; color: var(--muted); }
+  .trials .cur { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>반응 속도</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">화면 색이 바뀌는 순간 누른다. 다섯 번의 평균을 잰다.</p>
+  <div class="hud">
+    <div class="stat"><b id="trial">1/5</b><span>회차</span></div>
+    <div class="stat"><b id="avg">-</b><span>평균(ms)</span></div>
+    <div class="stat"><b id="best">-</b><span>최고 평균</span></div>
+  </div>
+  <div class="board-area"><div class="pad" id="pad"><div class="big" id="big">눌러서 시작</div><div class="sub" id="sub">빨간 화면이 초록으로 바뀌면 바로 누른다</div></div></div>
+  <div class="trials" id="trials"></div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>큰 판을 누르면 빨간색으로 바뀐다. 1.5~5초 사이 아무 때나 초록으로 바뀌면 최대한 빨리 누른다.</li>
+      <li>초록이 되기 전에 누르면 <b>부정출발</b>. 그 회차만 다시 한다.</li>
+      <li>다섯 번 잰 뒤 평균을 보여 준다. 평균이 낮을수록 좋다. 키보드 스페이스바나 Enter로도 할 수 있다.</li>
+      <li>화면 주사율과 기기에 따라 몇십 ms 차이가 날 수 있다. 같은 기기에서 비교하자.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+const RX = (function () {
+  const TRIALS = 5, MIN_DELAY = 1500, MAX_DELAY = 5000;
+  function delay(rnd) { return MIN_DELAY + rnd() * (MAX_DELAY - MIN_DELAY); }
+  function average(list) { return list.length ? Math.round(list.reduce((a, b) => a + b, 0) / list.length) : null; }
+  // 판정: 상태와 누른 시각으로 다음 상태
+  // state: 'idle' | 'wait' | 'go' | 'early' | 'shown' | 'done'
+  function press(g, now) {
+    if (g.state === 'idle' || g.state === 'early' || g.state === 'shown') { g.state = 'wait'; g.goAt = now + delay(g.rnd); return 'arm'; }
+    if (g.state === 'wait') {
+      if (now < g.goAt) { g.state = 'early'; g.falses++; return 'early'; }
+      return null; // 화면이 바뀌기 직전: 무시
+    }
+    if (g.state === 'go') {
+      const ms = Math.max(0, Math.round(now - g.shownAt));
+      g.times.push(ms);
+      g.state = g.times.length >= TRIALS ? 'done' : 'shown';
+      return 'hit';
+    }
+    return null;
+  }
+  function newGame(rnd) { return { state: 'idle', times: [], falses: 0, goAt: 0, shownAt: 0, rnd }; }
+  return { TRIALS, MIN_DELAY, MAX_DELAY, delay, average, press, newGame };
+})();
+if (typeof module !== 'undefined') module.exports = RX;
+</script>
+<script>
+'use strict';
+STDG.init('reaction');
+const $ = id => document.getElementById(id);
+const pad = $('pad');
+let g = null, timer = 0;
+
+function showBest() { const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b; }
+function renderTrials() {
+  let h = '';
+  for (let i = 0; i < RX.TRIALS; i++) {
+    const t = g.times[i];
+    h += '<div class="' + (i === g.times.length && g.state !== 'done' ? 'cur' : '') + '"><b>' + (t === undefined ? '-' : t) + '</b><span>' + (i + 1) + '회</span></div>';
+  }
+  $('trials').innerHTML = h;
+  $('trial').textContent = Math.min(g.times.length + 1, RX.TRIALS) + '/' + RX.TRIALS;
+  const a = RX.average(g.times);
+  $('avg').textContent = a === null ? '-' : a;
+}
+function view(cls, big, sub) { pad.className = 'pad ' + cls; $('big').textContent = big; $('sub').textContent = sub || ''; }
+function newGame() {
+  clearTimeout(timer); STDG.hideOverlay();
+  g = RX.newGame(Math.random);
+  view('', '눌러서 시작', '빨간 화면이 초록으로 바뀌면 바로 누른다');
+  renderTrials(); showBest();
+}
+function goNow() {
+  if (!g || g.state !== 'wait') return;
+  g.state = 'go';
+  view('go', '지금!', '');
+  g.shownAt = performance.now();
+  // 초록이 실제로 그려지는 화면(프레임)의 시작 시각부터 잰다. 그리기 전 기다림은 기록에 넣지 않는다
+  const mine = g;
+  requestAnimationFrame(ts => { if (g === mine && g.state === 'go' && ts > g.shownAt) g.shownAt = ts; });
+}
+function act(stamp) {
+  const now = performance.now();
+  // 이벤트 시각(e.timeStamp)은 performance.now와 같은 기준. 이상하면 지금 시각을 쓴다.
+  const t = (stamp > 0 && stamp <= now && now - stamp < 1000) ? stamp : now;
+  if (g.state === 'done') { newGame(); return; }
+  if (g.state === 'idle' && g.times.length === 0 && g.falses === 0) STDG.start();
+  const r = RX.press(g, g.state === 'go' ? t : now);
+  if (r === 'arm') {
+    view('wait', '기다린다…', '초록이 되면 누른다');
+    clearTimeout(timer);
+    timer = setTimeout(goNow, Math.max(0, g.goAt - performance.now()));
+  } else if (r === 'early') {
+    clearTimeout(timer);
+    view('early', '부정출발!', '초록이 되기 전에 눌렀다. 눌러서 이 회차를 다시 한다');
+  } else if (r === 'hit') {
+    const ms = g.times[g.times.length - 1];
+    renderTrials();
+    if (g.state === 'done') finish();
+    else view('shown', ms + ' ms', (ms < 100 ? '너무 빠르다. 미리 누르지 않았는지 보자. ' : '') + '눌러서 ' + (g.times.length + 1) + '회차');
+  }
+}
+function finish() {
+  const avg = RX.average(g.times);
+  view('shown', '평균 ' + avg + ' ms', '눌러서 새로 재기');
+  STDG.finish({ win: true, score: avg });
+  const isBest = STDG.best(avg, 'low');
+  showBest();
+  const word = avg < 220 ? '번개 같다!' : avg < 280 ? '빠르다.' : avg < 350 ? '보통이다.' : '조금 느긋하다.';
+  STDG.overlay(isBest ? '새 최고 기록!' : '다섯 번 끝',
+    '평균 ' + avg + ' ms · ' + word + '\n' + g.times.join(' · ') + ' ms' + (g.falses ? '\n부정출발 ' + g.falses + '번' : ''),
+    [{ label: '다시', primary: true, onClick: newGame }, { label: '닫기' }]);
+}
+pad.addEventListener('pointerdown', e => { e.preventDefault(); if (e.button > 0) return; act(e.timeStamp); });
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.key === ' ' || e.key === 'Enter') {
+    if (e.key === 'Enter' && e.target.closest && e.target.closest('button, a, summary')) return;
+    e.preventDefault();
+    if (e.repeat || document.querySelector('.overlay.show')) return;
+    act(e.timeStamp);
+  }
+});
+$('newBtn').onclick = newGame;
+newGame();
+</script>
+</body>
+</html>

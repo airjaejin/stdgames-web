@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>줄 지우기 뒤집기 · STDGames</title>
+<meta name="claude:search" content="줄 지우기 뒤집기: 컴퓨터와 두는 판 놀이. 규칙: 6×6에서 끼워 뒤집는다. 한 줄이 한 색이 되면 그 줄이 사라지고 점수. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .opts { display: flex; gap: 8px; justify-content: center; margin: 0 0 4px; }
+  .opts select { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 15px; padding: 0 8px; cursor: pointer; max-width: 100%; }
+  .opts select:disabled { opacity: .45; }
+  .hud { margin: 4px 0 8px; }
+  .hud .stat { padding: 2px 10px; }
+  .status.why { font-size: 14px; color: var(--accent); }
+  .hud .stat.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .hud .stat small { display: block; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .stone-ic { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -1px; border: 1px solid var(--muted); }
+  .stone-ic.b { background: #1d1f22; } .stone-ic.w { background: #f4f4f2; }
+  .status { text-align: center; font-size: 15px; font-weight: 600; margin: 6px 0 0; min-height: 42px; line-height: 21px; display: flex; align-items: center; justify-content: center; word-break: keep-all; }
+  .controls { margin: 8px 0; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>줄 지우기 뒤집기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">6×6에서 끼워 뒤집는다. 한 줄이 한 색이 되면 그 줄이 사라지고 점수.</p>
+  <div class="opts">
+    <select id="modeSel" aria-label="상대와 내 돌"><option value="cpu1">컴퓨터와 · 내가 흑(먼저)</option><option value="cpu2">컴퓨터와 · 내가 백</option><option value="pvp">둘이서</option></select>
+    <select id="lvSel" aria-label="컴퓨터 수준"><option value="1">쉬움</option><option value="2">보통</option><option value="3">어려움</option></select>
+  </div>
+  <div class="hud">
+    <div class="stat" id="sB"><b id="tB">0</b><small id="dB"></small><span><span class="stone-ic b"></span> 흑</span></div>
+    <div class="stat" id="sW"><b id="tW">0</b><small id="dW"></small><span><span class="stone-ic w"></span> 백</span></div>
+    <div class="stat"><b id="best">-</b><span>최고 점수</span></div>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <p class="status" id="status"></p>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="advBtn">추천 수</button>
+    <button class="btn" id="hintBtn">둘 곳 보기</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>6×6 판, 가운데 네 칸에서 시작합니다. 흑이 먼저 둡니다.</li>
+      <li>상대 돌을 내 돌 두 개 사이에 끼우도록 두면(가로·세로·대각선) 끼인 돌이 모두 내 색으로 뒤집힙니다. 하나라도 뒤집을 수 있는 자리에만 둘 수 있습니다. 둘 곳이 없으면 차례를 넘깁니다.</li>
+      <li><b>줄 지우기</b>: 한 수를 둔 뒤, 가로줄이나 세로줄 하나의 여섯 칸이 <b>모두 한 색</b>이면 그 줄의 돌이 모두 사라지고(빈칸이 됨) 그 색 주인이 <b>줄 1개</b>를 얻습니다. 두 줄이 한꺼번에 지워지면 2개입니다. 대각선은 지워지지 않습니다.</li>
+      <li>둘 다 둘 곳이 없으면 끝납니다. <b>점수 = 지운 줄 × 6 + 판에 남은 내 돌 수</b>. 줄 하나는 판 위의 돌 여섯 개와 값이 같은 셈입니다. 점수가 높은 쪽이 이깁니다.</li>
+      <li>줄이 지워지며 빈칸이 다시 생기므로 판이 길어질 수 있습니다. 둘이 합쳐 200수가 되면 그 자리에서 끝내고 점수로 가립니다 (시험에서 100판에 1~2판).</li>
+      <li>위쪽 칸의 큰 숫자가 지금 점수, 작은 글씨가 "줄 몇 개 · 돌 몇 개"입니다.</li>
+      <li>추천 수는 지금 판에서 보통 수준 컴퓨터가 고를 칸을 표시하고 까닭을 한 줄로 알려 준다. 둘 곳 보기는 둘 수 있는 칸에 점을 찍는다.</li>
+      <li>컴퓨터 수준: 쉬움은 2수, 보통은 4수, 어려움은 5수 앞까지 내다봅니다 (생각 시간은 한 수에 0.45초 안쪽).</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="logic">
+'use strict';
+/* 줄 지우기 뒤집기: 규칙과 컴퓨터 상대 (화면과 떨어져 Node에서도 돈다) */
+var Flip = (function () {
+  var N = 6, NN = 36, MAXPLY = 200;
+  var D8 = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+  var LINES = []; // 0~5 가로, 6~11 세로
+  for (var r = 0; r < N; r++) { var a = []; for (var c = 0; c < N; c++) a.push(r * N + c); LINES.push(a); }
+  for (c = 0; c < N; c++) { a = []; for (r = 0; r < N; r++) a.push(r * N + c); LINES.push(a); }
+
+  function create() {
+    var b = new Int8Array(NN);
+    b[2 * N + 2] = 2; b[3 * N + 3] = 2; b[2 * N + 3] = 1; b[3 * N + 2] = 1;
+    return { b: b, turn: 1, lines: [0, 0, 0], over: false, ply: 0, passed: false };
+  }
+  function clone(s) { return { b: s.b.slice(), turn: s.turn, lines: s.lines.slice(), over: s.over, ply: s.ply, passed: s.passed }; }
+  function flipsFor(b, i, p) {
+    if (b[i] !== 0) return null;
+    var o = 3 - p, r0 = (i / N) | 0, c0 = i % N, out = [];
+    for (var d = 0; d < 8; d++) {
+      var dr = D8[d][0], dc = D8[d][1], r = r0 + dr, c = c0 + dc, run = [];
+      while (r >= 0 && r < N && c >= 0 && c < N && b[r * N + c] === o) { run.push(r * N + c); r += dr; c += dc; }
+      if (run.length && r >= 0 && r < N && c >= 0 && c < N && b[r * N + c] === p) for (var k = 0; k < run.length; k++) out.push(run[k]);
+    }
+    return out.length ? out : null;
+  }
+  function moves(b, p) { var out = []; for (var i = 0; i < NN; i++) if (b[i] === 0 && flipsFor(b, i, p)) out.push(i); return out; }
+  function count(b, p) { var n = 0; for (var i = 0; i < NN; i++) if (b[i] === p) n++; return n; }
+  function score(s, p) { return s.lines[p] * 6 + count(s.b, p); }
+  // 두기. 돌려주는 값: {flipped, cleared:[{line, color, cells}]}
+  function play(s, i) {
+    var p = s.turn, f = flipsFor(s.b, i, p);
+    if (!f) throw new Error('bad move');
+    s.b[i] = p; for (var k = 0; k < f.length; k++) s.b[f[k]] = p;
+    var cleared = [];
+    for (var L = 0; L < 12; L++) {
+      var cs = LINES[L], col = s.b[cs[0]];
+      if (!col) continue;
+      var same = true; for (k = 1; k < N; k++) if (s.b[cs[k]] !== col) { same = false; break; }
+      if (same) cleared.push({ line: L, color: col, cells: cs });
+    }
+    for (k = 0; k < cleared.length; k++) { s.lines[cleared[k].color]++; }
+    for (k = 0; k < cleared.length; k++) for (var j = 0; j < N; j++) s.b[cleared[k].cells[j]] = 0;
+    s.ply++;
+    advance(s, p);
+    return { flipped: f, cleared: cleared };
+  }
+  function advance(s, p) {
+    var o = 3 - p;
+    s.passed = false;
+    if (s.ply >= MAXPLY) { s.over = true; return; }
+    if (moves(s.b, o).length) s.turn = o;
+    else if (moves(s.b, p).length) { s.turn = p; s.passed = true; }
+    else s.over = true;
+  }
+  function result(s) { var a = score(s, 1), b = score(s, 2); return { b: a, w: b, winner: a > b ? 1 : b > a ? 2 : 3 }; }
+
+  /* ---------- 컴퓨터 ---------- */
+  var CORN = [0, 5, 30, 35], XSQ = { 7: 0, 10: 5, 25: 30, 28: 35 };
+  // 평가 무게. 줄 하나는 끝 점수 6점이고, 판 위 돌과 달리 다시 뒤집히지 않는다.
+  var W = { line: 9, stone: 1, stoneLate: 2, corner: 10, x: 3, mob: 4, near5: 5, near4: 2 };
+  // 둘 차례인 쪽에서 본 값
+  function evaluate(s) {
+    var p = s.turn, o = 3 - p, b = s.b;
+    if (s.over) { var d = score(s, p) - score(s, o); return d > 0 ? 100000 + d : d < 0 ? -100000 + d : 0; }
+    var v = (s.lines[p] - s.lines[o]) * W.line;
+    var empties = 0, cp = 0, co = 0;
+    for (var i = 0; i < NN; i++) { if (!b[i]) empties++; else if (b[i] === p) cp++; else co++; }
+    v += (cp - co) * (empties < 10 ? W.stoneLate : W.stone);
+    for (var k = 0; k < 4; k++) { var cc = CORN[k]; if (b[cc] === p) v += W.corner; else if (b[cc] === o) v -= W.corner; }
+    for (var x in XSQ) { var cn = XSQ[x]; if (!b[cn]) { if (b[x] === p) v -= W.x; else if (b[x] === o) v += W.x; } }
+    v += (moves(b, p).length - moves(b, o).length) * W.mob;
+    // 거의 다 찬 한 색 줄 (다른 색이 없고 4~5칸이 찬 줄)
+    for (var L = 0; L < 12; L++) {
+      var cs = LINES[L], np = 0, no = 0;
+      for (k = 0; k < N; k++) { if (b[cs[k]] === p) np++; else if (b[cs[k]] === o) no++; }
+      if (no === 0 && np >= 4) v += np === 5 ? W.near5 : W.near4;
+      else if (np === 0 && no >= 4) v -= no === 5 ? W.near5 : W.near4;
+    }
+    return v;
+  }
+  var deadline = 0, aborted = false, nodes = 0;
+  function negamax(s, depth, alpha, beta) {
+    if ((++nodes & 63) === 0 && Date.now() > deadline) aborted = true;
+    if (s.over || depth === 0) return evaluate(s);
+    if (aborted) return 0;
+    var ms = moves(s.b, s.turn), best = -Infinity;
+    for (var j = 0; j < ms.length; j++) {
+      var c = clone(s), me = s.turn; play(c, ms[j]);
+      var v = c.turn === me ? negamax(c, depth - 1, alpha, beta) : -negamax(c, depth - 1, -beta, -alpha);
+      if (aborted) return 0;
+      if (v > best) best = v;
+      if (v > alpha) alpha = v;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+  // level 1/2/3 → 깊이 2/4/5. budget(ms) 안에서 깊이를 늘려 간다.
+  function aiMove(s, level, rand, budget) {
+    rand = rand || Math.random;
+    // 깊이 6은 시험에서 깊이 4보다 오히려 약했다(같은 평가 기준). 깊이 5가 가장 셌다.
+    var maxD = level === 3 ? 5 : level * 2, me = s.turn;
+    var ms = moves(s.b, me); if (ms.length <= 1) return ms[0];
+    deadline = Date.now() + (budget || 450); aborted = false; nodes = 0;
+    var order = ms.slice(), best = ms[0];
+    for (var depth = 1; depth <= maxD; depth++) {
+      var sc = [], alpha = -Infinity;
+      for (var j = 0; j < order.length; j++) {
+        var c = clone(s); play(c, order[j]);
+        var v = c.turn === me ? negamax(c, depth - 1, alpha, Infinity) : -negamax(c, depth - 1, -Infinity, -alpha);
+        if (aborted) break;
+        v += rand() * 0.9;
+        sc.push([v, order[j]]); if (v > alpha) alpha = v;
+      }
+      if (aborted) break;
+      sc.sort(function (a, b) { return b[0] - a[0]; });
+      order = sc.map(function (x) { return x[1]; }); best = order[0];
+    }
+    return best;
+  }
+  return { W: W, N: N, LINES: LINES, create: create, clone: clone, flipsFor: flipsFor, moves: moves, count: count, score: score, play: play, result: result, aiMove: aiMove };
+})();
+if (typeof module !== 'undefined') module.exports = Flip;
+</script>
+<script>
+'use strict';
+(function () {
+  STDG.init('line-flip');
+  var N = Flip.N;
+  var $ = function (id) { return document.getElementById(id); };
+  var cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
+  var LS = 'stdg:line-flip:';
+  function lsGet(k, d) { try { var v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} }
+  var opt = lsGet('opt', { mode: 'cpu', side: 1, level: 2 });
+  var st, hist = [], busy = false, gen = 0, anim = null, showHint = true, ended = false, hover = -1;
+  var C = {};
+  function readColors() {
+    var cs = getComputedStyle(document.documentElement);
+    ['--panel', '--ink', '--line', '--muted', '--warn', '--accent', '--bad', '--good', '--c3'].forEach(function (k) { C[k.slice(2)] = cs.getPropertyValue(k).trim(); });
+  }
+  readColors();
+  if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); var h = function () { readColors(); draw(); }; mq.addEventListener ? mq.addEventListener('change', h) : mq.addListener(h); }
+
+  var modeSel = $('modeSel'), lvSel = $('lvSel');
+  function sync() { modeSel.value = opt.mode === 'pvp' ? 'pvp' : 'cpu' + opt.side; lvSel.value = String(opt.level); lvSel.disabled = opt.mode !== 'cpu'; }
+  modeSel.addEventListener('change', function () { var v = modeSel.value; if (v === 'pvp') opt.mode = 'pvp'; else { opt.mode = 'cpu'; opt.side = +v.slice(3); } lsSet('opt', opt); sync(); newGame(); });
+  lvSel.addEventListener('change', function () { opt.level = +lvSel.value; lsSet('opt', opt); sync(); newGame(); });
+  sync();
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var S = 300, cell = 50, dpr = 1;
+  function resize() {
+    // 판 아래 상태 줄과 단추까지 한 화면에 들도록 남은 높이도 본다
+    var top = area.getBoundingClientRect().top + window.scrollY, below = 6 + 42 + 8 + 44 + 10;
+    S = Math.floor(Math.min(area.clientWidth || 360, 480, Math.max(240, window.innerHeight - top - below))); cell = S / N; dpr = window.devicePixelRatio || 1;
+    cv.style.width = S + 'px'; cv.style.height = S + 'px'; cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr); draw();
+  }
+  window.addEventListener('resize', resize);
+  function stone(i, p, sx, alpha) {
+    var x = (i % N + 0.5) * cell, y = (((i / N) | 0) + 0.5) * cell, r = cell * 0.4;
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
+    ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.5, r * Math.abs(sx == null ? 1 : sx)), r, 0, 0, Math.PI * 2);
+    ctx.fillStyle = p === 1 ? '#1d1f22' : '#f4f4f2'; ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = p === 1 ? '#5a5f66' : '#8a8f96'; ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  var FLIP_MS = reduce ? 1 : 220, CLEAR_MS = reduce ? 120 : 420;
+  function draw() {
+    if (!st) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = C.c3; ctx.globalAlpha = 0.16; ctx.fillRect(0, 0, S, S); ctx.globalAlpha = 1;
+    ctx.fillStyle = C.panel; ctx.globalAlpha = 0.6; ctx.fillRect(0, 0, S, S); ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.muted; ctx.globalAlpha = 0.45; ctx.lineWidth = 1; ctx.beginPath();
+    for (var k = 0; k <= N; k++) { var q = Math.round(k * cell) + 0.5; ctx.moveTo(q, 0); ctx.lineTo(q, S); ctx.moveTo(0, q); ctx.lineTo(S, q); }
+    ctx.stroke(); ctx.globalAlpha = 1;
+    var now = performance.now(), t = anim ? now - anim.t0 : 1e9;
+    var flipping = {}, clearing = [];
+    if (anim && t < FLIP_MS + CLEAR_MS) {
+      anim.flipped.forEach(function (i) { flipping[i] = 1; });
+      anim.cleared.forEach(function (L) { clearing.push(L); });
+    } else anim = null;
+    // 지워지는 줄 강조
+    if (anim && clearing.length && t > FLIP_MS * 0.6) {
+      var a = Math.min(1, (t - FLIP_MS * 0.6) / 150) * (1 - Math.max(0, (t - FLIP_MS - CLEAR_MS * 0.6) / (CLEAR_MS * 0.4)));
+      ctx.fillStyle = C.warn; ctx.globalAlpha = 0.35 * Math.max(0, a);
+      clearing.forEach(function (L) { var cs = L.cells; var i0 = cs[0], i5 = cs[5]; var x0 = (i0 % N) * cell, y0 = ((i0 / N) | 0) * cell; ctx.fillRect(x0, y0, (i5 % N - i0 % N + 1) * cell, (((i5 / N) | 0) - ((i0 / N) | 0) + 1) * cell); });
+      ctx.globalAlpha = 1;
+    }
+    for (var i = 0; i < N * N; i++) {
+      var v = st.b[i];
+      if (anim) {
+        var cl = null; clearing.forEach(function (L) { if (L.cells.indexOf(i) >= 0) cl = L; });
+        if (cl) { // 뒤집힘 → 잠깐 머문 뒤 사라짐
+          var pc = cl.color;
+          if (t < FLIP_MS && flipping[i]) { var ph = t / FLIP_MS; stone(i, ph < 0.5 ? 3 - pc : pc, Math.cos(ph * Math.PI)); }
+          else { var fa = 1 - Math.max(0, (t - FLIP_MS - CLEAR_MS * 0.35) / (CLEAR_MS * 0.65)); if (fa > 0) stone(i, pc, 0.6 + 0.4 * fa, fa); }
+          continue;
+        }
+        if (flipping[i] && t < FLIP_MS) { var ph2 = t / FLIP_MS; stone(i, ph2 < 0.5 ? 3 - v : v, Math.cos(ph2 * Math.PI)); continue; }
+      }
+      if (v) stone(i, v);
+    }
+    if (anim && anim.placed >= 0 && st.b[anim.placed]) {
+      ctx.fillStyle = C.bad; ctx.beginPath(); ctx.arc((anim.placed % N + 0.5) * cell, (((anim.placed / N) | 0) + 0.5) * cell, cell * 0.07, 0, 7); ctx.fill();
+    } else if (st.lastMove >= 0 && st.b[st.lastMove]) {
+      ctx.fillStyle = C.bad; ctx.beginPath(); ctx.arc((st.lastMove % N + 0.5) * cell, (((st.lastMove / N) | 0) + 0.5) * cell, cell * 0.07, 0, 7); ctx.fill();
+    }
+    if (adv && adv.st === st && st.b[adv.i] === 0) {
+      var ax = (adv.i % N + 0.5) * cell, ay = (((adv.i / N) | 0) + 0.5) * cell;
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ax, ay, cell * 0.36, 0, 7); ctx.stroke();
+      ctx.fillStyle = C.accent; ctx.font = '700 ' + Math.round(cell * 0.34) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('추', ax, ay + 1);
+    }
+    if (!anim && humanCanPlay()) {
+      var ms = Flip.moves(st.b, st.turn);
+      ms.forEach(function (m) {
+        var x = (m % N + 0.5) * cell, y = (((m / N) | 0) + 0.5) * cell;
+        if (m === hover) { stone(m, st.turn, 1, 0.4); return; }
+        if (!showHint || (adv && adv.st === st && adv.i === m)) return;
+        ctx.fillStyle = C.accent; ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.arc(x, y, cell * 0.09, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      });
+    }
+    if (anim) requestAnimationFrame(draw);
+  }
+  function humanCanPlay() { return st && !st.over && !busy && (opt.mode === 'pvp' || st.turn === opt.side); }
+  function nm(p) { return p === 1 ? '흑' : '백'; }
+  function updateUI() {
+    [1, 2].forEach(function (p) {
+      var k = p === 1 ? 'B' : 'W';
+      $('t' + k).textContent = Flip.score(st, p);
+      $('d' + k).textContent = '줄 ' + st.lines[p] + ' · 돌 ' + Flip.count(st.b, p);
+      $('s' + k).classList.toggle('on', !st.over && st.turn === p);
+    });
+    var b = STDG.stats().best; $('best').textContent = b === null ? '-' : b;
+    var s;
+    if (st.over) { var r = Flip.result(st); s = r.winner === 3 ? '비김 ' + r.b + ' : ' + r.w : nm(r.winner) + ' 승 · ' + r.b + ' : ' + r.w; }
+    else if (busy) s = '컴퓨터가 생각 중…';
+    else if (opt.mode === 'cpu') s = st.turn === opt.side ? '내 차례 (' + nm(st.turn) + ')' : '컴퓨터 차례';
+    else s = nm(st.turn) + ' 차례';
+    if (adv && adv.st === st) s = adv.why;
+    $('status').textContent = s; $('status').classList.toggle('why', !!(adv && adv.st === st));
+    $('undoBtn').disabled = !hist.length || busy;
+    $('advBtn').disabled = !humanCanPlay();
+    $('hintBtn').textContent = showHint ? '둘 곳 숨기기' : '둘 곳 보기';
+    draw();
+  }
+  function newGame() {
+    gen++; busy = false; anim = null; ended = false; adv = null;
+    st = Flip.create(); st.lastMove = -1; hist = [];
+    STDG.start(); STDG.hideOverlay(); updateUI(); next();
+  }
+  function next() {
+    if (st.over) { finish(); return; }
+    if (opt.mode === 'cpu' && st.turn !== opt.side) aiTurn();
+  }
+  function doMove(i) {
+    var prev = Flip.clone(st); prev.lastMove = st.lastMove; hist.push(prev);
+    var mover = st.turn;
+    var res = Flip.play(st, i); st.lastMove = i; adv = null;
+    anim = { t0: performance.now(), placed: i, flipped: res.flipped, cleared: res.cleared };
+    if (res.cleared.length) STDG.toast(nm(res.cleared[0].color) + ' 줄 ' + res.cleared.length + '개 지움 (+' + res.cleared.length * 6 + '점)');
+    else if (st.passed && !st.over) STDG.toast(nm(3 - mover) + '은 둘 곳이 없어 넘깁니다');
+    updateUI();
+    var g = gen;
+    setTimeout(function () { if (g === gen) next(); }, res.cleared.length ? FLIP_MS + CLEAR_MS : FLIP_MS + 40);
+  }
+  function aiTurn() {
+    busy = true; updateUI();
+    var g = gen;
+    setTimeout(function () {
+      if (g !== gen) return;
+      var m = Flip.aiMove(st, opt.level, Math.random, 450);
+      busy = false; doMove(m);
+    }, 200);
+  }
+  function finish() {
+    if (ended) return; ended = true;
+    var r = Flip.result(st), title, win = false, my = null;
+    if (opt.mode === 'cpu') {
+      my = opt.side === 1 ? r.b : r.w;
+      if (r.winner === 3) title = '비겼습니다'; else if (r.winner === opt.side) { title = '이겼습니다'; win = true; } else title = '졌습니다';
+    } else title = r.winner === 3 ? '비겼습니다' : nm(r.winner) + '이 이겼습니다';
+    var nb = false;
+    if (win) nb = STDG.best(my, 'high');
+    STDG.finish({ win: win, score: my === null ? undefined : my });
+    updateUI();
+    var txt = '흑 ' + r.b + '점 (줄 ' + st.lines[1] + '×6 + 돌 ' + Flip.count(st.b, 1) + ')\n백 ' + r.w + '점 (줄 ' + st.lines[2] + '×6 + 돌 ' + Flip.count(st.b, 2) + ')' + (nb ? '\n새 최고 점수!' : '');
+    setTimeout(function () { STDG.overlay(title, txt, [{ label: '판 보기' }, { label: '다시', primary: true, onClick: newGame }]); }, 500);
+  }
+  function undo() {
+    if (busy || !hist.length) return;
+    gen++; anim = null;
+    var back = 1;
+    if (opt.mode === 'cpu') { back = 0; for (var k = hist.length - 1; k >= 0; k--) { back++; if (hist[k].turn === opt.side) break; } if (hist[hist.length - back].turn !== opt.side) return; }
+    st = hist[hist.length - back]; hist.length -= back; ended = false; adv = null; STDG.hideOverlay(); updateUI();
+  }
+  function cellAt(e) { var rc = cv.getBoundingClientRect(); var c = Math.floor((e.clientX - rc.left) / cell), r = Math.floor((e.clientY - rc.top) / cell); return r < 0 || r >= N || c < 0 || c >= N ? -1 : r * N + c; }
+  cv.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    if (!humanCanPlay() || (anim && performance.now() - anim.t0 < FLIP_MS)) return;
+    var i = cellAt(e); if (i < 0) return;
+    if (!Flip.flipsFor(st.b, i, st.turn)) { STDG.toast('끼워 뒤집을 수 있는 칸에만 둘 수 있습니다'); return; }
+    doMove(i);
+  });
+  cv.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; var i = cellAt(e); if (i !== hover) { hover = i; draw(); } });
+  cv.addEventListener('pointerleave', function () { hover = -1; draw(); });
+  // 추천 수: 보통 수준 컴퓨터가 고를 칸과 그 까닭 한 줄
+  var adv = null;
+  function advise() {
+    if (!humanCanPlay()) return;
+    var me = st.turn, m = Flip.aiMove(st, 2, Math.random, 300), c = Flip.clone(st), res = Flip.play(c, m), why;
+    var nm2 = '표시한 칸(추)에 두면 ';
+    if (res.cleared.length) why = nm2 + '줄 ' + res.cleared.length + '개를 지워 ' + res.cleared.length * 6 + '점을 얻는다.';
+    else if (c.over) why = nm2 + '판이 끝나고 점수가 가장 좋다.';
+    else if (c.turn === me) why = nm2 + '돌 ' + res.flipped.length + '개를 뒤집고, 상대는 둘 곳이 없어 넘긴다.';
+    else {
+      var opp = c.turn, oppClear = Flip.moves(c.b, opp).some(function (m2) { var d = Flip.clone(c); return Flip.play(d, m2).cleared.some(function (L) { return L.color === opp; }); });
+      why = nm2 + '돌 ' + res.flipped.length + '개를 뒤집는다. ' + (oppClear ? '상대가 다음에 줄을 지울 수 있지만 내다본 결과가 가장 낫다.' : '상대는 다음 수에 줄을 지우지 못한다.');
+    }
+    adv = { st: st, i: m, why: why };
+    updateUI();
+  }
+  $('advBtn').onclick = advise;
+  $('newBtn').onclick = newGame; $('undoBtn').onclick = undo;
+  $('hintBtn').onclick = function () { showHint = !showHint; updateUI(); };
+  newGame(); resize();
+})();
+</script>
+</body>
+</html>

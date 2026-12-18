@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쏠리는 블록 놓기 · STDGames</title>
+<meta name="claude:search" content="쏠리는 블록 놓기: 생각하는 퍼즐. 규칙: 조각을 놓아 줄을 채워 지운다. 세 조각을 놓을 때마다 판 전체가 한쪽으로 쏠린다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  :root { --tb-frame: #e4e0d7; --tb-cell: #faf9f6; --tb-edge: #d3cec2; --tb-tray: #eeebe4; --tb-dead: #b9b5ab; }
+  @media (prefers-color-scheme: dark) { :root { --tb-frame: #2b3037; --tb-cell: #1a1d21; --tb-edge: #3a4049; --tb-tray: #1e2226; --tb-dead: #4a5058; } }
+  button { touch-action: manipulation; }
+  .rule { margin-bottom: 4px; text-wrap: balance; }
+  .hud { margin: 6px 0 8px; flex-wrap: nowrap; }
+  .hud .stat { flex: 0 1 108px; min-width: 0; padding: 3px 6px; }
+  .hud .stat b { line-height: 1.35; white-space: nowrap; }
+  .hud .stat span { display: block; line-height: 1.35; white-space: nowrap; }
+  .hud .stat.turn.on b { color: var(--accent); }
+  .toast { width: max-content; max-width: calc(100vw - 24px); word-break: keep-all; text-align: center; }
+  .controls { margin: 8px 0; }
+  #cv { cursor: default; }
+  @media (max-height: 700px) { .topbar { padding-top: 6px; padding-bottom: 4px; } .rule { margin-bottom: 2px; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>쏠리는 블록 놓기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule" id="ruleLine">조각을 놓아 줄을 채워 지운다. 세 조각을 놓을 때마다 판 전체가 한쪽으로 쏠린다.</p>
+  <div class="hud">
+    <div class="stat"><b id="score">0</b><span>점수</span></div>
+    <div class="stat"><b id="best">-</b><span>최고</span></div>
+    <div class="stat turn" id="turnStat"><b id="turn">3개 뒤</b><span id="turnTo">왼쪽으로 쏠림</span></div>
+  </div>
+  <div class="board-area" id="area"><canvas id="cv" role="img" aria-label="블록을 놓는 8×8 판과 아래 조각 세 개"></canvas></div>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기 1</button>
+    <div class="seg" id="ruleSeg"><button data-r="new">새 규칙</button><button data-r="old">원래 규칙</button></div>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>아래 조각을 끌어 판에 놓는다. 가로줄이나 세로줄을 꽉 채우면 지워진다. 조각은 돌릴 수 없다.</li>
+      <li>세 조각을 다 놓으면 판 전체가 <b>파란 화살표 쪽으로 쏠린다</b>. 블록은 한 칸씩 따로 미끄러지고, 벽이나 다른 블록에 닿으면 멈춘다.</li>
+      <li>가로줄마다 한 칸씩만 있어도, 옆으로 쏠리면 세로줄 하나가 완성된다. 블록이 있는 줄은 화살표가 켜진다. <b>여덟 개가 다 켜지면 적어도 한 줄이 지워진다.</b></li>
+      <li>'쏠리면' 그림은 지금 쏠렸을 때의 판이다. 조각을 든 동안에도 바로 바뀐다.</li>
+      <li>남은 조각을 놓을 곳이 없으면 판이 먼저 쏠린다. 그래도 놓을 곳이 없으면 끝난다. 갈수록 큰 조각이 자주 나온다.</li>
+      <li>점수는 놓은 칸마다 1점, 지운 줄은 10 × 줄 수 × 줄 수. 쏠려서 지우면 두 배. 되돌리기는 조각 세 개마다 한 번.</li>
+      <li>원래 규칙은 쏠림만 없고 조각은 똑같이 나온다. 최고 점수는 따로 적는다. 키보드: 1·2·3으로 들고, 화살표로 옮기고, 엔터로 놓는다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+// 쏠리는 블록 놓기: 규칙만 있는 부분 (화면 없음). 판은 길이 64 배열, 0은 빈칸, 1~8은 색.
+var TB = (function () {
+  var N = 8;
+  // 쏠리는 쪽: 0 왼쪽, 1 오른쪽, 2 위, 3 아래
+  var DIR_KO = ['왼쪽', '오른쪽', '위', '아래'];
+  var DIR_TO = ['왼쪽으로', '오른쪽으로', '위로', '아래로'];
+
+  // ---------- 조각 ----------
+  function parse(s) { var o = []; s.split('/').forEach(function (row, r) { for (var c = 0; c < row.length; c++) if (row[c] === '#') o.push([r, c]); }); return o; }
+  // [갈래, 색, 처음 무게, 나중 무게, 모양들]. 무게는 합이 100쯤 되게 맞췄다. 나중으로 갈수록 크고 까다로운 조각이 자주 나온다
+  var FAMS = [
+    ['one',   4, 7, 0,   ['#']],
+    ['two',   7, 11, 0,   ['##', '#/#']],
+    ['three', 2, 15, 1,  ['###', '#/#/#']],
+    ['cor3',  3, 15, 1,  ['##/#.', '##/.#', '#./##', '.#/##']],
+    ['sq2',   4, 10, 1,  ['##/##']],
+    ['four',  2, 10, 3,  ['####', '#/#/#/#']],
+    ['ell4',  6, 12, 5,  ['#./#./##', '.#/.#/##', '##/#./#.', '##/.#/.#', '###/#..', '###/..#', '#../###', '..#/###']],
+    ['tee',   5, 5, 5,   ['###/.#.', '.#./###', '#./##/#.', '.#/##/.#']],
+    ['ess',   8, 3, 9,   ['##./.##', '.##/##.', '#./##/.#', '.#/##/#.']],
+    ['rect',  3, 5, 15,  ['###/###', '##/##/##']],
+    ['five',  7, 4, 7,   ['#####', '#/#/#/#/#']],
+    ['cor5',  6, 2, 13,  ['###/#../#..', '###/..#/..#', '#../#../###', '..#/..#/###']],
+    ['sq3',   1, 1, 40,  ['###/###/###']],
+  ];
+  var PIECES = [];
+  FAMS.forEach(function (f, fi) {
+    f[4].forEach(function (s) {
+      var cells = parse(s);
+      PIECES.push({ id: PIECES.length, fam: f[0], fi: fi, color: f[1], cells: cells, n: cells.length,
+        h: 1 + Math.max.apply(null, cells.map(function (q) { return q[0]; })), w: 1 + Math.max.apply(null, cells.map(function (q) { return q[1]; })) });
+    });
+  });
+
+  // ---------- 씨앗 난수 ----------
+  function hash(str) { var h = 1779033703 ^ str.length; for (var i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } return h >>> 0; }
+  function rng(str) { var a = hash(str); return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+  var RAMP = 40; // 묶음(조각 셋) 40개에 걸쳐 처음 무게에서 나중 무게로 고르게 옮겨 간다
+  var GROW = 2; // 그 뒤로도 묶음마다 3×3의 무게가 이만큼씩 는다. 아무리 잘해도 언젠가는 끝난다
+  function weights(n) {
+    var t = Math.min(1, n / RAMP);
+    return FAMS.map(function (f) { return f[2] + (f[3] - f[2]) * t + (f[0] === 'sq3' ? Math.max(0, n - RAMP) * GROW : 0); });
+  }
+  // 묶음 번호마다 조각 셋이 정해진다 (되돌렸다 다시 놓아도 같은 조각이 나온다)
+  function deal(seed, trayNo) {
+    var r = rng(seed + ':t' + trayNo), out = [], w = weights(trayNo), sum = w.reduce(function (a, b) { return a + b; }, 0);
+    for (var k = 0; k < 3; k++) {
+      var x = r() * sum, fi = 0;
+      while (fi < w.length - 1 && (x -= w[fi]) >= 0) fi++;
+      var list = PIECES.filter(function (p) { return p.fi === fi; });
+      out.push(list[Math.floor(r() * list.length)].id);
+    }
+    return out;
+  }
+  // 쏠릴 쪽. 바로 앞과 같은 쪽은 나오지 않는다
+  function pickDir(seed, slideNo, prev) {
+    var r = rng(seed + ':d' + slideNo), d = Math.floor(r() * (prev < 0 ? 4 : 3));
+    return prev >= 0 && d >= prev ? d + 1 : d;
+  }
+
+  // ---------- 판 ----------
+  function fits(b, p, r, c) {
+    if (r < 0 || c < 0 || r + p.h > N || c + p.w > N) return false;
+    for (var i = 0; i < p.n; i++) if (b[(r + p.cells[i][0]) * N + c + p.cells[i][1]]) return false;
+    return true;
+  }
+  function anyFit(b, p) { for (var r = 0; r + p.h <= N; r++) for (var c = 0; c + p.w <= N; c++) if (fits(b, p, r, c)) return true; return false; }
+  function spots(b, p) { var o = []; for (var r = 0; r + p.h <= N; r++) for (var c = 0; c + p.w <= N; c++) if (fits(b, p, r, c)) o.push([r, c]); return o; }
+  function put(b, p, r, c) { var nb = b.slice(); for (var i = 0; i < p.n; i++) nb[(r + p.cells[i][0]) * N + c + p.cells[i][1]] = p.color; return nb; }
+  function fullLines(b) {
+    var rows = [], cols = [], i, j;
+    for (i = 0; i < N; i++) { for (j = 0; j < N && b[i * N + j]; j++); if (j === N) rows.push(i); }
+    for (j = 0; j < N; j++) { for (i = 0; i < N && b[i * N + j]; i++); if (i === N) cols.push(j); }
+    return { rows: rows, cols: cols, n: rows.length + cols.length };
+  }
+  function wipe(b, L) {
+    var nb = b.slice(), k;
+    L.rows.forEach(function (r) { for (k = 0; k < N; k++) nb[r * N + k] = 0; });
+    L.cols.forEach(function (c) { for (k = 0; k < N; k++) nb[k * N + c] = 0; });
+    return nb;
+  }
+  // 칸마다 따로 벽이나 다른 칸에 닿을 때까지 미끄러진다
+  function slide(b, d) {
+    var nb = new Array(N * N).fill(0), moves = [], moved = false;
+    for (var a = 0; a < N; a++) {
+      var k = 0;
+      for (var s = 0; s < N; s++) {
+        var from = d === 0 ? a * N + s : d === 1 ? a * N + N - 1 - s : d === 2 ? s * N + a : (N - 1 - s) * N + a;
+        if (!b[from]) continue;
+        var to = d === 0 ? a * N + k : d === 1 ? a * N + N - 1 - k : d === 2 ? k * N + a : (N - 1 - k) * N + a;
+        nb[to] = b[from]; moves.push([from, to]); if (from !== to) moved = true; k++;
+      }
+    }
+    return { b: nb, moves: moves, moved: moved };
+  }
+
+  // ---------- 한 판 ----------
+  function newGame(seed, rule) {
+    return { seed: String(seed), rule: rule, b: new Array(N * N).fill(0), tray: deal(seed, 0), trayNo: 0, slideNo: 0,
+      dir: rule === 'new' ? pickDir(seed, 0, -1) : -1, score: 0, placed: 0, lines: 0, slideLines: 0, over: false };
+  }
+  function trayFits(s) { return s.tray.some(function (id) { return id !== null && anyFit(s.b, PIECES[id]); }); }
+  function lineScore(n) { return 10 * n * n; }
+  // 쏠림 한 번. s를 바꾸고 ev에 적는다
+  function doSlide(s, ev, early) {
+    var sl = slide(s.b, s.dir);
+    ev.push({ t: 'slide', dir: s.dir, before: s.b, b: sl.b, moves: sl.moves, early: early });
+    s.b = sl.b;
+    var L = fullLines(s.b);
+    if (L.n) {
+      var g = lineScore(L.n) * 2, after = wipe(s.b, L);
+      ev.push({ t: 'clear', by: 'slide', L: L, before: s.b, b: after, gain: g });
+      s.b = after; s.score += g; s.lines += L.n; s.slideLines += L.n;
+    }
+    s.slideNo++; s.dir = pickDir(s.seed, s.slideNo, s.dir);
+  }
+  // 조각 하나를 놓는다. 새 상태와 차례로 일어난 일(ev)을 준다. 놓을 수 없으면 null
+  function act(s0, slot, r, c) {
+    var id = s0.tray[slot];
+    if (s0.over || id === null || id === undefined) return null;
+    var p = PIECES[id];
+    if (!fits(s0.b, p, r, c)) return null;
+    var s = Object.assign({}, s0, { tray: s0.tray.slice() }), ev = [];
+    s.b = put(s0.b, p, r, c); s.tray[slot] = null; s.score += p.n; s.placed++;
+    ev.push({ t: 'place', b: s.b, r: r, c: c, id: id });
+    var L = fullLines(s.b);
+    if (L.n) {
+      var g = lineScore(L.n), after = wipe(s.b, L);
+      ev.push({ t: 'clear', by: 'place', L: L, before: s.b, b: after, gain: g });
+      s.b = after; s.score += g; s.lines += L.n;
+    }
+    if (s.tray.every(function (x) { return x === null; })) {
+      if (s.rule === 'new') doSlide(s, ev, false);
+      s.trayNo++; s.tray = deal(s.seed, s.trayNo);
+      ev.push({ t: 'deal', tray: s.tray.slice(), dir: s.dir });
+    }
+    if (!trayFits(s)) {
+      if (s.rule === 'new') doSlide(s, ev, true);
+      if (s.rule !== 'new' || !trayFits(s)) { s.over = true; ev.push({ t: 'over' }); }
+    }
+    return { s: s, ev: ev };
+  }
+  // 지금 판에서 쏠리면 어떻게 되는지 (미리 보기)
+  function peek(b, d) { var sl = slide(b, d); return { b: sl.b, L: fullLines(sl.b) }; }
+  // 옆으로 쏠릴 때는 가로줄마다, 위아래로 쏠릴 때는 세로줄마다 블록이 하나라도 있는지. 여덟 줄에 다 있으면 적어도 한 줄이 지워진다
+  function lanes(b, d) { var o = []; for (var a = 0; a < N; a++) { var f = false; for (var k = 0; k < N; k++) if (b[d < 2 ? a * N + k : k * N + a]) f = true; o.push(f); } return o; }
+
+  return { N: N, DIR_KO: DIR_KO, DIR_TO: DIR_TO, FAMS: FAMS, PIECES: PIECES, rng: rng, deal: deal, pickDir: pickDir, fits: fits, anyFit: anyFit, spots: spots,
+    put: put, fullLines: fullLines, wipe: wipe, slide: slide, newGame: newGame, act: act, peek: peek, lanes: lanes, trayFits: trayFits, lineScore: lineScore };
+})();
+if (typeof module !== 'undefined') module.exports = TB;
+</script>
+<script>
+'use strict';
+STDG.init('tilt-blocks');
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area'), N = TB.N, P = TB.PIECES;
+const KEY = 'stdg:tilt-blocks:', VER = 1;
+function read(k) { try { return JSON.parse(localStorage.getItem(KEY + k)); } catch (e) { return null; } }
+function write(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } }
+const num = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+
+// ---------- 한 판 ----------
+let rule = read('rule') === 'old' ? 'old' : 'new';
+let S = null;          // 규칙 쪽 상태
+let prev = null;       // 바로 앞 상태 (되돌리기용)
+let usedTray = -1;     // 되돌리기를 쓴 묶음 번호
+let begun = false;     // 첫 조각을 놓았는지 (그때 한 판으로 센다)
+let counted = false;   // 끝난 것으로 이미 셌는지
+let view = null;       // 화면에 보이는 것: {b, tray, dir, score}
+const bests = () => read('best') || {};
+
+function newGame() {
+  STDG.hideOverlay(); stopAll();
+  S = TB.newGame(Math.random().toString(36).slice(2) + Date.now().toString(36), rule);
+  prev = null; usedTray = -1; counted = begun = false;
+  save(); settle(); dealAnim(); refresh();
+}
+function save() { write('save-' + rule, { v: VER, S, prev, usedTray, counted }); }
+const LINE = $('ruleLine').textContent;
+function openRule(r) { // 규칙마다 하던 판을 따로 이어 한다
+  rule = r; write('rule', r); STDG.hideOverlay(); stopAll();
+  document.querySelectorAll('#ruleSeg button').forEach(b => b.classList.toggle('on', b.dataset.r === r)); $('ruleLine').textContent = r === 'new' ? LINE : '조각을 놓아 줄을 채워 지운다. 놓을 곳이 없으면 끝난다.';
+  const d = read('save-' + r);
+  if (d && d.v === VER && d.S && !d.S.over && d.S.placed > 0) { S = d.S; prev = d.prev; usedTray = d.usedTray; counted = d.counted; begun = true; settle(); refresh(); }
+  else newGame();
+}
+function settle() { view = { b: S.b, tray: S.tray.slice(), dir: S.dir, score: S.score }; }
+const canUndo = () => !!prev && prev.trayNo !== usedTray;
+function undo() {
+  if (!canUndo()) return;
+  STDG.hideOverlay(); stopAll(); S = prev; usedTray = S.trayNo; prev = null; save(); settle(); refresh();
+}
+function place(slot, r, c) {
+  const a = TB.act(S, slot, r, c); if (!a) return false;
+  if (!begun) { begun = true; STDG.start(); }
+  prev = S; S = a.s;
+  if (S.over) finish(); else save();
+  playEvents(a.ev); return true;
+}
+let endInfo = null;
+function finish() {
+  const b = bests(), old = b[rule]; const isNew = old == null || S.score > old;
+  if (isNew) { b[rule] = S.score; write('best', b); if (rule === 'new') STDG.best(S.score, 'high'); }
+  if (!counted) { STDG.finish({ win: false, score: S.score }); counted = true; }
+  endInfo = { isNew: isNew && old != null, old }; save();
+}
+function showEnd() {
+  const btns = [];
+  if (canUndo()) btns.push({ label: '한 수 되돌리기', onClick: undo });
+  btns.push({ label: '다시', primary: true, onClick: newGame });
+  STDG.overlay(endInfo && endInfo.isNew ? '새 최고 기록' : '끝', '남은 조각을 놓을 곳이 없습니다.\n점수 ' + num(S.score) + ' · 놓은 조각 ' + num(S.placed) + '개\n지운 줄 ' + num(S.lines) + (rule === 'new' ? ' (쏠려서 ' + num(S.slideLines) + ')' : ''), btns);
+}
+function refresh() { hud(); paint(); }
+function hud() {
+  const b = bests()[rule]; $('turnStat').classList.toggle('on', rule === 'new');
+  $('score').textContent = num(view.score); $('best').textContent = b == null ? '-' : num(b);
+  const left = view.tray.filter(x => x !== null).length;
+  if (rule === 'new') { $('turn').textContent = left ? left + '개 뒤' : '지금'; $('turnTo').textContent = TB.DIR_TO[view.dir] + ' 쏠림'; }
+  else { $('turn').textContent = num(S.lines); $('turnTo').textContent = '지운 줄'; }
+  const u = canUndo(); $('undoBtn').disabled = !u; $('undoBtn').textContent = '되돌리기 ' + (u || usedTray !== S.trayNo ? 1 : 0);
+}
+
+// ---------- 크기 ----------
+let W = 340, H = 480, dpr = 1, band = 18, cell = 38, bx = 20, by = 18, ty = 350, TH = 104, slotW = 88, tc = 17, mini = 9, peekX = 270, lastW = 0, lastH = 0;
+function resize(force) {
+  const cw = Math.min(area.clientWidth || 340, 520), ih = window.innerHeight;
+  if (force !== true && cw === lastW && Math.abs(ih - lastH) < 130) return; // 주소 막대가 접힐 때 판이 흔들리지 않게
+  lastW = cw; lastH = ih; dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const top = area.getBoundingClientRect().top + window.scrollY, room = ih - top - 62;
+  band = cw > 420 ? 22 : 18;
+  const fit = th => Math.min(Math.floor((cw - 2 * band) / N), Math.floor((room - th - 8 - 2 * band) / N), 60), big = fit(128) > 44;
+  TH = big ? 128 : 104; mini = big ? 11 : 9; cell = Math.max(30, fit(TH));
+  W = cw; by = band; bx = Math.round((W - N * cell) / 2); ty = by + N * cell + band + 6; H = ty + TH;
+  const pw = rule === 'new' ? N * mini + 10 : 0;
+  slotW = Math.floor((W - pw) / 3); tc = Math.min(Math.floor((slotW - 4) / 5), big ? 22 : 17);
+  peekX = W - N * mini - 2;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  sprites.clear(); paint();
+}
+
+// ---------- 색 ----------
+let col = {}; const sprites = new Map();
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  ['--panel', '--line', '--ink', '--muted', '--bg', '--accent', '--good', '--bad', '--tb-frame', '--tb-cell', '--tb-edge', '--tb-tray', '--tb-dead'].forEach(k => col[k] = cs.getPropertyValue(k).trim());
+  for (let i = 1; i <= 8; i++) col[i] = cs.getPropertyValue('--c' + i).trim();
+  sprites.clear();
+}
+function mix(hex, to, t) { const a = parseInt(hex.slice(1), 16), b = parseInt(to.slice(1), 16), f = s => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t); return 'rgb(' + f(16) + ',' + f(8) + ',' + f(0) + ')'; }
+function rr(c, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+// 블록 한 칸 그림은 한 번만 그려 두고 쓴다
+function sprite(v, s) {
+  if (s !== cell && s !== Math.round(s)) s = cell;
+  const k = v + '/' + s; let o = sprites.get(k); if (o) return o;
+  o = document.createElement('canvas'); o.width = o.height = Math.ceil(s * dpr); const c = o.getContext('2d'); c.scale(o.width / s, o.height / s);
+  const hex = v === 9 ? col['--tb-dead'] : col[v], g = s > 14 ? 1 : 0.5, q = s - 2 * g, r = s * 0.2, lip = Math.max(1.2, s * 0.09);
+  c.fillStyle = mix(hex, '#000000', 0.3); rr(c, g, g, q, q, r); c.fill();
+  c.fillStyle = hex; rr(c, g, g, q, q - lip, r); c.fill();
+  c.fillStyle = mix(hex, '#ffffff', 0.32); rr(c, g + s * 0.13, g + s * 0.1, q - s * 0.26, s * 0.13, s * 0.07); c.fill();
+  sprites.set(k, o); return o;
+}
+function block(x, y, s, v, scale, alpha) {
+  if (alpha !== undefined) ctx.globalAlpha = alpha;
+  const q = scale === undefined ? s : s * scale, d = (s - q) / 2;
+  ctx.drawImage(sprite(v, s), x + d, y + d, q, q); ctx.globalAlpha = 1;
+}
+const cellXY = i => [bx + (i % N) * cell, by + Math.floor(i / N) * cell];
+
+// ---------- 그리기 ----------
+const font = (w, px) => w + ' ' + px + 'px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
+const easeOut = p => 1 - (1 - p) * (1 - p), easeIn = p => p * p * (1.6 - 0.6 * p);
+let anim = null, floats = [], drag = null, back = null, kb = null, dealT = 0, bump = null, raf = 0;
+function paint() { if (!raf) raf = requestAnimationFrame(frame); }
+function frame(now) {
+  raf = 0; stepAnim(now); draw(now);
+  if (anim || floats.length || back || bump || (drag && now - drag.t0 < 90) || now - dealT < 200) paint();
+}
+function chevron(x, y, s, d, on) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate([Math.PI, 0, -Math.PI / 2, Math.PI / 2][d]);
+  ctx.beginPath(); ctx.moveTo(-s * 0.32, -s * 0.55); ctx.lineTo(s * 0.32, 0); ctx.lineTo(-s * 0.32, s * 0.55);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = on ? s * 0.36 : s * 0.26;
+  ctx.strokeStyle = on ? '#ffffff' : col['--accent']; ctx.globalAlpha = on ? 1 : 0.75; ctx.stroke(); ctx.restore();
+}
+// 쏠리는 쪽 벽: 블록이 있는 줄은 화살표가 켜진다. 여덟 개가 다 켜지면 한 줄이 지워진다
+function drawBand(b, d) {
+  const L = TB.lanes(b, d), all = L.every(x => x), w = N * cell, t = band - 4, good = col['--good'], acc = col['--accent'];
+  const x = d === 0 ? bx - band + 1 : d === 1 ? bx + w + 3 : bx, y = d === 2 ? by - band + 1 : d === 3 ? by + w + 3 : by, bw = d < 2 ? t : w, bh = d < 2 ? w : t;
+  ctx.fillStyle = all ? good : acc; ctx.globalAlpha = all ? 1 : 0.2; rr(ctx, x, y, bw, bh, 7); ctx.fill(); ctx.globalAlpha = 1;
+  for (let k = 0; k < N; k++) {
+    const cx = d < 2 ? x + t / 2 : bx + (k + 0.5) * cell, cy = d < 2 ? by + (k + 0.5) * cell : y + t / 2;
+    if (L[k] && !all) { ctx.fillStyle = acc; rr(ctx, d < 2 ? x : cx - cell / 2 + 2, d < 2 ? cy - cell / 2 + 2 : y, d < 2 ? t : cell - 4, d < 2 ? cell - 4 : t, 5); ctx.fill(); }
+    chevron(cx, cy, band * 0.62, d, L[k]);
+  }
+}
+function shape(id, x, y, s, scale, alpha, v) { for (const [r, c] of P[id].cells) block(x + c * s, y + r * s, s, v || P[id].color, scale, alpha); }
+function slotBox(k) { return { x: k * slotW, y: ty, w: slotW, h: TH }; }
+
+function draw(now) {
+  if (!S) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const size = N * cell; let ox = 0, oy = 0;
+  if (bump) { const p = (now - bump.t0) / 130; if (p >= 1) bump = null; else { const q = Math.sin(Math.PI * p) * 4; ox = [-q, q, 0, 0][bump.d]; oy = [0, 0, -q, q][bump.d]; } }
+  ctx.save(); ctx.translate(ox, oy);
+  // 판
+  ctx.fillStyle = col['--tb-frame']; rr(ctx, bx - 3, by - 3, size + 6, size + 6, 9); ctx.fill();
+  ctx.fillStyle = col['--tb-cell'];
+  for (let i = 0; i < N * N; i++) { const [x, y] = cellXY(i); rr(ctx, x + 1, y + 1, cell - 2, cell - 2, cell * 0.16); ctx.fill(); }
+  // 들고 있는 조각이 놓일 자리
+  const hold = drag || kb, g = hold && hold.spot, id = hold ? hold.id : null;
+  let after = view.b, hot = null;
+  if (g) { const nb = TB.put(view.b, P[id], g[0], g[1]), L = TB.fullLines(nb); hot = L.n ? L : null; after = L.n ? TB.wipe(nb, L) : nb; }
+  if (rule === 'new' && view.dir >= 0) drawBand(g ? after : view.b, view.dir);
+
+  // 블록 (움직이는 중이면 그 장면)
+  const e = anim && anim.list[anim.i], p = e ? Math.max(0, Math.min(1, (now - anim.t0) / anim.dur)) : 1;
+  if (e && e.t === 'slide') { const q = easeIn(p); for (const [from, to] of e.moves) { const a = cellXY(from), b = cellXY(to); block(a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, cell, e.before[from]); } }
+  else if (e && e.t === 'clear') {
+    const R = new Set(e.L.rows), C = new Set(e.L.cols);
+    for (let i = 0; i < N * N; i++) { if (!e.before[i]) continue; const [x, y] = cellXY(i);
+      if (R.has(Math.floor(i / N)) || C.has(i % N)) { block(x, y, cell, e.before[i], 1 - 0.75 * easeOut(p), 1 - p); ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.55 * (1 - p); rr(ctx, x + 1, y + 1, cell - 2, cell - 2, cell * 0.16); ctx.fill(); ctx.globalAlpha = 1; }
+      else block(x, y, cell, e.before[i]); }
+  } else {
+    const fresh = e && e.t === 'place' ? new Set(P[e.id].cells.map(q => (e.r + q[0]) * N + e.c + q[1])) : null, b = e && e.b ? e.b : view.b, gone = S.over && !anim;
+    for (let i = 0; i < N * N; i++) if (b[i]) { const [x, y] = cellXY(i); block(x, y, cell, gone ? 9 : b[i], fresh && fresh.has(i) ? 1.14 - 0.14 * p : undefined); }
+  }
+  if (g) { // 미리 놓아 본 모습: 지워질 줄은 밝게
+    const ids = P[id].cells.map(q => (g[0] + q[0]) * N + g[1] + q[1]);
+    for (const i of ids) { const [x, y] = cellXY(i); block(x, y, cell, P[id].color, 1, 0.5); }
+    if (hot) { ctx.strokeStyle = col['--good']; ctx.lineWidth = 3; const on = i => hot.rows.includes(Math.floor(i / N)) || hot.cols.includes(i % N);
+      for (let i = 0; i < N * N; i++) if (on(i)) { const [x, y] = cellXY(i); ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.35; rr(ctx, x + 1, y + 1, cell - 2, cell - 2, cell * 0.16); ctx.fill(); ctx.globalAlpha = 1; }
+      hot.rows.forEach(r => { rr(ctx, bx, by + r * cell, size, cell, 7); ctx.stroke(); }); hot.cols.forEach(c => { rr(ctx, bx + c * cell, by, cell, size, 7); ctx.stroke(); }); }
+  }
+  if (S.placed === 0 && !g) { const t = '아래 조각을 끌어 판에 놓으세요'; ctx.font = font(700, 16); const tw = ctx.measureText(t).width + 28; ctx.fillStyle = col['--ink']; ctx.globalAlpha = 0.86; rr(ctx, bx + (size - tw) / 2, by + size / 2 - 20, tw, 40, 12); ctx.fill(); ctx.globalAlpha = 1; label(t, bx + size / 2, by + size / 2 + 1, 16, 700, col['--panel']); }
+  ctx.restore();
+
+  drawTray(now, g ? after : view.b);
+
+  // 떠 있는 조각
+  if (drag) { const q = easeOut(Math.min(1, (now - drag.t0) / 90)), s0 = traySize(drag.id), s = s0 + (cell - s0) * q, [x, y] = dragXY(s, q); ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5; shape(drag.id, x, y, s, 1); ctx.restore(); }
+  else if (kb && !kb.spot) shape(kb.id, bx + kb.c * cell, by + kb.r * cell, cell, 1, 0.3, 9);
+  else if (kb) { ctx.strokeStyle = col['--accent']; ctx.lineWidth = 2.5; for (const [r, c] of P[kb.id].cells) { rr(ctx, bx + (kb.c + c) * cell + 2, by + (kb.r + r) * cell + 2, cell - 4, cell - 4, 6); ctx.stroke(); } }
+  if (back) { const q = easeOut(Math.min(1, (now - back.t0) / 130)), s = cell + (traySize(back.id) - cell) * q, b = trayXY(back.slot, back.id); shape(back.id, back.x + (b[0] - back.x) * q, back.y + (b[1] - back.y) * q, s, 1); if (q >= 1) back = null; }
+
+  // 떠오르는 점수
+  floats = floats.filter(f => now - f.t0 < 800);
+  for (const f of floats) { const q = (now - f.t0) / 800, up = calm.matches ? 0 : 26 * easeOut(q); ctx.globalAlpha = q < 0.6 ? 1 : 1 - (q - 0.6) / 0.4; ctx.font = font(800, f.big ? 24 : 19); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = col['--panel']; ctx.strokeText(f.text, f.x, f.y - up); ctx.fillStyle = f.big ? col['--accent'] : col['--good']; ctx.fillText(f.text, f.x, f.y - up); ctx.globalAlpha = 1; }
+}
+function traySize(id) { const p = P[id]; return Math.floor(Math.min(tc * 1.36, (slotW - 4) / p.w, (TH - 14) / p.h)); }
+function trayXY(k, id) { const b = slotBox(k), p = P[id], s = traySize(id); return [b.x + (b.w - p.w * s) / 2, b.y + (b.h - p.h * s) / 2]; }
+function drawTray(now, b) {
+  const pop = calm.matches ? 1 : Math.min(1, (now - dealT) / 180), left = view.tray.length;
+  ctx.fillStyle = col['--tb-tray']; rr(ctx, 0, ty, slotW * 3, TH, 12); ctx.fill();
+  for (let k = 0; k < left; k++) {
+    const id = view.tray[k], box = slotBox(k); if (id === null) continue;
+    if ((drag && drag.slot === k) || (back && back.slot === k)) continue;
+    const [x, y] = trayXY(k, id), ok = TB.anyFit(view.b, P[id]); ctx.save();
+    if (pop < 1) { ctx.translate(box.x + box.w / 2, box.y + box.h / 2); ctx.scale(0.6 + 0.4 * easeOut(pop), 0.6 + 0.4 * easeOut(pop)); ctx.translate(-box.x - box.w / 2, -box.y - box.h / 2); ctx.globalAlpha = pop; }
+    shape(id, x, y, traySize(id), 1, ok ? (pop < 1 ? pop : 1) : 0.55, ok ? 0 : 9); ctx.restore();
+    if (!ok && !S.over) label('자리 없음', box.x + box.w / 2, box.y + box.h - 10, 13, 600, col['--muted']);
+    if (kb && kb.slot === k) { ctx.strokeStyle = col['--accent']; ctx.lineWidth = 2; rr(ctx, box.x + 3, box.y + 3, box.w - 6, box.h - 6, 10); ctx.stroke(); }
+  }
+  if (rule === 'new') drawPeek(b);
+}
+function label(t, x, y, px, w, c, al) { ctx.font = font(w, px); ctx.fillStyle = c; ctx.textAlign = al || 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y); }
+function gapDots(q, x0, y0, m) {
+  if (q.L.n || !view.b.some(Boolean)) return; const d = view.dir; ctx.fillStyle = col['--accent'];
+  for (let k = 0; k < N; k++) { const i = d === 0 ? k * N : d === 1 ? k * N + N - 1 : d === 2 ? k : (N - 1) * N + k; if (!q.b[i]) { ctx.beginPath(); ctx.arc(x0 + (i % N + 0.5) * m, y0 + (Math.floor(i / N) + 0.5) * m, m * 0.24, 0, 7); ctx.fill(); } }
+}
+// '쏠리면' 작은 그림: 지금(또는 들고 있는 조각까지 놓고) 쏠렸을 때의 판. 지워질 줄은 초록 테두리
+function drawPeek(b) {
+  const q = TB.peek(b, view.dir), m = mini, w = N * m, x0 = peekX, y0 = ty + (TH - w) / 2, on = i => q.L.rows.includes(Math.floor(i / N)) || q.L.cols.includes(i % N);
+  label('쏠리면', x0 + w / 2 - 8, y0 - 9, 13, 700, col['--ink']); ctx.save(); ctx.translate(x0 + w / 2 + 22, y0 - 9); const d = view.dir; ctx.rotate([Math.PI, 0, -Math.PI / 2, Math.PI / 2][d]); ctx.strokeStyle = col['--accent']; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.moveTo(1.5, -4.5); ctx.lineTo(6, 0); ctx.lineTo(1.5, 4.5); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = col['--tb-frame']; rr(ctx, x0 - 2, y0 - 2, w + 4, w + 4, 4); ctx.fill();
+  for (let i = 0; i < N * N; i++) { const x = x0 + (i % N) * m, y = y0 + Math.floor(i / N) * m; ctx.fillStyle = q.b[i] ? (on(i) ? col['--good'] : col['--muted']) : col['--tb-cell']; ctx.fillRect(x + 0.5, y + 0.5, m - 1, m - 1); }
+  gapDots(q, x0, y0, m);
+  if (q.L.n) label(q.L.n + '줄 +' + num(2 * TB.lineScore(q.L.n)), x0 + w / 2, y0 + w + 10, 13, 800, col['--good']);
+  else { const miss = TB.lanes(b, view.dir).filter(x => !x).length; label('빈 ' + (view.dir < 2 ? '가로줄 ' : '세로줄 ') + miss, x0 + w / 2, y0 + w + 10, 13, 600, col['--muted']); }
+}
+
+// ---------- 차례로 보여 주기 (눌러서 건너뛸 수 있고, 입력을 막지 않는다) ----------
+const DUR = { place: 90, clear: 220, slide: 240, deal: 1, over: 320 };
+function playEvents(ev) { anim = { list: ev, i: -1, t0: 0, dur: 0 }; nextEvent(performance.now()); paint(); }
+function nextEvent(now) {
+  const done = anim.list[anim.i]; if (done && done.t === 'slide') bump = calm.matches ? null : { t0: now, d: done.dir };
+  anim.i++; const e = anim.list[anim.i];
+  if (!e) { anim = null; settle(); hud(); if (S.over) showEnd(); return; }
+  anim.t0 = now; anim.dur = calm.matches ? Math.min(60, DUR[e.t]) : DUR[e.t]; startEvent(e);
+}
+function startEvent(e) {
+  const now = performance.now();
+  if (e.t === 'place') { view.b = e.b; view.score += P[e.id].n; view.tray = view.tray.slice(); const k = heldSlot; if (k >= 0) view.tray[k] = null; hud(); }
+  else if (e.t === 'clear') { view.b = e.b; view.score += e.gain; const c = []; e.L.rows.forEach(r => c.push([bx + N * cell / 2, by + (r + 0.5) * cell])); e.L.cols.forEach(q => c.push([bx + (q + 0.5) * cell, by + N * cell / 2])); const x = c.reduce((a, q) => a + q[0], 0) / c.length, y = c.reduce((a, q) => a + q[1], 0) / c.length, sl = e.by === 'slide'; floats.push({ text: sl ? '쏠림 ' + e.L.n + '줄 +' + e.gain : '+' + e.gain, big: sl, x: Math.max(bx + 70, Math.min(bx + N * cell - 70, x)), y: Math.max(by + 34, y), t0: now }); hud(); }
+  else if (e.t === 'slide') { view.b = e.b; if (e.early) STDG.toast('놓을 곳이 없어 판이 먼저 쏠립니다'); }
+  else if (e.t === 'deal') { view.tray = e.tray.slice(); view.dir = e.dir; dealT = now; hud(); }
+}
+function stepAnim(now) { let guard = 0; while (anim && now - anim.t0 >= anim.dur && guard++ < 20) nextEvent(anim.t0 + anim.dur > now - 30 ? anim.t0 + anim.dur : now); }
+function skipAnim() { if (!anim) return; const hasEarly = anim.list.slice(anim.i + 1).some(e => e.t === 'slide' && e.early); anim = null; settle(); dealT = 0; bump = null; hud(); if (hasEarly) STDG.toast('놓을 곳이 없어 판이 먼저 쏠립니다'); }
+function stopAll() { anim = null; drag = null; back = null; kb = null; bump = null; floats = []; }
+function dealAnim() { dealT = performance.now(); paint(); }
+
+// ---------- 끌어 놓기 ----------
+let heldSlot = -1;
+function dragXY(s, q) { // 떠 있는 조각의 왼쪽 위. 손가락이면 조각이 손끝 위로 뜬다
+  const p = P[drag.id], lift = drag.touch ? 56 * q : 0; return [drag.x - p.w * s / 2, drag.y - (drag.touch ? p.h * s * (0.5 + 0.5 * q) : p.h * s / 2) - lift];
+}
+function findSpot() { // 떠 있는 곳에서 가장 가까운 놓을 수 있는 자리 (한 칸 안쪽까지 봐준다)
+  const p = P[drag.id], [x, y] = dragXY(cell, 1), fc = (x - bx) / cell, fr = (y - by) / cell; let best = null, bd = 1.05;
+  for (let r = Math.floor(fr) - 1; r <= fr + 2; r++) for (let c = Math.floor(fc) - 1; c <= fc + 2; c++) { if (!TB.fits(S.b, p, r, c)) continue; const d = Math.hypot(r - fr, c - fc); if (d < bd) { bd = d; best = [r, c]; } }
+  return best;
+}
+function at(ev) { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+function slotAt(x, y) { if (y < ty - 4 || x >= slotW * 3) return -1; const k = Math.floor(x / slotW); return k >= 0 && k < 3 ? k : -1; }
+cv.addEventListener('pointerdown', ev => {
+  if (drag || S.over || (ev.pointerType === 'mouse' && ev.button)) return;
+  const [x, y] = at(ev), k = slotAt(x, y); if (k < 0) return; ev.preventDefault(); skipAnim(); kb = null;
+  const id = S.tray[k]; if (id === null) { paint(); return; }
+  try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* 놓친 손가락 */ }
+  back = null; drag = { slot: k, id, x, y, x0: x, y0: y, touch: ev.pointerType !== 'mouse', pid: ev.pointerId, t0: performance.now(), spot: null, moved: false }; paint();
+});
+cv.addEventListener('pointermove', ev => {
+  const [x, y] = at(ev);
+  if (!drag) { if (ev.pointerType === 'mouse' && S) { const k = slotAt(x, y); cv.style.cursor = k >= 0 && view.tray[k] !== null && !S.over ? 'grab' : 'default'; } return; }
+  if (ev.pointerId !== drag.pid) return;
+  drag.x = x; drag.y = y; if (Math.hypot(x - drag.x0, y - drag.y0) > 8) drag.moved = true; drag.spot = findSpot(); cv.style.cursor = 'grabbing'; paint();
+});
+function drop(ev, cancel) {
+  if (!drag || ev.pointerId !== drag.pid) return; const d = drag, spot = cancel ? null : d.spot, pos = dragXY(cell, 1); drag = null; cv.style.cursor = 'default'; heldSlot = d.slot;
+  if (spot && place(d.slot, spot[0], spot[1])) return;
+  if (d.moved) back = { slot: d.slot, id: d.id, x: pos[0], y: pos[1], t0: performance.now() }; else if (!cancel) STDG.toast(TB.anyFit(S.b, P[d.id]) ? '조각을 끌어 판에 놓으세요' : '이 조각은 놓을 곳이 없습니다');
+  paint();
+}
+cv.addEventListener('pointerup', ev => drop(ev, false)); cv.addEventListener('pointercancel', ev => drop(ev, true));
+cv.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+// ---------- 키보드 ----------
+function kbSpot() { kb.spot = TB.fits(S.b, P[kb.id], kb.r, kb.c) ? [kb.r, kb.c] : null; }
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.overlay.show') || !S || S.over || drag) return;
+  const k = { 1: 0, 2: 1, 3: 2 }[e.key];
+  if (k !== undefined) { skipAnim(); const id = S.tray[k]; if (id === null) return; const sp = TB.spots(S.b, P[id]), mid = (N - 1) / 2; sp.sort((a, b) => Math.hypot(a[0] - mid, a[1] - mid) - Math.hypot(b[0] - mid, b[1] - mid)); const at0 = sp[0] || [3, 3]; kb = { slot: k, id, r: at0[0], c: at0[1], spot: null }; kbSpot(); paint(); return; }
+  if (e.key === 'z' || e.key === 'Z' || e.key === 'ㅋ') { undo(); return; }
+  if (!kb) return;
+  const mv = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key];
+  if (mv) { e.preventDefault(); kb.r = Math.max(0, Math.min(N - P[kb.id].h, kb.r + mv[0])); kb.c = Math.max(0, Math.min(N - P[kb.id].w, kb.c + mv[1])); kbSpot(); paint(); }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!kb.spot) { STDG.toast('여기에는 놓을 수 없습니다'); return; } const q = kb; kb = null; heldSlot = q.slot; place(q.slot, q.spot[0], q.spot[1]); }
+  else if (e.key === 'Escape') { kb = null; paint(); }
+});
+
+$('newBtn').onclick = newGame; $('undoBtn').onclick = undo;
+document.querySelectorAll('#ruleSeg button').forEach(b => b.onclick = () => { if (b.dataset.r !== rule) { openRule(b.dataset.r); resize(true); } });
+readColors();
+if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'), f = () => { readColors(); paint(); }; mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }
+window.addEventListener('resize', () => resize());
+openRule(rule); resize(true);
+</script>
+</body>
+</html>
