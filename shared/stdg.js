@@ -205,30 +205,35 @@
     for (const [k, v] of Object.entries(params)) if (v !== null && v !== undefined && v !== '') u.searchParams.set(k, v);
     return u.toString();
   }
-  // 대결 중이면 규칙 줄 자리에 대결 내용을 보여 준다 (판 높이가 늘지 않게)
-  let ruleSaved = null;
+  // 대결 중이면 맨 위 제목 아래에 대결 내용을 짧게 한 줄 둔다. 규칙 줄은 그대로 두고, 판 높이도 늘지 않는다
   function banner() {
     if (!HAS_DOM) return;
-    const r = document.querySelector('.wrap > .rule, .rule'); if (!r) return;
-    if (ruleSaved === null) ruleSaved = r.innerHTML;
+    const bar = document.querySelector('.topbar'), rule = document.querySelector('.rule:not(.stdg-vs)');
     const on = cur && cur.kind !== 'free';
-    r.classList.toggle('stdg-vs', !!on);
-    if (!on) { r.innerHTML = ruleSaved; return; }
+    let r = document.querySelector('.stdg-vs');
+    if (bar) bar.classList.toggle('stdg-hasvs', !!on);
+    if (!on) { if (r) r.remove(); return; }
+    if (!r) {
+      r = document.createElement('p'); r.className = 'rule stdg-vs'; r.setAttribute('aria-live', 'polite');
+      if (bar) bar.appendChild(r); else if (rule) rule.before(r); else return;
+    }
+    const say = (short, full) => { r.textContent = short; r.title = full; r.setAttribute('aria-label', full); };
     const u = lastUnit();
     if (CH.room) {
       const room = roomGet(CH.room), rows = (room && room.rows) || [], top = rows[0];
-      r.textContent = '대결방 ' + CH.room + ' · ' + (top ? '1위 ' + top[0] + ' ' + fmt(top[1]) + u + ' (' + rows.length + '명)' : '아직 기록이 없다') + '. 같은 판이다.';
+      say('대결방 ' + CH.room + ' · ' + (top ? '1위 ' + top[0] + ' ' + fmt(top[1]) + u : '아직 기록 없음'),
+        '대결방 ' + CH.room + ' · ' + (top ? '1위 ' + top[0] + ' ' + fmt(top[1]) + u + ' (' + rows.length + '명)' : '아직 기록이 없다') + '. 같은 판이다.');
       return;
     }
     const who = CH.by ? CH.by + '님' : '친구';
-    r.textContent = CH.target !== null
-      ? who + '의 ' + fmt(CH.target) + u + '에 도전 중이다. ' + (cur.kind === 'day' ? '오늘의 대결 판이다.' : '같은 판이다.')
-      : cur.kind === 'day' ? '오늘의 대결: 오늘은 모두 같은 판이다.' : who + '와 같은 판이다.';
+    if (CH.target !== null) say(who + '의 ' + fmt(CH.target) + u + '에 도전 중이다', who + '의 ' + fmt(CH.target) + u + '에 도전 중이다. ' + (cur.kind === 'day' ? '오늘의 대결 판이다.' : '같은 판이다.'));
+    else if (cur.kind === 'day') say('오늘의 대결 판', '오늘의 대결: 오늘은 모두 같은 판이다.');
+    else say(who + '와 같은 판', who + '와 같은 판이다.');
   }
   function lastUnit() { return (CH && CH.unit) || get().unit || '점'; }
   function tableText(room, me, u, max) {
     const rows = (room && room.rows) || [], lines = [];
-    rows.forEach((r, i) => { if (i < max || r[0] === me) lines.push((i + 1) + '위 ' + r[0] + ' ' + fmt(r[1]) + u + (r[0] === me ? ' ← 나' : '')); });
+    rows.forEach((r, i) => { if (i < max || r[0] === me) lines.push((i + 1) + '위 ' + r[0] + ' ' + fmt(r[1]) + u + (r[0] === me && r[0] !== '나' ? ' ← 나' : '')); });
     return lines.join('\n');
   }
   function resultLine(r) {
@@ -277,7 +282,7 @@
   }
   function resultFrame(el) {
     const ex = el.querySelector('.stdg-extra'), foot = el.querySelector('.stdg-foot');
-    const line = recordLine(el.querySelector('p').textContent);
+    const line = recordLine(el.querySelector('h2').textContent + ' ' + el.querySelector('p').textContent);
     if (line) { const div = document.createElement('div'); div.className = 'stdg-rec'; div.textContent = line; ex.prepend(div); }
     if (!/\/games\/[^/]+\//.test(location.pathname)) return;
     const o = openGet(), me = slugNow(), now = Date.now();
@@ -315,6 +320,7 @@
     return c;
   }
   function labelCanvases() {
+    const wrap = document.querySelector('.wrap'); if (wrap && !document.querySelector('main, [role="main"]')) wrap.setAttribute('role', 'main'); // 화면 읽기 프로그램의 '본문으로 가기'
     document.querySelectorAll('canvas').forEach(c => {
       if (c.width < 100 && c.clientWidth < 100) return;
       if (!c.getAttribute('aria-label')) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', gameName() + ' 판. 규칙은 위에, 하는 법은 아래 도움말에 있다.'); }
@@ -412,7 +418,7 @@
       const m = String(c).trim().match(/^#([0-9a-f]{6}|[0-9a-f]{3})$/i), r = String(c).match(/\d+(\.\d+)?/g);
       let v = m ? (m[1].length === 3 ? m[1].split('').map(x => parseInt(x + x, 16)) : [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16))) : r ? r.slice(0, 3).map(Number) : [128, 128, 128];
       const L = v.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }), Y = 0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2];
-      return (1.05 / (Y + 0.05)) >= ((Y + 0.05) / 0.05) ? '#fff' : '#1a1c1f';
+      return (1.05 / (Y + 0.05)) >= ((Y + 0.05) / 0.05) ? '#fff' : '#000';
     },
     init(s) {
       slug = s;
@@ -533,7 +539,7 @@
       (buttons && buttons.length ? buttons : [{ label: '닫기', primary: true }]).forEach(b => {
         const btn = document.createElement('button');
         btn.className = 'btn' + (b.primary ? ' primary' : '');
-        btn.textContent = b.label;
+        btn.textContent = isResult && b.label === '다시' ? '새 판' : b.label; // 결과 화면에서는 '같은 판 다시'와 헷갈리지 않게
         btn.onclick = () => { if (!b.keep) STDG.hideOverlay(); if (b.onClick) b.onClick(); }; // keep: 누르고도 창을 둔다
         box.appendChild(btn);
       });

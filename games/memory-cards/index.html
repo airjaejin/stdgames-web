@@ -179,6 +179,7 @@ function newGame() {
     b.className = 'mcard'; b.setAttribute('aria-label', '카드 ' + (i + 1));
     b.innerHTML = '<div class="in"><div class="b"></div><div class="f"><svg viewBox="0 0 100 100" style="fill:var(--c' + sh.c + ')">' + sh.s + '</svg></div></div>';
     b.addEventListener('pointerdown', e => { e.preventDefault(); onTap(i); });
+    b.addEventListener('click', e => { if (e.detail === 0) onTap(i); }); // 키보드(Enter·Space)로 누른 것
     gridEl.appendChild(b);
     return b;
   });
