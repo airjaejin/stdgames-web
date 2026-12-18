@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>다섯 줄 맞추기 · STDGames</title>
 <meta name="claude:search" content="다섯 줄 맞추기: 생각하는 퍼즐. 규칙: 공을 옮겨 같은 색 다섯 개를 한 줄로 만들면 사라진다. 옮길 때마다 공이 늘어난다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<!-- og -->
+<meta name="description" content="공을 옮겨 같은 색 다섯 개를 한 줄로 만들면 사라진다. 옮길 때마다 공이 늘어난다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STDGames">
+<meta property="og:title" content="다섯 줄 맞추기 · STDGames">
+<meta property="og:description" content="공을 옮겨 같은 색 다섯 개를 한 줄로 만들면 사라진다. 옮길 때마다 공이 늘어난다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/five-lines/index.html">
+<meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/five-lines/og.jpg">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="540">
+<meta name="twitter:card" content="summary">
+<!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
   .rule { word-break: keep-all; }
@@ -135,7 +147,7 @@ function bestVal() { const b = STDG.stats().best; return b == null ? '-' : b; }
 function hud() {
   $('score').textContent = score;
   $('best').textContent = bestVal();
-  $('nexts').innerHTML = next.map(c => '<i class="' + (c === 3 ? 'dk' : '') + '" style="background:' + colors.ball[c] + '" aria-label="' + CNAME[c] + '">' + GLY[c] + '</i>').join('');
+  $('nexts').innerHTML = next.map(c => '<i style="background:' + colors.ball[c] + ';color:' + STDG.inkOn(colors.ball[c]) + '" aria-label="' + CNAME[c] + '">' + GLY[c] + '</i>').join('');
   const ph = $('phase');
   ph.textContent = why || (over ? '' : sel >= 0 ? '옮길 빈 칸을 누르세요' : '옮길 공을 누르세요');
   ph.classList.toggle('why', !!why);
@@ -309,7 +321,7 @@ function ball(cx, cy, r, col) {
 }
 // 색마다 다른 무늬 (색을 가리기 어려운 사람용)
 function mark(c, x, y, s) {
-  ctx.fillStyle = ctx.strokeStyle = c === 3 ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.8)'; ctx.lineWidth = s * 0.4;
+  ctx.fillStyle = ctx.strokeStyle = STDG.inkOn(colors.ball[c]) === '#fff' ? 'rgba(255,255,255,.85)' : 'rgba(0,0,0,.6)'; ctx.lineWidth = s * 0.4;
   ctx.beginPath();
   if (c === 0) { ctx.arc(x, y, s * 0.55, 0, 7); ctx.fill(); }
   else if (c === 1) ctx.fillRect(x - s * 0.5, y - s * 0.5, s, s);

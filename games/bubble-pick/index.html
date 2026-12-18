@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>구슬 골라 쏘기 · STDGames</title>
 <meta name="claude:search" content="구슬 골라 쏘기: 손 빠르기 아케이드. 규칙: 쏠 구슬의 색을 직접 골라 같은 색 셋 이상을 맞춰 터뜨린다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<!-- og -->
+<meta name="description" content="쏠 구슬의 색을 직접 골라 같은 색 셋 이상을 맞춰 터뜨린다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STDGames">
+<meta property="og:title" content="구슬 골라 쏘기 · STDGames">
+<meta property="og:description" content="쏠 구슬의 색을 직접 골라 같은 색 셋 이상을 맞춰 터뜨린다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/bubble-pick/index.html">
+<meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/bubble-pick/og.jpg">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="540">
+<meta name="twitter:card" content="summary">
+<!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
   .hud .stat { min-width: 64px; }
@@ -216,7 +228,6 @@ const $ = id => document.getElementById(id);
 const cv = $('cv'), area = $('area'), ctx = cv.getContext('2d');
 const HUES = ['#ee6352', '#22a699', '#f2b134', '#7b5ccf', '#5ea73c', '#3c86d6'];
 const GLYPH = ['●', '○', '◆', '▲', '✚', '▬'];
-const DARKGLYPH = [false, true, true, false, true, false]; // 밝은 색 단추에는 검은 무늬 (어두운 화면에서도 잘 보이게)
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let C = {}, S = 1, CW = 300, CH = 400, dirty = true, st = null, sel = 0, aim = Math.PI / 2, aiming = false, flying = null;
 let parts = [], pops = [], wob = [], shake = 0, slide = 0, time = 0, dead = false;
@@ -258,7 +269,7 @@ function buildPalette(gain) {
   BP.present(st).forEach((k, i) => {
     const btn = document.createElement('button');
     btn.className = (k === sel ? 'on' : '') + (st.ammo[k] <= 0 ? ' empty' : '') + (gain && gain[k] ? ' gain' : '');
-    btn.innerHTML = '<span class="dot' + (DARKGLYPH[k] ? ' dk' : '') + '" style="background:' + HUES[k] + '">' + GLYPH[k] + '</span><b>' + st.ammo[k] + '</b>';
+    btn.innerHTML = '<span class="dot" style="background:' + HUES[k] + ';color:' + STDG.inkOn(HUES[k]) + '">' + GLYPH[k] + '</span><b>' + st.ammo[k] + '</b>';
     btn.setAttribute('aria-label', (i + 1) + '번 색, 남은 구슬 ' + st.ammo[k]);
     btn.addEventListener('pointerdown', e => { e.preventDefault(); pick(k); });
     pal.appendChild(btn);

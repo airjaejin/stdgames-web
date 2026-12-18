@@ -158,14 +158,25 @@
   }
   function myName(room) { return (room && room.me) || nickNow() || '나'; }
   function leader(room, me) { return room && (room.rows || []).find(r => r[0] !== me) || null; }
-  let overlayEl = null, toastEl = null, toastTimer = null, lastFocus = null;
+  let overlayEl = null, toastEl = null, toastTimer = null, lastFocus = null, onEsc = null, resultSaved = null;
   function ensureOverlay() {
     if (overlayEl) return overlayEl;
     overlayEl = document.createElement('div');
     overlayEl.className = 'overlay';
     overlayEl.setAttribute('role', 'dialog'); overlayEl.setAttribute('aria-modal', 'true'); overlayEl.setAttribute('aria-labelledby', 'stdgOvT');
-    overlayEl.innerHTML = '<div class="card"><h2 id="stdgOvT"></h2><p></p><div class="stdg-extra"></div><div class="controls" style="margin:0"></div></div>';
+    overlayEl.setAttribute('aria-describedby', 'stdgOvP');
+    overlayEl.innerHTML = '<div class="card"><h2 id="stdgOvT"></h2><p id="stdgOvP"></p><div class="stdg-extra"></div><div class="controls" style="margin:0"></div><div class="stdg-foot"></div></div>';
     document.body.appendChild(overlayEl);
+    // Esc 는 닫기, Tab 은 대화상자 안에서만 돈다
+    overlayEl.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const f = onEsc; STDG.hideOverlay(); if (f) f(); return; }
+      if (e.key !== 'Tab') return;
+      const all = [...overlayEl.querySelectorAll('button, a[href], input, textarea, select, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null);
+      if (!all.length) return;
+      const a = all[0], z = all[all.length - 1];
+      if (e.shiftKey && (document.activeElement === a || !overlayEl.contains(document.activeElement))) { e.preventDefault(); z.focus(); }
+      else if (!e.shiftKey && (document.activeElement === z || !overlayEl.contains(document.activeElement))) { e.preventDefault(); a.focus(); }
+    });
     return overlayEl;
   }
   function gameName() { const h = HAS_DOM && document.querySelector('.topbar h1'); return (h && h.textContent.trim()) || (HAS_DOM ? document.title.split(' · ')[0] : ''); }
@@ -236,6 +247,25 @@
       add('결과 공유', () => STDG.share(el.querySelector('h2').textContent + (p.textContent ? '\n' + p.textContent : '')));
     }
   }
+  // 결과 화면 공통 줄: 기록, 최고와 그 방향, 새 최고, 끝낸 판 수
+  function recordLine(pText) {
+    const r = lastResult; if (!r) return '';
+    const d = get(), u = d.bestUnit || r.unit || d.unit || '', parts = [];
+    if (r.score !== null && r.score !== undefined) {
+      if (!pText.includes(fmt(r.score))) parts.push('이번 ' + fmt(r.score) + (r.unit || ''));
+      if (d.best !== null && d.best !== undefined && !(d.best === 0 && d.dir !== 'low')) parts.push('최고 ' + fmt(d.best) + u + ' (' + (d.dir === 'low' ? '낮을수록' : '높을수록') + ' 좋다)');
+      if (Date.now() - lastBestAt < 8000 && !pText.includes('최고')) parts.unshift('새 최고 기록!');
+    }
+    parts.push('끝낸 판 ' + d.finishes + '번');
+    return parts.join(' · ');
+  }
+  function resultFrame(el) {
+    const ex = el.querySelector('.stdg-extra'), foot = el.querySelector('.stdg-foot');
+    const line = recordLine(el.querySelector('p').textContent);
+    if (line) { const div = document.createElement('div'); div.className = 'stdg-rec'; div.textContent = line; ex.prepend(div); }
+    if (/\/games\/[^/]+\//.test(location.pathname)) foot.innerHTML = '<a class="stdg-back" href="../../index.html">다른 게임 고르기</a>';
+  }
+
   // 결과 그림 (정사각 1080) : 게임 이름, 기록, 날짜, 도전 문구
   function cardImage(r, nick, code) {
     const c = document.createElement('canvas'); c.width = c.height = 1080; const g = c.getContext('2d');
@@ -260,7 +290,7 @@
       if (!c.getAttribute('aria-label')) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', gameName() + ' 판. 규칙은 위에, 하는 법은 아래 도움말에 있다.'); }
     });
     // 판정·안내 줄이 바뀌면 화면 읽기 프로그램이 읽어 준다
-    document.querySelectorAll('#msg, .msg, #status, .status, #note, #info').forEach(e => { if (!e.closest('[aria-live]') && !e.querySelector('[aria-live]')) e.setAttribute('aria-live', 'polite'); });
+    document.querySelectorAll('#msg, .msg, #status, .status, #note, #info, #verdict, #why, #exp, #phase, #turninfo, #turnTo, #tip, #modeLine, #trapped, #solved, #sayNo, #sayGo, #chipText, #fb').forEach(e => { if (!e.closest('[aria-live]') && !e.querySelector('[aria-live]')) e.setAttribute('aria-live', 'polite'); });
   }
   if (HAS_DOM) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', labelCanvases); else setTimeout(labelCanvases, 0); }
 
@@ -317,7 +347,7 @@
     });
     cv.addEventListener('focus', () => { if (cv.matches(':focus-visible')) on = true; place(); });
     cv.addEventListener('blur', () => { box.style.display = 'none'; });
-    cv.addEventListener('pointerdown', () => { on = false; box.style.display = 'none'; });
+    cv.addEventListener('pointerdown', e => { if (!e.isTrusted) return; on = false; box.style.display = 'none'; }); // 키보드가 보낸 가짜 누름은 커서를 끄지 않는다
     window.addEventListener('resize', later); window.addEventListener('scroll', later, { passive: true });
     // 아무것도 고르지 않은 채 방향키를 누르면 판으로 간다
     document.addEventListener('keydown', e => {
@@ -331,13 +361,22 @@
     cv.setAttribute('aria-label', lab.replace(/ 규칙은.*$/, '') + ' 방향키로 칸을 고르고 Enter 로 누른다.');
     const ul = document.querySelector('.help ul');
     if (ul && o.help !== false) { const li = document.createElement('li'); li.textContent = '키보드: ' + (o.help || '방향키로 칸을 고르고 Enter 나 Space 로 누른다.'); ul.appendChild(li); }
-    const api = { pos: () => [r, c], set(rr, cc) { r = rr; c = cc; place(); }, place: later, get on() { return on && document.activeElement === cv; } };
+    // send: 칸 한가운데를 누른 것처럼 포인터 사건을 보낸다 (끌기로 하는 게임을 키보드로 할 때)
+    const send = (type, rr, cc, el) => { const q = o.rect(rr, cc); if (!q) return; const b = cv.getBoundingClientRect(), sx = b.width / (cv.clientWidth || b.width) || 1; (el || cv).dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: b.left + (q.x + q.w / 2) * sx, clientY: b.top + (q.y + q.h / 2) * sx, pointerId: 1, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true })); };
+    const api = { pos: () => [r, c], set(rr, cc) { r = rr; c = cc; place(); }, place: later, send, get on() { return on && document.activeElement === cv; } };
     window.__kb = api; // 시험이 본다
     return api;
   }
 
   window.STDG = {
     kbGrid,
+    // inkOn(배경색): 그 위에 쓸 무늬 색. 흰색과 검은색 가운데 대비가 큰 쪽
+    inkOn(c) {
+      const m = String(c).trim().match(/^#([0-9a-f]{6}|[0-9a-f]{3})$/i), r = String(c).match(/\d+(\.\d+)?/g);
+      let v = m ? (m[1].length === 3 ? m[1].split('').map(x => parseInt(x + x, 16)) : [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16))) : r ? r.slice(0, 3).map(Number) : [128, 128, 128];
+      const L = v.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }), Y = 0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2];
+      return (1.05 / (Y + 0.05)) >= ((Y + 0.05) / 0.05) ? '#fff' : '#1a1c1f';
+    },
     init(s) {
       slug = s;
       const d = get();
@@ -361,7 +400,7 @@
       d.last = Date.now();
       save(d);
       lastFinish = Date.now(); lastResult = r;
-      if (overlayEl && overlayEl.classList.contains('show')) { addRoundButtons(overlayEl.querySelector('.controls')); lastFinish = 0; }
+      if (overlayEl && overlayEl.classList.contains('show') && !overlayEl.querySelector('.stdg-rec')) { const ov = overlayEl; resultSaved = [ov.querySelector('h2').textContent, ov.querySelector('p').textContent, null]; addRoundButtons(ov.querySelector('.controls')); resultFrame(ov); lastFinish = 0; }
     },
     best(value, dir, unit) {
       const d = get();
@@ -393,13 +432,14 @@
     sendChallenge() {
       const r = lastResult; if (!r || !cur) return;
       const code = roomCode(), inRoom = cur.kind !== 'free' && !!code, room0 = code ? roomGet(code) : null;
+      const saved = resultSaved, back = () => { if (saved) { STDG.overlay(saved[0], saved[1], saved[2] || [{ label: '닫기', primary: true }], { result: true }); } };
       STDG.overlay(inRoom ? '기록표 보내기' : '친구 부르기', code
         ? '친구가 링크를 누르거나 첫 화면에 방 코드를 넣으면 같은 판에서 겨룬다. 기록표가 링크에 실려 오가며 쌓인다. 기록표에 적힐 내 이름을 적는다.'
         : '친구가 같은 판으로 ' + fmt(r.score) + r.unit + '에 도전한다. 링크에 적힐 내 이름을 적는다.', [
-        { label: '링크 보내기', primary: true, onClick: () => go(false) },
-        { label: '그림으로 저장', onClick: () => go(true) },
-        { label: '닫기' },
-      ]);
+        { label: '링크 보내기', primary: true, onClick: () => go(false).then(back) },
+        { label: '그림으로 저장', onClick: () => go(true).then(back) },
+        { label: '결과로 돌아가기', onClick: back },
+      ], { onEsc: back, keepResult: true });
       const ex = overlayEl.querySelector('.stdg-extra');
       ex.innerHTML = (code ? '<div class="stdg-code" aria-label="방 코드"></div>' : '') + '<input class="stdg-nick" maxlength="12" placeholder="내 이름 (별명)" aria-label="내 이름">';
       if (code) ex.querySelector('.stdg-code').textContent = '방 코드 ' + code;
@@ -440,21 +480,25 @@
       url(code) { const rm = decodeRoom(code); if (!rm) return null; const room = roomGet(rm.code); return 'games/' + rm.slug + '/index.html?room=' + rm.code + (room && room.rows && room.rows.length ? '&r=' + encodeURIComponent(rowsStr(room.rows)) + (room.d === 'low' ? '&d=l' : '') + (room.u ? '&u=' + encodeURIComponent(room.u) : '') : ''); },
     },
 
-    overlay(title, text, buttons) {
+    overlay(title, text, buttons, opt) {
       const el = ensureOverlay();
       el.querySelector('h2').textContent = title;
       el.querySelector('p').textContent = text || '';
       el.querySelector('.stdg-extra').innerHTML = '';
+      el.querySelector('.stdg-foot').innerHTML = '';
+      onEsc = (opt && opt.onEsc) || null;
+      const isResult = (opt && opt.result) || Date.now() - lastFinish < 5000;
+      resultSaved = isResult ? [title, text, buttons] : (opt && opt.keepResult ? resultSaved : null);
       const box = el.querySelector('.controls');
       box.innerHTML = '';
       (buttons && buttons.length ? buttons : [{ label: '닫기', primary: true }]).forEach(b => {
         const btn = document.createElement('button');
         btn.className = 'btn' + (b.primary ? ' primary' : '');
         btn.textContent = b.label;
-        btn.onclick = () => { STDG.hideOverlay(); if (b.onClick) b.onClick(); };
+        btn.onclick = () => { if (!b.keep) STDG.hideOverlay(); if (b.onClick) b.onClick(); }; // keep: 누르고도 창을 둔다
         box.appendChild(btn);
       });
-      if (Date.now() - lastFinish < 5000) { addRoundButtons(box); lastFinish = 0; } // 판이 끝난 뒤 처음 뜨는 알림에만
+      if (isResult) { addRoundButtons(box); resultFrame(el); lastFinish = 0; } // 판이 끝난 뒤 처음 뜨는 알림에만
       if (!el.classList.contains('show')) lastFocus = document.activeElement;
       el.classList.add('show');
       const first = box.querySelector('.btn.primary') || box.querySelector('.btn');

@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>섬 다리 잇기 · STDGames</title>
 <meta name="claude:search" content="섬 다리 잇기: 생각하는 퍼즐. 규칙: 섬의 숫자만큼 다리를 놓아 모든 섬을 잇는다. 다리는 겹치지 않는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<!-- og -->
+<meta name="description" content="섬의 숫자만큼 다리를 놓아 모든 섬을 잇는다. 다리는 겹치지 않는다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STDGames">
+<meta property="og:title" content="섬 다리 잇기 · STDGames">
+<meta property="og:description" content="섬의 숫자만큼 다리를 놓아 모든 섬을 잇는다. 다리는 겹치지 않는다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/island-bridge/index.html">
+<meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/island-bridge/og.jpg">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="540">
+<meta name="twitter:card" content="summary">
+<!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
   .rule { margin-bottom: 6px; }
@@ -432,6 +444,26 @@ cv.addEventListener('pointerup', () => {
   draw();
 });
 cv.addEventListener('pointercancel', () => { drag = null; draw(); });
+// 키보드: 섬에서 Enter 로 고르고, 방향키를 누를 때마다 그쪽 다리가 하나, 둘, 없음으로 바뀐다. Enter 나 Esc 로 그만둔다
+let kbIsland = -1;
+STDG.kbGrid(cv, { rows: () => G ? G.N : 1, cols: () => G ? G.N : 1,
+  rect: (r, c) => { if (!G) return null; const s = cv.clientWidth / G.N; return { x: c * s, y: r * s, w: s, h: s }; },
+  move: (r, c, dr, dc) => {
+    if (kbIsland < 0 || !G || G.done) return false;
+    const k = edgeFrom(kbIsland, dc, dr);
+    if (k === undefined) STDG.toast('그쪽에는 다리를 놓을 섬이 없다'); else cycle(k);
+    return true;
+  },
+  act: (r, c) => {
+    if (!G || G.done) return;
+    if (kbIsland >= 0) { kbIsland = -1; msgEl.textContent = ''; return; }
+    const i = G.B.at[r * G.N + c];
+    if (i >= 0) { kbIsland = i; msgEl.textContent = '섬을 골랐다. 방향키로 다리를 놓는다. Enter 로 그만둔다.'; return; }
+    const k = edgeAtCell(r, c); if (k !== undefined) cycle(k);
+  },
+  keys: { Escape: () => { kbIsland = -1; msgEl.textContent = ''; } },
+  help: '방향키로 섬을 고르고 Enter 를 누른 뒤, 방향키를 누를 때마다 그쪽 다리가 하나, 둘, 없음으로 바뀐다. Enter 로 그만둔다.' });
+cv.addEventListener('blur', () => { kbIsland = -1; });
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { undo(); e.preventDefault(); } else if (!e.ctrlKey && !e.metaKey && (e.key === 'h' || e.key === 'H')) hint(); });
 document.getElementById('hintBtn').onclick = hint;
 document.getElementById('undoBtn').onclick = undo;

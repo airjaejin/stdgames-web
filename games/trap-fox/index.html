@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>여우 가두기 · STDGames</title>
 <meta name="claude:search" content="여우 가두기: 생각하는 퍼즐. 규칙: 칸을 하나씩 막아, 가장자리로 도망가는 여우를 가둔다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<!-- og -->
+<meta name="description" content="칸을 하나씩 막아, 가장자리로 도망가는 여우를 가둔다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STDGames">
+<meta property="og:title" content="여우 가두기 · STDGames">
+<meta property="og:description" content="칸을 하나씩 막아, 가장자리로 도망가는 여우를 가둔다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/trap-fox/index.html">
+<meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/trap-fox/og.jpg">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="540">
+<meta name="twitter:card" content="summary">
+<!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
   .rule { margin-bottom: 6px; }
@@ -372,6 +384,10 @@ if (typeof module !== 'undefined') module.exports = Fox;
   cv.addEventListener('pointerdown', function (e) { e.preventDefault(); tap(cellAt(e)); });
   cv.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; var i = cellAt(e); if (i !== hover) { hover = i; draw(); } });
   cv.addEventListener('pointerleave', function () { hover = -1; draw(); });
+  // 키보드: 방향키로 칸을 고르고 Enter 로 막는다 (홀수 줄은 반 칸 밀려 있다)
+  STDG.kbGrid(cv, { rows: function () { return N; }, cols: function () { return N; },
+    rect: function (r, c) { var p = centerRC(r, c), w = SQ3 * R; return { x: p[0] - w / 2, y: p[1] - R, w: w, h: 2 * R }; },
+    act: function (r, c) { tap(r * N + c); } });
   $('newBtn').onclick = newGame; $('againBtn').onclick = newGame; $('hintBtn').onclick = hint;
   document.addEventListener('keydown', function (e) { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'h' || e.key === 'H') hint(); else if (e.key === 'n' || e.key === 'N') newGame(); });
   newGame(); resize();

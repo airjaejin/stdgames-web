@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>방 고리 · STDGames</title>
 <meta name="claude:search" content="방 고리: 생각하는 퍼즐. 규칙: 방마다 한 번씩 들르는 고리 하나를 그린다. 숫자는 그 방에서 지나는 칸 수. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<!-- og -->
+<meta name="description" content="방마다 한 번씩 들르는 고리 하나를 그린다. 숫자는 그 방에서 지나는 칸 수. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STDGames">
+<meta property="og:title" content="방 고리 · STDGames">
+<meta property="og:description" content="방마다 한 번씩 들르는 고리 하나를 그린다. 숫자는 그 방에서 지나는 칸 수. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/room-loop/index.html">
+<meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/room-loop/og.jpg">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="540">
+<meta name="twitter:card" content="summary">
+<!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
   .sizes { display: flex; justify-content: center; margin: 0 0 6px; }
@@ -486,7 +498,7 @@ function cellAt(e) {
 cv.addEventListener('pointerdown', e => {
   if (done) return;
   const v = cellAt(e); if (v < 0) return;
-  cv.setPointerCapture(e.pointerId);
+  try { cv.setPointerCapture(e.pointerId); } catch (er) {}
   drag = { cur: v, start: v, mode: 0, moved: false, before: { edges: new Set(edges), xs: new Set(xs) } };
 });
 cv.addEventListener('pointermove', e => {
@@ -522,6 +534,17 @@ function up() {
 }
 cv.addEventListener('pointerup', up);
 cv.addEventListener('pointercancel', up);
+// 키보드: Enter 로 펜을 내리고, 방향키로 선을 긋거나 지운다. 다시 Enter 로 펜을 든다. 펜을 내렸다 바로 들면 × 표
+const kb = STDG.kbGrid(cv, { rows: () => puz.n, cols: () => puz.n,
+  rect: (r, c) => ({ x: 4 + c * cell, y: 4 + r * cell, w: cell, h: cell }),
+  move: (r, c, dr, dc) => {
+    if (!drag) return false;
+    const r2 = r + dr, c2 = c + dc; if (r2 < 0 || c2 < 0 || r2 >= puz.n || c2 >= puz.n) return true;
+    kb.send('pointermove', r2, c2); kb.set(r2, c2); return true;
+  },
+  act: (r, c) => { if (drag) kb.send('pointerup', r, c); else if (!done) kb.send('pointerdown', r, c); },
+  keys: { Escape: (r, c) => { if (drag) kb.send('pointerup', r, c); } },
+  help: '방향키로 칸을 고르고 Enter 로 펜을 내린다. 방향키로 선을 긋거나 지우고 Enter 로 펜을 든다. 펜을 내렸다 바로 들면 × 표다.' });
 
 $('newBtn').onclick = newGame;
 $('hintBtn').onclick = hint;

@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>지뢰밭 건너기 · STDGames</title>
 <meta name="claude:search" content="지뢰밭 건너기: 생각하는 퍼즐. 규칙: 숫자를 보고 지뢰를 피해 출구까지 간다. 지나온 칸은 무너져 돌아갈 수 없다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<!-- og -->
+<meta name="description" content="숫자를 보고 지뢰를 피해 출구까지 간다. 지나온 칸은 무너져 돌아갈 수 없다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STDGames">
+<meta property="og:title" content="지뢰밭 건너기 · STDGames">
+<meta property="og:description" content="숫자를 보고 지뢰를 피해 출구까지 간다. 지나온 칸은 무너져 돌아갈 수 없다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/mine-path/index.html">
+<meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/mine-path/og.jpg">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="540">
+<meta name="twitter:card" content="summary">
+<!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
   /* 작은 폰(375×667)에서도 판과 단추가 한 화면에 들어오게 위쪽을 조인다 */
@@ -697,7 +709,7 @@ function draw() {
     else if (me && a !== d.e) s += `<rect class="o" ${rc} rx="5"/>`;
     else {
       const red = G.hit[a] === 1; s += `<rect class="t" ${rc} rx="7"${red ? ' style="fill:var(--boom)"' : ''}/>`; if (!red) s += `<rect class="t2" x="${x + 4}" y="${y + 3.5}" width="${c - 8}" height="${c * .13}" rx="${c * .065}"/>`;
-      if (a === d.e) s += `<path d="M${cx - c * .19} ${y + c * .56}V${y + c * .31}a${c * .19} ${c * .19} 0 0 1 ${c * .38} 0V${y + c * .56}Z" style="fill:var(--doorin);stroke:var(--door);stroke-width:${Math.max(3, c * .06)};stroke-linejoin:round"/><text x="${cx}" y="${y + c * .57 + Math.max(15, c * .28)}" font-size="${Math.max(12, c * .21)}" style="fill:var(--ink);font-weight:700;text-anchor:middle">출구</text>`;
+      if (a === d.e) s += `<path d="M${cx - c * .19} ${y + c * .56}V${y + c * .31}a${c * .19} ${c * .19} 0 0 1 ${c * .38} 0V${y + c * .56}Z" style="fill:var(--doorin);stroke:var(--door);stroke-width:${Math.max(3, c * .06)};stroke-linejoin:round"/><text x="${cx}" y="${y + c * .57 + Math.max(15, c * .28)}" font-size="${Math.max(13, c * .21)}" style="fill:var(--ink);font-weight:700;text-anchor:middle">출구</text>`;
       else if (seen && !mine) s += `<rect class="ps" x="${cx - 2}" y="${cy + c * .2}" width="4" height="${c * .24}" rx="1.5"/><rect class="pl${d.sign[a] ? '' : ' mem'}" x="${cx - c * .29}" y="${cy - c * .31}" width="${c * .58}" height="${c * .52}" rx="${c * .1}"/>` + num(d.n[a], cx, cy - c * .05, c * .42, `fill:var(--nl${Math.min(d.n[a], 8)})`);
       if (G.hit[a] || (G.done === 1 && mine)) s += `<g${G.hit[a] ? '' : ' opacity=".62"'}>${mineArt(cx, cy, c * .21)}</g>`; else if (G.flag[a]) s += `<g class="${fx && fx.k === 'flag' && fx.c === a && !calm() ? 'new' : ''}">${flagArt(cx + 1, cy, c * .26)}</g>`;
     }

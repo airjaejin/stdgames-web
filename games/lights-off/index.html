@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>불 끄기 · STDGames</title>
 <meta name="claude:search" content="불 끄기: 생각하는 퍼즐. 규칙: 칸을 누르면 그 칸과 이웃이 뒤집힌다. 불을 모두 끈다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<!-- og -->
+<meta name="description" content="칸을 누르면 그 칸과 이웃이 뒤집힌다. 불을 모두 끈다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STDGames">
+<meta property="og:title" content="불 끄기 · STDGames">
+<meta property="og:description" content="칸을 누르면 그 칸과 이웃이 뒤집힌다. 불을 모두 끈다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/lights-off/index.html">
+<meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/lights-off/og.jpg">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="540">
+<meta name="twitter:card" content="summary">
+<!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
   /* 네 칸이 375px 한 줄에 들도록: 숫자가 늘어도 줄이 바뀌어 판이 밀리지 않게 */
@@ -257,6 +269,10 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'h' || e.key === 'H') hint();
 });
 document.getElementById('undoBtn').onclick = undo;
+// 키보드: 방향키로 칸을 고르고 Enter 로 누른다
+const kb = STDG.kbGrid(cv, { rows: () => LV ? LV.N : 1, cols: () => LV ? LV.N : 1,
+  rect: (r, c) => { if (!LV) return null; const s = cv.clientWidth / LV.N; return { x: c * s, y: r * s, w: s, h: s }; },
+  act: (r, c) => kb.send('pointerdown', r, c) });
 document.getElementById('hintBtn').onclick = hint;
 document.getElementById('prevBtn').onclick = () => loadLevel(LV.L - 1);
 document.getElementById('nextBtn').onclick = () => { if (LV.L <= cleared()) loadLevel(LV.L + 1); };
