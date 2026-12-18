@@ -17,9 +17,10 @@
   .log.four { grid-template-rows: repeat(4, 40px); }
   .row { display: flex; align-items: center; gap: 6px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--panel); padding: 0 8px; font-size: 14px; color: inherit; min-width: 0; text-align: left; font-family: inherit; }
   button.row { cursor: pointer; touch-action: manipulation; }
+  .row .hint { font-size: 13px; white-space: nowrap; overflow: hidden; }
   .row.empty { border-style: dashed; background: transparent; color: var(--muted); } .row i { font-style: normal; font-size: 13px; color: var(--muted); width: 14px; flex: none; text-align: center; }
-  .row b { font-size: 18px; letter-spacing: 2px; font-variant-numeric: tabular-nums; } .row u { text-decoration: none; margin-left: auto; display: flex; gap: 3px; }
-  .chip { font-size: 13px; font-weight: 700; border-radius: 6px; padding: 1px 5px; border: 1.5px solid transparent; white-space: nowrap; }
+  .row b { font-size: 18px; letter-spacing: 2px; font-variant-numeric: tabular-nums; } .row u { text-decoration: none; margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+  .chip { font-size: 13px; line-height: 15px; font-weight: 700; border-radius: 6px; padding: 0 4px; border: 1.5px solid transparent; white-space: nowrap; }
   .chip.s { background: var(--good); color: #fff; } .chip.b { background: #f2b21b; color: #33260a; } .chip.o { border-color: var(--line); color: var(--muted); }
   .row.sus { border-color: var(--bad); border-style: solid; } .row.sus b { text-decoration: line-through; text-decoration-color: var(--bad); text-decoration-thickness: 2px; } .row.sus i { color: var(--bad); font-weight: 700; }
   .row.lie { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--panel)); } .row.win { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--panel)); }
@@ -36,6 +37,7 @@
   .think { max-width: 420px; margin: 10px auto 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; word-break: keep-all; } .think h3 { margin: 0 0 6px; font-size: 15px; } .think p { margin: 4px 0; } .think table { border-collapse: collapse; width: 100%; } .think td { padding: 3px 0; } .think td:last-child { text-align: right; font-variant-numeric: tabular-nums; } .think .zero { color: var(--muted); }
   @keyframes pop { from { transform: scale(.9); } to { transform: none; } }
   @media (prefers-reduced-motion: reduce) { .row.new { animation: none; } }
+  @media (max-width: 360px) { .row { padding: 0 5px; gap: 4px; } .row b { font-size: 16px; letter-spacing: 0; } .chip { padding: 0 3px; } }
   @media (max-height: 700px) { .rule { margin-bottom: 6px; } .fox { margin-bottom: 6px; } .fox svg { width: 52px; height: 52px; } .bubble { min-height: 50px; padding: 4px 12px; } .log { grid-template-rows: repeat(5, 40px); gap: 3px 8px; } .log.four { grid-template-rows: repeat(4, 40px); } .legend { margin: 3px 0 5px; } .pad { gap: 6px; } .pad button { height: 44px; } .slot, .entry .btn { height: 44px; min-height: 44px; } .entry { margin-bottom: 6px; } .btnrow { margin-top: 6px; } .modes { margin-bottom: 5px; } }
   [hidden] { display: none !important; }
 </style>
@@ -62,8 +64,8 @@
   <details class="help">
     <summary>하는 법</summary>
     <ul>
-      <li>숨은 수는 1부터 9까지 가운데 서로 다른 숫자 셋이다.</li>
-      <li><b>S(스트라이크)</b>는 숫자와 자리가 모두 맞은 것, <b>B(볼)</b>는 숫자만 맞고 자리가 다른 것이다. 하나도 없으면 아웃이다.</li>
+      <li>숨은 수는 1부터 9까지 가운데 서로 다른 숫자 셋이다. 0은 쓰지 않는다.</li>
+      <li><b>스트라이크</b>는 숫자와 자리가 모두 맞은 것, <b>볼</b>은 숫자만 맞고 자리가 다른 것이다. 하나도 없으면 아웃이다.</li>
       <li>여우 심판은 <b>처음 네 번의 대답 가운데 꼭 한 번</b> 거짓말을 한다. 다섯 번째부터는 모두 참말이다. 다 맞혔을 때는 속이지 않는다.</li>
       <li>의심스러운 대답을 누르면 표시가 된다. 서로 어긋나는 대답을 찾으면 어느 것이 거짓말인지 알 수 있다.</li>
       <li><b>메모</b>를 켜고 숫자를 누르면 아닌 숫자에 줄을 그어 둘 수 있다.</li>
@@ -114,7 +116,7 @@ if (typeof module !== 'undefined') module.exports = LB;
     (mood === 'wink' ? '<path d="M27 52 q7 -6 14 0" stroke="#33221a" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="66" cy="50" r="5" fill="#33221a"/><path d="M40 78 q10 9 20 0" stroke="#33221a" stroke-width="3.4" fill="none" stroke-linecap="round"/>' : mood === 'wow' ? '<circle cx="34" cy="50" r="6.5" fill="#33221a"/><circle cx="66" cy="50" r="6.5" fill="#33221a"/><circle cx="36" cy="48" r="2" fill="#fff"/><circle cx="68" cy="48" r="2" fill="#fff"/><ellipse cx="50" cy="84" rx="5" ry="4.5" fill="#33221a"/>' : '<circle cx="34" cy="50" r="5" fill="#33221a"/><circle cx="66" cy="50" r="5" fill="#33221a"/><path d="M42 80 q8 5 16 0" stroke="#33221a" stroke-width="3" fill="none" stroke-linecap="round"/>') +
     '<ellipse cx="50" cy="70" rx="6" ry="4.6" fill="#33221a"/></svg>';
   const say = (b, s, mood) => { $('say').textContent = b; $('sub').textContent = s || ''; $('face').innerHTML = fox(mood); };
-  const chips = a => a === 12 ? '<span class="chip s">3S</span>' : a === 0 ? '<span class="chip o">아웃</span>' : (a >> 2 ? '<span class="chip s">' + (a >> 2) + 'S</span>' : '') + (a & 3 ? '<span class="chip b">' + (a & 3) + 'B</span>' : '');
+  const chips = a => a === 12 ? '<span class="chip s">스트라이크 3</span>' : a === 0 ? '<span class="chip o">아웃</span>' : (a >> 2 ? '<span class="chip s">스트라이크 ' + (a >> 2) + '</span>' : '') + (a & 3 ? '<span class="chip b">볼 ' + (a & 3) + '</span>' : '');
   const iga = n => /[013678]$/.test(String(n)) ? '이' : '가';
   function newGame() {
     const rnd = STDG.rng(D.mode === 'day' ? 'lb' + STDG.todaySeed() : 'lb' + Math.random()), lies = D.mode === 'day' || D.rule === 'lie';
@@ -125,12 +127,12 @@ if (typeof module !== 'undefined') module.exports = LB;
     $('modeSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === D.mode)); $('ruleSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.r === (G.lies ? 'lie' : 'plain')));
     $('log').classList.toggle('four', G.max === 8);
     $('log').innerHTML = Array.from({ length: G.max }, (_, i) => {
-      const l = G.log[i]; if (!l) return '<div class="row empty"><i>' + (i + 1) + '</i></div>';
+      const l = G.log[i]; if (!l) return '<div class="row empty"><i>' + (i + 1) + '</i>' + (G.log.length ? '' : i === 0 ? '<span class="hint">숫자는 1~9 (0 없음)</span>' : i === Math.ceil(G.max / 2) ? '<span class="hint">서로 다른 숫자 셋</span>' : '') + '</div>';
       const can = G.lies && i < LB.LIE_IN && !G.over, cls = 'row' + (G.over && i === G.lieIdx ? ' lie' : '') + (l.a === 12 ? ' win' : '') + (!G.over && G.sus[i] ? ' sus' : '') + (i === G.log.length - 1 && !G.over ? ' new' : '');
       const inner = '<i>' + (G.sus[i] && !G.over ? '?' : i + 1) + '</i><b>' + l.g.join('') + '</b><u>' + chips(l.a) + '</u>', name = l.g.join(' ') + ', ' + LB.str(l.a);
       return can ? '<button class="' + cls + '" data-i="' + i + '" aria-pressed="' + !!G.sus[i] + '" aria-label="' + name + ', 거짓말 의심 표시">' + inner + '</button>' : '<div class="' + cls + '" aria-label="' + name + '">' + inner + '</div>';
     }).join('');
-    const n = G.log.length; $('legend').textContent = G.over ? '' : !n ? 'S 숫자와 자리가 맞음 · B 숫자만 맞음' : !G.lies ? '남은 기회 ' + (G.max - n) + '번' : n < LB.LIE_IN ? '남은 기회 ' + (G.max - n) + '번 · 의심스러운 대답을 눌러 표시' : '남은 기회 ' + (G.max - n) + '번 · 이제부터는 모두 참말';
+    const n = G.log.length; $('legend').textContent = G.over ? '' : !n ? '스트라이크: 자리까지 맞음 · 볼: 숫자만 맞음' : !G.lies ? '남은 기회 ' + (G.max - n) + '번' : n < LB.LIE_IN ? '남은 기회 ' + (G.max - n) + '번 · 의심스러운 대답을 눌러 표시' : '남은 기회 ' + (G.max - n) + '번 · 이제부터는 모두 참말';
     document.querySelectorAll('.slot').forEach((s, i) => { s.textContent = G.cur[i] || ''; s.classList.toggle('cur', i === G.at && !G.memo); s.setAttribute('aria-label', (i + 1) + '번째 자리 ' + (G.cur[i] || '비어 있음')); });
     $('ok').disabled = G.cur.includes(null);
     $('pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => '<button data-d="' + d + '" class="' + (G.cur.includes(d) ? 'used ' : '') + (G.no[d] ? 'no' : '') + '"' + (G.no[d] ? ' aria-label="' + d + ', 아닌 숫자로 표시됨"' : '') + '>' + d + '</button>').join('') + '<button class="act' + (G.memo ? ' on' : '') + '" data-d="memo" aria-pressed="' + G.memo + '">메모</button>';

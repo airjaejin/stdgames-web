@@ -226,6 +226,7 @@ function hud() {
 function commit() {
   const pth = path.slice(), lp = loop;
   path = []; loop = false; ptr = null;
+  if (pth.length === 1 && !hintPath && !over) why = '같은 색 이웃 점까지 끌어서 잇는다.'; // 눌렀다 뗀 것만으로는 아무 일도 없어서 하는 법을 알려 준다
   if (pth.length < 2 || !DC.validPath(board, pth)) { hud(); draw(); return; }
   const prevBoard = board;
   const r = play(pth, lp);

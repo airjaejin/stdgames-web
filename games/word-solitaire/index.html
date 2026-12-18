@@ -7,7 +7,7 @@
 <meta name="claude:search" content="낱말 솔리테어: 생각하는 퍼즐. 규칙: 같은 묶음의 낱말 카드를 모아, 묶음 카드 위에 모두 올린다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
-  :root { --crown: #a8690b; --crown-bg: #fff3d3; --crown-line: #dfae4a; --back-a: #4a79c9; --back-b: #3f6bb7; --well: rgba(0,0,0,.045); --face: #fff; --edge: #d5d3cc; --s0: #2f6fde; --s1: #8e4ec6; --s2: #1f8a4c; --s3: #d2600f; }
+  :root { --crown: #8f5a08; --crown-bg: #fff3d3; --crown-line: #dfae4a; --back-a: #4a79c9; --back-b: #3f6bb7; --well: rgba(0,0,0,.045); --face: #fff; --edge: #d5d3cc; --s0: #2f6fde; --s1: #8e4ec6; --s2: #1f8a4c; --s3: #d2600f; }
   @media (prefers-color-scheme: dark) { :root { --crown: #f3c558; --crown-bg: #3b311b; --crown-line: #94742a; --back-a: #3b5b93; --back-b: #334f81; --well: rgba(255,255,255,.045); --face: #30353c; --edge: #535962; --s0: #79a5f7; --s1: #c195ea; --s2: #63c48b; --s3: #f2995a; } }
   .topbar { padding: 6px 12px; }
   .rule { font-size: 13px; letter-spacing: -.2px; margin-bottom: 4px; }
@@ -40,13 +40,13 @@
   .wc .f { position: absolute; inset: 0; border-radius: 9px; background: var(--face); border: 1px solid var(--edge); box-shadow: 0 1px 2px rgba(0,0,0,.12); overflow: hidden; text-align: center; font-weight: 600; white-space: nowrap; }
   .wc .f span { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); }
   .wc.cover .f span { top: 0; transform: none; font-size: 14.5px !important; line-height: 25px; }
-  .wc.cover.w5 .f span { font-size: 12.6px !important; }
+  .wc.cover.w5 .f span { font-size: 13px !important; }
   .wc.w2 .f span { font-size: 20px; } .wc.w3 .f span { font-size: 18px; } .wc.w4 .f span { font-size: 15px; letter-spacing: -.6px; } .wc.w5 .f span { font-size: 12.5px; letter-spacing: -.7px; }
   .wc.down .f { background: repeating-linear-gradient(45deg, var(--back-a) 0 5px, var(--back-b) 5px 10px); border-color: var(--back-b); box-shadow: 0 0 0 1px var(--bg); cursor: default; }
   .wc.down .f * { display: none; }
   .wc.crown:not(.down) .f { background: var(--crown-bg); border: 2px solid var(--crown-line); color: var(--ink); }
   .wc.crown svg { position: absolute; left: 50%; top: 3px; width: 20px; height: 15px; margin-left: -10px; fill: var(--crown); }
-  .wc.crown .f span { top: 19px; bottom: 16px; transform: none; display: flex; flex-direction: column; justify-content: center; font-size: 12px; line-height: 1.16; letter-spacing: -.4px; }
+  .wc.crown .f span { top: 19px; bottom: 16px; transform: none; display: flex; flex-direction: column; justify-content: center; font-size: 13px; line-height: 1.16; letter-spacing: -.6px; }
   .wc.crown .f span.one { font-size: 15px; }
   .wc.crown em u, .wc.crown em s { text-decoration: none; }
   /* 낮은 카드: 왕관을 아래 수 옆에 둔다 */
@@ -686,11 +686,11 @@ function measure() {
   els.forEach((e, id) => {
     e.style.width = cw + 'px'; e.style.height = ch + 'px';
     const c = D.cards[id], sp = e.querySelector('span');
-    if (c.k) { const L = WS.CATS[D.cats[c.c]].card.split('/'), u = Math.max(...L.map(units)); const room = (ch - 39) / (L.length * 1.16), tight = room < 12.6;
+    if (c.k) { const L = WS.CATS[D.cats[c.c]].card.split('/'), u = Math.max(...L.map(units)); const room = (ch - 39) / (L.length * 1.16), tight = room < 13;
       // 이름이 들어갈 높이가 모자라면(tight) 왕관을 아래 수 옆으로 내려 자리를 낸다
-      e.base = 'wc crown' + (tight ? ' tight' : ''); sp.style.fontSize = Math.min(L.length === 1 ? 17 * k : 13 * k, cw * 0.85 / u, tight ? (ch - 21) / (L.length * 1.16) : room).toFixed(1) + 'px';
+      e.base = 'wc crown' + (tight ? ' tight' : ''); sp.style.fontSize = Math.max(13, Math.min(L.length === 1 ? 17 * k : 13 * k, cw * 0.85 / u, tight ? (ch - 21) / (L.length * 1.16) : room)).toFixed(1) + 'px'; // 13px 아래로는 줄이지 않는다
     }
-    else sp.style.fontSize = ([0, 22, 20, 18, 15.5, 12.6][c.w.length] * k).toFixed(1) + 'px';
+    else sp.style.fontSize = ([0, 22, 20, 18, 15.5, 13][c.w.length] * k).toFixed(1) + 'px';
   });
 }
 const colX = i => geo.x0 + i * (geo.cw + GAP), slotX = i => geo.x0 + i * (geo.sw + GAP);

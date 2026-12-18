@@ -11,7 +11,7 @@
   .seg button { padding: 0 10px; min-height: 44px; font-size: 14px; }
   .top2 .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 2px 8px; text-align: center; min-width: 58px; box-shadow: var(--shadow); }
   .top2 .stat b { display: block; font-size: 17px; line-height: 22px; font-variant-numeric: tabular-nums; }
-  .top2 .stat span { font-size: 12px; color: var(--muted); line-height: 16px; display: block; }
+  .top2 .stat span { font-size: 13px; color: var(--muted); line-height: 16px; display: block; }
   .board { display: flex; flex-direction: column; gap: 4px; }
   .grp { display: flex; gap: 4px; align-items: stretch; }
   .grp .gname { font-size: 13px; line-height: 15px; color: var(--muted); text-align: center; width: 28px; flex: none; display: flex; align-items: center; justify-content: center; word-break: keep-all; }
@@ -42,6 +42,7 @@
   .log { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 13px; min-height: 60px; max-height: 150px; overflow: auto; margin-top: 8px; }
   .log div { padding: 1px 0; border-bottom: 1px dashed var(--line); }
   .log div:last-child { border-bottom: 0; }
+  .log .empty { color: var(--muted); border-bottom: 0; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 3px; vertical-align: 0; }
   table.tb { border-collapse: collapse; font-size: 13px; width: 100%; margin-top: 8px; }
   table.tb td, table.tb th { border: 1px solid var(--line); padding: 2px 1px; text-align: center; }
@@ -56,7 +57,7 @@
 <div class="wrap">
   <p class="rule">윤목을 굴려 벼슬을 올리고 먼저 물러나면(퇴임) 이긴다.</p>
   <div class="top2">
-    <div class="seg" id="npSeg" aria-label="함께하는 사람 수"><button data-v="2">2명</button><button data-v="3">3명</button><button data-v="4">4명</button></div>
+    <div class="seg" id="npSeg" aria-label="함께하는 사람 수 (나를 넣어)"><button data-v="2">2명</button><button data-v="3">3명</button><button data-v="4">4명</button></div>
     <div class="stat"><b id="hThrows">0</b><span>던짐</span></div>
     <div class="stat"><b id="hBest">-</b><span>최고</span></div>
   </div>
@@ -76,6 +77,7 @@
       <li>대체로 높은 눈일수록 크게 오르고, <b>도</b>가 나오면 떨어지거나 <b>파직</b>됩니다. 파직되면 한 번 쉬고, 다음 차례에 던진 눈에 따라 다시 벼슬을 받습니다(도면 파직 그대로).</li>
       <li>좌의정·영의정에서 도가 나오면 <b>사약</b>을 받고 판에서 빠집니다. 높을수록 위험합니다.</li>
       <li><b>퇴임</b>(봉조하)에 먼저 닿는 사람이 이깁니다. 모두 사약을 받으면 이긴 사람이 없습니다.</li>
+      <li>위의 2명·3명·4명은 나를 넣은 사람 수다. 처음은 2명(나와 컴퓨터 하나)이고, 나머지 자리는 컴퓨터가 맡는다.</li>
       <li>컴퓨터는 던지기만 합니다. 고를 것이 없는 운 놀이입니다. 최고 기록은 이길 때 가장 적게 던진 횟수입니다.</li>
       <li>판의 왼쪽 글은 벼슬 무리다: 정승, 당상(당상관), 대간(대간·승정원), 내직, 외직(지방), 출발·벌.</li>
     </ul>
@@ -166,7 +168,7 @@ if (typeof module !== 'undefined') module.exports = Seung;
   function lsGet(k, d) { try { var v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} }
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var np = lsGet('np', 3), st, busy = false, gen = 0, logs = [], decided = false, watching = false;
+  var np = lsGet('np', 2), st, busy = false, gen = 0, logs = [], decided = false, watching = false;
   var NAMES = ['나', '컴퓨터1', '컴퓨터2', '컴퓨터3'], COLS = ['var(--c2)', 'var(--c1)', 'var(--c3)', 'var(--c6)'];
   // 판: 한 줄에 다섯 칸, 위가 높은 벼슬. [왼쪽 글, 칸 번호들]
   var ROWS = [['정승', [26, 25, 24, 23, 22]], ['당상', [21, 20, 19, 18, 17]], ['대간', [16, 15, 14, 13]], ['내직', [12, 11, 10, 9]],
@@ -227,7 +229,7 @@ if (typeof module !== 'undefined') module.exports = Seung;
     var myTurn = !st.over && st.turn === 0 && !busy;
     $('throwBtn').disabled = !myTurn;
     $('throwBtn').textContent = myTurn && st.players[0].skip ? '쉬기' : '던지기';
-    $('log').innerHTML = logs.slice(-12).map(function (x) { return '<div>' + x + '</div>'; }).join('');
+    $('log').innerHTML = logs.length ? logs.slice(-12).map(function (x) { return '<div>' + x + '</div>'; }).join('') : '<div class="empty">던진 기록이 여기 적힌다. 누가 무엇을 던져 어디로 갔는지 보여 준다.</div>';
     $('log').scrollTop = 1e6;
   }
   function addLog(ev) {
