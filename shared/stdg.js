@@ -3,22 +3,38 @@
  * 세는 장치 (어떤 게임을 다시 하는지 보는 근거): 사람을 알아볼 값은 받지 않고 이 브라우저의 localStorage에만 적는다.
  *   STDG.init('slug')            페이지를 열 때 한 번. 연 날을 적는다.
  *   STDG.start()                 한 판을 시작할 때 (새 판, 다시 하기 모두)
- *   STDG.finish({win, score})    한 판이 끝날 때 (이김/짐 모두). score는 선택
- *   STDG.best(value, 'high'|'low')  최고 기록 갱신 시도, 새 기록이면 true
- *   STDG.stats()                 {starts, finishes, wins, days:[], best}
+ *   STDG.finish({win, score, dir, unit})  한 판이 끝날 때 (이김/짐 모두).
+ *                                score: 비교할 수. dir: 'high'(클수록 좋음, 기본) 또는 'low'(작을수록 좋음). unit: '점', '초', '번' 같은 단위
+ *   STDG.best(value, 'high'|'low', unit)  최고 기록 갱신 시도, 새 기록이면 true. unit 은 목록 카드에 붙는 단위 (없으면 finish 의 unit)
+ *   STDG.stats()                 {starts, finishes, wins, days:[], best, recent:[], daily:{날짜: 기록}, dir, unit}
+ *
+ * 대결방 (서버 없음): 방 코드 8글자에 게임·고르기·판 번호(또는 날짜)가 담기고, 기록표는 링크(?room=&r=)에 실려 오가며 이 기기(stdg:rooms)에 합쳐진다.
+ *   끝 알림에 '친구 부르기'(자유 판) 또는 '기록표 보내기'(대결방 판), '같은 판 다시' 가 저절로 붙는다. STDG.room.{decode, encode, list, url} 은 첫 화면용.
+ * 같은 판 대결 (예전 꼴 ?seed=&target=&by= 링크도 그대로 연다):
+ *   STDG.round()                 새 판을 만들 때마다 부른다. 이 판의 씨앗(32비트 정수)을 돌려준다.
+ *                                주소에 ?seed= 이 있으면 첫 판은 그 씨앗 (친구의 도전장), ?day=YYYY-MM-DD 이면 그날 모두 같은 씨앗 (오늘의 대결).
+ *                                게임은 이 씨앗으로 STDG.rng(seed) 를 만들어 판을 짠다. 그러면 같은 씨앗 = 같은 판이다.
+ *   STDG.endRound()              같은 판 대결이 아닌 판을 시작할 때 부른다 (끝 알림에 도전장 단추가 붙지 않는다)
+ *   STDG.challenge()             {seed, target, by, day} 주소로 받은 도전 (없으면 null)
+ *   STDG.roundInfo()             {seed, kind:'challenge'|'day'|'free'} 지금 판
+ *   STDG.setMode('hard')         난이도·크기처럼 판을 바꾸는 고르기가 있으면 판마다 알린다. 도전 링크에 mode= 로 담기고,
+ *                                받는 쪽은 STDG.challenge().mode 를 읽어 같은 고르기로 첫 판을 만든다.
+ *   판이 끝난 뒤의 알림에는 '도전장 보내기', '같은 판 다시' 단추와 도전 결과가 저절로 붙는다.
+ *   round() 를 쓰지 않는 게임은 '결과 공유' 단추만 붙는다.
  *
  * 화면 도구:
  *   STDG.overlay(title, text, buttons)  buttons: [{label, primary, onClick}]
- *                                판이 끝난 직후(finish 뒤 5초 안)의 알림에는 '결과 공유' 단추가 저절로 붙는다
- *   STDG.share(text)             결과 글 + 이 게임 주소를 공유하거나 복사한다
- *   STDG.wipeAll()               이 기기의 모든 게임 기록(stdg 로 시작하는 저장값)을 지운다
  *   STDG.hideOverlay()
  *   STDG.toast(text)
+ *   STDG.share(text)             결과 글 + 이 게임 주소를 공유하거나 복사한다
  *   STDG.rng(seed)               씨앗 고정 난수 (0~1). seed는 수 또는 문자열
  *   STDG.todaySeed()             오늘 날짜 'YYYY-MM-DD' (매일 한 판용)
+ *   STDG.wipeAll() / exportCode() / importCode(code)   이 기기의 모든 게임 기록 지우기 / 코드로 내보내기 / 코드에서 불러오기
  */
 (function () {
   const PREFIX = 'stdg:';
+  const PUBLIC = 'https://airjaejin.github.io/stdgames-web/'; // 도전장 링크는 늘 누구나 열 수 있는 이 주소로 만든다
+  const HAS_DOM = typeof document !== 'undefined';
   let slug = null;
 
   function today() {
@@ -29,7 +45,7 @@
   function load(s) {
     try { return JSON.parse(localStorage.getItem(PREFIX + s)) || null; } catch (e) { return null; }
   }
-  function blank() { return { starts: 0, finishes: 0, wins: 0, days: [], best: null }; }
+  function blank() { return { starts: 0, finishes: 0, wins: 0, days: [], best: null, recent: [], daily: {} }; }
   function save(data) {
     try { localStorage.setItem(PREFIX + slug, JSON.stringify(data)); } catch (e) { /* 저장이 막힌 브라우저 */ }
   }
@@ -52,37 +68,199 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
+  const fmt = v => (typeof v === 'number' && isFinite(v)) ? (Number.isInteger(v) ? v.toLocaleString('ko-KR') : String(Math.round(v * 100) / 100)) : String(v);
+  const better = (a, b, dir) => b === null || b === undefined || (dir === 'low' ? a < b : a > b);
 
-  let overlayEl = null, toastEl = null, toastTimer = null, lastFinish = 0, lastFocus = null;
+  // ── 대결방 ──
+  // 방 코드 8글자(XXXX-XXXX)에 게임 번호, 고르기(난이도 등), 판 번호(또는 날짜), 확인 값이 담긴다. 서버가 없다.
+  // 기록표는 링크의 r= 에 실려 단톡방을 오가며 쌓이고, 이 기기에도 남는다 (stdg:rooms).
+  const ALPH = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const range = (n, f) => Array.from({ length: n }, (_, i) => f(i + 1));
+  const ROOM_GAMES = [ // 차례를 바꾸지 않는다 (방 코드에 이 번호가 담긴다). 새 게임은 맨 뒤에 (32개까지)
+    ['quick-cards'], ['quick-math'], ['number-hunt', ['4', '5', '6']], ['reaction'], ['memory-cards', ['4x4', '4x5', '6x6']], ['one-stroke'],
+    ['tilt-blocks', ['new', 'old']], ['planet-merge'], ['tower-stack'], ['gap-flyer'], ['ball-bricks'], ['match3-rush'],
+    ['word-guess'], ['liar-baseball', ['lie', 'plain']], ['mix-pour', range(200, i => 'new-' + i).concat(range(100, i => 'old-' + i))],
+    ['budget-merge', ['64', '128', '256']], ['pattern-iq'],
+  ];
+  const SEEDS = 2097152; // 2^21 판
+  const DAY0 = Date.UTC(2026, 0, 1);
+  const dayNum = day => { const [y, m, d] = day.split('-').map(Number); return Math.round((Date.UTC(y, m - 1, d) - DAY0) / 864e5); };
+  const dayStr = n => { const t = new Date(DAY0 + n * 864e5), p = x => String(x).padStart(2, '0'); return t.getUTCFullYear() + '-' + p(t.getUTCMonth() + 1) + '-' + p(t.getUTCDate()); };
+  const check4 = (a, b, c, d) => hashStr(a + ':' + b + ':' + c + ':' + d) & 15;
+  function encodeRoom(sl, mode, day, seed) {
+    const gi = ROOM_GAMES.findIndex(g => g[0] === sl); if (gi < 0) return null;
+    const modes = ROOM_GAMES[gi][1] || [], mi = mode === null || mode === undefined ? 0 : modes.indexOf(String(mode)) + 1;
+    if (mode !== null && mode !== undefined && mi === 0) return null;
+    const isDay = day ? 1 : 0, pay = day ? dayNum(day) : seed;
+    if (!Number.isInteger(pay) || pay < 0 || pay >= SEEDS) return null;
+    let v = (((gi * 512 + mi) * 2 + isDay) * SEEDS + pay) * 16 + check4(gi, mi, isDay, pay), out = '';
+    for (let k = 0; k < 8; k++) { out = ALPH[v % 32] + out; v = Math.floor(v / 32); }
+    return out.slice(0, 4) + '-' + out.slice(4);
+  }
+  function decodeRoom(code) {
+    const t = String(code || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+    if (t.length !== 8) return null;
+    let v = 0; for (const ch of t) { const k = ALPH.indexOf(ch); if (k < 0) return null; v = v * 32 + k; }
+    const ck = v % 16; v = Math.floor(v / 16); const pay = v % SEEDS; v = Math.floor(v / SEEDS);
+    const isDay = v % 2; v = Math.floor(v / 2); const mi = v % 512, gi = Math.floor(v / 512);
+    if (!ROOM_GAMES[gi] || check4(gi, mi, isDay, pay) !== ck) return null;
+    const modes = ROOM_GAMES[gi][1] || []; if (mi > modes.length) return null;
+    return { slug: ROOM_GAMES[gi][0], mode: mi ? modes[mi - 1] : null, day: isDay ? dayStr(pay) : null, seed: isDay ? null : pay, code: t.slice(0, 4) + '-' + t.slice(4) };
+  }
+  const cleanName = n => String(n || '').replace(/[<>~*]/g, '').trim().slice(0, 12);
+  function parseRows(str) {
+    if (!str) return [];
+    return str.split('*').slice(0, 30).map(x => { const k = x.lastIndexOf('~'); return [cleanName(x.slice(0, k)), Number(x.slice(k + 1))]; }).filter(r => r[0] && isFinite(r[1]));
+  }
+  const rowsStr = rows => rows.slice(0, 30).map(r => cleanName(r[0]) + '~' + r[1]).join('*');
+  const sortRows = (rows, dir) => rows.slice().sort((a, b) => dir === 'low' ? a[1] - b[1] : b[1] - a[1]);
+  function mergeRows(a, b, dir) {
+    const m = new Map(); for (const [n, v] of a.concat(b)) if (!m.has(n) || better(v, m.get(n), dir)) m.set(n, v);
+    return sortRows([...m.entries()], dir);
+  }
+  function rooms() { try { return JSON.parse(localStorage.getItem(PREFIX + 'rooms')) || {}; } catch (e) { return {}; } }
+  function roomGet(code) { return rooms()[code] || null; }
+  function roomPut(code, o) {
+    const all = rooms(); all[code] = Object.assign({}, all[code] || {}, o, { t: Date.now() });
+    const keys = Object.keys(all).sort((x, y) => all[y].t - all[x].t); for (const k of keys.slice(40)) delete all[k];
+    try { localStorage.setItem(PREFIX + 'rooms', JSON.stringify(all)); } catch (e) { /* 막힘 */ }
+    return all[code];
+  }
+  function nickNow() { try { return localStorage.getItem(PREFIX + 'nick') || ''; } catch (e) { return ''; } }
+
+  const Q = typeof URLSearchParams !== 'undefined' && HAS_DOM && typeof location !== 'undefined' ? new URLSearchParams(location.search) : { get: () => null };
+  const pathSlug = HAS_DOM && typeof location !== 'undefined' ? (location.pathname.match(/games\/([^/]+)\//) || [])[1] : null;
+  const CH = (() => {
+    const unit = (Q.get('unit') || Q.get('u') || '').replace(/[<>&"']/g, '').slice(0, 4) || null;
+    const dir = Q.get('d') === 'l' ? 'low' : Q.get('d') === 'h' ? 'high' : null;
+    const rm = decodeRoom(Q.get('room'));
+    if (rm && rm.slug === pathSlug) {
+      const local = roomGet(rm.code), d = dir || (local && local.d) || 'high';
+      const rows = mergeRows((local && local.rows) || [], parseRows(Q.get('r')), d);
+      if (rows.length || local) roomPut(rm.code, { s: rm.slug, rows, d, u: unit || (local && local.u) || null });
+      return { seed: rm.seed, day: rm.day, mode: rm.mode, room: rm.code, rows, dir: d, unit: unit || (local && local.u) || null, target: null, by: '' };
+    }
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(Q.get('day') || '') ? Q.get('day') : null;
+    const raw = Q.get('seed'), seed = raw === null ? null : (/^\d+$/.test(raw) ? (Number(raw) >>> 0) : hashStr(raw));
+    const t = Q.get('target'), target = t !== null && t !== '' && isFinite(+t) ? +t : null;
+    const by = cleanName(Q.get('by'));
+    const mode = (Q.get('mode') || '').replace(/[^\w.-]/g, '').slice(0, 20) || null;
+    return seed !== null || day ? { seed, target, by, day, mode, unit, dir, room: null, rows: [] } : null;
+  })();
+  let curMode = null, cur = null, firstRound = true, lastFinish = 0, lastResult = null, lastBestAt = 0;
+  function slugNow() { return slug || pathSlug || 'game'; }
+  function daySeed(day) { return hashStr('day:' + day + ':' + slugNow()); }
+  // 지금 판의 방 코드 (만들 수 없으면 null: 예전 링크의 큰 판 번호 등)
+  function roomCode() {
+    if (!cur) return null;
+    if (cur.kind !== 'free') return CH && CH.room ? CH.room : null; // 예전 꼴 링크(seed, target)는 방 없이 1:1 도전
+    return encodeRoom(slugNow(), curMode, cur.kind === 'day' ? CH.day : null, cur.kind === 'day' ? null : cur.seed);
+  }
+  function myName(room) { return (room && room.me) || nickNow() || '나'; }
+  function leader(room, me) { return room && (room.rows || []).find(r => r[0] !== me) || null; }
+  let overlayEl = null, toastEl = null, toastTimer = null, lastFocus = null;
   function ensureOverlay() {
     if (overlayEl) return overlayEl;
     overlayEl = document.createElement('div');
     overlayEl.className = 'overlay';
     overlayEl.setAttribute('role', 'dialog'); overlayEl.setAttribute('aria-modal', 'true'); overlayEl.setAttribute('aria-labelledby', 'stdgOvT');
-    overlayEl.innerHTML = '<div class="card"><h2 id="stdgOvT"></h2><p></p><div class="controls" style="margin:0"></div></div>';
+    overlayEl.innerHTML = '<div class="card"><h2 id="stdgOvT"></h2><p></p><div class="stdg-extra"></div><div class="controls" style="margin:0"></div></div>';
     document.body.appendChild(overlayEl);
     return overlayEl;
   }
-  function gameName() { const h = document.querySelector('.topbar h1'); return (h && h.textContent.trim()) || document.title.split(' · ')[0]; }
-  function shareBtn(box) {
-    if (!box || box.querySelector('.stdg-share')) return;
-    const el = overlayEl, btn = document.createElement('button');
-    btn.className = 'btn stdg-share'; btn.textContent = '결과 공유';
-    btn.onclick = () => STDG.share(el.querySelector('h2').textContent + (el.querySelector('p').textContent ? '\n' + el.querySelector('p').textContent : ''));
-    box.appendChild(btn);
-  }
+  function gameName() { const h = HAS_DOM && document.querySelector('.topbar h1'); return (h && h.textContent.trim()) || (HAS_DOM ? document.title.split(' · ')[0] : ''); }
   async function copyText(t) {
     try { await navigator.clipboard.writeText(t); return true; } catch (e) { /* 복사 막힘 */ }
     try { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (e) { return false; }
   }
-  // 이름표가 없는 판 그림(canvas)에 게임 이름을 붙여 화면 낭독기가 읽게 한다
+  function link(params, here) {
+    const u = here ? new URL(location.href.split('?')[0].split('#')[0]) : new URL(PUBLIC + 'games/' + slugNow() + '/index.html');
+    for (const [k, v] of Object.entries(params)) if (v !== null && v !== undefined && v !== '') u.searchParams.set(k, v);
+    return u.toString();
+  }
+  // 대결 중이면 규칙 줄 자리에 대결 내용을 보여 준다 (판 높이가 늘지 않게)
+  let ruleSaved = null;
+  function banner() {
+    if (!HAS_DOM) return;
+    const r = document.querySelector('.wrap > .rule, .rule'); if (!r) return;
+    if (ruleSaved === null) ruleSaved = r.innerHTML;
+    const on = cur && cur.kind !== 'free';
+    r.classList.toggle('stdg-vs', !!on);
+    if (!on) { r.innerHTML = ruleSaved; return; }
+    const u = lastUnit();
+    if (CH.room) {
+      const room = roomGet(CH.room), rows = (room && room.rows) || [], top = rows[0];
+      r.textContent = '대결방 ' + CH.room + ' · ' + (top ? '1위 ' + top[0] + ' ' + fmt(top[1]) + u + ' (' + rows.length + '명)' : '아직 기록이 없다') + '. 같은 판이다.';
+      return;
+    }
+    const who = CH.by ? CH.by + '님' : '친구';
+    r.textContent = CH.target !== null
+      ? who + '의 ' + fmt(CH.target) + u + '에 도전 중이다. ' + (cur.kind === 'day' ? '오늘의 대결 판이다.' : '같은 판이다.')
+      : cur.kind === 'day' ? '오늘의 대결: 오늘은 모두 같은 판이다.' : who + '와 같은 판이다.';
+  }
+  function lastUnit() { return (CH && CH.unit) || get().unit || '점'; }
+  function tableText(room, me, u, max) {
+    const rows = (room && room.rows) || [], lines = [];
+    rows.forEach((r, i) => { if (i < max || r[0] === me) lines.push((i + 1) + '위 ' + r[0] + ' ' + fmt(r[1]) + u + (r[0] === me ? ' ← 나' : '')); });
+    return lines.join('\n');
+  }
+  function resultLine(r) {
+    if (!cur || cur.kind === 'free' || r.score === undefined || r.score === null) return '';
+    const code = roomCode(), room = code && roomGet(code), u = r.unit;
+    if (room && room.rows && room.rows.length) {
+      const me = myName(room), rows = room.rows, i = rows.findIndex(x => x[0] === me), top = leader(room, me);
+      let head = '';
+      if (rows.length > 1) head = i === 0 ? '1위다!' : top ? '1위 ' + top[0] + '까지 ' + fmt(Math.abs(Math.round((top[1] - rows[i][1]) * 100) / 100)) + u + '. 같은 판으로 다시 해 본다.' : '';
+      return '\n\n대결방 ' + code + ' 기록표 (' + rows.length + '명)\n' + tableText(room, me, u, 5) + (head ? '\n' + head : '');
+    }
+    if (!CH || CH.target === null) return '';
+    const diff = r.score - CH.target, who = CH.by ? CH.by + '님' : '상대', win = r.dir === 'low' ? diff < 0 : diff > 0;
+    return '\n\n' + who + ' ' + fmt(CH.target) + u + ' → 나 ' + fmt(r.score) + u + '\n' + (diff === 0 ? '비겼다!' : win ? '이겼다! (' + fmt(Math.abs(diff)) + u + ' 차이)' : '졌다. (' + fmt(Math.abs(diff)) + u + ' 차이) 같은 판으로 다시 해 본다.');
+  }
+  function sameBoardUrl() {
+    if (!cur) return location.pathname;
+    const code = roomCode(), room = code && roomGet(code);
+    if (code) return link({ room: code, r: room ? rowsStr(room.rows || []) : null, u: lastResult && lastResult.unit, d: lastResult && lastResult.dir === 'low' ? 'l' : null }, true);
+    return link(cur.kind === 'day' ? { day: CH.day, target: CH.target, by: CH.by, mode: curMode, unit: CH.unit } : { seed: cur.seed, target: cur.kind === 'challenge' ? CH.target : null, by: cur.kind === 'challenge' ? CH.by : null, mode: curMode, unit: cur.kind === 'challenge' ? CH.unit : null }, true);
+  }
+  function addRoundButtons(box) {
+    if (!box || box.querySelector('.stdg-share')) return;
+    const el = overlayEl, r = lastResult;
+    const line = r && resultLine(r), p = el.querySelector('p');
+    if (line && !p.textContent.includes(line.trim().split('\n')[0])) p.textContent += line;
+    const add = (label, fn) => { const b = document.createElement('button'); b.className = 'btn stdg-share'; b.textContent = label; b.onclick = fn; box.appendChild(b); };
+    if (cur && r && r.score !== undefined && r.score !== null) {
+      add(cur.kind === 'free' ? '친구 부르기' : roomCode() ? '기록표 보내기' : '도전장 보내기', () => STDG.sendChallenge());
+      add('같은 판 다시', () => { location.href = sameBoardUrl(); });
+    } else {
+      add('결과 공유', () => STDG.share(el.querySelector('h2').textContent + (p.textContent ? '\n' + p.textContent : '')));
+    }
+  }
+  // 결과 그림 (정사각 1080) : 게임 이름, 기록, 날짜, 도전 문구
+  function cardImage(r, nick, code) {
+    const c = document.createElement('canvas'); c.width = c.height = 1080; const g = c.getContext('2d');
+    const grd = g.createLinearGradient(0, 0, 1080, 1080); grd.addColorStop(0, '#2f6fde'); grd.addColorStop(1, '#1d4aa3');
+    g.fillStyle = grd; g.fillRect(0, 0, 1080, 1080);
+    g.fillStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 6; i++) { g.beginPath(); g.roundRect ? g.roundRect(760 - i * 40, 80 + i * 150, 260, 120, 24) : g.rect(760 - i * 40, 80 + i * 150, 260, 120); g.fill(); }
+    const F = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+    g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
+    g.font = '700 54px ' + F; g.fillText('STDGames', 80, 140);
+    g.font = '700 84px ' + F; g.fillText(gameName(), 80, 330);
+    g.font = '800 210px ' + F; const sw = Math.min(820, g.measureText(fmt(r.score)).width); g.fillText(fmt(r.score), 80, 580, 820);
+    g.font = '700 70px ' + F; g.fillText(r.unit, 80 + sw + 16, 580);
+    g.font = '600 46px ' + F; g.fillStyle = 'rgba(255,255,255,.92)';
+    const lines = [(code ? '대결방 ' + code : '같은 판 대결') + ' · ' + today(), (Date.now() - lastBestAt < 8000 ? '최고 기록 갱신!' : ''), (nick && nick !== '나' ? nick + '의 도전장' : '도전장') + ' · 넘을 수 있을까?'].filter(Boolean);
+    lines.forEach((t, i) => g.fillText(t, 80, 720 + i * 80));
+    g.font = '500 34px ' + F; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText('airjaejin.github.io/stdgames-web', 80, 1010);
+    return c;
+  }
   function labelCanvases() {
     document.querySelectorAll('canvas').forEach(c => {
       if (c.width < 100 && c.clientWidth < 100) return;
       if (!c.getAttribute('aria-label')) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', gameName() + ' 판. 규칙은 위에, 하는 법은 아래 도움말에 있다.'); }
     });
   }
-  if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', labelCanvases); else setTimeout(labelCanvases, 0); }
+  if (HAS_DOM) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', labelCanvases); else setTimeout(labelCanvases, 0); }
 
   window.STDG = {
     init(s) {
@@ -94,24 +272,104 @@
     },
     start() { const d = get(); d.starts++; save(d); },
     finish(r) {
+      r = Object.assign({}, r || {});
       const d = get(); d.finishes++;
-      if (r && r.win) d.wins++;
+      if (r.win) d.wins++;
+      if (typeof r.score === 'number' && isFinite(r.score)) {
+        r.dir = r.dir || d.dir || 'high'; r.unit = r.unit || d.unit || '점';
+        d.dir = r.dir; d.unit = r.unit;
+        d.recent = [{ t: today(), s: r.score }].concat(d.recent || []).slice(0, 5);
+        if (cur && cur.kind === 'day') { d.daily = d.daily || {}; if (better(r.score, d.daily[CH.day], r.dir)) d.daily[CH.day] = r.score; }
+        const code = cur && cur.kind !== 'free' ? roomCode() : null;
+        if (code) { const room = roomGet(code) || {}, me = myName(room); roomPut(code, { s: slugNow(), me, u: r.unit, d: r.dir, rows: mergeRows(room.rows || [], [[me, r.score]], r.dir) }); }
+      } else r.score = null;
+      d.last = Date.now();
       save(d);
-      lastFinish = Date.now();
-      if (overlayEl && overlayEl.classList.contains('show')) { shareBtn(overlayEl.querySelector('.controls')); lastFinish = 0; }
+      lastFinish = Date.now(); lastResult = r;
+      if (overlayEl && overlayEl.classList.contains('show')) { addRoundButtons(overlayEl.querySelector('.controls')); lastFinish = 0; }
     },
-    best(value, dir) {
+    best(value, dir, unit) {
       const d = get();
-      const better = d.best === null || (dir === 'low' ? value < d.best : value > d.best);
-      if (better) { d.best = value; save(d); }
-      return better;
+      if (unit) d.bestUnit = unit;
+      const b = d.best === null || (dir === 'low' ? value < d.best : value > d.best);
+      if (dir) d.dir = dir;
+      if (b) { d.best = value; lastBestAt = Date.now(); }
+      save(d);
+      return b;
     },
     stats() { return get(); },
     statsFor(s) { return Object.assign(blank(), load(s) || {}); },
+
+    round() {
+      let seed, kind = 'free';
+      if (firstRound && CH) { if (CH.seed !== null) { seed = CH.seed; kind = 'challenge'; } else { seed = daySeed(CH.day); kind = 'day'; } }
+      else seed = Math.floor(Math.random() * SEEDS); // 방 코드에 담기는 크기
+      firstRound = false; cur = { seed, kind };
+      if (HAS_DOM) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', banner); else banner(); }
+      return seed;
+    },
+    endRound() { cur = null; if (HAS_DOM) banner(); }, // 같은 판 대결이 아닌 판(정해진 단계, 주소 없이 연 오늘의 판)을 시작할 때
+    setMode(m) { curMode = m === null || m === undefined ? null : String(m); },
+    challenge() { return CH ? Object.assign({}, CH) : null; },
+    roundInfo() { return cur ? Object.assign({}, cur) : null; },
+    sameBoardUrl,
+    resultText: r => resultLine(Object.assign({}, r)),
+    // 친구 부르기 / 기록표 보내기: 방 코드와 기록표가 담긴 링크를 보낸다
+    sendChallenge() {
+      const r = lastResult; if (!r || !cur) return;
+      const code = roomCode(), inRoom = cur.kind !== 'free' && !!code, room0 = code ? roomGet(code) : null;
+      STDG.overlay(inRoom ? '기록표 보내기' : '친구 부르기', code
+        ? '친구가 링크를 누르거나 첫 화면에 방 코드를 넣으면 같은 판에서 겨룬다. 기록표가 링크에 실려 오가며 쌓인다. 기록표에 적힐 내 이름을 적는다.'
+        : '친구가 같은 판으로 ' + fmt(r.score) + r.unit + '에 도전한다. 링크에 적힐 내 이름을 적는다.', [
+        { label: '링크 보내기', primary: true, onClick: () => go(false) },
+        { label: '그림으로 저장', onClick: () => go(true) },
+        { label: '닫기' },
+      ]);
+      const ex = overlayEl.querySelector('.stdg-extra');
+      ex.innerHTML = (code ? '<div class="stdg-code" aria-label="방 코드"></div>' : '') + '<input class="stdg-nick" maxlength="12" placeholder="내 이름 (별명)" aria-label="내 이름">';
+      if (code) ex.querySelector('.stdg-code').textContent = '방 코드 ' + code;
+      const inp = ex.querySelector('input'); inp.value = (room0 && room0.me && room0.me !== '나') ? room0.me : nickNow();
+      async function go(asImage) {
+        const n = cleanName(inp.value);
+        try { if (n) localStorage.setItem(PREFIX + 'nick', n); } catch (e) { /* 막힘 */ }
+        let url, text;
+        if (code) {
+          const room = roomGet(code) || {}, old = room.me, me = n || old || '나';
+          let rows = (room.rows || []).map(x => x[0] === old && old !== me ? [me, x[1]] : x);
+          rows = mergeRows(rows, [[me, r.score]], r.dir);
+          const saved = roomPut(code, { s: slugNow(), me, u: r.unit, d: r.dir, rows });
+          url = link({ room: code, r: rowsStr(saved.rows), u: r.unit, d: r.dir === 'low' ? 'l' : null });
+          text = '[' + gameName() + ' 대결방 ' + code + ']\n' + tableText(saved, null, r.unit, 3).replace(/ ← 나/g, '') + (saved.rows.length > 3 ? '\n외 ' + (saved.rows.length - 3) + '명' : '') + '\n같은 판으로 겨룬다. 링크를 누르거나 첫 화면에서 방 코드를 넣는다 👇';
+        } else {
+          url = link(cur.kind === 'day' ? { day: CH.day, target: r.score, by: n, mode: curMode, unit: r.unit } : { seed: cur.seed, target: r.score, by: n, mode: curMode, unit: r.unit });
+          text = '[' + gameName() + '] ' + fmt(r.score) + r.unit + '!\n' + (n ? n + '의 ' : '') + '도전장이다 (같은 판 그대로 대결)\n넘을 수 있으면 눌러 봐 👇';
+        }
+        if (asImage) {
+          const c = cardImage(r, n, code);
+          const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+          const file = blob && new File([blob], 'stdgames-' + slugNow() + '.png', { type: 'image/png' });
+          if (file && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: text + '\n' + url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+          try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { /* 막힘 */ }
+          STDG.toast((await copyText(text + '\n' + url)) ? '그림을 저장하고 링크를 복사했다.' : '그림을 저장했다.');
+          return;
+        }
+        if (navigator.share) { try { await navigator.share({ title: gameName(), text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+        STDG.toast(await copyText(text + '\n' + url) ? '링크를 복사했다. 단톡방에 붙여 넣는다.' : '복사가 막혔다.');
+      }
+    },
+    // 첫 화면용: 방 코드 풀기, 이 기기의 대결방 목록, 방 주소
+    room: {
+      decode: decodeRoom,
+      encode: encodeRoom,
+      list() { const all = rooms(); return Object.keys(all).map(k => Object.assign({ code: k }, all[k])).sort((a, b) => b.t - a.t); },
+      url(code) { const rm = decodeRoom(code); if (!rm) return null; const room = roomGet(rm.code); return 'games/' + rm.slug + '/index.html?room=' + rm.code + (room && room.rows && room.rows.length ? '&r=' + encodeURIComponent(rowsStr(room.rows)) + (room.d === 'low' ? '&d=l' : '') + (room.u ? '&u=' + encodeURIComponent(room.u) : '') : ''); },
+    },
+
     overlay(title, text, buttons) {
       const el = ensureOverlay();
       el.querySelector('h2').textContent = title;
       el.querySelector('p').textContent = text || '';
+      el.querySelector('.stdg-extra').innerHTML = '';
       const box = el.querySelector('.controls');
       box.innerHTML = '';
       (buttons && buttons.length ? buttons : [{ label: '닫기', primary: true }]).forEach(b => {
@@ -121,7 +379,7 @@
         btn.onclick = () => { STDG.hideOverlay(); if (b.onClick) b.onClick(); };
         box.appendChild(btn);
       });
-      if (Date.now() - lastFinish < 5000) { shareBtn(box); lastFinish = 0; } // 판이 끝난 뒤 처음 뜨는 알림에만
+      if (Date.now() - lastFinish < 5000) { addRoundButtons(box); lastFinish = 0; } // 판이 끝난 뒤 처음 뜨는 알림에만
       if (!el.classList.contains('show')) lastFocus = document.activeElement;
       el.classList.add('show');
       const first = box.querySelector('.btn.primary') || box.querySelector('.btn');
@@ -133,21 +391,32 @@
       if (lastFocus && lastFocus.focus && document.contains(lastFocus)) try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* 옛 브라우저 */ }
     },
     async share(text) {
-      const url = location.href.split('#')[0], body = gameName() + ' · STDGames\n' + text;
+      const url = slug ? link({}) : location.href.split('#')[0], body = gameName() + ' · STDGames\n' + text;
       if (navigator.share) { try { await navigator.share({ title: gameName(), text: body, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
       STDG.toast(await copyText(body + '\n' + url) ? '결과와 주소를 복사했다. 붙여 넣어 보낸다.' : '복사가 막혔다. 주소창의 주소를 보낸다.');
     },
     wipeAll() {
       try { Object.keys(localStorage).filter(k => k.startsWith('stdg')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* 막힘 */ }
     },
+    exportCode() {
+      const o = {}; try { Object.keys(localStorage).filter(k => k.startsWith('stdg')).forEach(k => { o[k] = localStorage.getItem(k); }); } catch (e) { /* 막힘 */ }
+      return 'STDG1:' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+    },
+    importCode(code) {
+      const m = String(code || '').trim().match(/^STDG1:([A-Za-z0-9+/=]+)$/); if (!m) return -1;
+      let o; try { o = JSON.parse(decodeURIComponent(escape(atob(m[1])))); } catch (e) { return -1; }
+      let n = 0; for (const [k, v] of Object.entries(o)) if (k.startsWith('stdg') && typeof v === 'string') { try { localStorage.setItem(k, v); n++; } catch (e) { /* 막힘 */ } }
+      return n;
+    },
     toast(text) {
       if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'toast'; toastEl.setAttribute('role', 'status'); toastEl.setAttribute('aria-live', 'polite'); document.body.appendChild(toastEl); }
       toastEl.textContent = text;
       toastEl.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1600);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
     },
     rng,
     todaySeed: today,
+    hash: hashStr,
   };
 })();

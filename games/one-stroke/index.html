@@ -42,6 +42,7 @@
   <div class="msg" id="msg"></div>
   <div class="controls">
     <button class="btn" id="hintBtn">힌트</button>
+    <button class="btn" id="mixBtn">섞은 판</button>
   </div>
   <details class="help">
     <summary>하는 법</summary>
@@ -53,6 +54,7 @@
       <li>손을 떼면 그 시도는 끝나고 처음부터 다시 그립니다. '다시 그림' 수가 하나 늘어납니다.</li>
       <li>막히면 <b>힌트</b>를 누른다. 처음에는 시작할 점과 그 까닭을, 다시 누를 때마다 그릴 차례를 번호로 세 선씩 더 보여 준다.</li>
       <li>30단계가 있고, 깬 단계까지와 단계마다 가장 빠른 시간이 이 브라우저에 남습니다. 깬 단계 다음 단계까지 고를 수 있습니다.</li>
+      <li><b>섞은 판</b>은 18단계만큼 어려운 판을 새로 섞어 낸다. 걸린 시간을 겨루고, 도전장으로 친구에게 같은 판을 보낼 수 있다.</li>
     </ul>
   </details>
 </div>
@@ -158,6 +160,9 @@ if (typeof module !== 'undefined') module.exports = CORE;
 'use strict';
 STDG.init('one-stroke');
 const PROG_KEY = 'stdg:one-stroke:cleared', BEST_KEY = 'stdg:one-stroke:bestTime', CUR_KEY = 'stdg:one-stroke:level';
+const MODE_KEY = 'stdg:one-stroke:mode', MIX_BEST_KEY = 'stdg:one-stroke:mixBest';
+// 섞은 판: 이 판의 씨앗으로 18단계만큼(4×5 점, 선 22개, 화살표 3개, 시작한 점으로 돌아오는 판) 새로 만든다. 같은 씨앗이면 같은 판
+const MIX_L = 18;
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), area = document.getElementById('area'), msgEl = document.getElementById('msg');
 let LV = null, path = [], usedE = null, usedOrder = [], drawing = false, tries = 0, time = 0, done = false, hint = 0;
 let drawId = -1, colors = {}, W = 0, H = 0, sp = 0, timerId = 0, lastTick = 0, lastPt = null, started = false;
@@ -174,10 +179,22 @@ function bests() { return lsGet(BEST_KEY) || {}; }
 
 // 만드는 데 오래 걸리는 단계(폰에서 1초 넘게)는 같은 씨앗으로 미리 만든 판을 쓴다. 시험이 CORE.level 결과와 같은지 본다
 const PRE = {"30":{"L":30,"cols":5,"rows":6,"pts":[[0.6351787475962192,0.6136347042489797],[1.3750876031350345,0.5846032178960741],[2.445778740448877,0.481737877484411],[3.509269350823015,0.4179343975521624],[4.453760429136455,0.4788378891441971],[0.6063861746434123,1.3717796823289246],[1.549496022714302,1.3711006441060454],[2.471695231376216,1.547621138803661],[3.608233274715021,1.4488348609115929],[4.613459452055395,1.5010630956664681],[0.4249137600325048,2.5925545029807835],[1.5098944903630764,2.492358990656212],[2.3714169953390956,2.6343485217820852],[3.556384525578469,2.3938292459584773],[4.616733857421204,2.4527271449938417],[0.3774436269979924,3.397012110510841],[1.4148790867161005,3.4188999842852352],[2.557797261374071,3.510515676625073],[3.410031140819192,3.5826219083368778],[4.4715103100799025,3.4562792508676647],[0.48869846580550075,4.5461778793204575],[1.3632837535906583,4.491467488966882],[2.629536543348804,4.3766146483179185],[3.430145968599245,4.510621338412165],[4.543095611222088,4.614127058368176],[0.5048933055251836,5.562577863661573],[1.3680435252841563,5.523121058968827],[2.3665791039634496,5.396051374822855],[3.5030584587249907,5.5222091043461115],[4.452204113136977,5.621935758283362]],"edges":[{"a":19,"b":24,"dir":1},{"a":6,"b":11,"dir":1},{"a":24,"b":23,"dir":1},{"a":13,"b":8,"dir":1},{"a":22,"b":18,"dir":0},{"a":2,"b":1,"dir":0},{"a":18,"b":13,"dir":0},{"a":5,"b":6,"dir":0},{"a":6,"b":7,"dir":0},{"a":7,"b":2,"dir":0},{"a":11,"b":10,"dir":0},{"a":21,"b":22,"dir":0},{"a":5,"b":0,"dir":0},{"a":10,"b":15,"dir":0},{"a":22,"b":23,"dir":0},{"a":18,"b":19,"dir":0},{"a":1,"b":0,"dir":0},{"a":8,"b":7,"dir":0},{"a":11,"b":12,"dir":0},{"a":6,"b":1,"dir":0},{"a":8,"b":2,"dir":0},{"a":16,"b":15,"dir":0},{"a":16,"b":21,"dir":0},{"a":14,"b":13,"dir":0},{"a":8,"b":9,"dir":0},{"a":16,"b":17,"dir":0},{"a":8,"b":3,"dir":0},{"a":12,"b":8,"dir":0},{"a":7,"b":1,"dir":0},{"a":23,"b":18,"dir":0},{"a":7,"b":12,"dir":0},{"a":16,"b":11,"dir":0},{"a":3,"b":2,"dir":0},{"a":14,"b":9,"dir":0},{"a":13,"b":12,"dir":0},{"a":11,"b":17,"dir":0},{"a":7,"b":11,"dir":0},{"a":27,"b":22,"dir":0},{"a":23,"b":27,"dir":0}],"start":15,"walk":[15,16,11,17,16,21,22,23,27,22,18,19,24,23,18,13,8,3,2,8,9,14,13,12,7,2,1,6,7,1,0,5,6,11,7,8,12,11,10,15]}};
+let mode = lsGet(MODE_KEY) === 'mix' ? 'mix' : 'level';
+if (STDG.challenge()) mode = 'mix'; // 도전장(주소의 seed, day)은 섞은 판으로 연다
 function loadLevel(L) {
   L = Math.max(1, Math.min(CORE.LEVELS, L));
   LV = PRE[L] ? JSON.parse(JSON.stringify(PRE[L])) : CORE.level(L, STDG.rng);
   lsSet(CUR_KEY, L);
+  setBoard();
+}
+function loadMix() {
+  let lv = null;
+  while (!lv) { const seed = STDG.round(); lv = CORE.level(MIX_L, () => STDG.rng(seed)); } // 만들기에 실패한 적은 없다(시험 2000개). 실패하면 새 씨앗
+  STDG.setMode(null);
+  LV = lv; LV.mix = true;
+  setBoard();
+}
+function setBoard() {
   path = []; usedE = new Uint8Array(LV.edges.length); usedOrder = []; drawing = false;
   tries = 0; time = 0; done = false; hint = 0; started = false; msgEl.className = 'msg';
   const arrows = LV.edges.some(e => e.dir);
@@ -194,15 +211,19 @@ function startTimer() {
 }
 document.addEventListener('visibilitychange', () => { lastTick = Date.now(); });
 function syncUI() {
-  const L = LV.L, cl = cleared();
-  document.getElementById('lvName').textContent = L + '단계' + (L <= cl ? ' ✓' : '');
-  document.getElementById('prevBtn').disabled = L <= 1;
-  document.getElementById('nextBtn').disabled = L >= CORE.LEVELS || L > cl;
+  const L = LV.L, cl = cleared(), mix = !!LV.mix;
+  document.getElementById('lvName').textContent = mix ? '섞은 판' : L + '단계' + (L <= cl ? ' ✓' : '');
+  document.getElementById('prevBtn').disabled = mix || L <= 1;
+  document.getElementById('nextBtn').disabled = mix || L >= CORE.LEVELS || L > cl;
+  ['prevBtn', 'nextBtn'].forEach(id => { document.getElementById(id).style.visibility = mix ? 'hidden' : ''; });
+  document.getElementById('newBtn').textContent = mix ? '새 판' : '처음부터';
+  document.getElementById('mixBtn').textContent = mix ? '단계로' : '섞은 판';
   document.getElementById('drawn').textContent = usedOrder.length + '/' + LV.edges.length;
   document.getElementById('tries').textContent = tries;
   document.getElementById('time').textContent = fmt(time);
-  const b = bests()[L];
-  document.getElementById('best').textContent = b ? fmt(b) : '-';
+  const b = mix ? lsGet(MIX_BEST_KEY) : bests()[L];
+  document.getElementById('best').textContent = b ? (mix ? b.toFixed(2) : fmt(b)) : '-';
+  document.getElementById('best').nextElementSibling.textContent = mix ? '최고(초)' : '이 단계 최고';
 }
 
 let BOX = null, ox = 0, oy = 0;
@@ -307,7 +328,7 @@ cv.addEventListener('pointerdown', e => {
   try { cv.setPointerCapture(e.pointerId); } catch (_) { }
   const [x, y] = local(e), v = vertexNear(x, y, sp * 0.42);
   if (v < 0 || !hasDeg(v)) { STDG.toast('점에서 시작하세요'); return; }
-  if (!started) { started = true; STDG.start(); }
+  if (!started) { started = true; lastTick = Date.now(); STDG.start(); } // 시간은 처음 댄 순간부터
   drawing = true; drawId = e.pointerId; path = [v]; usedE.fill(0); usedOrder = []; lastPt = [x, y];
   syncUI(); draw();
 });
@@ -336,12 +357,13 @@ function finishDraw() {
 cv.addEventListener('pointerup', e => { if (drawing && e.pointerId === drawId) finishDraw(); });
 cv.addEventListener('pointercancel', e => { if (drawing && e.pointerId === drawId) finishDraw(); });
 function win() {
+  if (LV.mix) { winMix(); return; }
   done = true;
   const L = LV.L, t = Math.max(1, Math.floor(time)), b = bests(), prev = b[L], isBest = !prev || t < prev;
   if (isBest) { b[L] = t; lsSet(BEST_KEY, b); }
   if (L > cleared()) lsSet(PROG_KEY, L);
-  STDG.finish({ win: true, score: L });
-  STDG.best(cleared(), 'high');
+  STDG.finish({ win: true, score: L, dir: 'high', unit: '단계' });
+  STDG.best(cleared(), 'high', '단계');
   syncUI(); draw();
   const last = L >= CORE.LEVELS;
   msgEl.textContent = '성공!';
@@ -349,9 +371,27 @@ function win() {
     last ? [{ label: '다시', primary: true, onClick: () => loadLevel(L) }, { label: '닫기' }]
       : [{ label: '다음', primary: true, onClick: () => loadLevel(L + 1) }, { label: '다시', onClick: () => loadLevel(L) }]);
 }
+function winMix() {
+  done = true;
+  // 시계는 1초마다 더하므로, 마지막 1초 안의 시간까지 더해 0.01초로 잰다
+  const exact = time + (started && !document.hidden ? (Date.now() - lastTick) / 1000 : 0);
+  const sec = Math.max(0.01, Math.round(exact * 100) / 100), prev = lsGet(MIX_BEST_KEY), isBest = !prev || sec < prev;
+  time = sec;
+  if (isBest) lsSet(MIX_BEST_KEY, sec);
+  STDG.finish({ win: true, score: sec, dir: 'low', unit: '초' });
+  syncUI(); draw();
+  document.getElementById('time').textContent = sec.toFixed(2);
+  msgEl.textContent = '성공!';
+  STDG.overlay(isBest && prev ? '새 최고 기록!' : '섞은 판 성공!', sec.toFixed(2) + '초 · 다시 그림 ' + tries + '번' + (prev && !isBest ? '\n최고 기록 ' + prev.toFixed(2) + '초' : ''),
+    [{ label: '새 판', primary: true, onClick: loadMix }, { label: '닫기' }]);
+}
 document.getElementById('prevBtn').onclick = () => loadLevel(LV.L - 1);
 document.getElementById('nextBtn').onclick = () => { if (LV.L <= cleared()) loadLevel(LV.L + 1); };
-document.getElementById('newBtn').onclick = () => loadLevel(LV.L);
+document.getElementById('newBtn').onclick = () => { if (LV.mix) loadMix(); else loadLevel(LV.L); };
+document.getElementById('mixBtn').onclick = () => {
+  if (LV.mix) { lsSet(MODE_KEY, 'level'); location.href = location.pathname; return; } // 페이지를 새로 열어 단계로 (끝 알림이 섞은 판의 씨앗을 쓰지 않게)
+  lsSet(MODE_KEY, 'mix'); loadMix();
+};
 function giveHint() {
   if (!LV || done) return;
   hint = Math.min(hint + 1, 1 + Math.ceil((LV.walk.length - 1) / 3));
@@ -364,7 +404,7 @@ document.getElementById('hintBtn').onclick = giveHint;
 window.addEventListener('resize', resize);
 if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); draw(); });
 readColors(); startTimer();
-loadLevel(Math.min(lsGet(CUR_KEY) || 1, cleared() + 1));
+if (mode === 'mix') loadMix(); else loadLevel(Math.min(lsGet(CUR_KEY) || 1, cleared() + 1));
 </script>
 </body>
 </html>

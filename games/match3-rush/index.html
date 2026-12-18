@@ -200,7 +200,7 @@ const scl = {};   // id -> 크기 배율
 
 function newGame() {
   gameId++;
-  rng = STDG.rng(Date.now() ^ Math.floor(Math.random() * 1e9));
+  rng = STDG.rng(STDG.round()); // 첫 판, 채워지는 보석, 섞기 모두 이 판의 씨앗으로 정한다
   g = M3.makeBoard(rng); score = 0; busy = false; over = false; started = false; tEnd = 0;
   lastInput = performance.now(); hint = null; sel = -1; combo = 0; pausedLeft = -1;
   for (const k in pos) delete pos[k]; for (const k in scl) delete scl[k];
@@ -301,7 +301,7 @@ async function resolve(sw) {
 function end() {
   if (over) return;
   over = true; hint = null; sel = -1;
-  STDG.finish({ win: true, score });
+  STDG.finish({ win: true, score, dir: 'high', unit: '점' });
   const old = STDG.stats().best;
   const isNew = STDG.best(score, 'high'); bestCache = null;
   hud(); $('phase').textContent = '시간 끝'; $('phase').classList.remove('combo');

@@ -318,9 +318,14 @@ function parse(m, i) {
   const s = b.split('.').map(t => MP.enc([...t].map(Number))); for (let k = 0; k < +e; k++) s.push(0);
   return { par: +p, goal: [0, ...[...g].map(Number)], st: s };
 }
-function open(m, i, resume) {
+// 같은 판 대결: 판은 정해져 있으니 '같은 판'은 규칙과 판 번호다 (도전 링크의 mode = 'new-12' 처럼).
+// mode 가 없는 씨앗(?seed= 만, ?day=)은 씨앗으로 새 규칙 11판부터 끝 판 가운데 하나를 고른다.
+function seedStage(seed) { const n = DATA.new.length; return 10 + seed % (n - 10); }
+function open(m, i, resume, seeded) {
   stopJob(); endAnim();
   mode = m; idx = Math.max(0, Math.min(i, DATA[m].length - 1));
+  if (!seeded) STDG.round(); // 판을 열 때마다 새 판. '처음부터', '되돌리기'는 같은 판
+  STDG.setMode(mode + '-' + (idx + 1));
   prog = store.get('prog:' + mode, { cur: 0, stars: {} });
   const p = parse(mode, idx), g = resume && store.get('game:' + mode, null);
   goal = p.goal; par = p.par; st = p.st; hist = []; hinted = false; done = false; sel = -1; mark = null;
@@ -329,7 +334,7 @@ function open(m, i, resume) {
   document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
   $('stageNo').textContent = idx + 1; $('prevBtn').disabled = idx === 0; $('nextBtn').disabled = idx === DATA[mode].length - 1;
   $('par').textContent = '목표 ' + par + '번';
-  $('rule').textContent = mixing() ? RULE : '물감을 따라 병마다 한 색으로 채운다. 빈 병이나 같은 색 위에만 따를 수 있고, 색은 섞이지 않는다.';
+  if (STDG.roundInfo().kind === 'free') $('rule').textContent = mixing() ? RULE : '물감을 따라 병마다 한 색으로 채운다. 빈 병이나 같은 색 위에만 따를 수 있고, 색은 섞이지 않는다.';
   layout(); tell(); coach();
 }
 const save = () => store.set('game:' + mode, { idx, st, hist, hinted });
@@ -512,13 +517,13 @@ const starsOf = n => (n <= par ? 3 : n <= par + Math.max(1, Math.round(par * 0.2
 function win() {
   const n = hist.length, s = hinted ? Math.min(2, starsOf(n)) : starsOf(n), old = prog.stars[idx] || 0;
   if (s > old) prog.stars[idx] = s;
-  store.set('prog:' + mode, prog); store.set('game:' + mode, null); STDG.finish({ win: true, score: s });
+  store.set('prog:' + mode, prog); store.set('game:' + mode, null); STDG.finish({ win: true, score: n, dir: 'low', unit: '번' }); // 견줄 수는 따른 횟수 (별은 판 고르는 창에)
   const last = idx === DATA[mode].length - 1;
   const text = '★★★'.slice(0, s) + '☆☆☆'.slice(0, 3 - s) + '\n' + n + '번 따랐다. 가장 적은 횟수는 ' + par + '번.' + (hinted ? '\n힌트를 써서 별은 둘까지다.' : s < 3 ? '\n' + (n - par) + '번 줄이면 별 셋이다.' : '');
   const here = idx, m = mode;
   setTimeout(() => {
     if (!done || idx !== here || mode !== m) return;
-    STDG.overlay((idx + 1) + '판을 풀었다', text, last ? [{ label: '판 고르기', primary: true, onClick: showPick }, { label: '다시', onClick: again }] : [{ label: '다음 판', primary: true, onClick: () => open(mode, idx + 1) }, { label: '다시', onClick: again }]);
+    STDG.overlay((idx + 1) + '판을 풀었다', text, [last ? { label: '판 고르기', primary: true, onClick: showPick } : { label: '다음 판', primary: true, onClick: () => open(mode, idx + 1) }]); // '같은 판 다시', '도전장 보내기' 는 stdg.js 가 붙인다
   }, calm.matches ? 100 : 420);
 }
 
@@ -638,7 +643,11 @@ document.addEventListener('keydown', e => {
 let rz = 0; window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { endAnim(); layout(); }); });
 
 STDG.init(SLUG);
-{ const m = store.get('mode', 'new') === 'old' ? 'old' : 'new'; open(m, store.get('prog:' + m, { cur: 0 }).cur || 0, true); }
+const CHL = STDG.challenge();
+if (CHL) { // 도전장(?seed=, mode=new-12) 이나 오늘의 대결(?day=) 로 열면 그 판을 처음부터
+  const seed = STDG.round(), mm = /^(new|old)-(\d+)$/.exec(CHL.mode || '');
+  if (mm) open(mm[1], +mm[2] - 1, false, true); else open('new', seedStage(seed), false, true);
+} else { const m = store.get('mode', 'new') === 'old' ? 'old' : 'new'; open(m, store.get('prog:' + m, { cur: 0 }).cur || 0, true); }
 </script>
 </body>
 </html>

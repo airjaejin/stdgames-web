@@ -137,21 +137,27 @@ STDG.init('word-guess');
 const $ = id => document.getElementById(id);
 const WSET = new Set(WORDS);
 const MAXT = 6;
-let mode = 'daily', answer = '', guesses = [], keys = [], done = false, shift = false;
+let mode = 'daily', dayRound = false, answer = '', guesses = [], keys = [], done = false, shift = false;
 function lsGet(k) { try { return JSON.parse(localStorage.getItem('stdg:word-guess:' + k)); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem('stdg:word-guess:' + k, JSON.stringify(v)); } catch (e) { } }
-function dailyAnswer() { const r = STDG.rng('word-guess:' + STDG.todaySeed()); r(); return ANSWERS[Math.floor(r() * ANSWERS.length)]; }
+// 주소에 ?day=YYYY-MM-DD 가 오면 그날의 '오늘의 낱말'로 연다 (오늘의 대결)
+const CH = STDG.challenge(), DAY = CH && CH.day && CH.seed === null ? CH.day : null;
+function dayKey() { return DAY || STDG.todaySeed(); }
+function dailyAnswer() { const r = STDG.rng('word-guess:' + dayKey()); r(); return ANSWERS[Math.floor(r() * ANSWERS.length)]; }
 function start(m) {
   mode = m; keys = []; shift = false;
   document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   if (m === 'daily') {
+    if (DAY && !dayRound) { STDG.round(); dayRound = true; } // 도전 표시를 띄운다. 답은 그날의 오늘의 낱말
+    else STDG.endRound(); // 연습 판의 씨앗으로 도전장이 나가지 않게
     answer = dailyAnswer();
-    const saved = lsGet('daily:' + STDG.todaySeed());
+    const saved = lsGet('daily:' + dayKey());
     guesses = saved && saved.a === answer ? saved.g : [];
     done = guesses.length >= MAXT || guesses.includes(answer);
     if (!guesses.length) STDG.start();
   } else {
-    answer = ANSWERS[Math.floor(Math.random() * ANSWERS.length)];
+    const seed = STDG.round(); // 같은 씨앗 = 같은 낱말 (도전장)
+    answer = ANSWERS[Math.floor(STDG.rng(seed)() * ANSWERS.length)];
     guesses = []; done = false; STDG.start();
   }
   render();
@@ -233,10 +239,10 @@ function submit() {
   guesses.push(w); keys = [];
   const win = w === answer;
   if (win || guesses.length >= MAXT) done = true;
-  if (mode === 'daily') lsSet('daily:' + STDG.todaySeed(), { a: answer, g: guesses });
+  if (mode === 'daily') lsSet('daily:' + dayKey(), { a: answer, g: guesses });
   render();
   if (done) {
-    STDG.finish({ win, score: guesses.length });
+    STDG.finish(win ? { win, score: guesses.length, dir: 'low', unit: '번' } : { win }); // 못 맞히면 견줄 수가 없다
     if (win) STDG.best(guesses.length, 'low');
     render();
     msg(win ? guesses.length + '번 만에 맞혔어요!' : '답은 "' + answer + '"였어요.');
@@ -258,7 +264,7 @@ document.addEventListener('keydown', e => {
 });
 document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => start(b.dataset.m));
 $('newBtn').onclick = () => start('practice');
-start('daily');
+start(CH && CH.seed !== null ? 'practice' : 'daily'); // ?seed= 는 그 씨앗의 연습 판, ?day= 는 그날의 낱말
 </script>
 </body>
 </html>

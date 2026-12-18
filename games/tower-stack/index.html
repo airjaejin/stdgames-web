@@ -133,7 +133,8 @@ function layout() {
 function newGame() {
   STDG.hideOverlay();
   s = TC.create(); placed = []; chunks = []; fx = []; camY = 0; camZoom = 1; started = false; endT = 0; flashT = 0; idle = 0;
-  hueBase = Math.floor(Math.random() * 360);
+  // 움직임에는 무작위가 없다 (판이 들어오는 쪽과 빠르기는 층수로 정해진다). 씨앗은 탑의 색만 정한다
+  hueBase = Math.floor(STDG.rng(STDG.round())() * 360);
   best = STDG.stats().best;
   hud();
 }
@@ -248,7 +249,7 @@ function gameOver() {
   const sc = s.level;
   const isBest = STDG.best(sc, 'high');
   best = STDG.stats().best;
-  STDG.finish({ win: false, score: sc });
+  STDG.finish({ win: false, score: sc, dir: 'high', unit: '층' });
   hud();
   if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
   setTimeout(() => STDG.overlay(isBest && sc > 0 ? '새 기록!' : '탑이 멈췄다', `${sc}층`,

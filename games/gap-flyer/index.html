@@ -7,7 +7,12 @@
 <meta name="claude:search" content="틈 사이 날기: 손 빠르기 아케이드. 규칙: 누를 때마다 떠오른다. 기둥 사이 틈을 지나간다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
-  #cv { border-radius: 14px; box-shadow: var(--shadow); cursor: pointer; }
+  #cv { border-radius: 14px; box-shadow: var(--shadow); cursor: pointer; display: block; }
+  .cvbox { position: relative; }
+  /* 끝 화면 단추: 캔버스 끝 알림 바로 아래 */
+  .endbtns { position: absolute; left: 0; right: 0; top: 63%; display: none; justify-content: center; gap: 8px; padding: 0 12px; }
+  .endbtns.show { display: flex; }
+  .endbtns .btn { min-height: 42px; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -23,7 +28,7 @@
     <div class="stat"><b id="best">-</b><span>최고</span></div>
     <div class="stat"><b id="runs">0</b><span>판 수</span></div>
   </div>
-  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="board-area" id="area"><div class="cvbox"><canvas id="cv"></canvas><div class="endbtns" id="endBtns"><button class="btn primary" id="sendBtn">친구 부르기</button><button class="btn" id="sameBtn">같은 판 다시</button></div></div></div>
   <details class="help">
     <summary>하는 법</summary>
     <ul>
@@ -103,7 +108,7 @@ STDG.init('gap-flyer');
 const $ = id => document.getElementById(id);
 const cv = $('cv'), area = $('area'), ctx = cv.getContext('2d');
 let C = {}, S = 1, st = null, acc = 0, last = 0, shake = 0, parts = [], trail = [], deadAt = 0, time = 0, runs = 0, flash = 0, pulse = 0, rot = 0, newBest = false, hills = [];
-let skyGrad = null, bestV = null, paused = false, cw = 0, ch = 0;
+let skyGrad = null, bestV = null, paused = false, cw = 0, ch = 0, endShown = false;
 const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 // 배열을 새로 만들지 않고 살아 있는 것만 남긴다 (한 장면마다 쓰레기를 만들지 않게)
 function prune(a, alive) { let k = 0; for (let i = 0; i < a.length; i++) if (alive(a[i])) a[k++] = a[i]; a.length = k; }
@@ -129,7 +134,7 @@ function resize() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 function newRun() {
-  st = GF.create(STDG.rng((Date.now() ^ (Math.random() * 1e9)) >>> 0));
+  st = GF.create(STDG.rng(STDG.round())); // 기둥 틈의 높이 차례는 이 판의 씨앗으로 정한다 (같은 씨앗 = 같은 기둥)
   parts.length = 0; trail.length = 0; shake = 0; flash = 0; rot = 0; newBest = false; acc = 0; paused = false;
   hud();
 }
@@ -140,6 +145,7 @@ function hud() {
   $('runs').textContent = runs;
 }
 function press() {
+  if (document.querySelector('.overlay.show')) return; // 도전장 창이 떠 있을 때
   if (paused) { paused = false; last = 0; }
   if (st.over) {
     if (time - deadAt < 0.45) return;
@@ -154,7 +160,7 @@ function die() {
   shake = RM.matches ? 0 : 1; flash = RM.matches ? 0.4 : 1; deadAt = time;
   for (let i = 0; i < 18; i++) { const a = Math.random() * 6.283, s = 80 + Math.random() * 220; parts.push({ x: GF.PX, y: st.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 80, t: 0, life: 0.6 + Math.random() * 0.5, col: i % 2 ? C.plane : C.planeD, r: 3 + Math.random() * 3, paper: true, rot: Math.random() * 6 }); }
   newBest = STDG.best(st.score, 'high');
-  STDG.finish({ win: false, score: st.score });
+  STDG.finish({ win: false, score: st.score, dir: 'high', unit: '개' });
   hud();
 }
 function step(dt) {
@@ -271,6 +277,7 @@ function frame(t) {
   const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
   if (!paused) { acc += dt; while (acc >= DT) { step(DT); acc -= DT; } }
   draw();
+  const eb = !!(st.over && time - deadAt > 0.45); if (eb !== endShown) { endShown = eb; $('endBtns').classList.toggle('show', eb); }
   requestAnimationFrame(frame);
 }
 cv.addEventListener('pointerdown', e => { e.preventDefault(); press(); });
@@ -281,6 +288,8 @@ document.addEventListener('keydown', e => {
 // 다른 탭으로 가면 멈춘다. 돌아와서 누르면 이어 한다
 document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden && st.started && !st.over) paused = true; });
 $('newBtn').addEventListener('click', () => { newRun(); });
+$('sendBtn').addEventListener('click', () => STDG.sendChallenge());
+$('sameBtn').addEventListener('click', () => { location.href = STDG.sameBoardUrl(); }); // 대결방이면 방 코드와 기록표를 그대로
 window.addEventListener('resize', resize);
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', readColors);
 readColors(); resize(); newRun();

@@ -84,14 +84,18 @@ const ng = $('ng');
 const lsGet = k => { try { return localStorage.getItem('stdg:number-hunt:' + k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem('stdg:number-hunt:' + k, v); } catch (e) {} };
 let n = Number(lsGet('size')) || 5; if (![4, 5, 6].includes(n)) n = 5;
+{ const cm = Number((STDG.challenge() || {}).mode); if ([4, 5, 6].includes(cm)) n = cm; } // 도전장의 크기가 앞선다 (저장은 하지 않는다)
 let s = null, els = {}, t0 = 0, raf = 0;
+{ const b = STDG.stats().best; if (typeof b === 'number' && b > 300) STDG.best(Math.round(b / 10) / 100, 'low'); } // 예전에 ms로 적은 최고 기록을 초로 바꾼다
 
 function bestOf() { const v = lsGet('best:' + n); return v === null || isNaN(Number(v)) ? null : Number(v); }
 function showBest() { const b = bestOf(); $('best').textContent = b === null ? '-' : (b / 1000).toFixed(2); }
 function build(show) {
   cancelAnimationFrame(raf); STDG.hideOverlay();
-  const arr = NH.layout(n, Math.random);
-  s = { next: 1, total: n * n, miss: 0, running: false };
+  // 판(숫자 배치)은 이 판의 씨앗으로 만든다: 같은 씨앗·같은 크기면 같은 판
+  const seed = STDG.round(); STDG.setMode(String(n));
+  const arr = NH.layout(n, STDG.rng(seed));
+  s = { next: 1, total: n * n, miss: 0, running: false, used: false };
   ng.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
   ng.style.gap = n === 6 ? '4px' : '6px';
   const fs = n === 4 ? 30 : n === 5 ? 26 : 21;
@@ -109,7 +113,10 @@ function build(show) {
   showBest();
 }
 function start() {
-  build(true);
+  // 아직 시작하지 않은 판(덮여 있는 판)이 있으면 그 판을 연다. 이미 한 판이면 새 판
+  if (!s || s.used) build(true);
+  else { STDG.hideOverlay(); ng.classList.remove('hide'); $('cover').hidden = true; }
+  s.used = true;
   STDG.start();
   s.running = true; t0 = performance.now(); tick();
 }
@@ -139,8 +146,8 @@ function finish() {
   const old = bestOf();
   const isBest = old === null || ms < old;
   if (isBest) lsSet('best:' + n, String(ms));
-  if (n === 5) STDG.best(ms, 'low');
-  STDG.finish({ win: true, score: ms });
+  if (n === 5) STDG.best(Math.round(ms / 10) / 100, 'low'); // 목록에 보이는 최고 기록 (초)
+  STDG.finish({ win: true, score: Math.round(ms / 10) / 100, dir: 'low', unit: '초' });
   showBest();
   STDG.overlay(isBest ? '새 최고 기록!' : '다 찾았다!',
     n + '×' + n + ' · ' + (ms / 1000).toFixed(2) + '초\n잘못 누름 ' + s.miss + '번' + (old !== null && !isBest ? '\n최고 ' + (old / 1000).toFixed(2) + '초' : ''),

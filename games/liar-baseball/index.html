@@ -59,7 +59,7 @@
     <div class="pad" id="pad"></div>
     <div class="btnrow"><button class="btn" id="thinkBtn">따져 보기</button><button class="btn" id="pickBtn">하나 골라 줘</button></div>
   </div>
-  <div class="btnrow" id="after" hidden><button class="btn primary" id="again">한 판 더</button></div>
+  <div class="btnrow" id="after" hidden><button class="btn primary" id="again">한 판 더</button><button class="btn" id="sendBtn" hidden>친구 부르기</button><button class="btn" id="sameBtn" hidden>같은 판 다시</button></div>
   <div class="think" id="think" hidden></div>
   <details class="help">
     <summary>하는 법</summary>
@@ -118,8 +118,15 @@ if (typeof module !== 'undefined') module.exports = LB;
   const say = (b, s, mood) => { $('say').textContent = b; $('sub').textContent = s || ''; $('face').innerHTML = fox(mood); };
   const chips = a => a === 12 ? '<span class="chip s">스트라이크 3</span>' : a === 0 ? '<span class="chip o">아웃</span>' : (a >> 2 ? '<span class="chip s">스트라이크 ' + (a >> 2) + '</span>' : '') + (a & 3 ? '<span class="chip b">볼 ' + (a & 3) + '</span>' : '');
   const iga = n => /[013678]$/.test(String(n)) ? '이' : '가';
+  // 같은 판 대결: ?seed= 는 그 씨앗의 새 수, ?day= 는 그날의 '오늘의 수', mode 는 규칙(lie/plain)
+  const CHL = STDG.challenge(), DAY = CHL && CHL.seed === null ? CHL.day : null;
+  let ruleNow = CHL && /^(lie|plain)$/.test(CHL.mode || '') ? CHL.mode : null; // 도전 규칙 (저장된 고르기는 그대로 둔다)
+  if (CHL) D.mode = DAY ? 'day' : 'free';
+  const dayKey = () => DAY || STDG.todaySeed();
   function newGame() {
-    const rnd = STDG.rng(D.mode === 'day' ? 'lb' + STDG.todaySeed() : 'lb' + Math.random()), lies = D.mode === 'day' || D.rule === 'lie';
+    let rnd, lies;
+    if (D.mode === 'day') { if (DAY && !G) STDG.round(); rnd = STDG.rng('lb' + dayKey()); lies = true; } // 오늘의 수는 그대로. ?day= 로 열면 도전 표시만 띄운다
+    else { lies = (ruleNow || D.rule) === 'lie'; STDG.setMode(lies ? 'lie' : 'plain'); rnd = STDG.rng(STDG.round()); } // 같은 씨앗 = 같은 숨은 수, 같은 거짓말 자리와 대답
     G = { rnd, lies, secret: LB.ALL[Math.floor(rnd() * LB.ALL.length)], lieAt: lies ? Math.floor(rnd() * LB.LIE_IN) : -1, log: [], sus: {}, cur: [null, null, null], at: 0, no: {}, memo: false, over: false, help: 0, max: lies ? TRIES.lie : TRIES.plain, show: false };
     STDG.start(); say('세 자리 수를 불러 봐.', lies ? '처음 네 번 중 한 번은 거짓말이야.' : '이번에는 모두 참말만 할게.'); draw();
   }
@@ -136,7 +143,7 @@ if (typeof module !== 'undefined') module.exports = LB;
     document.querySelectorAll('.slot').forEach((s, i) => { s.textContent = G.cur[i] || ''; s.classList.toggle('cur', i === G.at && !G.memo); s.setAttribute('aria-label', (i + 1) + '번째 자리 ' + (G.cur[i] || '비어 있음')); });
     $('ok').disabled = G.cur.includes(null);
     $('pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => '<button data-d="' + d + '" class="' + (G.cur.includes(d) ? 'used ' : '') + (G.no[d] ? 'no' : '') + '"' + (G.no[d] ? ' aria-label="' + d + ', 아닌 숫자로 표시됨"' : '') + '>' + d + '</button>').join('') + '<button class="act' + (G.memo ? ' on' : '') + '" data-d="memo" aria-pressed="' + G.memo + '">메모</button>';
-    $('play').hidden = G.over; $('after').hidden = !G.over; $('thinkBtn').textContent = G.show ? '접기' : '따져 보기'; think();
+    $('play').hidden = G.over; $('after').hidden = !G.over; $('sendBtn').hidden = $('sameBtn').hidden = !(G.over && G.chal); $('thinkBtn').textContent = G.show ? '접기' : '따져 보기'; think();
     const k = G.lies ? 'lie' : 'plain', b = D.best[k]; $('rec').textContent = b ? (k === 'lie' ? '거짓말 하나' : '모두 참말') + ' 규칙에서 가장 빨리 맞힌 것은 ' + b + '번 만, 이어서 맞힌 판은 ' + (D.streak[k] || 0) + '판입니다.' : '';
   }
   // 따져 보기: 어느 대답이 거짓말이면 몇 개가 남는지
@@ -167,15 +174,20 @@ if (typeof module !== 'undefined') module.exports = LB;
   function end(win) {
     const n = G.log.length, k = G.lies ? 'lie' : 'plain'; G.left = win ? [] : LB.candidates(G.log, G.lies); G.over = true; G.show = false;
     if (win) { if (!G.help && (!D.best[k] || n < D.best[k])) D.best[k] = n; D.streak[k] = (D.streak[k] || 0) + 1; } else D.streak[k] = 0;
-    if (D.mode === 'day' && (!D.day || D.day.d !== STDG.todaySeed())) D.day = { d: STDG.todaySeed(), n: win ? n : 0 }; save(); STDG.finish({ win, score: win ? n : 0 });
+    if (D.mode === 'day' && (!D.day || D.day.d !== dayKey())) D.day = { d: dayKey(), n: win ? n : 0 }; save(); STDG.finish(win ? { win, score: n, dir: 'low', unit: '번' } : { win }); // 못 맞히면 견줄 수가 없다
     say(win ? n + '번 만에 맞혔네!' : '답은 ' + G.secret.join(' ') + iga(G.secret[2]) + ' 맞아.', G.lies ? (G.lieIdx === undefined ? '거짓말을 하기도 전에 들켰어.' : NTH[G.lieIdx] + ' 대답이 거짓말이었지.') : '', win ? 'wow' : 'wink'); draw();
     let h = '<h3>되짚어 보기</h3>';
     if (G.lieIdx !== undefined) { const l = G.log[G.lieIdx]; h += '<p><b>' + l.g.join('') + '</b>의 참말은 <b>' + LB.str(LB.judge(G.secret, l.g)) + '</b>입니다. 여우는 ' + LB.str(l.a) + (/크$/.test(LB.str(l.a)) ? '라고' : '이라고') + ' 속였습니다.</p>'; const o = exposedAt(); if (o) h += '<p>' + o + '</p>'; }
     if (G.lies && G.lieIdx === undefined) h += '<p>거짓말은 ' + NTH[G.lieAt] + ' 대답에서 할 차례였습니다.</p>';
     if (!win && G.left.length > 1) h += '<p>마지막까지 될 수 있던 수는 ' + G.left.length + '개였습니다.</p>';
     if (D.mode === 'day') h += '<p>오늘의 첫 기록은 ' + (D.day.n ? D.day.n + '번 만입니다.' : '못 맞힘입니다.') + ' 내일 새 수가 나옵니다.</p>'; if (win && G.help) h += '<p>도움을 ' + G.help + '번 받아 가장 빠른 기록에는 넣지 않았습니다.</p>';
-    $('think').innerHTML = h; $('think').hidden = false;
+    const ri = STDG.roundInfo(), vs = ri && ri.kind !== 'free' && CHL && CHL.target !== null;
+    if (win && CHL && CHL.room) { const p = document.createElement('p'); p.style.whiteSpace = 'pre-line'; p.textContent = STDG.resultText({ score: n, unit: '번', dir: 'low' }).trim(); h += p.outerHTML; }
+    else if (vs && win) { const who = CHL.by ? CHL.by + '님' : '상대', d = n - CHL.target; h += '<p>' + who + ' ' + CHL.target + '번 → 나 ' + n + '번. ' + (d === 0 ? '비겼다!' : d < 0 ? '이겼다!' : '졌다. 같은 판으로 다시 해 본다.') + '</p>'; }
+    G.chal = !!(win && ri && (D.mode !== 'day' || DAY)); // 도전장은 맞힌 판에만. 그냥 연 오늘의 수는 씨앗이 없다
+    $('think').innerHTML = h; $('think').hidden = false; draw();
   }
+  function sameLink() { return STDG.sameBoardUrl(); } // 대결방이면 방 코드와 기록표를 그대로
   // 몇 번째 대답을 들었을 때 거짓말이 어느 것인지 정해졌는가
   function exposedAt() {
     for (let m = G.lieIdx + 1; m <= G.log.length; m++) { const part = G.log.slice(0, m).filter(l => l.a !== 12), c = LB.lieCounts(part), none = part.length < LB.LIE_IN ? LB.candidates(part, false).length : 0; if (!none && c.filter(Boolean).length === 1) return m === G.lieIdx + 1 ? '앞의 대답과 바로 어긋나서 그때 이미 드러난 거짓말이었습니다.' : m + '번째 대답(' + G.log[m - 1].g.join('') + ')까지 들으면 이것만 거짓말일 수 있었습니다.'; } return '';
@@ -187,10 +199,10 @@ if (typeof module !== 'undefined') module.exports = LB;
   }
   $('pad').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.d === 'memo') { G.memo = !G.memo; draw(); } else digit(+b.dataset.d); };
   document.querySelector('.entry').onclick = e => { const s = e.target.closest('.slot'); if (!s || G.over) return; const i = +s.dataset.s; G.cur[i] = null; G.at = i; G.memo = false; draw(); };
-  $('ok').onclick = call; $('thinkBtn').onclick = () => { G.show = !G.show; if (G.show) G.help++; draw(); if (G.show) $('think').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; $('pickBtn').onclick = pick; $('newBtn').onclick = $('again').onclick = () => { if (D.mode === 'day' && G.over) D.mode = 'free'; save(); newGame(); };
+  $('ok').onclick = call; $('thinkBtn').onclick = () => { G.show = !G.show; if (G.show) G.help++; draw(); if (G.show) $('think').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; $('pickBtn').onclick = pick; $('sendBtn').onclick = () => STDG.sendChallenge(); $('sameBtn').onclick = () => { location.href = sameLink(); }; $('newBtn').onclick = $('again').onclick = () => { if (D.mode === 'day' && G.over) D.mode = 'free'; save(); newGame(); };
   $('log').onclick = e => { const b = e.target.closest('button'); if (b) { G.sus[b.dataset.i] = !G.sus[b.dataset.i]; draw(); } };
   $('modeSeg').onclick = e => { const b = e.target.closest('button'); if (b) { D.mode = b.dataset.m; save(); newGame(); } };
-  $('ruleSeg').onclick = e => { const b = e.target.closest('button'); if (b) { D.rule = b.dataset.r; D.mode = 'free'; save(); newGame(); window.scrollTo(0, 0); } };
+  $('ruleSeg').onclick = e => { const b = e.target.closest('button'); if (b) { D.rule = b.dataset.r; ruleNow = null; D.mode = 'free'; save(); newGame(); window.scrollTo(0, 0); } };
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (/^[1-9]$/.test(e.key)) { const f = document.activeElement; if (f && f.tagName === 'BUTTON') f.blur(); digit(+e.key); } else if (e.key === 'Backspace') { e.preventDefault(); back(); } else if (e.key === 'Enter' && !(e.target.closest && e.target.closest('button, summary, a') && e.target.id !== 'ok')) { e.preventDefault(); if (G.over) $('again').click(); else call(); }

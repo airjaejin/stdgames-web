@@ -220,7 +220,9 @@ const num = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
 // ---------- 한 판 ----------
-let rule = read('rule') === 'old' ? 'old' : 'new';
+const CH = STDG.challenge();
+let chFirst = !!CH; // 도전 링크로 열면 저장된 판을 잇지 않고 그 씨앗으로 첫 판을 만든다
+let rule = CH && (CH.mode === 'old' || CH.mode === 'new') ? CH.mode : read('rule') === 'old' ? 'old' : 'new';
 let S = null;          // 규칙 쪽 상태
 let prev = null;       // 바로 앞 상태 (되돌리기용)
 let usedTray = -1;     // 되돌리기를 쓴 묶음 번호
@@ -231,17 +233,20 @@ const bests = () => read('best') || {};
 
 function newGame() {
   STDG.hideOverlay(); stopAll();
-  S = TB.newGame(Math.random().toString(36).slice(2) + Date.now().toString(36), rule);
+  const seed = STDG.round(); STDG.setMode(rule); chFirst = false;
+  S = TB.newGame(String(seed), rule); ruleText();
   prev = null; usedTray = -1; counted = begun = false;
   save(); settle(); dealAnim(); refresh();
 }
 function save() { write('save-' + rule, { v: VER, S, prev, usedTray, counted }); }
 const LINE = $('ruleLine').textContent;
+function ruleText() { const k = STDG.roundInfo(); if (!k || k.kind === 'free') $('ruleLine').textContent = rule === 'new' ? LINE : '조각을 놓아 줄을 채워 지운다. 놓을 곳이 없으면 끝난다.'; }
 function openRule(r) { // 규칙마다 하던 판을 따로 이어 한다
-  rule = r; write('rule', r); STDG.hideOverlay(); stopAll();
-  document.querySelectorAll('#ruleSeg button').forEach(b => b.classList.toggle('on', b.dataset.r === r)); $('ruleLine').textContent = r === 'new' ? LINE : '조각을 놓아 줄을 채워 지운다. 놓을 곳이 없으면 끝난다.';
+  rule = r; if (!chFirst) write('rule', r); STDG.hideOverlay(); stopAll();
+  document.querySelectorAll('#ruleSeg button').forEach(b => b.classList.toggle('on', b.dataset.r === r)); ruleText();
   const d = read('save-' + r);
-  if (d && d.v === VER && d.S && !d.S.over && d.S.placed > 0) { S = d.S; prev = d.prev; usedTray = d.usedTray; counted = d.counted; begun = true; settle(); refresh(); }
+  const vs = chFirst || (STDG.roundInfo() && STDG.roundInfo().kind !== 'free'); // 도전 판에서 규칙을 바꾸면 새 판
+  if (!vs && d && d.v === VER && d.S && !d.S.over && d.S.placed > 0) { S = d.S; prev = d.prev; usedTray = d.usedTray; counted = d.counted; begun = true; settle(); refresh(); }
   else newGame();
 }
 function settle() { view = { b: S.b, tray: S.tray.slice(), dir: S.dir, score: S.score }; }
@@ -261,7 +266,7 @@ let endInfo = null;
 function finish() {
   const b = bests(), old = b[rule]; const isNew = old == null || S.score > old;
   if (isNew) { b[rule] = S.score; write('best', b); if (rule === 'new') STDG.best(S.score, 'high'); }
-  if (!counted) { STDG.finish({ win: false, score: S.score }); counted = true; }
+  if (!counted) { STDG.finish({ win: false, score: S.score, dir: 'high', unit: '점' }); counted = true; }
   endInfo = { isNew: isNew && old != null, old }; save();
 }
 function showEnd() {

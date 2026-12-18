@@ -360,7 +360,7 @@ const LV_NAME = ['', '쉬움', '보통', '어려움', '선 겹치기', '선 남�
 function showBest() { const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b + '/' + QN; }
 function newGame() {
   STDG.hideOverlay(); STDG.start();
-  rnd = STDG.rng((Math.random() * 4294967296) >>> 0);
+  rnd = STDG.rng(STDG.round()); // 같은 씨앗 = 같은 열 문제와 같은 보기 차례
   qi = 0; score = 0; showBest(); load();
 }
 function load() {
@@ -425,7 +425,7 @@ function next() {
   window.scrollTo(0, 0);
 }
 function finish() {
-  STDG.finish({ win: score >= 7, score });
+  STDG.finish({ win: score >= 7, score, dir: 'high', unit: '개' }); // 열 문제 가운데 맞힌 개수
   const isBest = score > 0 && STDG.best(score, 'high');
   showBest();
   $('nextBtn').hidden = true;

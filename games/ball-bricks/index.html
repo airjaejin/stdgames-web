@@ -286,7 +286,7 @@ function layout() {
 }
 function newGame() {
   STDG.hideOverlay();
-  s = B.create();
+  s = B.create(STDG.round()); // 벽돌 줄과 공 고리가 나오는 차례는 이 판의 씨앗으로 정한다
   started = false; fast = false; aim = null; aimAng = 0; parts.length = 0; pops.length = 0; trN = 0; shiftAnim = 0; landMark = null;
   try { best = STDG.stats().best; } catch (e) { best = null; }
   hud();
@@ -448,7 +448,7 @@ function gameOver() {
   const sc = s.turn - 1;
   let isBest = false;
   try { isBest = STDG.best(sc, 'high'); best = STDG.stats().best; } catch (e) {}
-  STDG.finish({ win: false, score: sc });
+  STDG.finish({ win: false, score: sc, dir: 'high', unit: '차례' });
   shake = RM.matches ? 0 : 8;
   if (navigator.vibrate) try { navigator.vibrate(80); } catch (e) {}
   blip(120, .4, .05, 'sawtooth');

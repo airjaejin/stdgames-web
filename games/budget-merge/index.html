@@ -127,17 +127,22 @@ function saveRec(r) { try { localStorage.setItem(REC_KEY, JSON.stringify(r)); } 
 function recKey() { return mode === 'daily' ? 'd:' + today : 'p:' + target; }
 
 let mode = 'daily', practiceTarget = 128;
-let today = STDG.todaySeed();
+// 같은 판 대결: ?seed= 는 그 씨앗의 연습 판 (mode 는 목표 64/128/256), ?day= 는 그날의 '오늘의 판'
+const CHL = STDG.challenge(), DAY = CHL && CHL.seed === null ? CHL.day : null;
+let dayRound = false;
+const dayKey = () => DAY || STDG.todaySeed();
+let today = dayKey();
 let seed, rng, board, target, budget, used, score, over, anim = null;
 
 function newGame(fresh) {
-  today = STDG.todaySeed();
+  today = dayKey();
   if (mode === 'daily') {
+    if (DAY && !dayRound) { STDG.round(); dayRound = true; } // 도전 표시만 띄운다. 판은 그날의 오늘의 판
     seed = today; const s = dailySetting(today); target = s.target; budget = s.budget;
     noteText = today + ' 오늘의 판: ' + budget + '수 안에 ' + target; setNote('');
   } else {
-    if (fresh || seed === undefined || seed === today) seed = 'p' + Date.now() + ':' + Math.random();
-    target = practiceTarget; budget = BUDGET[target];
+    target = practiceTarget; budget = BUDGET[target]; STDG.setMode(String(target));
+    if (fresh || seed === undefined || seed === today) seed = STDG.round(); // 같은 씨앗 = 같은 새 수 자리 (같은 수를 두면 같은 판)
     noteText = '연습: ' + budget + '수 안에 ' + target; setNote('');
   }
   rng = STDG.rng(seed);
@@ -214,7 +219,11 @@ function move(d) {
 
 function end(win, why) {
   over = true;
-  STDG.finish({ win, score: win ? used : 0 });
+  // 견줄 수는 목표를 만든 수(적을수록 좋음). 못 만들면 견줄 수가 없다.
+  // 그냥 연 오늘의 판은 씨앗이 없으니, 앞서 둔 연습 판의 씨앗으로 도전장이 나가지 않게 수를 넘기지 않는다
+  const send = win && (mode === 'practice' || DAY || !STDG.roundInfo());
+  STDG.finish(send ? { win, score: used, dir: 'low', unit: '수' } : { win });
+  const linkBtns = send && STDG.roundInfo(); // 끝 알림에 '도전장 보내기', '같은 판 다시' 가 붙는다
   let title, text;
   if (win) {
     const rec = loadRec(); const k = recKey(); const old = rec[k];
@@ -230,7 +239,7 @@ function end(win, why) {
   }
   hud();
   setTimeout(() => STDG.overlay(title, text, [
-    { label: '같은 판 다시', primary: !win, onClick: () => newGame(false) },
+    ...(linkBtns ? [] : [{ label: '같은 판 다시', primary: !win, onClick: () => newGame(false) }]),
     { label: mode === 'daily' ? '연습하기' : '다음 판', primary: win, onClick: () => { if (mode === 'daily') setMode('practice'); else newGame(true); } },
   ]), 350);
 }
@@ -346,6 +355,12 @@ $('newBtn').onclick = () => { if (mode === 'daily') STDG.toast('오늘의 판은
 $('retryBtn').onclick = () => newGame(false);
 $('hintBtn').onclick = hint;
 
+if (CHL) { // 도전장으로 열면 그 판의 모드와 목표로 (저장하지 않는다)
+  if (!DAY) { mode = 'practice'; if (BUDGET[+CHL.mode]) practiceTarget = +CHL.mode; }
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  document.querySelectorAll('#targetSeg button').forEach(x => x.classList.toggle('on', +x.dataset.t === practiceTarget));
+  $('targetSeg').hidden = mode !== 'practice';
+}
 readColors();
 if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); (mq.addEventListener ? mq.addEventListener('change', () => { readColors(); draw(); }) : mq.addListener(() => { readColors(); draw(); })); }
 window.addEventListener('resize', resize);

@@ -101,7 +101,8 @@ function renderTrials() {
 function view(cls, big, sub) { pad.className = 'pad ' + cls; $('big').textContent = big; $('sub').textContent = sub || ''; }
 function newGame() {
   clearTimeout(timer); STDG.hideOverlay();
-  g = RX.newGame(Math.random);
+  // 기다리는 시간들(부정출발 뒤 다시 기다림 포함)은 이 판의 씨앗에서 차례로 뽑는다
+  g = RX.newGame(STDG.rng(STDG.round()));
   view('', '눌러서 시작', '빨간 화면이 초록으로 바뀌면 바로 누른다');
   renderTrials(); showBest();
 }
@@ -138,7 +139,7 @@ function act(stamp) {
 function finish() {
   const avg = RX.average(g.times);
   view('shown', '평균 ' + avg + ' ms', '눌러서 새로 재기');
-  STDG.finish({ win: true, score: avg });
+  STDG.finish({ win: true, score: avg, dir: 'low', unit: 'ms' });
   const isBest = STDG.best(avg, 'low');
   showBest();
   const word = avg < 220 ? '번개 같다!' : avg < 280 ? '빠르다.' : avg < 350 ? '보통이다.' : '조금 느긋하다.';

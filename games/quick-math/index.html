@@ -113,7 +113,10 @@ const DUR = 60000;
 const $ = id => document.getElementById(id);
 const exprEl = $('expr'), ansEl = $('answer'), fbEl = $('fb'), padEl = $('pad');
 let st = null; // {t0, score, streak, correct, wrong, cur, input, lock, end}
-let rafId = 0, rnd = STDG.rng((Math.random() * 4294967296) >>> 0);
+let rafId = 0, seed = 0, rngs = [];
+// 문제는 이 판의 씨앗으로 단계마다 따로 뽑는다: 같은 씨앗이면 같은 단계의 k번째 문제가 누구에게나 같다
+function rndFor(lv) { return rngs[lv] || (rngs[lv] = STDG.rng(seed + ':' + lv)); }
+let pending = STDG.round(); // 열 때 첫 판의 씨앗 (도전장이면 그 씨앗). 시작을 누르면 이 판을 한다
 let lastKey = '';
 
 function showBest() { const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b; }
@@ -135,7 +138,7 @@ function idle() {
 function start() {
   STDG.hideOverlay();
   STDG.start();
-  rnd = STDG.rng((Math.random() * 4294967296) >>> 0);
+  seed = pending !== null ? pending : STDG.round(); pending = null; rngs = [];
   ansEl.style.visibility = '';
   st = { t0: performance.now(), score: 0, streak: 0, correct: 0, wrong: 0, cur: null, input: '', lock: false, end: false, key: '' };
   $('startbox').hidden = true; padEl.classList.remove('off');
@@ -144,7 +147,8 @@ function start() {
 }
 function next() {
   let p;
-  do { p = QM.gen(QM.level(st.streak), rnd); } while (p.a + p.op + p.b === st.key);
+  const lv = QM.level(st.streak);
+  do { p = QM.gen(lv, rndFor(lv)); } while (p.a + p.op + p.b === st.key);
   st.key = p.a + p.op + p.b;
   st.cur = p; st.input = ''; st.lock = false;
   exprEl.textContent = p.a + ' ' + p.op + ' ' + p.b + ' =';
@@ -195,7 +199,7 @@ function tick() {
 function finish() {
   st.end = true; padEl.classList.add('off');
   exprEl.textContent = '끝!'; ansEl.textContent = ' '; ansEl.className = 'answer'; fbEl.textContent = ''; ansEl.style.visibility = 'hidden';
-  STDG.finish({ win: st.score > 0, score: st.score });
+  STDG.finish({ win: st.score > 0, score: st.score, dir: 'high', unit: '점' });
   const isBest = st.score > 0 && STDG.best(st.score, 'high');
   showBest();
   const total = st.correct + st.wrong;

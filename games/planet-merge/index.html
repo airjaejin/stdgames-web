@@ -401,6 +401,7 @@ function randTier() {
 function newGame() {
   STDG.hideOverlay();
   world = PC.World();
+  dropRng = STDG.rng(STDG.round()); // 떨어뜨릴 천체 차례는 이 판의 씨앗으로 정한다 (같은 씨앗 = 같은 차례)
   cur = randTier(); next = randTier(); cooldown = 0; over = false; fx = []; shake = 0; dangerT = 0;
   started = false; aimX = PC.W / 2;
   best = STDG.stats().best;
@@ -593,7 +594,7 @@ function gameOver() {
   const isBest = STDG.best(sc, 'high');
   best = STDG.stats().best;
   if (!started) STDG.start();
-  STDG.finish({ win: false, score: sc });
+  STDG.finish({ win: false, score: sc, dir: 'high', unit: '점' });
   hud();
   let top = 0; for (const b of world.bodies) top = Math.max(top, b.tier);
   if (navigator.vibrate) try { navigator.vibrate(80); } catch (e) {}
