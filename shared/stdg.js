@@ -78,7 +78,7 @@
   const range = (n, f) => Array.from({ length: n }, (_, i) => f(i + 1));
   const ROOM_GAMES = [ // 차례를 바꾸지 않는다 (방 코드에 이 번호가 담긴다). 새 게임은 맨 뒤에 (32개까지)
     ['quick-cards'], ['quick-math'], ['number-hunt', ['4', '5', '6']], ['reaction'], ['memory-cards', ['4x4', '4x5', '6x6']], ['one-stroke'],
-    ['tilt-blocks', ['new', 'old']], ['planet-merge'], ['tower-stack'], ['gap-flyer'], ['ball-bricks'], ['match3-rush'],
+    [null, ['new', 'old']], /* 지운 게임 자리 (쏠리는 블록 놓기). 번호를 지키려고 남긴다 */ ['planet-merge'], ['tower-stack'], ['gap-flyer'], ['ball-bricks'], ['match3-rush'],
     ['word-guess'], ['liar-baseball', ['lie', 'plain']], ['mix-pour', range(200, i => 'new-' + i).concat(range(100, i => 'old-' + i))],
     ['budget-merge', ['64', '128', '256']], ['pattern-iq'],
   ];
@@ -103,7 +103,7 @@
     let v = 0; for (const ch of t) { const k = ALPH.indexOf(ch); if (k < 0) return null; v = v * 32 + k; }
     const ck = v % 16; v = Math.floor(v / 16); const pay = v % SEEDS; v = Math.floor(v / SEEDS);
     const isDay = v % 2; v = Math.floor(v / 2); const mi = v % 512, gi = Math.floor(v / 512);
-    if (!ROOM_GAMES[gi] || check4(gi, mi, isDay, pay) !== ck) return null;
+    if (!ROOM_GAMES[gi] || !ROOM_GAMES[gi][0] || check4(gi, mi, isDay, pay) !== ck) return null;
     const modes = ROOM_GAMES[gi][1] || []; if (mi > modes.length) return null;
     return { slug: ROOM_GAMES[gi][0], mode: mi ? modes[mi - 1] : null, day: isDay ? dayStr(pay) : null, seed: isDay ? null : pay, code: t.slice(0, 4) + '-' + t.slice(4) };
   }
@@ -127,6 +127,10 @@
       o = { picked: [], keys: played ? 1 : 0, all: false };
     }
     o.picked = o.picked || []; o.like = o.like || {}; o.keys = Math.max(0, Math.min(3, o.keys || 0));
+    if (window.STDG_GAMES) { // 열쇠로 연 게임이 지워졌으면 열쇠를 돌려준다
+      const gone = o.picked.filter(s => !STDG_GAMES.some(g => g.slug === s));
+      if (gone.length) { o.picked = o.picked.filter(s => !gone.includes(s)); o.keys = Math.min(3, o.keys + gone.length); openPut(o); }
+    }
     return o;
   }
   function openPut(o) { try { localStorage.setItem(PREFIX + 'open', JSON.stringify(o)); } catch (e) { /* 막힘 */ } }
