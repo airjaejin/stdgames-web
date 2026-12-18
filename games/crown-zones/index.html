@@ -398,6 +398,17 @@ function up() {
 }
 cv.addEventListener('pointerup', up);
 cv.addEventListener('pointercancel', up);
+// 키보드: Enter 는 누르기와 같다 (빈칸 → × → 왕관 → 빈칸)
+STDG.kbGrid(cv, { rows: () => puz.n, cols: () => puz.n,
+  rect: (r, c) => ({ x: c * cell, y: r * cell, w: cell, h: cell }),
+  act: (r, c) => {
+    if (done) return;
+    const v = r * puz.n + c, before = marks.slice();
+    marks[v] = (marks[v] + 1) % 3;
+    history.push(before); hintCells = null; setMsg('');
+    update(); checkWin();
+  },
+  help: '방향키로 칸을 고르고 Enter 나 Space 를 누를 때마다 빈칸, ×, 왕관으로 바뀐다.' });
 
 $('newBtn').onclick = newGame;
 $('undoBtn').onclick = () => { if (!done && history.length) { marks = history.pop(); hintCells = null; setMsg(''); update(); } };

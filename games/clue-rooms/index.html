@@ -580,7 +580,7 @@ function cellAt(e) {
   return r * pz.n + c;
 }
 function snap() { return { pl: pl.slice(), xs: new Set(xs) }; }
-cv.addEventListener('pointerdown', e => {
+const onDown = e => {
   if (done) return;
   const v = cellAt(e); if (v < 0) return;
   const here = pl.indexOf(v);
@@ -608,7 +608,13 @@ cv.addEventListener('pointerdown', e => {
   sel = next;
   renderAll();
   checkDone();
-});
+};
+cv.addEventListener('pointerdown', onDown);
+// 키보드: 방향키로 칸을 고르고 Enter 로 고른 사람을 세운다 (사람은 판 아래 이름표에서 고른다)
+STDG.kbGrid(cv, { rows: () => pz.n, cols: () => pz.n,
+  rect: (r, c) => ({ x: 6 + c * cell, y: 6 + r * cell, w: cell, h: cell }),
+  act: (r, c) => { const q = cv.getBoundingClientRect(); onDown({ clientX: q.left + 6 + (c + .5) * cell, clientY: q.top + 6 + (r + .5) * cell }); },
+  help: 'Tab 으로 이름표를 고르고, 판에서 방향키로 칸을 골라 Enter 로 세운다.' });
 
 function checkDone() {
   if (pl.some(v => v < 0)) return;

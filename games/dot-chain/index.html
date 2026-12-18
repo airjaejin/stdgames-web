@@ -384,6 +384,19 @@ function up() { if (!dragging) return; dragging = false; commit(); }
 area.addEventListener('pointerup', up);
 area.addEventListener('pointercancel', () => { dragging = false; path = []; loop = false; hud(); draw(); });
 area.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+// 키보드: 점에서 Enter 로 잇기 시작, 방향키로 같은 색 점을 잇고, Enter 로 터뜨린다 (Esc 는 그만두기)
+const kbSend = (type, r, c) => { const q = cv.getBoundingClientRect(), k = S / N; area.dispatchEvent(new PointerEvent(type, { clientX: q.left + (c + .5) * k, clientY: q.top + (r + .5) * k, pointerId: 1, pointerType: 'mouse', bubbles: false })); };
+const kb = STDG.kbGrid(cv, { rows: () => N, cols: () => N,
+  rect: (r, c) => { const k = S / N; return { x: c * k, y: r * k, w: k, h: k }; },
+  move: (r, c, dr, dc) => {
+    if (!dragging) return false;
+    const r2 = r + dr, c2 = c + dc; if (r2 < 0 || c2 < 0 || r2 >= N || c2 >= N) return true;
+    kbSend('pointermove', r2, c2); ptr = null;
+    const h = loop ? loopTo : path[path.length - 1]; if (h >= 0) kb.set((h / N) | 0, h % N); draw(); return true;
+  },
+  act: (r, c) => { if (dragging) kbSend('pointerup', r, c); else { kbSend('pointerdown', r, c); ptr = null; draw(); } },
+  keys: { Escape: () => { if (dragging) area.dispatchEvent(new PointerEvent('pointercancel')); } },
+  help: '방향키로 점을 고르고 Enter 로 잇기 시작한다. 방향키로 같은 색 점을 잇고 Enter 로 터뜨린다. Esc 는 그만두기.' });
 $('newBtn').onclick = () => startLevel();
 $('hintBtn').onclick = showHint;
 $('undoBtn').onclick = undo;

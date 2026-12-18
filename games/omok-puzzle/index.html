@@ -519,7 +519,7 @@ if (typeof module !== 'undefined') module.exports = OP;
 
   /* ---------- 손대기 ---------- */
   function cellAt(e) { var q = cv.getBoundingClientRect(), x = Math.floor((e.clientX - q.left) / cell), y = Math.floor((e.clientY - q.top) / cell); return x < 0 || y < 0 || x >= N || y >= N ? -1 : y * N + x; }
-  cv.addEventListener('pointerdown', function (e) {
+  var onDown; cv.addEventListener('pointerdown', onDown = function (e) {
     e.preventDefault(); if (!canPlay()) return;
     var i = cellAt(e); if (i < 0 || b[i]) { sel = -1; ui(); return; }
     if (e.pointerType === 'mouse' || sel === i) { play(i); return; }
@@ -528,6 +528,9 @@ if (typeof module !== 'undefined') module.exports = OP;
   });
   cv.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; var i = cellAt(e); if (i !== hover) { hover = i; draw(); } });
   cv.addEventListener('pointerleave', function () { if (hover >= 0) { hover = -1; draw(); } });
+  STDG.kbGrid(cv, { rows: function () { return N; }, cols: function () { return N; },
+    rect: function (r, c) { return { x: c * cell, y: r * cell, w: cell, h: cell }; },
+    act: function (r, c) { var q = cv.getBoundingClientRect(); onDown({ clientX: q.left + (c + .5) * cell, clientY: q.top + (r + .5) * cell, pointerType: 'mouse', button: 0, pointerId: 1, preventDefault: function () {} }); } });
   $('putBtn').onclick = function () { if (sel >= 0) play(sel); };
   $('undoBtn').onclick = undo; $('hintBtn').onclick = askHint; $('resetBtn').onclick = function () { reset(false); msg = '처음으로 돌렸다. 남은 수 ' + pz.n + '.'; ui(); };
   lvSel.onchange = function () { opt.lv = +lvSel.value; load(); };

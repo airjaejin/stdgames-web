@@ -313,6 +313,24 @@ function drop(ev, keep) {
   if (!begun) { begun = true; STDG.start(); } write('seen', 1); S = a.s; if (kind === 'end') keepBest(S.score); save(); hud(); push(a.ev);
 }
 cv.addEventListener('pointerup', ev => drop(ev, true)); cv.addEventListener('pointercancel', ev => drop(ev, false));
+// 키보드: 방향키로 칸을 고르고 Enter 로 잇기 시작한다. 이을 칸을 골라 Enter 를 누를 때마다 사슬이 늘어난다.
+// 사슬 끝에서 Enter 를 누르면 합치고, Esc 는 그만둔다
+const kbOff = keep => { if (pid === 'kb') drop({ pointerId: 'kb' }, keep); };
+STDG.kbGrid(cv, { rows: () => R, cols: () => C,
+  rect: (r, c) => { const s = cv.getBoundingClientRect().width / bw || 1; return { x: (4 + c * P) * s, y: (4 + r * P) * s, w: P * s, h: P * s }; },
+  act: (r, c) => {
+    const i = r * C + c;
+    if (pid === 'kb') {
+      if (i === chain[chain.length - 1]) { kbOff(true); return; }
+      const n = chain.length; visit(i); if (chain.length === n) STDG.toast('사슬 끝과 맞닿아 있고 이어질 수 있는 칸만 고른다'); draw(); return;
+    }
+    if (pid !== null) return; flush(); if (S.over) return;
+    pid = 'kb'; demo = []; clearTimeout(idle); chain = [i]; chain.can = reachable(); tail = null; lastPt = null; strip(); draw();
+  },
+  keys: { Escape: () => kbOff(false) },
+  help: '방향키로 칸을 고르고 Enter 로 잇기 시작한다. 이을 칸을 골라 Enter 를 누를 때마다 사슬이 늘고, 사슬 끝에서 Enter 를 누르면 합친다. Esc 는 그만두기.' });
+cv.addEventListener('pointerdown', () => kbOff(false), true);
+cv.addEventListener('blur', () => kbOff(false));
 
 // ---------- 끝 ----------
 function showEnd() {

@@ -440,6 +440,15 @@ if (typeof module !== 'undefined') module.exports = Hex;
     draw();
   });
   $('flagBtn').onclick = function () { flagMode = !flagMode; updateUI(); };
+  // 키보드: 칸은 겹줄 좌표 (줄 = r, 칸 = 2q + r) 로 둔다
+  function kbIdx(row, col) { var r = row - G.R, t = col - 2 * G.R - r; if (t % 2) return -1; var k = G.map[(t / 2) + ',' + r]; return k === undefined ? -1 : k; }
+  var kb = STDG.kbGrid(cv, { rows: function () { return 2 * G.R + 1; }, cols: function () { return 4 * G.R + 1; },
+    rect: function (row, col) { var i = kbIdx(row, col); if (i < 0) return null; var p = center(i), w = size * SQ3; return { x: p[0] - w / 2, y: p[1] - size, w: w, h: 2 * size }; },
+    move: function (row, col, dr) { if (!dr) return false; var r2 = row + dr; if (r2 < 0 || r2 > 2 * G.R) return true; var d = row % 2 ? 1 : -1; if (kbIdx(r2, col + d) >= 0) kb.set(r2, col + d); else if (kbIdx(r2, col - d) >= 0) kb.set(r2, col - d); return true; },
+    say: function (row, col) { var k = 0; for (var j = 0; j < col; j++) if (kbIdx(row, j) >= 0) k++; return (row + 1) + '째 줄 ' + (k + 1) + '째 칸'; },
+    act: function (row, col) { var i = kbIdx(row, col); if (i < 0 || st.over) return; if (flagMode && !st.open[i]) toggleFlag(i); else reveal(i); draw(); },
+    keys: { f: function (row, col) { var i = kbIdx(row, col); if (i >= 0 && !st.over) { toggleFlag(i); draw(); } } },
+    help: '방향키로 칸을 고르고 Enter 나 Space 로 연다. F 는 깃발.' });
   $('zoomBtn').onclick = function () {
     zoom = !zoom; area.classList.toggle('zoom', zoom); resize(); updateUI();
     if (zoom) { area.scrollLeft = (area.scrollWidth - area.clientWidth) / 2; area.scrollTop = (area.scrollHeight - area.clientHeight) / 2; }

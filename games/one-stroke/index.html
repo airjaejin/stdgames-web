@@ -322,7 +322,7 @@ function step(x, y) {
   if (k < 0) return;
   usedE[k] = 1; usedOrder.push(k); path.push(v);
 }
-cv.addEventListener('pointerdown', e => {
+let onDown; cv.addEventListener('pointerdown', onDown = e => {
   if (!LV || done) return;
   e.preventDefault();
   try { cv.setPointerCapture(e.pointerId); } catch (_) { }
@@ -356,6 +356,22 @@ function finishDraw() {
 }
 cv.addEventListener('pointerup', e => { if (drawing && e.pointerId === drawId) finishDraw(); });
 cv.addEventListener('pointercancel', e => { if (drawing && e.pointerId === drawId) finishDraw(); });
+// 키보드: 방향키로 점을 고른다. 처음 Enter 로 시작하고, 이어진 점에서 Enter 를 누를 때마다 선을 따라간다.
+// 지금 끝 점에서 Enter 나 Esc 를 누르면 그만둔다
+STDG.kbGrid(cv, { rows: () => LV ? LV.rows : 1, cols: () => LV ? LV.cols : 1,
+  rect: (r, c) => { const i = r * LV.cols + c; if (!LV || !LV.pts[i] || !hasDeg(i)) return null; const [x, y] = P(i), k = sp * 0.36, s = cv.getBoundingClientRect().width / W || 1; return { x: (x - k) * s, y: (y - k) * s, w: 2 * k * s, h: 2 * k * s }; },
+  act: (r, c) => {
+    if (!LV || done) return;
+    const v = r * LV.cols + c;
+    if (!drawing) { const [x, y] = P(v), q = cv.getBoundingClientRect(), s = q.width / W; onDown({ clientX: q.left + x * s, clientY: q.top + y * s, pointerId: 0, preventDefault() {} }); lastPt = null; draw(); return; }
+    if (v === path[path.length - 1]) { finishDraw(); return; }
+    const n = path.length; step(...P(v));
+    if (path.length === n) STDG.toast('지금 끝 점과 바로 이어진, 아직 안 그은 선이 없다');
+    syncUI(); draw();
+    if (usedOrder.length === LV.edges.length) finishDraw();
+  },
+  keys: { Escape: () => { if (drawing) finishDraw(); } },
+  help: '방향키로 점을 고르고 Enter 로 시작한다. 이어진 점을 골라 Enter 를 누를 때마다 선을 긋는다. 끝 점에서 Enter 나 Esc 를 누르면 그만둔다.' });
 function win() {
   if (LV.mix) { winMix(); return; }
   done = true;

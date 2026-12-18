@@ -456,7 +456,7 @@ if (typeof module !== 'undefined') module.exports = Fade;
     var c = Math.floor((e.clientX - rc.left) / cell), r = Math.floor((e.clientY - rc.top) / cell);
     return r < 0 || r >= N || c < 0 || c >= N ? -1 : r * N + c;
   }
-  cv.addEventListener('pointerdown', function (e) {
+  var onDown; cv.addEventListener('pointerdown', onDown = function (e) {
     e.preventDefault();
     if (!humanCanPlay()) return;
     var i = cellAt(e); if (i < 0 || !Fade.legal(st, i)) { sel = -1; updateUI(); return; }
@@ -465,6 +465,9 @@ if (typeof module !== 'undefined') module.exports = Fade;
   });
   cv.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; var i = cellAt(e); if (i !== hover) { hover = i; draw(); } });
   cv.addEventListener('pointerleave', function () { hover = -1; draw(); });
+  STDG.kbGrid(cv, { rows: function () { return N; }, cols: function () { return N; },
+    rect: function (r, c) { return { x: c * cell, y: r * cell, w: cell, h: cell }; },
+    act: function (r, c) { var q = cv.getBoundingClientRect(); onDown({ clientX: q.left + (c + .5) * cell, clientY: q.top + (r + .5) * cell, pointerType: 'mouse', button: 0, pointerId: 1, preventDefault: function () {} }); } });
   // 힌트: 둘 자리 하나와 그 까닭 한 문장. 이길 자리 → 막을 자리 → 보통 수준 컴퓨터가 고르는 자리 순서
   function lineThrough(b, i, p) { // i를 지나는 p 돌의 가장 긴 줄 (칸 목록)
     var best = [i], r0 = (i / N) | 0, c0 = i % N;

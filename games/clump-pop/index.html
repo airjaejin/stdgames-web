@@ -260,6 +260,16 @@ area.addEventListener('pointerup', e => {
 });
 area.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hover = null; hud(); draw(); } });
 area.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+// 키보드: 방향키로 조각을 고르면 같이 터질 무리가 보이고, Enter 로 터뜨린다
+STDG.kbGrid(cv, { rows: () => H, cols: () => W,
+  rect: (r, c) => ({ x: c * cell, y: r * cell, w: cell, h: cell }),
+  move: (r, c, dr, dc) => { const r2 = r + dr, c2 = c + dc; if (r2 >= 0 && r2 < H && c2 >= 0 && c2 < W) setHover(CPOP.at(cols, c2, H - 1 - r2) ? [c2, H - 1 - r2] : null); return false; },
+  act: (r, c) => {
+    if (busy || over) return;
+    const y = H - 1 - r; if (!CPOP.at(cols, c, y)) return;
+    const g = CPOP.group(cols, c, y);
+    if (g.length >= 2) popGroup(g); else STDG.toast('혼자인 조각은 못 터뜨립니다');
+  } });
 function segs(id, fn) {
   document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => {
     document.querySelectorAll('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v); newGame();

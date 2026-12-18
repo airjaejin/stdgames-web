@@ -463,7 +463,7 @@ if (typeof module !== 'undefined') module.exports = Omok;
     if (r < 0 || r >= N || c < 0 || c >= N) return -1;
     return r * N + c;
   }
-  cv.addEventListener('pointerdown', function (e) {
+  var onDown; cv.addEventListener('pointerdown', onDown = function (e) {
     e.preventDefault();
     if (!humanCanPlay()) return;
     var i = cellAt(e); if (i < 0 || !Omok.legal(st, i)) { sel = -1; draw(); return; }
@@ -472,6 +472,9 @@ if (typeof module !== 'undefined') module.exports = Omok;
   });
   cv.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; var i = cellAt(e); if (i !== hover) { hover = i; draw(); } });
   cv.addEventListener('pointerleave', function () { hover = -1; draw(); });
+  STDG.kbGrid(cv, { rows: function () { return N; }, cols: function () { return N; },
+    rect: function (r, c) { return { x: c * cell, y: r * cell, w: cell, h: cell }; },
+    act: function (r, c) { var q = cv.getBoundingClientRect(); onDown({ clientX: q.left + (c + .5) * cell, clientY: q.top + (r + .5) * cell, pointerType: 'mouse', button: 0, pointerId: 1, preventDefault: function () {} }); } });
   // 추천 수: 이기는 자리 > 막을 자리 > 보통 수준 컴퓨터의 수. 까닭을 한 줄로 붙인다.
   var adv = null;
   function fivesFor(p) {

@@ -443,7 +443,7 @@ if (typeof module !== 'undefined') module.exports = Bomb;
     st = hist[hist.length - back]; hist.length -= back; ended = false; tip = null; STDG.hideOverlay(); updateUI();
   }
   function cellAt(e) { var rc = cv.getBoundingClientRect(); var c = Math.floor((e.clientX - rc.left) / cell), r = Math.floor((e.clientY - rc.top) / cell); return r < 0 || r >= N || c < 0 || c >= N ? -1 : r * N + c; }
-  cv.addEventListener('pointerdown', function (e) {
+  var onDown; cv.addEventListener('pointerdown', onDown = function (e) {
     e.preventDefault();
     // 뒤집기가 끝나면 터지는 그림이 남아 있어도 바로 둘 수 있다
     if (!humanCanPlay() || (anim && performance.now() - anim.t0 < FLIP_MS)) return;
@@ -454,6 +454,9 @@ if (typeof module !== 'undefined') module.exports = Bomb;
   });
   cv.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; var i = cellAt(e); if (i !== hover) { hover = i; draw(); } });
   cv.addEventListener('pointerleave', function () { hover = -1; draw(); });
+  STDG.kbGrid(cv, { rows: function () { return N; }, cols: function () { return N; },
+    rect: function (r, c) { return { x: c * cell, y: r * cell, w: cell, h: cell }; },
+    act: function (r, c) { var q = cv.getBoundingClientRect(); onDown({ clientX: q.left + (c + .5) * cell, clientY: q.top + (r + .5) * cell, pointerType: 'mouse', button: 0, pointerId: 1, preventDefault: function () {} }); } });
   // 힌트: 보통 수준 컴퓨터가 고르는 자리와 그 수가 하는 일 한 문장
   function makeTip() {
     var me = st.turn, i = Bomb.aiMove(st, 2, Math.random, 300), c = Bomb.clone(st), res = Bomb.play(c, i), lost = { 1: 0, 2: 0 };

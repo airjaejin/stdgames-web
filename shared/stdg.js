@@ -264,7 +264,80 @@
   }
   if (HAS_DOM) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', labelCanvases); else setTimeout(labelCanvases, 0); }
 
+  /* 캔버스 판을 키보드로: 방향키로 칸을 고르고 Enter/Space 로 누른다.
+     o.rows(), o.cols(): 칸 수. o.rect(r,c): 캔버스 안 칸 자리 {x,y,w,h} (CSS px), 없는 칸은 null.
+     o.act(r,c): Enter/Space. o.keys: {'f': (r,c)=>…} 다른 글쇠. o.say(r,c): 읽어 줄 말.
+     o.move(r,c,dr,dc): 방향키를 게임이 먼저 받는다 (true 를 돌려주면 커서는 그대로). o.help: 하는 법에 붙일 줄. */
+  function kbGrid(cv, o) {
+    let r = 0, c = 0, on = false;
+    cv.tabIndex = 0;
+    const box = document.createElement('div');
+    box.className = 'kbcur'; box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = 'position:absolute;pointer-events:none;border:3px solid var(--accent);border-radius:6px;box-shadow:0 0 0 2px var(--bg),inset 0 0 0 2px var(--bg);z-index:5;display:none;box-sizing:border-box';
+    document.body.appendChild(box);
+    const live = document.createElement('span');
+    live.setAttribute('aria-live', 'polite');
+    live.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap';
+    document.body.appendChild(live);
+    const rows = () => o.rows(), cols = () => o.cols();
+    function ok(rr, cc) { return rr >= 0 && cc >= 0 && rr < rows() && cc < cols() && !!o.rect(rr, cc); }
+    function fix() {
+      r = Math.max(0, Math.min(rows() - 1, r)); c = Math.max(0, Math.min(cols() - 1, c));
+      if (ok(r, c)) return;
+      // 가장 가까운 있는 칸으로
+      let best = null, bd = 1e9;
+      for (let i = 0; i < rows(); i++) for (let j = 0; j < cols(); j++) if (ok(i, j)) { const d = Math.abs(i - r) * 2 + Math.abs(j - c); if (d < bd) { bd = d; best = [i, j]; } }
+      if (best) { r = best[0]; c = best[1]; }
+    }
+    function place() {
+      if (!on || document.activeElement !== cv) { box.style.display = 'none'; return; }
+      fix();
+      const q = o.rect(r, c); if (!q) { box.style.display = 'none'; return; }
+      const b = cv.getBoundingClientRect(), sx = b.width / (cv.clientWidth || b.width) || 1;
+      box.style.left = (b.left + window.scrollX + q.x * sx - 2) + 'px'; box.style.top = (b.top + window.scrollY + q.y * sx - 2) + 'px';
+      box.style.width = (q.w * sx + 4) + 'px'; box.style.height = (q.h * sx + 4) + 'px';
+      box.style.display = 'block';
+    }
+    function say() { live.textContent = o.say ? o.say(r, c) : (r + 1) + '째 줄 ' + (c + 1) + '째 칸'; }
+    function later() { requestAnimationFrame(place); }
+    cv.addEventListener('keydown', e => {
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.overlay.show')) return;
+      const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+      if (d) {
+        e.preventDefault(); on = true; fix();
+        if (o.move && o.move(r, c, d[0], d[1])) { place(); say(); return; }
+        let rr = r + d[0], cc = c + d[1];
+        while (rr >= 0 && cc >= 0 && rr < rows() && cc < cols() && !ok(rr, cc)) { rr += d[0]; cc += d[1]; }
+        if (ok(rr, cc)) { r = rr; c = cc; }
+        place(); say(); return;
+      }
+      const k = e.key === ' ' || e.key === 'Enter' ? 'act' : e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      const fn = k === 'act' ? o.act : o.keys && o.keys[k];
+      if (fn) { e.preventDefault(); on = true; fix(); fn(r, c); later(); }
+    });
+    cv.addEventListener('focus', () => { if (cv.matches(':focus-visible')) on = true; place(); });
+    cv.addEventListener('blur', () => { box.style.display = 'none'; });
+    cv.addEventListener('pointerdown', () => { on = false; box.style.display = 'none'; });
+    window.addEventListener('resize', later); window.addEventListener('scroll', later, { passive: true });
+    // 아무것도 고르지 않은 채 방향키를 누르면 판으로 간다
+    document.addEventListener('keydown', e => {
+      if (!/^Arrow/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
+      const a = document.activeElement;
+      if ((a && a !== document.body) || document.querySelector('.overlay.show')) return;
+      e.preventDefault(); on = true; cv.focus(); place(); say();
+    });
+    const lab = cv.getAttribute('aria-label') || (gameName() + ' 판');
+    cv.setAttribute('role', 'application');
+    cv.setAttribute('aria-label', lab.replace(/ 규칙은.*$/, '') + ' 방향키로 칸을 고르고 Enter 로 누른다.');
+    const ul = document.querySelector('.help ul');
+    if (ul && o.help !== false) { const li = document.createElement('li'); li.textContent = '키보드: ' + (o.help || '방향키로 칸을 고르고 Enter 나 Space 로 누른다.'); ul.appendChild(li); }
+    const api = { pos: () => [r, c], set(rr, cc) { r = rr; c = cc; place(); }, place: later, get on() { return on && document.activeElement === cv; } };
+    window.__kb = api; // 시험이 본다
+    return api;
+  }
+
   window.STDG = {
+    kbGrid,
     init(s) {
       slug = s;
       const d = get();

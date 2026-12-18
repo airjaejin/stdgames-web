@@ -295,7 +295,7 @@ function onDown(e) {
     }
   }
   if (color < 0) return;
-  cv.setPointerCapture(e.pointerId);
+  try { cv.setPointerCapture(e.pointerId); } catch (er) {}
   drag = { color, before, snapshot: paths.map(p => p.slice()) };
   draw();
 }
@@ -403,6 +403,19 @@ cv.addEventListener('pointerdown', onDown);
 cv.addEventListener('pointermove', onMove);
 cv.addEventListener('pointerup', onUp);
 cv.addEventListener('pointercancel', onUp);
+// 키보드: 점 위에서 Enter 로 선을 잡고, 방향키로 긋고, Enter 나 Esc 로 놓는다
+const kbEv = (r, c) => { const q = cv.getBoundingClientRect(); return { clientX: q.left + (c + .5) * cell, clientY: q.top + (r + .5) * cell, pointerId: 0, pointerType: 'mouse', button: 0, preventDefault() {} }; };
+const kb = STDG.kbGrid(cv, { rows: () => puz.n, cols: () => puz.n,
+  rect: (r, c) => ({ x: c * cell, y: r * cell, w: cell, h: cell }),
+  move: (r, c, dr, dc) => {
+    if (!drag) return false;
+    const r2 = r + dr, c2 = c + dc; if (r2 < 0 || c2 < 0 || r2 >= puz.n || c2 >= puz.n) return true;
+    onMove(kbEv(r2, c2)); pointerPos = null;
+    const p = paths[drag.color], h = p[p.length - 1]; kb.set((h / puz.n) | 0, h % puz.n); draw(); return true;
+  },
+  act: (r, c) => { if (drag) onUp(); else { onDown(kbEv(r, c)); pointerPos = null; if (!drag) setTip('번호 점이나 그은 선 위에서 Enter 를 누르면 선을 잡는다.'); else draw(); } },
+  keys: { Escape: () => onUp() },
+  help: '방향키로 칸을 고르고, 점에서 Enter 를 눌러 선을 잡은 뒤 방향키로 긋고 Enter 로 놓는다.' });
 $('newBtn').onclick = newGame;
 $('resetBtn').onclick = resetBoard;
 $('hintBtn').onclick = hint;

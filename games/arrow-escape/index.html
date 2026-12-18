@@ -361,6 +361,10 @@ area.addEventListener('pointerdown', e => {
   if (r >= 0 && r < N && c >= 0 && c < N) tap(r * N + c);
 });
 area.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+// 키보드: 방향키로 칸을 고르고 Enter 로 그 뱀을 내보낸다
+STDG.kbGrid(cv, { rows: () => N, cols: () => N,
+  rect: (r, c) => { const { pad, cell } = geom(); return { x: pad + c * cell, y: pad + r * cell, w: cell, h: cell }; },
+  act: (r, c) => tap(r * N + c), help: '방향키로 칸을 고르고 Enter 나 Space 로 그 칸의 조각을 내보낸다.' });
 
 $('newBtn').onclick = () => { if (!over) STDG.finish({ win: false, score: level - 1 }); newRun(); };
 $('restartBtn').onclick = () => { STDG.start(); resetBoard(); };
