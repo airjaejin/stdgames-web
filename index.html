@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STDGames · 생각하는 작은 게임</title>
-<meta name="claude:search" content="생각하는 작은 게임 72개를 그림 카드로 골라 바로 하는 목록 화면이다. 퍼즐, 낱말, 숫자, 손 빠르기 게임, 컴퓨터와 두는 판 놀이가 있다. 무료이고 가입과 광고가 없다. 기록은 이 기기의 브라우저에만 남는다. 미니게임 모음이다.">
-<meta name="description" content="생각하는 작은 게임 72개. 무료, 가입 없음, 광고 없음. 카드를 누르면 바로 시작한다.">
+<meta name="claude:search" content="생각하는 작은 게임 68개를 그림 카드로 골라 바로 하는 목록 화면이다. 퍼즐, 숫자, 손 빠르기 게임, 컴퓨터와 두는 판 놀이가 있다. 무료이고 가입과 광고가 없다. 기록은 이 기기의 브라우저에만 남는다. 미니게임 모음이다.">
+<meta name="description" content="생각하는 작은 게임 68개. 무료, 가입 없음, 광고 없음. 카드를 누르면 바로 시작한다.">
 <meta name="theme-color" content="#2f6fde">
 <meta property="og:type" content="website">
-<meta property="og:title" content="STDGames · 생각하는 작은 게임 72개">
-<meta property="og:description" content="무료 · 가입 없음 · 광고 없음. 퍼즐, 낱말, 숫자, 판 놀이를 브라우저에서 바로 한다.">
+<meta property="og:title" content="STDGames · 생각하는 작은 게임 68개">
+<meta property="og:description" content="무료 · 가입 없음 · 광고 없음. 퍼즐, 숫자, 판 놀이를 브라우저에서 바로 한다.">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
@@ -27,6 +27,8 @@
   .sec > h2 { margin: 0 0 8px; font-size: 19px; }
   .g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   @media (min-width: 700px) { .g3 { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; } }
+  /* 글자를 크게 키워 폭이 좁아지면 두 줄로 놓아 제목이 낱말 중간에서 꺾이지 않게 한다 */
+  @media (max-width: 300px) { .g3, .duel .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   a.card.mini {
     display: block; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
     padding: 8px; text-decoration: none; color: inherit; box-shadow: var(--shadow); overflow: hidden;
@@ -50,6 +52,7 @@
   .ob b { font-variant-numeric: tabular-nums; }
   .ob .bar { flex: 1 1 100px; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; min-width: 60px; }
   .ob .bar i { display: block; height: 100%; background: var(--accent); }
+  .ob .pickBtn { min-height: 44px; padding: 0 14px; }
   .ob-next { margin: 6px 0 0; font-size: 14px; color: var(--muted); word-break: keep-all; }
   .ob-next a { color: var(--accent-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; display: inline-block; padding: 12px 0; margin: -12px 0; }
   .more { margin-top: 8px; }
@@ -239,6 +242,7 @@
       { label: '다른 후보 보기', keep: true, onClick: () => { shuffleN++; fill(); } },
     ]);
     fill();
+    const first = document.querySelector('.overlay .pkc'); if (first) first.focus({ preventScroll: true }); // 첫 후보에 초점
   }
   // 다음 열쇠를 얻는 가장 빠른 길: 열려 있지만 아직 안 끝낸 게임 가운데 짧은 것 (오늘의 게임 먼저)
   function nextKeyGame(open) {
@@ -253,6 +257,8 @@
     const row = document.createElement('div'); row.className = 'ob';
     row.innerHTML = '<span>열린 게임 <b></b></span><span class="bar" aria-hidden="true"><i></i></span><span>🔑 열쇠 <b></b>개</span>';
     row.querySelectorAll('b')[0].textContent = n + ' / ' + all; row.querySelector('.bar i').style.width = Math.round(n / all * 100) + '%'; row.querySelectorAll('b')[1].textContent = o.keys;
+    // 남은 열쇠는 첫 화면에서도 쓴다
+    if (o.keys > 0) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn primary pickBtn'; b.textContent = '새 게임 열기'; b.onclick = openPick; row.appendChild(b); }
     bar.appendChild(row);
     const nx = nextKeyGame(open), p = document.createElement('p'); p.className = 'ob-next';
     if (nx) { p.append('다음 열쇠: 아직 안 끝낸 게임을 한 판 끝낸다. 가장 짧은 것은 '); const a = document.createElement('a'); a.href = 'games/' + nx.slug + '/index.html'; a.textContent = nx.title + ' (' + MINTXT(nx.min || 3) + ')'; p.append(a, '.'); }
@@ -270,7 +276,7 @@
       grid.appendChild(mini(g, MINTXT(g.min || 3) + (s.finishes ? ' · 끝낸 판 ' + s.finishes : ''), null, o.picked.includes(g.slug) && !s.starts ? '새로 열림' : ''));
     }
     more.hidden = mine.length <= CAP;
-    document.getElementById('moreBtn').textContent = showAll ? '접기' : '열린 게임 모두 보기 (' + mine.length + '개)';
+    document.getElementById('moreBtn').textContent = showAll ? '접기' : '이 칸의 게임 모두 보기 (' + mine.length + '개)';
     document.getElementById('moreBtn').setAttribute('aria-expanded', String(showAll));
     openBar(open);
     const dw = document.getElementById('duelWrap'); dw.innerHTML = ''; dw.appendChild(duelBox());
@@ -288,7 +294,7 @@
         const v = document.getElementById('codeIn').value.trim();
         const n = v && v !== code ? STDG.importCode(v) : 0;
         if (n > 0) STDG.hideOverlay(); // 못 불러오면 창을 두어 다시 붙여 넣게 한다
-        STDG.toast(n > 0 ? '기록 ' + n + '개를 불러왔다.' : n < 0 ? '코드가 맞지 않다. STDG1: 로 시작하는 글 전체를 붙여 넣는다.' : '새로 붙여 넣은 코드가 없다.');
+        STDG.toast(n > 0 ? (STDG.importedGames ? '게임 ' + STDG.importedGames + '개의 기록을 불러왔다.' : '기록을 불러왔다.') : n < 0 ? '코드가 맞지 않다. STDG1: 로 시작하는 글 전체를 붙여 넣는다.' : '새로 붙여 넣은 코드가 없다.');
         render();
       } },
     ]);

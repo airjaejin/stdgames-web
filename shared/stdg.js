@@ -79,7 +79,7 @@
   const ROOM_GAMES = [ // 차례를 바꾸지 않는다 (방 코드에 이 번호가 담긴다). 새 게임은 맨 뒤에 (32개까지). 셋째 값: 오늘의 게임 방의 기본 고르기
     [null], /* 지운 게임 자리 (20장 1분 카드) */ ['quick-math'], ['number-hunt', ['4', '5', '6'], '5'], ['reaction'], ['memory-cards', ['4x4', '4x5', '6x6'], '4x4'], ['one-stroke'],
     [null, ['new', 'old']], /* 지운 게임 자리 (쏠리는 블록 놓기). 번호를 지키려고 남긴다 */ ['planet-merge'], ['tower-stack'], ['gap-flyer'], ['ball-bricks'], ['match3-rush'],
-    ['word-guess'], ['liar-baseball', ['lie', 'plain']], ['mix-pour', range(200, i => 'new-' + i).concat(range(100, i => 'old-' + i))],
+    [null], /* 지운 게임 자리 (낱말 맞히기) */ ['liar-baseball', ['lie', 'plain']], ['mix-pour', range(200, i => 'new-' + i).concat(range(100, i => 'old-' + i))],
     ['budget-merge', ['64', '128', '256']], ['pattern-iq'],
   ];
   const SEEDS = 2097152; // 2^21 판
@@ -120,7 +120,7 @@
   }
   // 조금씩 열기: 게임을 처음 끝낼 때마다 열쇠 하나 (많아야 3개). 열쇠로 목록에서 새 게임 하나를 연다
   let newKeyAt = 0, keyFullAt = 0;
-  let playing = false, touched = false, askBypass = false; // 판을 시작해 손댄 뒤 끝내기 전이면 '새 판' 전에 묻는다
+  let playing = false, touched = false, askBypass = false, boardAt = 0; // 판을 시작해 손댄 뒤 끝내기 전이면 '새 판' 전에 묻는다
   function openGet() {
     let o = null; try { o = JSON.parse(localStorage.getItem(PREFIX + 'open')); } catch (e) { /* 막힘 */ }
     if (!o) {
@@ -164,7 +164,7 @@
     const mode = (Q.get('mode') || '').replace(/[^\w.-]/g, '').slice(0, 20) || null;
     return seed !== null || day ? { seed, target, by, day, mode, unit, dir, room: null, rows: [] } : null;
   })();
-  let curMode = null, cur = null, firstRound = true, lastFinish = 0, lastResult = null, lastBestAt = 0;
+  let curMode = null, cur = null, firstRound = true, lastFinish = 0, lastResult = null, lastBestAt = 0, recBestAt = 0;
   function slugNow() { return slug || pathSlug || 'game'; }
   function daySeed(day) { return hashStr('day:' + day + ':' + slugNow()); }
   // 지금 판의 방 코드 (만들 수 없으면 null: 예전 링크의 큰 판 번호 등)
@@ -177,7 +177,7 @@
   function modeOff() { return !!(cur && cur.kind !== 'free' && CH && CH.mode !== null && CH.mode !== undefined && curMode !== null && curMode !== CH.mode); }
   function myName(room) { return (room && room.me) || nickNow() || '나'; }
   function leader(room, me) { return room && (room.rows || []).find(r => r[0] !== me) || null; }
-  let overlayEl = null, toastEl = null, toastTimer = null, lastFocus = null, onEsc = null, resultSaved = null;
+  let overlayEl = null, toastEl = null, toastTimer = null, lastFocus = null, onEsc = null, resultSaved = null, shownAt = 0, downAt = -1;
   function ensureOverlay() {
     if (overlayEl) return overlayEl;
     overlayEl = document.createElement('div');
@@ -186,6 +186,8 @@
     overlayEl.setAttribute('aria-describedby', 'stdgOvP');
     overlayEl.innerHTML = '<div class="card"><h2 id="stdgOvT"></h2><p id="stdgOvP"></p><div class="stdg-extra"></div><div class="controls" style="margin:0"></div><div class="stdg-foot"></div></div>';
     document.body.appendChild(overlayEl);
+    // 판을 끝낸 손가락의 누름이 막 뜬 창의 단추에 떨어지지 않게: 창이 뜨기 전에 시작한 누름의 click 은 받지 않는다 (새로 누르면 받는다)
+    overlayEl.addEventListener('click', e => { if (e.detail > 0 && downAt <= shownAt && performance.now() - shownAt < 1500) { e.preventDefault(); e.stopPropagation(); } }, true);
     // Esc 는 닫기, Tab 은 대화상자 안에서만 돈다
     overlayEl.addEventListener('keydown', e => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const f = onEsc; STDG.hideOverlay(); if (f) f(); return; }
@@ -223,9 +225,10 @@
     const say = (short, full) => { r.textContent = short; r.title = full; r.setAttribute('aria-label', full); };
     const u = lastUnit();
     if (CH.room) {
-      const room = roomGet(CH.room), rows = (room && room.rows) || [], top = rows[0];
-      say('대결방 ' + CH.room + ' · ' + (top ? '1위 ' + top[0] + ' ' + fmt(top[1]) + u : '아직 기록 없음'),
-        '대결방 ' + CH.room + ' · ' + (top ? '1위 ' + top[0] + ' ' + fmt(top[1]) + u + ' (' + rows.length + '명)' : '아직 기록이 없다') + '. 같은 판이다.');
+      const room = roomGet(CH.room), rows = (room && room.rows) || [], top = rows[0], rm = decodeRoom(CH.room);
+      const name = rm && rm.day === today() ? '오늘의 게임' : '대결방 ' + CH.room; // 오늘의 게임 방은 그렇게 부른다
+      say(name + ' · ' + (top ? '1위 ' + top[0] + ' ' + fmt(top[1]) + u : '아직 기록 없음'),
+        (name === '오늘의 게임' ? '오늘의 게임 (방 ' + CH.room + ')' : '대결방 ' + CH.room) + ' · ' + (top ? '1위 ' + top[0] + ' ' + fmt(top[1]) + u + ' (' + rows.length + '명)' : '아직 기록이 없다') + '. 같은 판이다.');
       return;
     }
     const who = CH.by ? CH.by + '님' : '친구';
@@ -246,7 +249,8 @@
     if (room && room.rows && room.rows.length) {
       const me = myName(room), rows = room.rows, i = rows.findIndex(x => x[0] === me), top = leader(room, me);
       let head = '';
-      if (rows.length > 1) head = i === 0 ? '1위다!' : top ? '1위 ' + top[0] + '까지 ' + fmt(Math.abs(Math.round((top[1] - rows[i][1]) * 100) / 100)) + u + '. 같은 판으로 다시 해 본다.' : '';
+      const tie = rows.length > 1 && i >= 0 && rows.filter(x => x[1] === rows[0][1]).length > 1 && rows[i][1] === rows[0][1];
+      if (rows.length > 1) head = tie ? '공동 1위다!' : i === 0 ? '1위다!' : top ? '1위 ' + top[0] + '까지 ' + fmt(Math.abs(Math.round((top[1] - rows[i][1]) * 100) / 100)) + u + '. 같은 판으로 다시 해 본다.' : '';
       return '\n\n대결방 ' + code + ' 기록표 (' + rows.length + '명)\n' + tableText(room, me, u, 5) + (head ? '\n' + head : '');
     }
     if (!CH || CH.target === null) return '';
@@ -275,11 +279,11 @@
   // 결과 화면 공통 줄: 기록, 최고와 그 방향, 새 최고, 끝낸 판 수
   function recordLine(pText) {
     const r = lastResult; if (!r) return '';
-    const d = get(), u = d.bestUnit || r.unit || d.unit || '', parts = [];
+    const d = get(), u = r.unit || '', parts = [];
     if (r.score !== null && r.score !== undefined) {
-      if (!pText.includes(fmt(r.score))) parts.push('이번 ' + fmt(r.score) + (r.unit || ''));
-      if (d.best !== null && d.best !== undefined && !(d.best === 0 && d.dir !== 'low')) parts.push('최고 ' + fmt(d.best) + u + ' (' + (d.dir === 'low' ? '낮을수록' : '높을수록') + ' 좋다)');
-      if (Date.now() - lastBestAt < 8000 && !pText.includes('최고')) parts.unshift('새 최고 기록!');
+      if (!pText.includes(fmt(r.score))) parts.push('이번 ' + fmt(r.score) + u);
+      if (typeof d.fbest === 'number' && d.fdir === r.dir && !(d.fbest === 0 && r.dir !== 'low')) parts.push('최고 ' + fmt(d.fbest) + u + ' (' + (r.dir === 'low' ? '낮을수록' : '높을수록') + ' 좋다)');
+      if (Date.now() - recBestAt < 8000 && !pText.includes('최고')) parts.unshift('새 최고 기록!');
     }
     parts.push('끝낸 판 ' + d.finishes + '번');
     return parts.join(' · ');
@@ -318,7 +322,7 @@
     g.font = '800 210px ' + F; const sw = Math.min(820, g.measureText(fmt(r.score)).width); g.fillText(fmt(r.score), 80, 580, 820);
     g.font = '700 70px ' + F; g.fillText(r.unit, 80 + sw + 16, 580);
     g.font = '600 46px ' + F; g.fillStyle = 'rgba(255,255,255,.92)';
-    const lines = [(code ? '대결방 ' + code : '같은 판 대결') + ' · ' + today(), (Date.now() - lastBestAt < 8000 ? '최고 기록 갱신!' : ''), (nick && nick !== '나' ? nick + '의 도전장' : '도전장') + ' · 넘을 수 있을까?'].filter(Boolean);
+    const lines = [(code ? '대결방 ' + code : '같은 판 대결') + ' · ' + today(), (Date.now() - recBestAt < 8000 ? '최고 기록 갱신!' : ''), (nick && nick !== '나' ? nick + '의 도전장' : '도전장') + ' · 넘을 수 있을까?'].filter(Boolean);
     lines.forEach((t, i) => g.fillText(t, 80, 720 + i * 80));
     g.font = '500 34px ' + F; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText('airjaejin.github.io/stdgames-web', 80, 1010);
     return c;
@@ -334,8 +338,9 @@
   function labelCanvases() {
     sayLine();
     const wrap = document.querySelector('.wrap'); if (wrap && !document.querySelector('main, [role="main"]')) wrap.setAttribute('role', 'main'); // 화면 읽기 프로그램의 '본문으로 가기'
+    const top = document.querySelector('.topbar'); if (top && !top.closest('main, [role="main"], header, [role="banner"]')) top.setAttribute('role', 'banner'); // 맨 위 줄(목록, 제목, 새 판)도 영역 안에
     document.querySelectorAll('canvas').forEach(c => {
-      if (c.width < 100 && c.clientWidth < 100) return;
+      if (c.width < 100 && c.clientWidth < 100) { if (!c.getAttribute('aria-label')) c.setAttribute('aria-hidden', 'true'); return; } // 작은 장식 그림은 읽지 않는다
       if (!c.getAttribute('aria-label')) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', gameName() + ' 판. 규칙은 위에, 하는 법은 아래 도움말에 있다.'); }
     });
     // 판정·안내 줄이 바뀌면 화면 읽기 프로그램이 읽어 준다
@@ -346,9 +351,10 @@
   // 스스로 묻는 게임은 단추에 data-ask="own" 을 단다
   if (HAS_DOM) {
     const outside = t => !t || !t.closest || t.closest('.topbar, .overlay, details, footer, .toast');
-    const mark = e => { if (playing && !outside(e.target)) touched = true; };
+    const mark = e => { if (!outside(e.target)) { boardAt = Date.now(); if (playing) touched = true; } };
     document.addEventListener('pointerdown', mark, true);
-    document.addEventListener('keydown', e => { if (playing && e.key !== 'Tab' && e.key !== 'Escape' && !e.altKey && !e.ctrlKey && !e.metaKey && !(e.target && e.target.closest && (e.target.closest('.overlay') || ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.topbar, details'))))) touched = true; }, true); // 판 글쇠는 맨 위 단추에 초점이 있어도 판을 움직인다
+    document.addEventListener('pointerdown', () => { downAt = performance.now(); }, true); // 결과 창이 뜨기 전에 시작한 누름인지 가린다
+    document.addEventListener('keydown', e => { if (e.key !== 'Tab' && e.key !== 'Escape' && !e.altKey && !e.ctrlKey && !e.metaKey && !(e.target && e.target.closest && (e.target.closest('.overlay') || ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.topbar, details')))))  { boardAt = Date.now(); if (playing) touched = true; } }, true); // 판 글쇠는 맨 위 단추에 초점이 있어도 판을 움직인다
     document.addEventListener('click', e => {
       const b = e.target && e.target.closest && e.target.closest('#newBtn');
       if (!b || askBypass || b.dataset.ask === 'own' || !playing || !touched || !/^(새 판|다시|처음부터)$/.test(b.textContent.trim())) return;
@@ -469,7 +475,7 @@
       if (!d.days.includes(t)) d.days.push(t);
       save(d);
     },
-    start() { const d = get(); d.starts++; save(d); touched = false; playing = true; },
+    start() { const d = get(); d.starts++; save(d); touched = Date.now() - boardAt < 400; playing = true; }, // 판을 눌러 시작했으면 그 누름도 손댄 것
     finish(r) {
       playing = false; touched = false;
       r = Object.assign({}, r || {});
@@ -478,6 +484,11 @@
       if (typeof r.score === 'number' && isFinite(r.score)) {
         r.dir = r.dir || d.dir || 'high'; r.unit = r.unit || d.unit || '점';
         d.dir = r.dir; d.unit = r.unit;
+        // 결과 줄의 '최고'는 이 판 기록과 같은 잣대(fbest)로만 센다. 처음 재는 사람은 지난 기록 다섯에서 시작한다
+        let fb = d.fdir === r.dir ? d.fbest : undefined;
+        if (fb === undefined || fb === null) for (const x of (d.dir === r.dir ? d.recent || [] : [])) if (typeof x.s === 'number' && better(x.s, fb, r.dir)) fb = x.s;
+        if (!(fb === undefined && r.score === 0 && r.dir !== 'low') && better(r.score, fb, r.dir)) { d.fbest = r.score; d.fdir = r.dir; recBestAt = Date.now(); }
+        else if (fb !== undefined) { d.fbest = fb; d.fdir = r.dir; }
         d.recent = [{ t: today(), s: r.score }].concat(d.recent || []).slice(0, 5);
         if (cur && cur.kind === 'day') { d.daily = d.daily || {}; if (better(r.score, d.daily[CH.day], r.dir)) d.daily[CH.day] = r.score; }
         const code = cur && cur.kind !== 'free' ? roomCode() : null;
@@ -488,7 +499,8 @@
       save(d);
       if (ok && !ok.all) { if (ok.keys < 3) { ok.keys++; openPut(ok); newKeyAt = Date.now(); } else keyFullAt = Date.now(); }
       lastFinish = Date.now(); lastResult = r;
-      say('판이 끝났다.' + (r.score !== null && r.score !== undefined ? ' 기록 ' + fmt(r.score) + (r.unit || '') + '.' : '') + (Date.now() - lastBestAt < 3000 ? ' 새 최고 기록.' : ''));
+      say('판이 끝났다.' + (r.score !== null && r.score !== undefined ? ' 기록 ' + fmt(r.score) + (r.unit || '') + '.' : '') + (Date.now() - recBestAt < 3000 ? ' 새 최고 기록.' : ''));
+      banner(); // 대결방 줄도 이 판 기록으로 새로 쓴다;
       if (overlayEl && overlayEl.classList.contains('show') && !overlayEl.querySelector('.stdg-rec')) { const ov = overlayEl; resultSaved = [ov.querySelector('h2').textContent, ov.querySelector('p').textContent, null]; addRoundButtons(ov.querySelector('.controls')); resultFrame(ov); lastFinish = 0; }
     },
     best(value, dir, unit) {
@@ -589,7 +601,7 @@
         box.appendChild(btn);
       });
       if (isResult) { addRoundButtons(box); resultFrame(el); lastFinish = 0; } // 판이 끝난 뒤 처음 뜨는 알림에만
-      if (!el.classList.contains('show')) lastFocus = document.activeElement;
+      if (!el.classList.contains('show')) { lastFocus = document.activeElement; shownAt = performance.now(); }
       el.classList.add('show');
       const first = box.querySelector('.btn.primary') || box.querySelector('.btn');
       if (first) try { first.focus({ preventScroll: true }); } catch (e) { /* 옛 브라우저 */ }
@@ -614,7 +626,9 @@
     importCode(code) {
       const m = String(code || '').trim().match(/^STDG1:([A-Za-z0-9+/=]+)$/); if (!m) return -1;
       let o; try { o = JSON.parse(decodeURIComponent(escape(atob(m[1])))); } catch (e) { return -1; }
-      let n = 0; for (const [k, v] of Object.entries(o)) if (k.startsWith('stdg') && typeof v === 'string') { try { localStorage.setItem(k, v); n++; } catch (e) { /* 막힘 */ } }
+      let n = 0; const games = new Set(), known = HAS_DOM && window.STDG_GAMES ? new Set(window.STDG_GAMES.map(g => g.slug)) : null;
+      for (const [k, v] of Object.entries(o)) if (k.startsWith('stdg') && typeof v === 'string') { try { localStorage.setItem(k, v); n++; const g = k.split(':')[1]; if (k.split(':').length === 2 && g && (!known || known.has(g))) games.add(g); } catch (e) { /* 막힘 */ } }
+      STDG.importedGames = games.size; // 기록이 담긴 게임 수 (첫 화면 알림에 쓴다)
       return n;
     },
     toast(text) {
