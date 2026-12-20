@@ -6,7 +6,9 @@
  *   STDG.finish({win, score, dir, unit})  한 판이 끝날 때 (이김/짐 모두).
  *                                score: 비교할 수. dir: 'high'(클수록 좋음, 기본) 또는 'low'(작을수록 좋음). unit: '점', '초', '번' 같은 단위
  *   STDG.best(value, 'high'|'low', unit)  최고 기록 갱신 시도, 새 기록이면 true. unit 은 목록 카드에 붙는 단위 (없으면 finish 의 unit)
- *   STDG.stats()                 {starts, finishes, wins, days:[], best, recent:[], daily:{날짜: 기록}, dir, unit}
+ *   STDG.stats()                 {starts, finishes, wins, days:[], best, recent:[], daily:{날짜: 기록}, late:{날짜: 기록}, dtime:{날짜: 초}, dir, unit}
+ *                                daily: 오늘의 판을 그날 한 기록 (연속 기록에 든다). late: 지난 날의 판을 나중에 한 기록 (연속 기록에 안 든다). dtime: 그 기록에 걸린 초
+ *   STDG.emojiText()             마지막 판의 결과 그림 문자 (날, 🎯 기록, ⏱ 걸린 시간, ★ 새 최고, 최근 판 막대). 보내기 글에 붙는다
  *
  * 대결방 (서버 없음): 방 코드 8글자에 게임·고르기·판 번호(또는 날짜)가 담기고, 기록표는 링크(?room=&r=)에 실려 오가며 이 기기(stdg:rooms)에 합쳐진다.
  *   끝 알림에 '친구 부르기'(자유 판) 또는 '기록표 보내기'(대결방 판), '같은 판 다시' 가 저절로 붙는다. STDG.room.{decode, encode, list, url} 은 첫 화면용.
@@ -164,7 +166,29 @@
     const mode = (Q.get('mode') || '').replace(/[^\w.-]/g, '').slice(0, 20) || null;
     return seed !== null || day ? { seed, target, by, day, mode, unit, dir, room: null, rows: [] } : null;
   })();
-  let curMode = null, cur = null, firstRound = true, lastFinish = 0, lastResult = null, lastBestAt = 0, recBestAt = 0;
+  let curMode = null, cur = null, firstRound = true, lastFinish = 0, lastResult = null, lastBestAt = 0, recBestAt = 0, startAt = 0;
+  const mdTxt = day => { const [, m, dd] = String(day).split('-').map(Number); return m + '월 ' + dd + '일'; };
+  const timeTxt = s => s < 60 ? s + '초' : Math.floor(s / 60) + '분' + (s % 60 ? ' ' + (s % 60) + '초' : '');
+  // 최근 판 막대 (왼쪽이 오래된 판, 오른쪽이 이번 판). 높을수록 잘한 판이다 (낮을수록 좋은 기록은 뒤집는다)
+  function spark(vals, dir) {
+    if (vals.length < 2) return '';
+    const lo = Math.min(...vals), hi = Math.max(...vals), B = '▁▂▃▄▅▆▇█';
+    return vals.map(v => { let k = hi === lo ? 0.5 : (v - lo) / (hi - lo); if (dir === 'low') k = 1 - k; return B[Math.round(k * 7)]; }).join('');
+  }
+  // 결과 그림 문자: 글 없는 퍼즐도 단톡방에 한눈에 보이게 (기록, 걸린 시간, 새 최고, 최근 판 막대)
+  function emojiText(r) {
+    if (!r) return '';
+    const d = get(), top = [], lines = [];
+    if (cur && cur.kind === 'day' && CH && CH.day) lines.push(mdTxt(CH.day) + (CH.day === today() ? ' 오늘의 게임' : '의 게임'));
+    if (r.score !== null && r.score !== undefined) top.push('🎯 ' + fmt(r.score) + (r.unit || ''));
+    if (r.secs) top.push('⏱ ' + timeTxt(r.secs));
+    if (r.best) top.push('★ 새 최고');
+    if (top.length) lines.push(top.join(' · '));
+    const sp = r.score !== null && r.score !== undefined ? spark((d.recent || []).filter(x => typeof x.s === 'number').slice(0, 5).reverse().map(x => x.s), r.dir) : '';
+    if (sp) lines.push('최근 판 ' + sp);
+    return lines.join('\n');
+  }
+  const trimDays = o => { const k = Object.keys(o).sort(); for (const x of k.slice(0, Math.max(0, k.length - 60))) delete o[x]; return o; };
   function slugNow() { return slug || pathSlug || 'game'; }
   function daySeed(day) { return hashStr('day:' + day + ':' + slugNow()); }
   // 지금 판의 방 코드 (만들 수 없으면 null: 예전 링크의 큰 판 번호 등)
@@ -226,14 +250,14 @@
     const u = lastUnit();
     if (CH.room) {
       const room = roomGet(CH.room), rows = (room && room.rows) || [], top = rows[0], rm = decodeRoom(CH.room);
-      const name = rm && rm.day === today() ? '오늘의 게임' : '대결방 ' + CH.room; // 오늘의 게임 방은 그렇게 부른다
+      const name = rm && rm.day === today() ? '오늘의 게임' : rm && rm.day && rm.day < today() ? mdTxt(rm.day) + '의 게임' : '대결방 ' + CH.room; // 오늘의 게임 방, 지난 날의 게임 방은 그렇게 부른다
       say(name + ' · ' + (top ? '1위 ' + top[0] + ' ' + fmt(top[1]) + u : '아직 기록 없음'),
-        (name === '오늘의 게임' ? '오늘의 게임 (방 ' + CH.room + ')' : '대결방 ' + CH.room) + ' · ' + (top ? '1위 ' + top[0] + ' ' + fmt(top[1]) + u + ' (' + rows.length + '명)' : '아직 기록이 없다') + '. 같은 판이다.');
+        (name.startsWith('대결방') ? name : name + ' (방 ' + CH.room + ')') + ' · ' + (top ? '1위 ' + top[0] + ' ' + fmt(top[1]) + u + ' (' + rows.length + '명)' : '아직 기록이 없다') + '. 같은 판이다.');
       return;
     }
     const who = CH.by ? CH.by + '님' : '친구';
     if (CH.target !== null) say(who + '의 ' + fmt(CH.target) + u + '에 도전 중이다', who + '의 ' + fmt(CH.target) + u + '에 도전 중이다. ' + (cur.kind === 'day' ? '오늘의 대결 판이다.' : '같은 판이다.'));
-    else if (cur.kind === 'day') say('오늘의 대결 판', '오늘의 대결: 오늘은 모두 같은 판이다.');
+    else if (cur.kind === 'day') { if (CH.day === today()) say('오늘의 대결 판', '오늘의 대결: 오늘은 모두 같은 판이다.'); else say(mdTxt(CH.day) + '의 판', mdTxt(CH.day) + '의 판이다. 그날 모두 같은 판이었다.'); }
     else say(who + '와 같은 판', who + '와 같은 판이다.');
   }
   function lastUnit() { return (CH && CH.unit) || get().unit || '점'; }
@@ -273,7 +297,7 @@
       add(cur.kind === 'free' ? '친구 부르기' : roomCode() ? '기록표 보내기' : '도전장 보내기', () => STDG.sendChallenge());
       add('같은 판 다시', () => { location.href = sameBoardUrl(); });
     } else {
-      add('결과 공유', () => STDG.share(el.querySelector('h2').textContent + (p.textContent ? '\n' + p.textContent : '')));
+      add('결과 공유', () => STDG.share(el.querySelector('h2').textContent + (p.textContent ? '\n' + p.textContent : '') + (r && r.secs ? '\n⏱ ' + timeTxt(r.secs) : '')));
     }
   }
   // 결과 화면 공통 줄: 기록, 최고와 그 방향, 새 최고, 끝낸 판 수
@@ -475,10 +499,11 @@
       if (!d.days.includes(t)) d.days.push(t);
       save(d);
     },
-    start() { const d = get(); d.starts++; save(d); touched = Date.now() - boardAt < 400; playing = true; }, // 판을 눌러 시작했으면 그 누름도 손댄 것
+    start() { const d = get(); d.starts++; save(d); startAt = Date.now(); touched = Date.now() - boardAt < 400; playing = true; }, // 판을 눌러 시작했으면 그 누름도 손댄 것
     finish(r) {
       playing = false; touched = false;
       r = Object.assign({}, r || {});
+      r.secs = startAt && Date.now() - startAt < 3 * 3600e3 ? Math.max(1, Math.round((Date.now() - startAt) / 1000)) : null; startAt = 0; // 걸린 시간 (start 부터)
       const d = get(); d.finishes++;
       if (r.win) d.wins++;
       if (typeof r.score === 'number' && isFinite(r.score)) {
@@ -487,10 +512,15 @@
         // 결과 줄의 '최고'는 이 판 기록과 같은 잣대(fbest)로만 센다. 처음 재는 사람은 지난 기록 다섯에서 시작한다
         let fb = d.fdir === r.dir ? d.fbest : undefined;
         if (fb === undefined || fb === null) for (const x of (d.dir === r.dir ? d.recent || [] : [])) if (typeof x.s === 'number' && better(x.s, fb, r.dir)) fb = x.s;
-        if (!(fb === undefined && r.score === 0 && r.dir !== 'low') && better(r.score, fb, r.dir)) { d.fbest = r.score; d.fdir = r.dir; recBestAt = Date.now(); }
+        if (!(fb === undefined && r.score === 0 && r.dir !== 'low') && better(r.score, fb, r.dir)) { d.fbest = r.score; d.fdir = r.dir; recBestAt = Date.now(); r.best = fb !== undefined && fb !== null; }
         else if (fb !== undefined) { d.fbest = fb; d.fdir = r.dir; }
         d.recent = [{ t: today(), s: r.score }].concat(d.recent || []).slice(0, 5);
-        if (cur && cur.kind === 'day') { d.daily = d.daily || {}; if (better(r.score, d.daily[CH.day], r.dir)) d.daily[CH.day] = r.score; }
+        // 오늘의 판은 daily (연속 기록에 든다), 지난 날의 판을 나중에 하면 late (연속 기록에 넣지 않는다). 앞날의 판은 적지 않는다
+        if (cur && cur.kind === 'day' && CH.day <= today()) {
+          const k = CH.day === today() ? 'daily' : 'late'; d[k] = d[k] || {};
+          if (better(r.score, d[k][CH.day], r.dir)) { d[k][CH.day] = r.score; if (r.secs) { d.dtime = trimDays(d.dtime || {}); d.dtime[CH.day] = r.secs; } }
+          if (k === 'late') trimDays(d.late);
+        }
         const code = cur && cur.kind !== 'free' ? roomCode() : null;
         if (code) { const room = roomGet(code) || {}, me = myName(room); roomPut(code, { s: slugNow(), me, u: r.unit, d: r.dir, rows: mergeRows(room.rows || [], [[me, r.score]], r.dir) }); }
       } else r.score = null;
@@ -544,6 +574,8 @@
       const ex = overlayEl.querySelector('.stdg-extra');
       ex.innerHTML = (code ? '<div class="stdg-code" aria-label="방 코드"></div>' : '') + '<input class="stdg-nick" maxlength="12" placeholder="내 이름 (별명)" aria-label="내 이름">';
       if (code) ex.querySelector('.stdg-code').textContent = '방 코드 ' + code;
+      const emo = emojiText(r);
+      if (emo) { const pre = document.createElement('pre'); pre.className = 'stdg-emo'; pre.setAttribute('aria-label', '함께 보낼 결과: ' + emo.replace(/\n/g, ', ')); pre.textContent = emo; ex.prepend(pre); }
       const inp = ex.querySelector('input'); inp.value = (room0 && room0.me && room0.me !== '나') ? room0.me : nickNow();
       async function go(asImage) {
         const n = cleanName(inp.value);
@@ -555,10 +587,10 @@
           rows = mergeRows(rows, [[me, r.score]], r.dir);
           const saved = roomPut(code, { s: slugNow(), me, u: r.unit, d: r.dir, rows });
           url = link({ room: code, r: rowsStr(saved.rows), u: r.unit, d: r.dir === 'low' ? 'l' : null });
-          text = '[' + gameName() + ' 대결방 ' + code + ']\n' + tableText(saved, null, r.unit, 3).replace(/ ← 나/g, '') + (saved.rows.length > 3 ? '\n외 ' + (saved.rows.length - 3) + '명' : '') + '\n같은 판으로 겨룬다. 링크를 누르거나 첫 화면에서 방 코드를 넣는다 👇';
+          text = '[' + gameName() + ' 대결방 ' + code + ']\n' + (emo ? emo + '\n' : '') + tableText(saved, null, r.unit, 3).replace(/ ← 나/g, '') + (saved.rows.length > 3 ? '\n외 ' + (saved.rows.length - 3) + '명' : '') + '\n같은 판으로 겨룬다. 링크를 누르거나 첫 화면에서 방 코드를 넣는다 👇';
         } else {
           url = link(cur.kind === 'day' ? { day: CH.day, target: r.score, by: n, mode: curMode, unit: r.unit } : { seed: cur.seed, target: r.score, by: n, mode: curMode, unit: r.unit });
-          text = '[' + gameName() + '] ' + fmt(r.score) + r.unit + '!\n' + (n ? n + '의 ' : '') + '도전장이다 (같은 판 그대로 대결)\n넘을 수 있으면 눌러 봐 👇';
+          text = '[' + gameName() + ']\n' + (emo || fmt(r.score) + r.unit) + '\n' + (n ? n + '의 ' : '') + '도전장이다 (같은 판 그대로 대결)\n넘을 수 있으면 눌러 봐 👇';
         }
         if (asImage) {
           const c = cardImage(r, n, code);
@@ -640,6 +672,7 @@
     },
     rng,
     todaySeed: today,
+    emojiText: () => emojiText(lastResult), spark, timeTxt,
     hash: hashStr,
   };
 })();

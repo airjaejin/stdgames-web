@@ -67,7 +67,22 @@
   .duel a.card.mini .s { color: var(--ink); }
   .duel .tmr { margin: 8px 0 0; font-size: 14px; color: var(--muted); word-break: keep-all; }
   .duel .bundleRow { margin-top: 8px; }
+  .duel .bundleRow { display: flex; flex-direction: column; gap: 8px; }
   .duel .bundleRow .btn { width: 100%; }
+  /* 지난 날의 게임 달력 */
+  .overlay .calH, .overlay .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+  .overlay .calH span { font-size: 13px; color: var(--muted); padding: 2px 0; }
+  .overlay .cd { min-height: 44px; min-width: 0; padding: 2px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+  .overlay .cd b { font-size: 13px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .overlay .cd span { display: flex; gap: 2px; margin-top: 3px; }
+  .overlay .cd i { width: 7px; height: 7px; border: 1.5px solid var(--muted); border-radius: 2px; }
+  .overlay .cd i.on { background: var(--ink); border-color: var(--ink); }
+  .overlay .cd.now { border-width: 2px; border-style: dashed; }
+  .overlay .cd[aria-pressed="true"] { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--bg)); }
+  .overlay .calDay { margin-top: 10px; text-align: left; }
+  .overlay .calT { margin: 0 0 4px; font-weight: 700; color: var(--ink); }
+  .overlay .cdg { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 14px; }
+  .overlay .cdg span { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
   .duel .bundleRow .btn[hidden] { display: none; }
   .join { display: flex; gap: 8px; margin-top: 10px; }
   .join input { flex: 1; min-width: 0; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); padding: 0 12px; font: 700 18px/1 ui-monospace, Consolas, monospace; letter-spacing: 1px; text-transform: uppercase; }
@@ -128,13 +143,56 @@
     return a;
   }
   // 오늘의 게임: 날짜로 정한 세 게임. 오늘 이 기기에서 연 모든 사람이 같은 세 게임, 같은 판을 받는다
+  // 짧은 것부터 놓는다 (1분 → 3분 → 5분): 첫 판을 가볍게 끝내고 다음 판으로 간다
   function todayDuel(day) {
-    const pool = STDG_GAMES.filter(g => g.duel), r = STDG.rng('duel:' + (day || TODAY)), out = [];
+    day = day || TODAY;
+    const pool = STDG_GAMES.filter(g => g.duel), r = STDG.rng('duel:' + day), out = [];
     const hands = pool.filter(g => g.kind === 'hand'), minds = pool.filter(g => g.kind !== 'hand');
-    const pick = arr => { const left = arr.filter(g => !out.includes(g)); out.push(left[Math.floor(r() * left.length)]); };
-    pick(minds); pick(hands); pick(pool);
-    return out;
+    const pick = arr => { const left = arr.filter(g => !out.includes(g)); if (left.length) out.push(left[Math.floor(r() * left.length)]); };
+    if (day < '2026-12-21') { pick(minds); pick(hands); pick(pool); } // 그 전 날은 그날 나온 세 게임 그대로 (지난 날의 게임)
+    else { pick(pool.filter(g => g.min <= 1)); pick(minds.filter(g => g.min === 3)); pick(pool.filter(g => g.min >= 3)); }
+    return out.map((g, i) => [g, i]).sort((a, b) => a[0].min - b[0].min || a[1] - b[1]).map(x => x[0]);
   }
+  // 그날의 판 기록: 그날 한 것(daily) 먼저, 나중에 한 것(late)
+  function dayRec(g, day) {
+    const s = STDG.statsFor(g.slug), a = (s.daily || {})[day], b = (s.late || {})[day];
+    return a !== undefined ? { v: a, late: false, u: s.unit || '', t: (s.dtime || {})[day] } : b !== undefined ? { v: b, late: true, u: s.unit || '', t: (s.dtime || {})[day] } : null;
+  }
+  const dayUrl = (g, day) => { const code = STDG.room.encode(g.slug, STDG.room.dayMode(g.slug), day, null); return (code && STDG.room.url(code)) || ('games/' + g.slug + '/index.html?day=' + day); };
+  const NUM = ['①', '②', '③'], WD = ['일', '월', '화', '수', '목', '금', '토'];
+  // 지난 날의 게임: 4주 전 일요일부터 오늘까지(5주)의 오늘의 게임을 날짜로 골라 그대로 한다. 나중에 한 판은 연속 기록에 넣지 않는다
+  function pastOpen() {
+    STDG.overlay('지난 날의 게임', '날을 고르면 그날의 세 판을 그대로 한다. 지난 날의 판은 연속 기록에 들지 않는다.', [{ label: '닫기', primary: true }]);
+    const ex = document.querySelector('.overlay .stdg-extra'), days = [];
+    const d0 = new Date(); d0.setHours(12, 0, 0, 0); d0.setDate(d0.getDate() - 28 - d0.getDay());
+    for (const d = new Date(d0); dayOf(d) <= TODAY; d.setDate(d.getDate() + 1)) days.push(new Date(d));
+    let h = '<div class="calH" aria-hidden="true">' + WD.map(w => '<span>' + w + '</span>').join('') + '</div><div class="cal" role="group" aria-label="지난 5주">';
+    h += days.map((d, i) => '<button type="button" class="cd" data-day="' + dayOf(d) + '">' + '<b>' + (i === 0 || d.getDate() === 1 ? (d.getMonth() + 1) + '/' + d.getDate() : d.getDate()) + '</b><span></span></button>').join('') + '</div><div class="calDay" aria-live="polite"></div>';
+    ex.innerHTML = h;
+    const show = day => {
+      const list = todayDuel(day), recs = list.map(g => dayRec(g, day)), n = recs.filter(Boolean).length, dd = new Date(day + 'T12:00:00');
+      ex.querySelectorAll('.cd').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.day === day)));
+      const box = ex.querySelector('.calDay');
+      box.innerHTML = '<p class="calT"></p>';
+      box.querySelector('.calT').textContent = (day === TODAY ? '오늘 · ' : '') + mdOf(day) + ' (' + WD[dd.getDay()] + ') · ' + n + '/' + list.length + '판 했음';
+      list.forEach((g, i) => {
+        const a = document.createElement('a'), rc = recs[i]; a.className = 'cdg'; a.href = dayUrl(g, day);
+        a.innerHTML = '<b></b><span></span>';
+        a.querySelector('b').textContent = NUM[i] + ' ' + g.title;
+        a.querySelector('span').textContent = rc ? (rc.late ? '나중에 함 · ' : '했음 · ') + fmt(rc.v) + rc.u : MINTXT(g.min);
+        box.appendChild(a);
+      });
+    };
+    ex.querySelectorAll('.cd').forEach(b => {
+      const day = b.dataset.day, list = todayDuel(day), recs = list.map(g => dayRec(g, day)), n = recs.filter(Boolean).length;
+      b.querySelector('span').innerHTML = recs.map(x => '<i' + (x ? ' class="on"' : '') + '></i>').join(''); // 한 판은 속이 찬 네모, 안 한 판은 빈 네모
+      b.setAttribute('aria-label', mdOf(day) + (day === TODAY ? ' 오늘' : '') + ', ' + n + '판 했음');
+      if (day === TODAY) b.classList.add('now');
+      b.onclick = () => show(day);
+    });
+    show(dayOf(days[days.length - 2]));
+  }
+  const mdOf = day => { const [, m, d] = day.split('-').map(Number); return m + '월 ' + d + '일'; };
   function streak() {
     const days = new Set();
     for (const g of STDG_GAMES) Object.keys(STDG.statsFor(g.slug).daily || {}).forEach(d => days.add(d));
@@ -145,7 +203,7 @@
   function duelBox() {
     const box = document.createElement('section'), list = todayDuel(), st = streak();
     box.className = 'sec duel'; box.setAttribute('aria-labelledby', 'todayH');
-    box.innerHTML = '<h2 id="todayH">오늘의 게임</h2><p class="prog" aria-live="polite"></p><div class="g3"></div><p class="tmr"></p><div class="bundleRow"><button class="btn" id="bundleShare" type="button">오늘 결과 보내기</button></div><p class="joinHint">친구가 보낸 방 코드를 넣으면 같은 판을 한다. 친구의 기록표는 링크로 받아야 보인다.</p><form class="join"><input id="roomIn" maxlength="9" placeholder="친구가 보낸 방 코드" aria-label="친구가 보낸 방 코드 (8글자)" autocomplete="off" spellcheck="false"><button class="btn" type="submit">들어가기</button></form><ul class="myrooms" aria-label="내 대결방"></ul>';
+    box.innerHTML = '<h2 id="todayH">오늘의 게임</h2><p class="prog" aria-live="polite"></p><div class="g3"></div><p class="tmr"></p><div class="bundleRow"><button class="btn" id="bundleShare" type="button">오늘 결과 보내기</button><button class="btn" id="pastBtn" type="button">지난 날의 게임</button></div><p class="joinHint">친구가 보낸 방 코드를 넣으면 같은 판을 한다. 친구의 기록표는 링크로 받아야 보인다.</p><form class="join"><input id="roomIn" maxlength="9" placeholder="친구가 보낸 방 코드" aria-label="친구가 보낸 방 코드 (8글자)" autocomplete="off" spellcheck="false"><button class="btn" type="submit">들어가기</button></form><ul class="myrooms" aria-label="내 대결방"></ul>';
     box.querySelector('.join').onsubmit = e => {
       e.preventDefault(); const u = STDG.room.url(box.querySelector('#roomIn').value);
       if (u) location.href = u; else STDG.toast('방 코드가 맞지 않다. 8글자(예: 8242-82WN)를 다시 본다.');
@@ -159,11 +217,12 @@
       a.querySelector('span').textContent = (i >= 0 ? (i + 1) + '위' : '나는 아직 안 함') + ' / ' + rm.rows.length + '명';
       li.appendChild(a); ul.appendChild(li);
     }
+    box.querySelector('#pastBtn').onclick = pastOpen;
     const grid = box.querySelector('.g3'), done = [];
     for (const g of list) {
-      const s = STDG.statsFor(g.slug), rec = (s.daily || {})[TODAY], code = STDG.room.encode(g.slug, STDG.room.dayMode(g.slug), TODAY, null);
-      const a = mini(g, rec !== undefined ? '했음 · ' + fmt(rec) + (s.unit || '') : '아직', (code && STDG.room.url(code)) || ('games/' + g.slug + '/index.html?day=' + TODAY));
-      if (rec !== undefined) { a.querySelector('.s').classList.add('done'); done.push([g, rec, s.unit || '']); }
+      const s = STDG.statsFor(g.slug), rec = (s.daily || {})[TODAY];
+      const a = mini(g, rec !== undefined ? '했음 · ' + fmt(rec) + (s.unit || '') : MINTXT(g.min), dayUrl(g, TODAY));
+      if (rec !== undefined) { a.querySelector('.s').classList.add('done'); done.push([g, rec, s.unit || '', (s.dtime || {})[TODAY]]); }
       grid.appendChild(a);
     }
     // 내일의 게임은 묶음 이름만 보여 궁금하게 한다 (게임은 자정에 바뀐다)
@@ -177,8 +236,8 @@
     btn.hidden = !done.length;
     btn.textContent = done.length === list.length ? '오늘 결과 보내기' : '지금까지 결과 보내기 (' + done.length + '/' + list.length + ')';
     btn.onclick = async () => {
-      const lines = list.map(g => { const d = done.find(x => x[0] === g); return (d ? '■ ' : '□ ') + g.title + ' ' + (d ? fmt(d[1]) + d[2] : '아직'); });
-      const text = 'STDGames 오늘의 게임 ' + TODAY + '\n' + lines.join('\n') + (st.n ? '\n연속 ' + st.n + '일째' : '') + '\n같은 판으로 해 본다:', url = location.href.split(/[?#]/)[0];
+      const lines = list.map((g, i) => { const d = done.find(x => x[0] === g); return NUM[i] + ' ' + (d ? '■ ' : '□ ') + g.title + ' ' + (d ? fmt(d[1]) + d[2] + (d[3] ? ' ⏱ ' + STDG.timeTxt(d[3]) : '') : '아직'); });
+      const text = 'STDGames 오늘의 게임 ' + mdOf(TODAY) + '\n' + list.map((g, i) => done.find(x => x[0] === g) ? '🟦' : '⬜').join('') + '\n' + lines.join('\n') + (st.n ? '\n연속 ' + st.n + '일째' : '') + '\n같은 판으로 해 본다:', url = location.href.split(/[?#]/)[0];
       if (navigator.share) { try { await navigator.share({ title: 'STDGames 오늘의 게임', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
       try { await navigator.clipboard.writeText(text + '\n' + url); STDG.toast('결과와 주소를 복사했다. 붙여 넣어 보낸다.'); } catch (e) { STDG.toast('복사가 막혔다. 주소창의 주소를 보낸다.'); }
     };
