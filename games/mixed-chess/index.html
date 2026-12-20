@@ -1009,7 +1009,7 @@ if (typeof module !== 'undefined') module.exports = Chess;
   function finish() {
     var win = st.winner === 1, stage = opt.stage[opt.rule], top = false;
     if (!counted) { // 되돌려 다시 끝내도 한 판은 한 번만 센다
-      counted = true; STDG.finish({ win: win, score: stage });
+      counted = true; STDG.finish({ win: win, score: stage, dir: 'high', unit: '단계' });
       var rc = lsGet('rec', {}), x = rc[opt.rule] || { w: 0, l: 0, d: 0, top: 0 };
       if (win) x.w++; else if (st.winner === 2) x.l++; else x.d++;
       rc[opt.rule] = x; lsSet('rec', rc);

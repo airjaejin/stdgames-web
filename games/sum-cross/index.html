@@ -451,7 +451,7 @@ function win() {
   G.done = true;
   const t = Math.max(1, Math.floor(G.time)), b = bests(), prev = b[G.N], isBest = !prev || t < prev;
   if (isBest) { b[G.N] = t; lsSet(BEST_KEY, b); }
-  STDG.finish({ win: true, score: t });
+  STDG.finish({ win: true, score: t, dir: 'low', unit: '초' });
   sel = -1; syncUI(); draw();
   setMsg('다 맞췄다! ' + fmt(t), 'tip');
   STDG.overlay(isBest ? '새 최고 기록!' : '다 맞췄다!', G.N + '×' + G.N + ' · ' + fmt(t) + (prev && !isBest ? '\n최고 기록 ' + fmt(prev) : ''),

@@ -618,7 +618,7 @@ function clearAll() { const had = H || wrong || !hintEl.hidden; hintEl.hidden = 
 function doHint() {
   if (G.done) return; clearAll(); const bad = mistakes();
   if (bad.length) return card('', '칠한 칸이나 X표 가운데 맞지 않는 것이 있다. 먼저 그 칸부터 찾는다.', '', [['닫기', clearAll], ['틀린 칸 보기', doCheck, true]]);
-  const b = bitsOf(G.m), h = SN.hint(G.p, b.F, b.D); if (!h) return STDG.toast('더 알려 줄 것이 없어요');
+  const b = bitsOf(G.m), h = SN.hint(G.p, b.F, b.D); if (!h) return STDG.toast('더 알려 줄 것이 없다');
   H = h; cur = null; hover = null; over();
   const n = G.p.n, name = (h.row ? '가로 ' : '세로 ') + (h.k + 1) + '번째 줄', clue = h.clue.length ? h.clue.join(' ') : '0';
   const strips = h.show.length ? stripSvg(n, h.show, { fill: h.fill, empty: h.empty }, n === 12 ? 11 : n === 10 ? 12 : 14) : '';
@@ -629,7 +629,7 @@ function doHint() {
 }
 function doCheck() {
   if (G.done) return; clearAll(); const bad = mistakes();
-  if (!bad.length) { STDG.toast(G.m.some((v, q) => v && !G.fixed.has(q)) ? '지금까지 모두 맞아요' : '아직 칠한 칸이 없어요'); return; }
+  if (!bad.length) { STDG.toast(G.m.some((v, q) => v && !G.fixed.has(q)) ? '지금까지 모두 맞다' : '아직 칠한 칸이 없다'); return; }
   wrong = bad; over(); card('', '틀린 칸이 ' + bad.length + '개 있다. 빨간 테두리를 친 칸이다.', '', [['닫기', clearAll], ['틀린 칸 지우기', () => { clearAll(); change(bad.map(q => [q, 0])); }, true]]);
 }
 
@@ -654,9 +654,9 @@ function sync() {
 }
 function tips() {
   const t = $('tip'), seen = lsGet('tips', 0); let s = (G.i + 1) + '번째 그림 · ' + G.p.n + '×' + G.p.n; if (G.done) { t.textContent = s; return; }
-  if (seen < 4) s = '칸을 누르거나 끌면 칠해져요. 길게 누르면 X표가 돼요.';
-  else if (G.given.length && G.strokes < 6) s = '동그라미 친 칸은 처음부터 알려 준 칸이에요.';
-  else if (seen < 14) s = '수를 다 맞춘 줄은 흐려지고, 남은 칸에 점이 찍혀요.';
+  if (seen < 4) s = '칸을 누르거나 끌면 칠해진다. 길게 누르면 X표가 된다.';
+  else if (G.given.length && G.strokes < 6) s = '동그라미 친 칸은 처음부터 알려 준 칸이다.';
+  else if (seen < 14) s = '수를 다 맞춘 줄은 흐려지고, 남은 칸에 점이 찍힌다.';
   if (G.strokes && seen < 14) lsSet('tips', seen + 1);
   t.textContent = s;
 }
@@ -668,11 +668,11 @@ function doneUI() {
 }
 function win() {
   G.done = true; const t = Math.max(1, Math.floor(G.time)), d = doneMap(G.rule), old = d[G.pic.name]; d[G.pic.name] = old === undefined ? t : Math.min(old, t); lsSet(doneKey(G.rule), d);
-  const a = saves(G.rule); delete a[G.pic.name]; lsSet(marksKey(G.rule), a); STDG.finish({ win: true, score: t });
+  const a = saves(G.rule); delete a[G.pic.name]; lsSet(marksKey(G.rule), a); STDG.finish({ win: true, score: t, dir: 'low', unit: '초' });
   hover = null; cur = null; paint(); bd.classList.add('done'); $('pic').setAttribute('opacity', 1); $('pic').style.transform = center(); sync(); tips(); doneUI();
   const me = G, total = Object.keys(d).length, lines = [G.p.n + '×' + G.p.n + ' · 걸린 시간 ' + fmt(t)];
-  if (old !== undefined) lines.push(t < old ? '새 최고 기록이에요 (지난 기록 ' + fmt(old) + ')' : '가장 빠른 기록 ' + fmt(old));
-  lines.push(total < PICS.length ? '그림책 ' + total + '/' + PICS.length : '그림책을 모두 채웠어요');
+  if (old !== undefined) lines.push(t < old ? '새 최고 기록이다 (지난 기록 ' + fmt(old) + ')' : '가장 빠른 기록 ' + fmt(old));
+  lines.push(total < PICS.length ? '그림책 ' + total + '/' + PICS.length : '그림책을 모두 채웠다');
   setTimeout(() => {
     if (G !== me) return;
     STDG.overlay(G.pic.name, lines.join('\n'), [{ label: '그림 보기' }, { label: '다음 그림', primary: true, onClick: () => open(nextPic(G.i, G.rule), G.rule) }]);
@@ -704,8 +704,8 @@ document.querySelectorAll('#tool button').forEach(b => { b.onclick = () => { too
 function undo() { if (G.done || !G.undo.length) return; clearAll(); G.undo.pop().forEach(([q, v]) => { G.m[q] = v; }); save(); paint(); sync(); }
 $('undoBtn').onclick = undo; $('hintBtn').onclick = doHint; $('checkBtn').onclick = doCheck; $('bookBtn').onclick = openBook; $('newBtn').onclick = () => open(nextPic(G.i, G.rule), G.rule);
 $('resetBtn').onclick = () => {
-  if (!G.m.some((v, q) => v && !G.fixed.has(q))) return STDG.toast('아직 칠한 칸이 없어요');
-  clearAll(); change(G.m.map((v, q) => [q, 0]).filter(([q]) => G.m[q])); STDG.toast('모두 지웠어요. 되돌리기로 살릴 수 있어요');
+  if (!G.m.some((v, q) => v && !G.fixed.has(q))) return STDG.toast('아직 칠한 칸이 없다');
+  clearAll(); change(G.m.map((v, q) => [q, 0]).filter(([q]) => G.m[q])); STDG.toast('모두 지웠다. 되돌리기로 살릴 수 있다');
 };
 addEventListener('keydown', e => {
   if (e.altKey || e.metaKey) return; const k = e.key, c = e.code;

@@ -236,7 +236,7 @@ function tap(i) {
     hud(); loop();
     if (lives <= 0) {
       over = true;
-      STDG.finish({ win: false, score: level - 1 });
+      STDG.finish({ win: false, score: level - 1, dir: 'high', unit: '단계' });
       setTimeout(() => STDG.overlay('세 번 부딪혔습니다', level + '단계에서 끝났습니다. 남은 화살표 ' + leftCount() + '개.', [
         { label: '이 단계 다시', onClick: () => { STDG.start(); resetBoard(); } },
         { label: '1단계부터', primary: true, onClick: newRun },
@@ -254,7 +254,7 @@ function tap(i) {
   hud(); loop();
   if (leftCount() === 0) {
     over = true;
-    STDG.finish({ win: true, score: level });
+    STDG.finish({ win: true, score: level, dir: 'high', unit: '단계' });
     const isNew = STDG.best(level, 'high');
     hud();
     setTimeout(() => STDG.overlay(level + '단계 통과', '부딪힌 횟수 ' + (MAX_LIVES - lives) + '번' + (hints ? ' · 힌트 ' + hints + '번' : '') + (isNew ? '\n최고 단계 기록입니다.' : ''), [
@@ -378,7 +378,7 @@ STDG.kbGrid(cv, { rows: () => N, cols: () => N,
   rect: (r, c) => { const { pad, cell } = geom(); return { x: pad + c * cell, y: pad + r * cell, w: cell, h: cell }; },
   act: (r, c) => tap(r * N + c), help: '방향키로 칸을 고르고 Enter 나 Space 로 그 칸의 조각을 내보낸다.' });
 
-$('newBtn').onclick = () => { if (!over) STDG.finish({ win: false, score: level - 1 }); newRun(); };
+$('newBtn').onclick = () => { if (!over) STDG.finish({ win: false, score: level - 1, dir: 'high', unit: '단계' }); newRun(); };
 $('restartBtn').onclick = () => { STDG.start(); resetBoard(); };
 $('hintBtn').onclick = () => {
   if (over) return;

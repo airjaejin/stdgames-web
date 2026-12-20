@@ -369,18 +369,18 @@ function clear(note) {
   back = null; S.note = note; S.phase = 'pick'; S.offer = RD.offer(S.seed, S.p, S.cards, 3);
   record();
   if (S.p === RD.ROUNDS && !S.won) {
-    S.won = true; STDG.finish({ win: true, score: S.p });
+    S.won = true; STDG.finish({ win: true, score: S.p, dir: 'high', unit: '판' });
     later(() => STDG.overlay('여덟 판을 모두 넘겼다', '마지막 판은 ' + num(S.tot) + '점.\n가장 높은 한 차례는 ' + nm(S.top.k) + ' ' + num(S.top.v) + '점.', [{ label: '끝없이 이어 하기', primary: true }, { label: '새로 시작', onClick: () => enter(tab, true) }]));
   }
 }
 function lose() {
   back = null; S.phase = 'over'; const r = record();
-  if (!S.won) STDG.finish({ win: false, score: S.p - 1 });
+  if (!S.won) STDG.finish({ win: false, score: S.p - 1, dir: 'high', unit: '판' });
   const lack = goal() - S.tot;
   later(() => STDG.overlay(S.p + '판에서 멈췄다', '목표 ' + num(goal()) + '점에 ' + num(S.tot) + '점, ' + num(lack) + '점 모자랐다.\n' + (S.top ? '가장 높은 한 차례는 ' + nm(S.top.k) + ' ' + num(S.top.v) + '점.\n' : '') + (r.fresh ? '새 기록이다: ' : '최고 기록: ') + (r.best ? r.best + '판 통과' : '아직 없음'), [{ label: '다시', primary: true, onClick: () => enter(tab, true) }, { label: '판 보기' }]));
 }
 function finishOld() {
-  S.phase = 'over'; back = null; const b = store.get('best:old', 0), n = S.tot > b; if (n) store.set('best:old', S.tot); STDG.finish({ win: S.tot >= BOT_OLD, score: S.tot });
+  S.phase = 'over'; back = null; const b = store.get('best:old', 0), n = S.tot > b; if (n) store.set('best:old', S.tot); STDG.finish({ win: S.tot >= BOT_OLD, score: S.tot, dir: 'high', unit: '점' });
   later(() => STDG.overlay('합계 ' + num(S.tot) + '점', (n ? '새 기록이다.' : '최고 기록은 ' + num(b) + '점.') + '\n늘 가장 높은 쪽만 고르는 컴퓨터는 평균 ' + BOT_OLD + '점이다.', [{ label: '다시', primary: true, onClick: () => enter(tab, true) }, { label: '판 보기' }]));
 }
 function record() { // 몇 판을 넘겼는가

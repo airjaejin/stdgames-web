@@ -73,14 +73,14 @@
   <details class="help">
     <summary>하는 법</summary>
     <ul>
-      <li>사람을 움직여 초록 <b>출구</b>에 닿으면 깹니다.</li>
-      <li><b>둥근 스위치</b>를 밟을 때마다 같은 색 벽이 모두 뒤집힙니다. 닫힌 벽은 열리고, 열린 벽(바닥의 점선 칸)은 닫힙니다. 스위치에서 내려왔다 다시 밟으면 또 뒤집힙니다.</li>
-      <li><b>네모 누름판</b>은 사람이나 상자가 올라가 있는 동안만 같은 색 벽을 뒤집습니다. 내려오면 되돌아갑니다. 상자를 밀어 올려 두면 계속 눌러 둘 수 있습니다. 같은 색 누름판 둘을 함께 누르면 두 번 뒤집혀 제자리다.</li>
-      <li>상자는 밀기만 됩니다. 벽, 닫힌 벽, 다른 상자, 출구 쪽으로는 밀 수 없습니다. 둥근 스위치 위에 상자를 올려도 스위치는 눌리지 않습니다.</li>
-      <li>닫힌 벽 칸으로는 들어갈 수 없습니다. 벽이 내 발밑에서 닫혀도 다치지 않고, 그 칸에서 나올 수는 있습니다.</li>
-      <li>색은 빨강·초록·파랑이고, 칸에 색 이름 첫 글자(빨·초·파)도 적어 두었습니다.</li>
+      <li>사람을 움직여 초록 <b>출구</b>에 닿으면 깬다.</li>
+      <li><b>둥근 스위치</b>를 밟을 때마다 같은 색 벽이 모두 뒤집힌다. 닫힌 벽은 열리고, 열린 벽(바닥의 점선 칸)은 닫힌다. 스위치에서 내려왔다 다시 밟으면 또 뒤집힌다.</li>
+      <li><b>네모 누름판</b>은 사람이나 상자가 올라가 있는 동안만 같은 색 벽을 뒤집는다. 내려오면 되돌아간다. 상자를 밀어 올려 두면 계속 눌러 둘 수 있다. 같은 색 누름판 둘을 함께 누르면 두 번 뒤집혀 제자리다.</li>
+      <li>상자는 밀기만 된다. 벽, 닫힌 벽, 다른 상자, 출구 쪽으로는 밀 수 없다. 둥근 스위치 위에 상자를 올려도 스위치는 눌리지 않는다.</li>
+      <li>닫힌 벽 칸으로는 들어갈 수 없다. 벽이 내 발밑에서 닫혀도 다치지 않고, 그 칸에서 나올 수는 있다.</li>
+      <li>색은 빨강·초록·파랑이고, 칸에 색 이름 첫 글자(빨·초·파)도 적어 두었다.</li>
       <li>조작: 판을 밀기(스와이프), 키보드 화살표·WASD, 아래 방향 단추. 되돌리기는 Z 또는 Backspace, 처음부터는 위의 '다시' 또는 R. 힌트(H)는 다음 한 걸음과 남은 수를 알려 준다.</li>
-      <li>깨면 가장 적은 수를 보여 줍니다. 모든 단계는 컴퓨터로 모든 경우를 찾아 풀 수 있음을 확인했습니다.</li>
+      <li>깨면 가장 적은 수를 보여 준다. 모든 단계는 컴퓨터로 모든 경우를 찾아 풀 수 있음을 확인했다.</li>
     </ul>
   </details>
 </div>
@@ -209,16 +209,16 @@ function message(t, warn) {
   if (t) { m.textContent = t; return; }
   if (done) { m.textContent = '탈출!'; return; }
   let any = false; for (let d = 0; d < 4; d++) if (SW.step(L, S, d).s) any = true;
-  if (!any) { m.className = 'msg warn'; m.textContent = '움직일 수 없어요. 되돌리기를 써 보세요.'; return; }
-  m.textContent = '출구까지 가세요.';
+  if (!any) { m.className = 'msg warn'; m.textContent = '움직일 수 없다. 되돌리기를 써 본다.'; return; }
+  m.textContent = '출구까지 간다.';
 }
 function move(d) {
   if (done || !L) return;
   const r = SW.step(L, S, d);
   if (!r.s) {
     if (!RM) { bump = { d, t: performance.now() }; kick(); }
-    if (r.err === 'gate') message('닫힌 벽이에요. 같은 색 스위치를 찾아보세요.', true);
-    else if (r.err === 'box') message('상자를 그쪽으로 밀 수 없어요.', true);
+    if (r.err === 'gate') message('닫힌 벽이다. 같은 색 스위치를 찾아본다.', true);
+    else if (r.err === 'box') message('상자를 그쪽으로 밀 수 없다.', true);
     else message();
     return;
   }
@@ -229,8 +229,8 @@ function move(d) {
   const after = SW.flips(L, S);
   if (before !== after && !RM) flash = { mask: before ^ after, t: performance.now() };
   if (r.win) win();
-  else if (r.toggled >= 0) message(COLNAME[r.toggled] + ' 벽이 뒤집혔어요.');
-  else if (before !== after) message('누름판: ' + [0, 1, 2].filter(c => (before ^ after) >> c & 1).map(c => COLNAME[c]).join('·') + ' 벽이 뒤집혔어요.');
+  else if (r.toggled >= 0) message(COLNAME[r.toggled] + ' 벽이 뒤집혔다.');
+  else if (before !== after) message('누름판: ' + [0, 1, 2].filter(c => (before ^ after) >> c & 1).map(c => COLNAME[c]).join('·') + ' 벽이 뒤집혔다.');
   else message();
   hud(); kick();
 }
@@ -251,10 +251,10 @@ function win() {
   done = true;
   const p = prog(); if (!p[li] || moves < p[li]) p[li] = moves; setProg(p);
   STDG.best(Object.keys(p).length, 'high');
-  STDG.finish({ win: true, score: moves });
+  STDG.finish({ win: true, score: moves, dir: 'low', unit: '수' });
   const opt = LEVELS[li].opt, last = li === LEVELS.length - 1;
   message();
-  setTimeout(() => STDG.overlay(last ? '마지막 단계까지 깼어요!' : (li + 1) + '단계 깸', moves + '수로 탈출했어요. 최소 ' + opt + '수' + (moves === opt ? ' — 가장 짧은 길!' : ''), [
+  setTimeout(() => STDG.overlay(last ? '마지막 단계까지 깼다!' : (li + 1) + '단계 깸', moves + '수로 탈출했다. 최소 ' + opt + '수' + (moves === opt ? ' — 가장 짧은 길!' : ''), [
     { label: '다음', primary: true, onClick: () => loadLevel(last ? 0 : li + 1) },
     { label: '다시', onClick: restart }]), 300);
 }

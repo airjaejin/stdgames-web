@@ -337,7 +337,7 @@ if (typeof module !== 'undefined') module.exports = Solo;
   function finish() {
     won = true; var d = opt.d, i = opt.i[d], first;
     if (d === 'd') { first = !done.d[STDG.todaySeed()]; done.d[STDG.todaySeed()] = hints ? 1 : 2; } else { first = !done[d][i]; done[d][i] = Math.max(done[d][i] | 0, hints ? 1 : 2); }
-    lsSet('done', done); if (!counted) { counted = true; STDG.finish({ win: true, score: total() }); } STDG.best(total(), 'high');
+    lsSet('done', done); if (!counted) { counted = true; STDG.finish({ win: true, score: total(), dir: 'high', unit: '판' }); } STDG.best(total(), 'high');
     var txt = hist.length + '번 잡고 끝냈다.' + (paths === 1 && hist.length > 2 ? '\n차례는 달라도 누가 누구를 잡는지는 한 가지뿐인 판이었다.' : '') + (undos || hints ? '\n' + (undos ? '되돌리기 ' + undos + '번' : '') + (undos && hints ? ' · ' : '') + (hints ? '힌트 ' + hints + '번' : '') : ''), btn = [{ label: '다시', onClick: again }];
     if (d === 'd') { txt += '\n내일 새 판이 나온다.'; btn.push({ label: '어려움 판으로', primary: true, onClick: function () { opt.d = 'h'; load(); } }); }
     else if (i + 1 < LV[d].length) btn.push({ label: '다음 판', primary: true, onClick: function () { opt.i[d]++; load(); } });

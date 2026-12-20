@@ -202,7 +202,7 @@ function win() {
   won = true;
   const prog = loadProg(), k = diff + ':' + idx, old = prog[k];
   if (!old || moves < old) prog[k] = moves; saveProg(prog);
-  STDG.finish({ win: true, score: moves });
+  STDG.finish({ win: true, score: moves, dir: 'low', unit: '수' });
   STDG.best(Object.keys(prog).length, 'high');
   exitAnim = { t0: performance.now() }; loop();
   const perfect = moves <= puzzle.min;

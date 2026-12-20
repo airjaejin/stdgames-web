@@ -502,7 +502,7 @@ if (typeof module !== 'undefined') module.exports = OP;
     if (opt.lv === DAY) { days[STDG.todaySeed()] = (days[STDG.todaySeed()] | 0) | bits; lsSet('daily', days); }
     else { stars[key] = (stars[key] | 0) | bits; lsSet('stars', stars); }
     msg = '<span class="good">풀었다.</span> 흑 ' + pz.n + '수로 다섯을 만들었다.';
-    if (!counted) { counted = true; var tot = 0; for (var k in stars) tot += starText(stars[k]).split('★').length - 1; STDG.finish({ win: true, score: tot }); STDG.best(tot, 'high'); }
+    if (!counted) { counted = true; var tot = 0; for (var k in stars) tot += starText(stars[k]).split('★').length - 1; STDG.finish({ win: true, score: tot, dir: 'high', unit: '개' }); STDG.best(tot, 'high'); }
     var txt = starText(bits) + '\n' + (mistakes ? '틀린 수 ' + mistakes + '번' : '틀리지 않았다') + ' · ' + (hintsUsed ? '힌트 ' + hintsUsed + '번' : '힌트 없이');
     var btn = [{ label: '다시', onClick: again }];
     if (opt.lv === DAY) { txt += '\n내일 새 문제가 나온다.'; btn.push({ label: '6단계로', primary: true, onClick: function () { opt.lv = L - 1; load(); } }); }

@@ -368,7 +368,7 @@ if (typeof module !== 'undefined') module.exports = Fox;
     var all = rec(), r = all[level] || { w: 0, l: 0, best: null }, win = st.result === 'win', nb = false;
     if (win) { r.w++; if (r.best == null || st.blocks < r.best) { r.best = st.blocks; nb = true; } STDG.best(st.blocks, 'low'); } else r.l++;
     all[level] = r; lsSet('rec', all);
-    STDG.finish({ win: win, score: st.blocks });
+    STDG.finish({ win: win, score: win ? st.blocks : undefined, dir: 'low', unit: '칸' });
     updateUI();
     var lvName = ['쉬움', '보통', '어려움'][level - 1];
     setTimeout(function () {

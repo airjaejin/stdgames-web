@@ -200,7 +200,7 @@ function afterAnim() {
 function finish(win) {
   over = true; tStop = performance.now(); hud();
   const secs = Math.round(elapsed() / 1000);
-  STDG.finish({ win, score: win ? secs : NM.left(b) });
+  STDG.finish({ win, score: win ? secs : undefined, dir: 'low', unit: '초' });
   let isNew = false; const old = STDG.stats().best;
   if (win) isNew = STDG.best(secs, 'low');
   hud();

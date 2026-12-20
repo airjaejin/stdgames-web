@@ -356,7 +356,7 @@ if (typeof module !== 'undefined') module.exports = Flip;
     } else title = r.winner === 3 ? '비겼습니다' : nm(r.winner) + '이 이겼습니다';
     var nb = false;
     if (win) nb = STDG.best(my, 'high');
-    STDG.finish({ win: win, score: my === null ? undefined : my });
+    STDG.finish({ win: win, score: my === null ? undefined : my, dir: 'high', unit: '점' });
     updateUI();
     var txt = '흑 ' + r.b + '점 (줄 ' + st.lines[1] + '×6 + 돌 ' + Flip.count(st.b, 1) + ')\n백 ' + r.w + '점 (줄 ' + st.lines[2] + '×6 + 돌 ' + Flip.count(st.b, 2) + ')' + (nb ? '\n새 최고 점수!' : '');
     setTimeout(function () { STDG.overlay(title, txt, [{ label: '판 보기' }, { label: '다시', primary: true, onClick: newGame }]); }, 500);

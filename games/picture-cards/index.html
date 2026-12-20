@@ -2148,7 +2148,7 @@ function begin(g, how) {
   G = g; job++; clearTimeout(timer); anim = null; fx = []; drag = null; pickSet = null; pickAt = cur = -1; hintNow = null; peek = peekTo = 0; botRun = null; paths.clear();
   $('peekBtn').classList.remove('on'); STDG.hideOverlay(); closeAlbum();
   document.querySelectorAll('#tabs button').forEach(b => { const on = b.dataset.t === g.tab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  phase = 'paint'; layout(); hud(true); say('그림을 그리는 중입니다.');
+  phase = 'paint'; layout(); hud(true); say('그림을 그리는 중이다.');
   if (how !== 'done') { keep(); STDG.start(); }
   const me = job, born = performance.now(); pic.width = Math.round(L.bw * L.dpr); pic.height = Math.round(L.bh * L.dpr); // 화면 점과 1:1이라 또렷하고 빠르다
   const it = ART.paint(pic.getContext('2d'), pic.width, pic.height, IDX[g.scene], g.seed);
@@ -2156,8 +2156,8 @@ function begin(g, how) {
     if (me !== job) return; const t = performance.now(); let r;
     try { do r = it.next(); while (!r.done && performance.now() - t < 14); } catch (e) { r = { done: true }; console.error(e); }
     wake(); if (!r.done) return void requestAnimationFrame(step); patOf = null;
-    if (how === 'done') { phase = 'won'; say('오늘의 그림을 ' + G.moves + '번에 맞췄습니다. 내일 새 그림이 나옵니다.', true); hud(); wake(); return; }
-    if (how === 'resume') { phase = 'play'; startBot(); say('하던 판을 이어서 합니다.'); hud(true); wake(); return; }
+    if (how === 'done') { phase = 'won'; say('오늘의 그림을 ' + G.moves + '번에 맞췄다. 내일 새 그림이 나온다.', true); hud(); wake(); return; }
+    if (how === 'resume') { phase = 'play'; startBot(); say('하던 판을 이어서 한다.'); hud(true); wake(); return; }
     phase = 'show'; say('완성 그림: ' + ART.scenes[IDX[g.scene]].name, true); wake(); timer = setTimeout(scatter, performance.now() - born > 1200 ? 650 : 1000);
   };
   requestAnimationFrame(step);
@@ -2166,8 +2166,8 @@ function begin(g, how) {
 function scatter() {
   if (phase !== 'show') return; clearTimeout(timer); phase = 'play';
   const home = G.cells.map((_, i) => i); anim = moveAnim(home, G.cells, still.matches ? 0 : 380); anim.loose = true; hud(true); startBot();
-  if (!D.seen) { hintNow = Object.assign(PC.hint(G.cells, G.C, G.R), { t: performance.now() + 380, first: true }); say('빛나는 카드를 화살표 자리로 끌어 보세요.', true); }
-  else say('카드를 끌어 놓으면 자리를 바꿉니다.');
+  if (!D.seen) { hintNow = Object.assign(PC.hint(G.cells, G.C, G.R), { t: performance.now() + 380, first: true }); say('빛나는 카드를 화살표 자리로 끌어 본다.', true); }
+  else say('카드를 끌어 놓으면 자리를 바꾼다.');
   wake();
 }
 // 견줄 컴퓨터는 쉬는 틈에 조금씩 돌린다
@@ -2341,30 +2341,30 @@ function apply(set, dx, dy, held) {
   anim.after = () => { if (fresh.length) fx.push({ k: 'seam', list: fresh, t0: performance.now(), ms: still.matches ? 200 : 460, set: win ? null : lum.list[lum.id[fresh[0][0]]] }); if (win) won(); };
   if (win) phase = 'won'; else {
     const big = fresh.length ? lum.list[lum.id[fresh[0][0]]].length : 0;
-    if (fresh.length) say(big + '장이 한 덩어리가 됐습니다.' + (G.moves < 12 && big < 4 ? ' 이제 함께 움직입니다.' : ''), true);
-    else if (tear) { say('덩어리를 가르며 놓아서 다시 떨어졌습니다.', true); }
-    else say(G.moves < 4 ? '색과 선이 이어지는 카드끼리 붙여 보세요.' : '');
+    if (fresh.length) say(big + '장이 한 덩어리가 됐다.' + (G.moves < 12 && big < 4 ? ' 이제 함께 움직인다.' : ''), true);
+    else if (tear) { say('덩어리를 가르며 놓아서 다시 떨어졌다.', true); }
+    else say(G.moves < 4 ? '색과 선이 이어지는 카드끼리 붙여 본다.' : '');
   }
   keep(); hud(); wake();
 }
 function undo() {
-  if (phase !== 'play' || !G.undo.length) return; const u = G.undo.pop(), b = G.cells; G.cells = u.cells; G.moves = u.moves; pickSet = null; pickAt = -1; hintNow = null; drag = null; fx = []; baseKey = ''; anim = moveAnim(b, u.cells, still.matches ? 0 : 180); keep(); hud(); say('한 번 되돌렸습니다.'); wake();
+  if (phase !== 'play' || !G.undo.length) return; const u = G.undo.pop(), b = G.cells; G.cells = u.cells; G.moves = u.moves; pickSet = null; pickAt = -1; hintNow = null; drag = null; fx = []; baseKey = ''; anim = moveAnim(b, u.cells, still.matches ? 0 : 180); keep(); hud(); say('한 번 되돌렸다.'); wake();
 }
 function hint() {
   if (phase !== 'play') return; const h = PC.hint(G.cells, G.C, G.R); if (!h) return; pickSet = null; pickAt = -1; setPeek(false); hintNow = Object.assign(h, { t: performance.now() });
-  const one = h.set.length === 1; say(h.home ? '화살표 ' + (one ? '카드는' : '덩어리는') + ' 거기가 제자리입니다.' : '화살표 ' + (one ? '카드는' : '덩어리는') + ' 빛나는 그림 ' + ({ '위': '위쪽', '아래': '아래쪽' }[h.side] || h.side) + '에 이어집니다.', true); wake();
+  const one = h.set.length === 1; say(h.home ? '화살표 ' + (one ? '카드는' : '덩어리는') + ' 거기가 제자리다.' : '화살표 ' + (one ? '카드는' : '덩어리는') + ' 빛나는 그림 ' + ({ '위': '위쪽', '아래': '아래쪽' }[h.side] || h.side) + '에 이어진다.', true); wake();
 }
 function won() {
   const n = G.moves, sc = ART.scenes[IDX[G.scene]], old = D.best[G.size], isNew = !old || n < old; if (isNew) D.best[G.size] = n;
   const rec = D.album[G.scene] || { sizes: {} }; rec.seed = G.seed; rec.date = STDG.todaySeed(); rec.sizes[G.size] = Math.min(n, rec.sizes[G.size] || 999); const firstTime = !D.album[G.scene]; D.album[G.scene] = rec;
   if (G.tab === 'day' && (D.day.date !== G.day || n < D.day.moves)) D.day = { date: G.day, moves: n };
-  keep(); STDG.finish({ win: true, score: n }); STDG.best(n, 'low'); setThumb(G.scene, shrink(200).toDataURL('image/jpeg', .76)); hud(); say('완성: ' + sc.name, true);
+  keep(); STDG.finish({ win: true, score: n, dir: 'low', unit: '번' }); STDG.best(n, 'low'); setThumb(G.scene, shrink(200).toDataURL('image/jpeg', .76)); hud(); say('완성: ' + sc.name, true);
   if (!still.matches) fx.push({ k: 'shine', t0: performance.now() + 60, ms: 900 }); wake();
   const me = job, bot = G.bot, more = G.tab === 'easy' ? 'mid' : G.tab === 'mid' ? 'hard' : '';
   timer = setTimeout(() => { if (me !== job) return;
-    const l = [n + '번 움직여 맞췄습니다.' + (isNew ? (old ? ' 새 기록입니다.' : '') : ' 최고 ' + old + '번')]; if (bot > 0) l.push(n < bot ? '컴퓨터(' + bot + '번)보다 적게 움직였습니다.' : n === bot ? '컴퓨터와 똑같이 움직였습니다.' : '컴퓨터는 ' + bot + '번에 맞췄습니다.'); if (firstTime) l.push('앨범에 새 그림이 들어갔습니다. (' + Object.keys(D.album).length + '/' + ART.scenes.length + ')');
-    if (G.tab === 'day') l.push('내일 새 그림이 나옵니다.');
-    const look = { label: '그림 보기', onClick: () => say(G.tab === 'day' ? '내일 새 그림이 나옵니다.' : '새 판을 누르면 다음 그림이 나옵니다.') };
+    const l = [n + '번 움직여 맞췄다.' + (isNew ? (old ? ' 새 기록이다.' : '') : ' 최고 ' + old + '번')]; if (bot > 0) l.push(n < bot ? '컴퓨터(' + bot + '번)보다 적게 움직였다.' : n === bot ? '컴퓨터와 똑같이 움직였다.' : '컴퓨터는 ' + bot + '번에 맞췄다.'); if (firstTime) l.push('앨범에 새 그림이 들어갔다. (' + Object.keys(D.album).length + '/' + ART.scenes.length + ')');
+    if (G.tab === 'day') l.push('내일 새 그림이 나온다.');
+    const look = { label: '그림 보기', onClick: () => say(G.tab === 'day' ? '내일 새 그림이 나온다.' : '새 판을 누르면 다음 그림이 나온다.') };
     const b = G.tab === 'day' ? [look, { label: '앨범', onClick: openAlbum }, { label: '보통 새 판', primary: true, onClick: () => newGame({ tab: 'mid' }) }] : [look, more ? { label: SIZE_NAME[more] + ' 하기', onClick: () => newGame({ tab: more }) } : { label: '앨범', onClick: openAlbum }, { label: '다음 그림', primary: true, onClick: () => newGame() }];
     dialog(sc.name, l.join('\n'), b, shrink(420)); }, still.matches ? 500 : 1150);
 }
@@ -2405,12 +2405,12 @@ area.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 // 눌러서 고르고, 눌러서 놓기
 function tap(p) {
   const lum = PC.lumps(G.cells, G.C), set = lum.list[lum.id[p]];
-  if (!pickSet) { pickSet = set; pickAt = p; if (hintNow && !hintNow.first) hintNow = null; say('옮길 자리를 누르면 서로 바뀝니다.', true); wake(); return; }
+  if (!pickSet) { pickSet = set; pickAt = p; if (hintNow && !hintNow.first) hintNow = null; say('옮길 자리를 누르면 서로 바뀐다.', true); wake(); return; }
   if (p === pickAt) { pickSet = null; pickAt = -1; say(''); wake(); return; } // 같은 카드를 또 누르면 내려놓는다
   const own = pickSet.includes(p), dx = p % G.C - pickAt % G.C, dy = Math.floor(p / G.C) - Math.floor(pickAt / G.C);
   if (PC.fits(pickSet, G.C, G.R, dx, dy)) return apply(pickSet, dx, dy);
   if (!own && PC.fits(set, G.C, G.R, -dx, -dy)) return apply(set, -dx, -dy);
-  fx.push({ k: 'no', set: pickSet, t0: performance.now(), ms: 500 }); say('덩어리가 판 밖으로 나가서 그 자리에는 못 놓습니다.', true); wake();
+  fx.push({ k: 'no', set: pickSet, t0: performance.now(), ms: 500 }); say('덩어리가 판 밖으로 나가서 그 자리에는 못 놓는다.', true); wake();
 }
 cv.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
@@ -2448,7 +2448,7 @@ function thumbEl(key) {
 let queue = []; function nextLazy() { const f = queue.shift(); if (f) f(); }
 const keys3 = ['easy', 'mid', 'hard'];
 function openAlbum() {
-  lazy++; queue = []; const n = Object.keys(D.album).filter(k => k in IDX).length; $('albumN').textContent = n + ' / ' + ART.scenes.length; $('albumNote').textContent = n === ART.scenes.length ? '모든 그림을 모았습니다. 누르면 다시 맞출 수 있습니다.' : '그림을 누르면 골라서 맞출 수 있습니다. 네모 셋은 쉬움, 보통, 어려움을 맞췄다는 표시입니다.';
+  lazy++; queue = []; const n = Object.keys(D.album).filter(k => k in IDX).length; $('albumN').textContent = n + ' / ' + ART.scenes.length; $('albumNote').textContent = n === ART.scenes.length ? '모든 그림을 모았다. 누르면 다시 맞출 수 있다.' : '그림을 누르면 골라서 맞출 수 있다. 네모 셋은 쉬움, 보통, 어려움을 맞췄다는 표시다.';
   const box = $('grid'); box.textContent = '';
   for (const k of ORDER) {
     const a = D.album[k], s = ART.scenes[IDX[k]], b = document.createElement('button'), im = document.createElement('span'), nm = document.createElement('span'), ds = document.createElement('span'); b.className = 'shot' + (a ? '' : ' todo'); im.className = 'im'; nm.textContent = s.name; ds.className = 'dots';
@@ -2459,7 +2459,7 @@ function openAlbum() {
 }
 function closeAlbum() { lazy++; queue = []; $('sheet').classList.remove('show'); }
 function choose(k) {
-  const a = D.album[k], s = ART.scenes[IDX[k]], text = a ? keys3.map(z => SIZE_NAME[z] + ' ' + (a.sizes[z] ? a.sizes[z] + '번' : '아직')).join(' · ') + '\n어느 크기로 맞출까요?' : '아직 못 맞춘 그림입니다.\n어느 크기로 맞출까요?';
+  const a = D.album[k], s = ART.scenes[IDX[k]], text = a ? keys3.map(z => SIZE_NAME[z] + ' ' + (a.sizes[z] ? a.sizes[z] + '번' : '아직')).join(' · ') + '\n어느 크기로 맞출까?' : '아직 못 맞춘 그림이다.\n어느 크기로 맞출까?';
   let node; if (a) { const u = getThumb(k); if (u) { node = new Image(); node.alt = ''; node.src = u; } else node = blur(k); } else node = blur(k);
   dialog(s.name, text, [...keys3.map(z => ({ label: SIZE_NAME[z], onClick: () => newGame({ tab: z, scene: k, seed: a ? a.seed : 0 }) })), { label: '닫기' }], node);
 }

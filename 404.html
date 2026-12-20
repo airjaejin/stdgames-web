@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STDGames · 없는 쪽</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2f6fde">
+<!-- GitHub Pages 가 없는 주소에 이 쪽을 보여 준다. 어느 깊이의 주소에서도 열리도록 바깥 파일 없이 혼자 선다 -->
+<style>
+  :root { color-scheme: light dark; --bg: #f6f4ef; --ink: #1d1f23; --muted: #5d636d; --panel: #fff; --line: #d9d4c9; --accent: #2f6fde; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #15171a; --ink: #eceae4; --muted: #a7acb4; --panel: #1f2226; --line: #363b42; --accent: #7aa7ff; } }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  main { max-width: 420px; margin: 0 auto; padding: 48px 20px; }
+  h1 { font-size: 24px; margin: 0 0 12px; }
+  p { margin: 0 0 12px; word-break: keep-all; }
+  .muted { color: var(--muted); font-size: 14px; }
+  a.btn { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 20px; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 700; text-decoration: none; }
+  @media (prefers-color-scheme: dark) { a.btn { color: #10131a; } }
+  a.btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="t">없는 쪽이다</h1>
+  <p id="m">주소가 바뀌었거나 없어진 쪽이다.</p>
+  <p class="muted">첫 화면에서 오늘의 게임이나 다른 게임을 고른다. 이 기기에 남은 기록은 그대로 있다.</p>
+  <a class="btn" id="home" href="/">첫 화면으로 간다</a>
+</main>
+<script>
+  // 공개 주소는 /stdgames-web/ 아래에 있다. 그 앞까지를 첫 화면으로 삼는다
+  (function () {
+    var p = location.pathname, i = p.indexOf('/stdgames-web/'), base = i >= 0 ? p.slice(0, i + 14) : '/';
+    document.getElementById('home').href = base;
+    if (/\/games\/[^/]+/.test(p)) { document.getElementById('t').textContent = '없어진 게임이다'; document.getElementById('m').textContent = '이 게임은 목록에서 빠졌다. 예전에 받은 도전장이나 대결방 주소라면 그 게임은 더 할 수 없다.'; }
+  })();
+</script>
+</body>
+</html>

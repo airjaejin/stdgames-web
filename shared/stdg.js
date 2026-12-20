@@ -34,6 +34,12 @@
  *   STDG.wipeAll() / exportCode() / importCode(code)   이 기기의 모든 게임 기록 지우기 / 코드로 내보내기 / 코드에서 불러오기
  */
 (function () {
+  // 오프라인으로 하기: 공개 주소(github.io)에서만 서비스 워커를 단다 (시험 때는 localStorage stdg:sw=1). sw.js 는 사이트 맨 위에 있다
+  try {
+    const me = document.currentScript && document.currentScript.src;
+    if (me && 'serviceWorker' in navigator && (location.hostname.endsWith('.github.io') || localStorage.getItem('stdg:sw') === '1'))
+      addEventListener('load', () => navigator.serviceWorker.register(new URL('../sw.js', me)).catch(() => {}));
+  } catch (e) { /* 막힌 브라우저면 그냥 온라인으로 쓴다 */ }
   const PREFIX = 'stdg:';
   const PUBLIC = 'https://airjaejin.github.io/stdgames-web/'; // 도전장 링크는 늘 누구나 열 수 있는 이 주소로 만든다
   const HAS_DOM = typeof document !== 'undefined';
@@ -146,6 +152,8 @@
     return all[code];
   }
   function nickNow() { try { return localStorage.getItem(PREFIX + 'nick') || ''; } catch (e) { return ''; } }
+  // 이름을 안 적은 사람: 모두 '나'가 되면 친구 기록표에서 두 사람이 한 줄로 합쳐진다. 이 기기에 '친구 123' 같은 이름을 하나 정해 둔다
+  function anonName() { try { let a = localStorage.getItem(PREFIX + 'anon'); if (!a) { a = '친구 ' + (100 + Math.floor(Math.random() * 900)); localStorage.setItem(PREFIX + 'anon', a); } return a; } catch (e) { return '친구 ' + (100 + Math.floor(Math.random() * 900)); } }
 
   const Q = typeof URLSearchParams !== 'undefined' && HAS_DOM && typeof location !== 'undefined' ? new URLSearchParams(location.search) : { get: () => null };
   const pathSlug = HAS_DOM && typeof location !== 'undefined' ? (location.pathname.match(/games\/([^/]+)\//) || [])[1] : null;
@@ -199,7 +207,9 @@
   }
   // 방(도전장)에 담긴 고르기와 지금 판의 고르기가 다르면 같은 판이 아니다. 그 판은 기록표에 넣지 않는다
   function modeOff() { return !!(cur && cur.kind !== 'free' && CH && CH.mode !== null && CH.mode !== undefined && curMode !== null && curMode !== CH.mode); }
-  function myName(room) { return (room && room.me) || nickNow() || '나'; }
+  function myName(room) { return (room && room.me && room.me !== '나') ? room.me : nickNow() || anonName(); }
+  // 예전 판이 '나'로 적어 둔 내 줄은 지금 이름으로 바꾼다
+  const ownRows = (room, me) => (room.rows || []).map(x => x[0] === '나' && room.me === '나' ? [me, x[1]] : x);
   function leader(room, me) { return room && (room.rows || []).find(r => r[0] !== me) || null; }
   let overlayEl = null, toastEl = null, toastTimer = null, lastFocus = null, onEsc = null, resultSaved = null, shownAt = 0, downAt = -1;
   function ensureOverlay() {
@@ -263,7 +273,7 @@
   function lastUnit() { return (CH && CH.unit) || get().unit || '점'; }
   function tableText(room, me, u, max) {
     const rows = (room && room.rows) || [], lines = [];
-    rows.forEach((r, i) => { if (i < max || r[0] === me) lines.push((i + 1) + '위 ' + r[0] + ' ' + fmt(r[1]) + u + (r[0] === me && r[0] !== '나' ? ' ← 나' : '')); });
+    rows.forEach((r, i) => { const rank = rows.findIndex(x => x[1] === r[1]) + 1; if (i < max || r[0] === me) lines.push(rank + '위 ' + r[0] + ' ' + fmt(r[1]) + u + (r[0] === me && r[0] !== '나' ? ' ← 나' : '')); });
     return lines.join('\n');
   }
   function resultLine(r) {
@@ -375,10 +385,10 @@
   // 스스로 묻는 게임은 단추에 data-ask="own" 을 단다
   if (HAS_DOM) {
     const outside = t => !t || !t.closest || t.closest('.topbar, .overlay, details, footer, .toast');
-    const mark = e => { if (!outside(e.target)) { boardAt = Date.now(); if (playing) touched = true; } };
+    const mark = e => { if (!outside(e.target)) { boardAt = Date.now(); if (playing) { touched = true; if (!startAt) startAt = boardAt; } } };
     document.addEventListener('pointerdown', mark, true);
     document.addEventListener('pointerdown', () => { downAt = performance.now(); }, true); // 결과 창이 뜨기 전에 시작한 누름인지 가린다
-    document.addEventListener('keydown', e => { if (e.key !== 'Tab' && e.key !== 'Escape' && !e.altKey && !e.ctrlKey && !e.metaKey && !(e.target && e.target.closest && (e.target.closest('.overlay') || ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.topbar, details')))))  { boardAt = Date.now(); if (playing) touched = true; } }, true); // 판 글쇠는 맨 위 단추에 초점이 있어도 판을 움직인다
+    document.addEventListener('keydown', e => { if (e.key !== 'Tab' && e.key !== 'Escape' && !e.altKey && !e.ctrlKey && !e.metaKey && !(e.target && e.target.closest && (e.target.closest('.overlay') || ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.topbar, details')))))  { boardAt = Date.now(); if (playing) { touched = true; if (!startAt) startAt = boardAt; } } }, true); // 판 글쇠는 맨 위 단추에 초점이 있어도 판을 움직인다
     document.addEventListener('click', e => {
       const b = e.target && e.target.closest && e.target.closest('#newBtn');
       if (!b || askBypass || b.dataset.ask === 'own' || !playing || !touched || !/^(새 판|다시|처음부터)$/.test(b.textContent.trim())) return;
@@ -499,15 +509,15 @@
       if (!d.days.includes(t)) d.days.push(t);
       save(d);
     },
-    start() { const d = get(); d.starts++; save(d); startAt = Date.now(); touched = Date.now() - boardAt < 400; playing = true; }, // 판을 눌러 시작했으면 그 누름도 손댄 것
+    start() { const d = get(); d.starts++; save(d); touched = Date.now() - boardAt < 400; startAt = touched ? boardAt : 0; playing = true; }, // 판을 눌러 시작했으면 그 누름도 손댄 것. 걸린 시간은 처음 손댄 때부터 잰다
     finish(r) {
       playing = false; touched = false;
       r = Object.assign({}, r || {});
-      r.secs = startAt && Date.now() - startAt < 3 * 3600e3 ? Math.max(1, Math.round((Date.now() - startAt) / 1000)) : null; startAt = 0; // 걸린 시간 (start 부터)
+      const ownSecs = typeof r.secs === 'number' && r.secs > 0; r.secs = ownSecs ? Math.round(r.secs) : startAt && Date.now() - startAt < 3 * 3600e3 ? Math.max(1, Math.round((Date.now() - startAt) / 1000)) : null; startAt = 0; // 걸린 시간: 게임이 자기 시계 값(secs)을 주면 그것, 아니면 판에 처음 손댄 때부터
       const d = get(); d.finishes++;
       if (r.win) d.wins++;
       if (typeof r.score === 'number' && isFinite(r.score)) {
-        r.dir = r.dir || d.dir || 'high'; r.unit = r.unit || d.unit || '점';
+        r.dir = r.dir || d.dir || 'high'; r.unit = r.unit || d.unit || '점'; if (r.unit === '초' && !ownSecs && r.score > 0) r.secs = Math.max(1, Math.round(r.score)); // 기록이 초면 화면 시계와 같게 그 값을 쓴다
         d.dir = r.dir; d.unit = r.unit;
         // 결과 줄의 '최고'는 이 판 기록과 같은 잣대(fbest)로만 센다. 처음 재는 사람은 지난 기록 다섯에서 시작한다
         let fb = d.fdir === r.dir ? d.fbest : undefined;
@@ -522,7 +532,7 @@
           if (k === 'late') trimDays(d.late);
         }
         const code = cur && cur.kind !== 'free' ? roomCode() : null;
-        if (code) { const room = roomGet(code) || {}, me = myName(room); roomPut(code, { s: slugNow(), me, u: r.unit, d: r.dir, rows: mergeRows(room.rows || [], [[me, r.score]], r.dir) }); }
+        if (code) { const room = roomGet(code) || {}, me = myName(room); roomPut(code, { s: slugNow(), me, u: r.unit, d: r.dir, rows: mergeRows(ownRows(room, me), [[me, r.score]], r.dir) }); }
       } else r.score = null;
       d.last = Date.now();
       const ok = d.finishes === 1 ? openGet() : null; // 저장 전에 읽어야 처음 상태(열쇠 수)를 이 판 빼고 센다
@@ -576,13 +586,13 @@
       if (code) ex.querySelector('.stdg-code').textContent = '방 코드 ' + code;
       const emo = emojiText(r);
       if (emo) { const pre = document.createElement('pre'); pre.className = 'stdg-emo'; pre.setAttribute('aria-label', '함께 보낼 결과: ' + emo.replace(/\n/g, ', ')); pre.textContent = emo; ex.prepend(pre); }
-      const inp = ex.querySelector('input'); inp.value = (room0 && room0.me && room0.me !== '나') ? room0.me : nickNow();
+      const inp = ex.querySelector('input'); inp.value = (room0 && room0.me && room0.me !== '나') ? room0.me : nickNow() || anonName();
       async function go(asImage) {
         const n = cleanName(inp.value);
         try { if (n) localStorage.setItem(PREFIX + 'nick', n); } catch (e) { /* 막힘 */ }
         let url, text;
         if (code) {
-          const room = roomGet(code) || {}, old = room.me, me = n || old || '나';
+          const room = roomGet(code) || {}, old = room.me, me = n || myName(room);
           let rows = (room.rows || []).map(x => x[0] === old && old !== me ? [me, x[1]] : x);
           rows = mergeRows(rows, [[me, r.score]], r.dir);
           const saved = roomPut(code, { s: slugNow(), me, u: r.unit, d: r.dir, rows });
@@ -604,6 +614,8 @@
         if (navigator.share) { try { await navigator.share({ title: gameName(), text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
         STDG.toast(await copyText(text + '\n' + url) ? '링크를 복사했다. 단톡방에 붙여 넣는다.' : '복사가 막혔다.');
       }
+      // 이름을 바꿔 보냈으면 게임 위 대결방 줄도 새 이름으로 (보내기를 마치면 다시 쓴다)
+      const go0 = go; go = async a => { try { await go0(a); } finally { if (code) banner(); } };
     },
     // 첫 화면용: 방 코드 풀기, 이 기기의 대결방 목록, 방 주소
     room: {

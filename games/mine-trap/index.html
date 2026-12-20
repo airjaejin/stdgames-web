@@ -448,12 +448,12 @@ function end() {
     const b = getBest();
     const isBest = b == null || t < b;
     if (isBest) LS.set(bestKey(), t);
-    STDG.finish({ win: true, score: t });
+    STDG.finish({ win: true, score: t, dir: 'low', unit: '초' });
     updateHud();
     setTimeout(() => STDG.overlay(isBest ? '새 기록!' : '다 열었다!',
       `${g.w}×${g.h} · ${t}초 · 가둔 지뢰 ${g.trapCount}개`, [{ label: '다시', primary: true, onClick: newGame }, { label: '닫기' }]), 500);
   } else {
-    STDG.finish({ win: false, score: 0 });
+    STDG.finish({ win: false });
     buzz(120);
     setTimeout(() => STDG.overlay('펑!', `살아 있는 지뢰를 열었다.\n가둔 지뢰 ${g.trapCount}개 · ${t}초`,
       [{ label: '다시', primary: true, onClick: newGame }, { label: '판 보기' }]), 700);

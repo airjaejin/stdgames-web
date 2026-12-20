@@ -390,7 +390,7 @@ function answer(pick, opts, box) {
 }
 function endTen() {
   const isBest = STDG.best(total, 'low');
-  STDG.finish({ win: true, score: total });
+  STDG.finish({ win: true, score: total, dir: 'low', unit: '점' });
   render();
   STDG.overlay(isBest ? '새 최고 기록!' : '10문제 끝', '합계 ' + total + '점 (적을수록 좋음)' + (isBest ? '' : '\n최고 ' + STDG.stats().best + '점'),
     [{ label: '다시', primary: true, onClick: () => startSession() }, { label: '끝없이 해 보기', onClick: () => startSession('endless') }]);
@@ -398,7 +398,7 @@ function endTen() {
 function endEndless() {
   const prev = lsGet(STREAK_KEY) || 0, isBest = streak > prev;
   if (isBest) lsSet(STREAK_KEY, streak);
-  STDG.finish({ win: streak > 0, score: streak });
+  STDG.finish({ win: streak > 0, score: streak, dir: 'high', unit: '문제' });
   render();
   STDG.overlay(isBest ? '새 최고 기록!' : '끝', '연속 ' + streak + '문제를 맞혔어요.' + (isBest ? '' : '\n최고 ' + prev + '문제'),
     [{ label: '다시', primary: true, onClick: () => startSession() }, { label: '10문제', onClick: () => startSession('ten') }]);

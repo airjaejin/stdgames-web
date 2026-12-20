@@ -448,7 +448,7 @@ if (typeof module !== 'undefined') module.exports = Omok;
       else { title = '졌습니다'; x.l++; }
       rec[opt.level] = x; lsSet('rec', rec);
     } else title = st.winner === 3 ? '비겼습니다' : name(st.winner) + '이 이겼습니다';
-    STDG.finish({ win: win, score: st.placed });
+    STDG.finish({ win: win, score: win ? st.placed : undefined, dir: 'low', unit: '수' });
     updateUI();
     setTimeout(function () {
       STDG.overlay(title, why + '\n둔 수: ' + st.placed + '수 · 판 ' + Omok.size(st) + '×' + Omok.size(st), [

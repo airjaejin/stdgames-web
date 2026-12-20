@@ -173,7 +173,7 @@ function handleEvents() {
       shake = 0.8; phase = 'over';
       e.who.forEach((w, i) => { if (w) { const h = st.snakes[i].body[0]; burst(ox(i) + h[0] + 0.5, h[1] + 0.5, SC[i], 24, 9); } });
       const nb = STDG.best(st.score, 'high');
-      STDG.finish({ win: false, score: st.score });
+      STDG.finish({ win: false, score: st.score, dir: 'high', unit: '점' });
       const name = i => i ? '오른쪽(파랑) 뱀' : '왼쪽(주황) 뱀';
       const why = e.who.map((w, i) => w ? name(i) + '이 ' + (w === 'wall' ? '벽' : '제 몸') + '에 부딪힘' : null).filter(Boolean).join('\n');
       setTimeout(() => STDG.overlay('끝', why + '\n점수 ' + st.score + (nb ? '\n새 최고 기록!' : ''), [{ label: '다시', primary: true, onClick: newGame }]), 650);

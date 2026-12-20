@@ -419,7 +419,7 @@ function showWalk() {
   if (w) say(w[0].text, '다음', '이전', 'walking'); else say('이렇게 모든 칸이 정해진다.', nextName(), '풀이 보기', 'good'); draw();
 }
 function win() {
-  won = true; sel = null; STDG.finish({ win: true, score: sec }); save(); draw(); $('grid').classList.add('won');
+  won = true; sel = null; STDG.finish({ win: true, score: sec, dir: 'low', unit: '초' }); save(); draw(); $('grid').classList.add('won');
   if (mode === 'run') {
     run.n++; if (!hints) run.streak++; const b = store.get('runBest', 0), rec = run.streak > b; if (rec) store.set('runBest', run.streak); store.set('run', run); bar();
     const up = lvOf('run') !== P.lv; say(`맞췄다. ${clock(sec)} 걸렸다. ${hints ? '힌트를 써서 연속은 0판부터 다시 센다.' : `연속 ${run.streak}판${rec && run.streak > 1 ? ', 최고 기록이다.' : '이다.'}`}${up ? ` 다음 판부터 ${NAME[lvOf('run')]}이다.` : ''}`, '다음 판', '풀이 보기', 'good'); return ahead();

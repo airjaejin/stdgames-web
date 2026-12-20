@@ -418,7 +418,7 @@ if (typeof module !== 'undefined') module.exports = Hex;
     var t = Math.round(st.time * 10) / 10, b = lsGet(bestKey(), null), nb = b === null || t < b;
     if (nb) lsSet(bestKey(), t);
     for (i = 0; i < G.n; i++) if (st.mine[i]) st.flag[i] = 1;
-    record(true); STDG.finish({ win: true, score: t });
+    record(true); STDG.finish({ win: true, score: t, dir: 'low', unit: '초' });
     setTimeout(function () { STDG.overlay('다 찾았습니다', t + '초' + (nb ? '\n새 최고 기록!' : '') , [{ label: '판 보기' }, { label: '다음', primary: true, onClick: newGame }]); }, 400);
   }
   // 입력: 누르기 = 열기(깃발 모드면 깃발), 길게 누르기·오른쪽 클릭 = 깃발

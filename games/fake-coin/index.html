@@ -255,7 +255,7 @@ if (typeof module !== 'undefined') module.exports = FC;
   }
   function finish(a) {
     const r = FC.answer(G.st, a); G.end = { ok: r.ok, real: r.real, mine: a }; G.mode = 'over'; const clean = !G.help;
-    if (D.mode === 'stage' && r.ok) D.done[D.stage] = Math.max(D.done[D.stage] || 0, clean ? 2 : 1); if (D.mode === 'day' && (!D.day || D.day.d !== STDG.todaySeed())) D.day = { d: STDG.todaySeed(), ok: r.ok }; save(); STDG.finish({ win: r.ok, score: r.ok ? 1 : 0 });
+    if (D.mode === 'stage' && r.ok) D.done[D.stage] = Math.max(D.done[D.stage] || 0, clean ? 2 : 1); if (D.mode === 'day' && (!D.day || D.day.d !== STDG.todaySeed())) D.day = { d: STDG.todaySeed(), ok: r.ok }; save(); STDG.finish({ win: r.ok, score: r.ok ? 1 : 0, dir: 'high', unit: '번' });
     // 밝히기: 가짜와 진짜를 하나씩 올려 보여 준다
     const good = G.st.kind.findIndex((_, i) => i !== r.real.coin); if (r.real.none) { G.L = [0]; G.R = [1]; tilt(0); } else { G.L = [r.real.coin]; G.R = [good]; tilt(r.real.type === 'H' ? 1 : 2); }
     G.msg = r.ok ? '<b>' + (r.real.none ? '맞습니다. 모두 진짜입니다.' : '찾았습니다. ' + (r.real.coin + 1) + '번이 ' + (r.real.type === 'H' ? '무겁습니다.' : '가볍습니다.')) + '</b>' : '<b>' + (r.real.none ? '가짜는 없었습니다.' : '가짜는 ' + (r.real.coin + 1) + '번이었습니다.') + '</b>';

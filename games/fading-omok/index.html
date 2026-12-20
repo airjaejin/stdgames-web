@@ -447,7 +447,7 @@ if (typeof module !== 'undefined') module.exports = Fade;
       else { title = '졌습니다'; x.l++; }
       rec[opt.level] = x; lsSet('rec', rec);
     } else title = st.winner === 3 ? '비겼습니다' : name(st.winner) + '이 이겼습니다';
-    STDG.finish({ win: win, score: st.ply });
+    STDG.finish({ win: win, score: win ? st.ply : undefined, dir: 'low', unit: '수' });
     updateUI();
     var why = st.winner === 3 ? '200수 안에 다섯이 나오지 않았습니다.' : name(st.winner) + '이 다섯을 이었습니다.';
     setTimeout(function () {

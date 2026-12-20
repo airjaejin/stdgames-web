@@ -260,7 +260,7 @@ function handleEvents() {
       shake = RM.matches ? 0 : 12; redFlash = 1; endT = performance.now();
       blip(130, .35, .06, 'sawtooth');
       if (navigator.vibrate) try { navigator.vibrate([40, 30, 60]); } catch (er) {}
-      STDG.finish({ win: false, score: level - 1 });
+      STDG.finish({ win: false, score: level - 1, dir: 'high', unit: '단계' });
       setTimeout(() => {
         if (s.state === 'fail') STDG.overlay('바늘이 부딪혔다', `${level}단계 · ${s.shot}/${s.def.need}개 꽂음`, [{ label: '다시', primary: true, onClick: () => startLevel(level) }]);
       }, 650);
@@ -285,7 +285,7 @@ function onWin() {
   }
   [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => blip(f, .14, .04), i * 70));
   if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {}
-  STDG.finish({ win: true, score: level });
+  STDG.finish({ win: true, score: level, dir: 'high', unit: '단계' });
   STDG.best(level, 'high');
   if (level + 1 > unlocked) { unlocked = Math.min(P.LEVELS, level + 1); lsSet('unlocked', unlocked); }
   if (level >= P.LEVELS) {

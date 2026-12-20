@@ -463,7 +463,7 @@ if (typeof module !== 'undefined') module.exports = Pop;
     var w = s.winner === 0, lv = opt.lv, n = moves.length, btn, line;
     if (!counted) { // 되돌려 다시 끝내도 한 판은 한 번만 센다
       counted = true; if (!lv) STDG.finish({}); else {
-        STDG.finish({ win: w, score: lv }); var rc = lsGet('rec', {}), q = rc[opt.rule] = rc[opt.rule] || {}, x = q[lv] = q[lv] || [0, 0, 0]; x[s.winner]++; lsSet('rec', rc); if (w && opt.rule === 'new') STDG.best(lv, 'high');
+        STDG.finish({ win: w, score: lv, dir: 'high', unit: '단계' }); var rc = lsGet('rec', {}), q = rc[opt.rule] = rc[opt.rule] || {}, x = q[lv] = q[lv] || [0, 0, 0]; x[s.winner]++; lsSet('rec', rc); if (w && opt.rule === 'new') STDG.best(lv, 'high');
       }
     }
     lsDel('game'); line = (lv ? LN[lv] + ' · ' : '') + n + '수 만에 끝났다.' + (lv && (undos || hints) ? '\n' + [undos ? '되돌리기 ' + undos + '번' : '', hints ? '힌트 ' + hints + '번' : ''].filter(Boolean).join(' · ') : '');

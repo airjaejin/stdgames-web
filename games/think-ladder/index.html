@@ -1816,7 +1816,7 @@ if (typeof module !== 'undefined') module.exports = TL;
       const h = S.log.filter(x => x.hint).length, ready = D.last.length >= 7 && D.last.filter(x => x).length >= 7 && S.o.level === D.tier;
       head = '연습 ' + n + '문제'; text = (h ? '힌트를 본 문제 ' + h + '개. ' : '') + (ready ? '이만하면 시험을 봐도 좋겠어요.' : ok < n ? '틀린 문제는 처음 화면에서 다시 풀 수 있어요.' : '모두 맞혔어요.'); btn = [ready ? ['exam', '시험 보기', 1] : ['again', '한 번 더', 1], ['home', '처음으로']];
     }
-    save(); STDG.finish({ win, score: ok }); STDG.best(D.tier * 10 + D.guests, 'high');
+    save(); STDG.finish({ win, score: ok, dir: 'high', unit: '개' }); STDG.best(D.tier * 10 + D.guests, 'high');
     const share = S.mode === 'daily' || S.mode === 'friend' || (S.mode === 'exam' && win);
     $('result').innerHTML = (grown ? '<div class="scene pop">' + scene(D.tier, D.guests) + '</div>' : '') + '<div class="panel result"><h2>' + head + '</h2><p class="big">' + ok + ' / ' + n + '</p>' + (n <= 10 ? '<p class="sq" aria-hidden="true">' + S.log.map(x => x.ok ? '🟩' : '🟥').join('') + '</p>' : '') + (helper() ? '' : '<p class="sub">걸린 시간 ' + say(S.sec) + (S.limit ? ' (제한 ' + S.limit / 60 + '분)' : '') + '</p>') + '<p>' + text + '</p>'
       + (share ? '<textarea class="share" id="shareBox" rows="3" readonly aria-label="복사할 결과">' + shareText(ok) + '</textarea>' : '') + '<div class="controls">' + btn.map(([k, t, pri]) => '<button class="btn' + (pri ? ' primary' : '') + '" data-go="' + k + '">' + t + '</button>').join('') + '</div>'

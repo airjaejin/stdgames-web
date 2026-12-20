@@ -442,7 +442,7 @@ if (typeof module !== 'undefined') module.exports = Bomb;
     } else title = r.winner === 3 ? '비겼습니다' : nm(r.winner) + '이 이겼습니다';
     var nb = false;
     if (win) nb = STDG.best(my, 'high');
-    STDG.finish({ win: win, score: my === null ? undefined : my });
+    STDG.finish({ win: win, score: my === null ? undefined : my, dir: 'high', unit: '개' });
     updateUI();
     var txt = '흑 ' + r.b + ' : 백 ' + r.w + '\n폭발 ' + st.booms + '번' + (nb ? '\n새 최고 기록!' : '');
     setTimeout(function () { STDG.overlay(title, txt, [{ label: '판 보기' }, { label: '다시', primary: true, onClick: newGame }]); }, 500);

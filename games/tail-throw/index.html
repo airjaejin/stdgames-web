@@ -272,7 +272,7 @@ function handleEvents() {
 function gameOver(why) {
   phase = 'over';
   const nb = STDG.best(st.score, 'high');
-  STDG.finish({ win: false, score: st.score });
+  STDG.finish({ win: false, score: st.score, dir: 'high', unit: '점' });
   const w = { wall: '벽에 부딪혔습니다', stone: '돌에 부딪혔습니다', crate: '상자에 부딪혔습니다', self: '자기 몸을 물었습니다' }[why];
   setTimeout(() => STDG.overlay(w, '점수 ' + st.score + ' · 길이 ' + st.snake.length + ' · 상자 ' + st.broken + '개 부숨' + (nb ? '\n새 최고 기록!' : ''), [{ label: '다시', primary: true, onClick: newGame }]), 650);
   hud();

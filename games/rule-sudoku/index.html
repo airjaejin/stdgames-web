@@ -969,7 +969,7 @@ function win(q) {
   if (key === 'daily') { const d = lsGet('daily', null), n = dayNo(STDG.todaySeed()); if (!d || d.date !== STDG.todaySeed()) { const st = d && n - dayNo(d.date) === 1 ? d.streak + 1 : 1; lsSet('daily', { date: STDG.todaySeed(), streak: st }); } lines.push(streak() > 1 ? streak() + '일째 이어 풀었어요' : '내일 풀면 이틀째예요'); }
   else if (!G.hints) { const b = lsGet('best:' + key, null); if (b === null || t < b) { lsSet('best:' + key, t); lines.push(b === null ? '이 난이도의 첫 기록이에요' : '새 최고 기록이에요 (지난 기록 ' + fmt(b) + ')'); } else lines.push('최고 기록 ' + fmt(b)); }
   else lines.push('힌트를 쓴 판은 기록에 넣지 않아요');
-  save(); draw(); sync(); doneCard(); STDG.finish({ win: true, score: t });
+  save(); draw(); sync(); doneCard(); STDG.finish({ win: true, score: t, dir: 'low', unit: '초' });
   const next = key === 'daily' ? [{ label: '판 보기' }, { label: '보통 판 하기', primary: true, onClick: () => openTab('normal') }] : [{ label: '판 보기' }, { label: '다음 판', primary: true, onClick: () => newBoard(key) }];
   setTimeout(() => STDG.overlay('다 채웠어요!', lines.join('\n'), next), calm() ? 60 : 480);
 }

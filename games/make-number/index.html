@@ -232,7 +232,7 @@ if (typeof module !== 'undefined') module.exports = MN;
   }
   function end() {
     clearInterval(tick); const clean = G.solved === N && !G.help, sec = Math.round(G.sec), k = key(), rec = clean && (!D.best[k] || sec < D.best[k]); if (rec) D.best[k] = sec;
-    const first = D.level === 3 && (!D.day || D.day.d !== STDG.todaySeed()); if (first) D.day = { d: STDG.todaySeed(), ok: G.solved, s: sec }; save(); STDG.finish({ win: G.solved === N, score: G.solved });
+    const first = D.level === 3 && (!D.day || D.day.d !== STDG.todaySeed()); if (first) D.day = { d: STDG.todaySeed(), ok: G.solved, s: sec }; save(); STDG.finish({ win: G.solved === N, score: G.solved, dir: 'high', unit: '문제' });
     STDG.overlay(G.solved + '문제를 풀었어요', '걸린 시간 ' + say2(sec) + (clean ? (rec ? '\n가장 빠른 기록이에요.' : '\n가장 빠른 기록은 ' + say2(D.best[k]) + '입니다.') : '\n힌트와 풀이를 ' + G.help + '번 보았습니다.') + (D.level === 3 ? '\n오늘 문제는 내일 바뀝니다.' : ''), [{ label: '다시', primary: true, onClick: newGame }].concat(D.level < 2 ? [{ label: '더 어렵게', onClick: () => { D.level++; save(); newGame(); } }] : []));
   }
   $('tiles').onclick = e => { const b = e.target.closest('button'); if (b) tile(+b.dataset.t); }; $('ops').onclick = e => { const b = e.target.closest('button'); if (b) opClick(b.dataset.o); };

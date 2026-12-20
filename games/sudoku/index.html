@@ -401,7 +401,7 @@ function win() {
   const bt = bestTimes(), prev = bt[G.diff];
   const isBest = !prev || t < prev;
   if (isBest) { bt[G.diff] = t; lsSet(BEST_KEY, bt); }
-  STDG.finish({ win: true, score: t });
+  STDG.finish({ win: true, score: t, dir: 'low', unit: '초' });
   syncUI(); draw();
   STDG.overlay(isBest ? '새 최고 기록' : '다 채웠다',
     DIFF_NAME[G.diff] + ' · ' + fmt(t) + ' · 틀림 ' + G.miss + '번 · 힌트 ' + (G.hints || 0) + '번' + (prev && !isBest ? '\n최고 기록 ' + fmt(prev) : ''),

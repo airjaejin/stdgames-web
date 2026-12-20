@@ -411,7 +411,7 @@ function gameOver() {
   const sc = s.score;
   let isBest = false;
   try { isBest = STDG.best(sc, 'high'); best = STDG.stats().best; } catch (e) {}
-  STDG.finish({ win: false, score: sc });
+  STDG.finish({ win: false, score: sc, dir: 'high', unit: '점' });
   setTimeout(() => STDG.overlay(isBest && sc > 0 ? '새 기록!' : '공을 다 놓쳤다', `점수 ${sc} · ${s.stage + 1}판까지`,
     [{ label: '다시', primary: true, onClick: newGame }, { label: '판 보기' }]), 700);
 }
