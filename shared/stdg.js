@@ -285,7 +285,8 @@
       let head = '';
       const tie = rows.length > 1 && i >= 0 && rows.filter(x => x[1] === rows[0][1]).length > 1 && rows[i][1] === rows[0][1];
       if (rows.length > 1) head = tie ? '공동 1위다!' : i === 0 ? '1위다!' : top ? '1위 ' + top[0] + '까지 ' + fmt(Math.abs(Math.round((top[1] - rows[i][1]) * 100) / 100)) + u + '. 같은 판으로 다시 해 본다.' : '';
-      return '\n\n대결방 ' + code + ' 기록표 (' + rows.length + '명)\n' + tableText(room, me, u, 5) + (head ? '\n' + head : '');
+      if (rows.length === 1 && i === 0) return '\n대결방 ' + code + ' · 아직 나 혼자다'; // 한 줄로 (결과 창이 한 화면에 들게)
+      return '\n대결방 ' + code + ' 기록표 (' + rows.length + '명)\n' + tableText(room, me, u, 5) + (head ? '\n' + head : '');
     }
     if (!CH || CH.target === null) return '';
     const diff = r.score - CH.target, who = CH.by ? CH.by + '님' : '상대', win = r.dir === 'low' ? diff < 0 : diff > 0;
@@ -337,17 +338,20 @@
         const doneN = t.g.filter(x => { const v = load(x[0]); return v && v.daily && v.daily[t.day] !== undefined; }).length;
         const next = t.g.find(x => { const v = load(x[0]); return !(v && v.daily && v.daily[t.day] !== undefined); });
         const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-        h += '<p class="stdg-today">' + (doneN >= t.g.length ? '오늘의 게임 ' + doneN + '/' + t.g.length + ' 모두 끝냈다. 내일 새 세 판이 나온다.' : '오늘의 게임 ' + doneN + '/' + t.g.length + '판 끝냈다.') + '</p>';
-        if (next) { h += '<a class="btn primary stdg-next" href="../../' + esc(next[2]) + '">다음 판: ' + esc(next[1]) + '</a>'; nextToday = true; }
+        // 한 줄에: 왼쪽 진행, 오른쪽 다음 판 단추 (결과 창이 한 화면에 들도록)
+        h += '<div class="stdg-row"><span class="stdg-today">' + (doneN >= t.g.length ? '오늘의 게임 ' + doneN + '/' + t.g.length + ' 모두 끝냈다. 내일 새 세 판이 나온다.' : '오늘의 게임 ' + doneN + '/' + t.g.length + '판 끝') + '</span>'
+          + (next ? '<a class="btn primary stdg-next" href="../../' + esc(next[2]) + '">다음 판: ' + esc(next[1]) + '</a>' : '') + '</div>';
+        if (next) nextToday = true;
       }
     }
-    if (now - newKeyAt < 10000) h += '<p class="stdg-key">🔑 처음 끝낸 게임이라 열쇠를 하나 얻었다 (열쇠 ' + o.keys + '개). 열쇠로 새 게임 하나를 연다.</p><a class="btn primary stdg-pick" href="../../index.html#pick">새 게임 열러 가기</a>';
-    else if (now - keyFullAt < 10000) h += '<p class="stdg-key">🔑 열쇠가 이미 셋이라 더 받지 못했다. 먼저 하나를 쓴다.</p><a class="btn primary stdg-pick" href="../../index.html#pick">새 게임 열러 가기</a>';
+    const keyRow = t => '<div class="stdg-row"><span class="stdg-key">' + t + '</span><a class="btn primary stdg-pick" href="../../index.html#pick">새 게임 열기</a></div>';
+    if (now - newKeyAt < 10000) h += keyRow('🔑 열쇠를 하나 얻었다 (' + o.keys + '개)');
+    else if (now - keyFullAt < 10000) h += keyRow('🔑 열쇠가 이미 셋이라 더 받지 못했다. 먼저 하나를 쓴다');
     // 첫 화면에는 고르기 단추가 없다. 쓰지 않은 열쇠가 있으면 결과 화면에서 쓰게 한다
-    else if (!o.all && o.keys > 0) h += '<p class="stdg-key">🔑 쓰지 않은 열쇠가 ' + o.keys + '개 있다.</p><a class="btn primary stdg-pick" href="../../index.html#pick">새 게임 열러 가기</a>';
+    else if (!o.all && o.keys > 0) h += keyRow('🔑 쓰지 않은 열쇠가 ' + o.keys + '개 있다');
     // 취향 묻기: 아직 답하지 않은 게임에서, 처음 세 판까지만 묻는다. 답은 새 게임 후보를 고를 때 쓴다
     const d = load(me) || {};
-    if (!o.all && o.like[me] === undefined && (d.finishes || 0) >= 1 && d.finishes <= 3) h += '<div class="stdg-like" role="group" aria-label="이 게임이 취향에 맞는지"><p>이 게임, 취향에 맞나? 새 게임 후보를 고를 때 쓴다.</p><button class="btn" type="button" data-v="1">👍 맞다</button><button class="btn" type="button" data-v="-1">👎 안 맞다</button></div>';
+    if (!o.all && o.like[me] === undefined && (d.finishes || 0) >= 1 && d.finishes <= 3) h += '<div class="stdg-like" role="group" aria-label="이 게임이 취향에 맞는지. 새 게임 후보를 고를 때 쓴다"><p>취향에 맞나?</p><button class="btn" type="button" data-v="1">👍 맞다</button><button class="btn" type="button" data-v="-1">👎 안 맞다</button></div>';
     if (nextToday) { h = h.replace(/btn primary stdg-pick/g, 'btn stdg-pick'); el.querySelectorAll('.controls .btn.primary').forEach(b => b.classList.remove('primary')); } // 주 단추는 하나: 오늘의 다음 판
     foot.innerHTML = h + '<a class="stdg-back" href="../../index.html">다른 게임 고르기</a>';
     foot.querySelectorAll('.stdg-like button').forEach(b => { b.onclick = () => {
