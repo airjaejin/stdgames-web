@@ -287,7 +287,7 @@ function layout() {
   const top = area.getBoundingClientRect().top + window.scrollY, padEl = $('pad'), ctl = document.querySelector('.controls');
   const below = padEl.offsetHeight + ctl.offsetHeight + 8 + 8 + 4 + 6;
   const byH = (window.innerHeight - top - below) / 20;
-  cell = Math.floor(Math.max(13, Math.min(aw / 16.6, byH, 30)));
+  cell = Math.floor(Math.min((area.clientWidth || 999) / 16.6, Math.max(13, Math.min(aw / 16.6, byH, 30))));
   sideW = Math.floor(cell * 3.2);
   Wp = cell * 10 + sideW * 2; Hp = cell * 20;
   wellX = sideW;

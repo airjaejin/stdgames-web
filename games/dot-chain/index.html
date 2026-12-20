@@ -23,6 +23,8 @@
   .lvbar { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 0 0 4px; }
   .lvbar .btn { min-width: 48px; padding: 0 10px; }
   .lvbar b { min-width: 110px; text-align: center; font-size: 17px; }
+  /* 글씨를 크게 키운 좁은 화면: 단계 줄이 폭 안에 들게 */
+  @media (max-width: 300px) { .lvbar { gap: 4px; } .lvbar .btn { min-width: 44px; padding: 0 6px; } .lvbar b { min-width: 0; flex: 0 1 auto; font-size: 15px; overflow-wrap: anywhere; } }
   .goal { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
   .goal i { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 13px; line-height: 1; color: #fff; }
   .goal i.dk { color: #000; }
@@ -284,7 +286,7 @@ function resize() {
   // 판과 아래 단추가 한 화면에 들도록 높이에 맞춘다
   const ctl = document.querySelector('.controls');
   const room = innerHeight - (area.getBoundingClientRect().top + scrollY) - (ctl ? ctl.offsetHeight + 16 : 60) - 4;
-  S = Math.max(264, Math.floor(Math.min(w, room))); dpr = Math.min(2, window.devicePixelRatio || 1);
+  S = Math.min(area.clientWidth || 999, Math.max(264, Math.floor(Math.min(w, room)))); dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.style.width = S + 'px'; cv.style.height = S + 'px';
   cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
   draw();

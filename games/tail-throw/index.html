@@ -25,6 +25,7 @@
   .dpad { display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 46px); gap: 6px; }
   .dpad button { border-radius: 12px; border: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow); font-size: 20px; cursor: pointer; touch-action: manipulation; }
   .dpad .u { grid-column: 2; grid-row: 1; } .dpad .l { grid-column: 1; grid-row: 2; } .dpad .d { grid-column: 2; grid-row: 2; } .dpad .r { grid-column: 3; grid-row: 2; }
+  @media (max-width: 300px) { .padrow { flex-wrap: wrap; gap: 8px; } .dpad { grid-template-columns: repeat(3, minmax(0, 52px)); max-width: 100%; } .throw { width: 88px; height: 88px; font-size: 15px; } }
 </style>
 </head>
 <body>
@@ -222,7 +223,7 @@ function readColors() {
 }
 function resize() {
   const w = Math.min(area.clientWidth, 520);
-  CS = Math.max(10, Math.floor(Math.min(w / TT.W, (window.innerHeight * 0.52) / TT.H)));
+  CS = Math.max(Math.min(10, Math.floor(w / TT.W)), Math.floor(Math.min(w / TT.W, (window.innerHeight * 0.52) / TT.H)));
   const cw = CS * TT.W, ch = CS * TT.H, dpr = Math.min(2, window.devicePixelRatio || 1);
   CW = cw; CH = ch;
   cv.style.width = cw + 'px'; cv.style.height = ch + 'px';

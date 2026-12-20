@@ -348,7 +348,7 @@ function fit() {
   const size = () => Math.floor(Math.min(52, W / cols, (innerHeight - $('dock').offsetHeight - (g.getBoundingClientRect().top + scrollY) - (innerHeight <= 740 ? 12 : 22)) / rows));
   const put = c => { g.style.setProperty('--c', c + 'px'); g.style.width = c * cols + 'px'; g.style.height = c * rows + 'px'; };
   put(8); const want = Math.floor(Math.min(52, W / cols)); let c = size(); if (c < want) { gd.style.display = 'none'; c = size(); }
-  C = Math.max(32, c); put(C);
+  C = Math.max(Math.min(32, Math.floor(W / cols)), c); put(C); // 칸은 32px 아래로 줄이지 않되, 글씨를 크게 키운 좁은 화면에서는 폭에 맞춘다
 }
 
 /* ---------- 놓기와 빼기 ---------- */

@@ -45,6 +45,8 @@
   .list button.now { border: 2px solid var(--accent); }
   .note { text-align: center; font-size: 13px; color: var(--muted); margin: 6px 0 0; font-variant-numeric: tabular-nums; }
   @media (max-height: 720px) { .topbar { padding: 4px 12px; } .rule { line-height: 1.35; } }
+  /* 글씨를 크게 키운 좁은 화면: 고르기 줄과 단추 줄이 폭 안에 들게 */
+  @media (max-width: 300px) { .opts { flex-wrap: wrap; } .opts select { max-width: 100%; min-width: 0; } .wrap > .controls { flex-wrap: wrap; } .wrap > .controls .btn { padding: 0 8px; } }
 </style>
 </head>
 <body>
@@ -391,7 +393,7 @@ if (typeof module !== 'undefined') module.exports = OP;
   function resize() {
     var top = area.getBoundingClientRect().top + window.scrollY;
     var below = $('tip').offsetHeight + 4 + document.querySelector('.wrap > .controls').offsetHeight + 16;
-    S = Math.floor(Math.max(240, Math.min(area.clientWidth || 351, 520, window.innerHeight - top - below)));
+    S = Math.floor(Math.min(area.clientWidth || 999, Math.max(240, Math.min(area.clientWidth || 351, 520, window.innerHeight - top - below))));
     cell = S / N; dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.style.width = S + 'px'; cv.style.height = S + 'px'; cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr); draw();
   }

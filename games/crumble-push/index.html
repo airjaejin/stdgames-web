@@ -41,6 +41,7 @@
   .dpad .u { grid-column: 2; grid-row: 1; } .dpad .l { grid-column: 1; grid-row: 2; } .dpad .d { grid-column: 2; grid-row: 2; } .dpad .r { grid-column: 3; grid-row: 2; }
   .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: 13px; color: var(--muted); margin-top: 8px; }
   .legend img { width: 18px; height: 18px; vertical-align: -4px; margin-right: 3px; display: inline-block; }
+  @media (max-width: 300px) { .lvbar { flex-wrap: wrap; } .lvbar .btn { padding: 0 8px; } .dpad { grid-template-columns: repeat(3, minmax(0, 84px)); max-width: 100%; } .dpad .side { font-size: 13px; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.15; } }
 </style>
 </head>
 <body>
@@ -286,7 +287,7 @@ function resize() {
   const top = area.getBoundingClientRect().top + window.scrollY;
   const below = $('dpad').getBoundingClientRect().bottom - area.getBoundingClientRect().bottom + 10;
   const availH = window.innerHeight - top - below;
-  tile = Math.floor(Math.max(30, Math.min(64, w / L.W, availH / L.H, (window.innerHeight * 0.62) / L.H)));
+  tile = Math.floor(Math.max(Math.min(30, w / L.W), Math.min(64, w / L.W, availH / L.H, (window.innerHeight * 0.62) / L.H)));
   const cw = tile * L.W, ch = tile * L.H;
   const dpr = window.devicePixelRatio || 1;
   cv.style.width = cw + 'px'; cv.style.height = ch + 'px';

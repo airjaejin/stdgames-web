@@ -80,6 +80,7 @@
     .play { margin: 5px 0 8px; }
   }
   @media (max-width: 350px) { .play .btn { padding: 0 8px; font-size: 14px; } .pick .seg button { padding: 8px 9px; font-size: 14px; } }
+  @media (max-width: 300px) { .pick .seg { display: flex; flex-wrap: wrap; max-width: 100%; } .pick .seg button { flex: 1 1 auto; } .pick .seg button + button { border-left: 0; } .hud { flex-wrap: wrap; } .hud .stat { padding: 0 8px; } .play { flex-wrap: wrap; } .play .btn { padding: 0 8px; flex: 1 1 auto; max-width: 100%; } }
   @media (prefers-reduced-motion: reduce) { .bump { animation: none; } }
 </style>
 </head>
@@ -2194,7 +2195,7 @@ function layout() {
   const vh = $('probe').getBoundingClientRect().height || innerHeight, top = area.getBoundingClientRect().top + scrollY;
   const availW = Math.min(area.clientWidth, 500), availH = vh - top - below; L.dpr = Math.min(2, window.devicePixelRatio || 1);
   // 카드 한 장의 너비와 높이를 화면 점의 정수배로 맞춘다. 그래야 조각이 또렷하고 빨리 그려진다
-  const C = G ? G.C : 3, R = G ? G.R : 4, k = L.dpr, pad = Math.round(6 * k), w = Math.max(216, Math.min(availW - 12, (availH - 12) / 1.4)), a = Math.floor(w * k / C), b = Math.floor(w * 1.4 * k / R);
+  const C = G ? G.C : 3, R = G ? G.R : 4, k = L.dpr, pad = Math.round(6 * k), w = Math.max(Math.min(216, availW - 12), Math.min(availW - 12, (availH - 12) / 1.4)), a = Math.floor(w * k / C), b = Math.floor(w * 1.4 * k / R);
   L.pad = pad / k; L.cw = a / k; L.ch = b / k; L.bw = a * C / k; L.bh = b * R / k; L.W = L.bw + L.pad * 2; L.H = L.bh + L.pad * 2; L.gap = Math.max(2.4, L.cw * .042);
   cv.style.width = L.W + 'px'; cv.style.height = L.H + 'px'; const cwp = a * C + pad * 2, chp = b * R + pad * 2; if (cv.width !== cwp || cv.height !== chp) { cv.width = cwp; cv.height = chp; }
   if (G && phase !== 'paint' && phase !== 'idle' && (a * C > pic.width * 1.2 || a * C < pic.width * .6)) sharpen(); paths.clear(); baseKey = ''; wake();

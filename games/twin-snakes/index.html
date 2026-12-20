@@ -23,6 +23,7 @@
   .dpad button { border-radius: 12px; border: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow); font-size: 20px; cursor: pointer; touch-action: manipulation; }
   .dpad .u { grid-column: 2; grid-row: 1; } .dpad .l { grid-column: 1; grid-row: 2; } .dpad .d { grid-column: 2; grid-row: 2; } .dpad .r { grid-column: 3; grid-row: 2; }
   .key { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; }
+  @media (max-width: 300px) { .dpad { grid-template-columns: repeat(3, minmax(0, 60px)); max-width: 100%; } }
 </style>
 </head>
 <body>
@@ -139,7 +140,7 @@ function readColors() {
 }
 function resize() {
   const w = Math.min(area.clientWidth, 520);
-  CS = Math.max(10, Math.floor(Math.min(w / (TS.HW * 2 + GAP), (window.innerHeight * 0.58) / TS.H)));
+  CS = Math.max(Math.min(10, Math.floor(w / (TS.HW * 2 + GAP))), Math.floor(Math.min(w / (TS.HW * 2 + GAP), (window.innerHeight * 0.58) / TS.H)));
   const cw = Math.round(CS * (TS.HW * 2 + GAP)), ch = CS * TS.H, dpr = Math.min(2, window.devicePixelRatio || 1);
   CW = cw; CH = ch;
   cv.style.width = cw + 'px'; cv.style.height = ch + 'px';

@@ -329,6 +329,18 @@
     if (!/\/games\/[^/]+\//.test(location.pathname)) return;
     const o = openGet(), me = slugNow(), now = Date.now();
     let h = '';
+    // 오늘의 게임을 하는 중이면: 오늘 몇 판 끝냈는지와 다음 판 (첫 화면이 적어 둔 오늘의 세 판으로)
+    let nextToday = false;
+    if (cur && cur.kind === 'day' && CH && CH.day === today()) {
+      let t = null; try { t = JSON.parse(localStorage.getItem('stdg-today')); } catch (e) { /* 막힘 */ }
+      if (t && t.day === today() && t.g && t.g.some(x => x[0] === me)) {
+        const doneN = t.g.filter(x => { const v = load(x[0]); return v && v.daily && v.daily[t.day] !== undefined; }).length;
+        const next = t.g.find(x => { const v = load(x[0]); return !(v && v.daily && v.daily[t.day] !== undefined); });
+        const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+        h += '<p class="stdg-today">' + (doneN >= t.g.length ? '오늘의 게임 ' + doneN + '/' + t.g.length + ' 모두 끝냈다. 내일 새 세 판이 나온다.' : '오늘의 게임 ' + doneN + '/' + t.g.length + '판 끝냈다.') + '</p>';
+        if (next) { h += '<a class="btn primary stdg-next" href="../../' + esc(next[2]) + '">다음 판: ' + esc(next[1]) + '</a>'; nextToday = true; }
+      }
+    }
     if (now - newKeyAt < 10000) h += '<p class="stdg-key">🔑 처음 끝낸 게임이라 열쇠를 하나 얻었다 (열쇠 ' + o.keys + '개). 열쇠로 새 게임 하나를 연다.</p><a class="btn primary stdg-pick" href="../../index.html#pick">새 게임 열러 가기</a>';
     else if (now - keyFullAt < 10000) h += '<p class="stdg-key">🔑 열쇠가 이미 셋이라 더 받지 못했다. 먼저 하나를 쓴다.</p><a class="btn primary stdg-pick" href="../../index.html#pick">새 게임 열러 가기</a>';
     // 첫 화면에는 고르기 단추가 없다. 쓰지 않은 열쇠가 있으면 결과 화면에서 쓰게 한다
@@ -336,6 +348,7 @@
     // 취향 묻기: 아직 답하지 않은 게임에서, 처음 세 판까지만 묻는다. 답은 새 게임 후보를 고를 때 쓴다
     const d = load(me) || {};
     if (!o.all && o.like[me] === undefined && (d.finishes || 0) >= 1 && d.finishes <= 3) h += '<div class="stdg-like" role="group" aria-label="이 게임이 취향에 맞는지"><p>이 게임, 취향에 맞나? 새 게임 후보를 고를 때 쓴다.</p><button class="btn" type="button" data-v="1">👍 맞다</button><button class="btn" type="button" data-v="-1">👎 안 맞다</button></div>';
+    if (nextToday) { h = h.replace(/btn primary stdg-pick/g, 'btn stdg-pick'); el.querySelectorAll('.controls .btn.primary').forEach(b => b.classList.remove('primary')); } // 주 단추는 하나: 오늘의 다음 판
     foot.innerHTML = h + '<a class="stdg-back" href="../../index.html">다른 게임 고르기</a>';
     foot.querySelectorAll('.stdg-like button').forEach(b => { b.onclick = () => {
       const v = +b.dataset.v, o2 = openGet(); o2.like[me] = v; openPut(o2);

@@ -192,7 +192,7 @@ function resize() {
   // 판과 아래 단추가 한 화면에 들도록 높이에 맞춘다 (너무 작아지지는 않게)
   const ctl = document.querySelector('.controls');
   const room = innerHeight - (area.getBoundingClientRect().top + scrollY) - (ctl ? ctl.offsetHeight + 16 : 60) - 4;
-  cell = Math.max(26, Math.min(Math.floor(w / W), Math.floor(room / H)));
+  cell = Math.min(Math.floor((area.clientWidth || 999) / W), Math.max(26, Math.min(Math.floor(w / W), Math.floor(room / H))));
   CW = cell * W; CH = cell * H; dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.style.width = CW + 'px'; cv.style.height = CH + 'px';
   cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr);

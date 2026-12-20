@@ -38,6 +38,7 @@
   .legend .pip { background: var(--muted); width: 6px; height: 6px; vertical-align: 1px; }
   .legend .bm { background: #1d1f22; box-shadow: 0 0 0 2px var(--bad); }
   .legend .wl { border-radius: 2px; background: repeating-linear-gradient(45deg, var(--muted) 0 2px, transparent 2px 4px); }
+  @media (max-width: 300px) { .opts select { max-width: 100%; min-width: 0; text-overflow: ellipsis; } .hud .stat { min-width: 0; flex: 1 1 60px; padding: 2px 6px; } .controls .btn { padding: 0 10px; max-width: 100%; } }
 </style>
 </head>
 <body>
@@ -282,7 +283,7 @@ if (typeof module !== 'undefined') module.exports = Bomb;
     var top = area.getBoundingClientRect().top + window.scrollY, below = 0;
     ['legend', 'status'].forEach(function (c) { var e = document.querySelector('.wrap > .' + c); below += e.offsetHeight + 4; });
     below += document.querySelector('.wrap > .controls').offsetHeight + 14;
-    S = Math.floor(Math.max(280, Math.min(area.clientWidth || 351, 480, window.innerHeight - top - below)));
+    var aw = area.clientWidth || 351; S = Math.floor(Math.max(Math.min(280, aw), Math.min(aw, 480, window.innerHeight - top - below)));
     cell = S / N; dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.style.width = S + 'px'; cv.style.height = S + 'px'; cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr); draw();
   }

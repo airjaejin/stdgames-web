@@ -272,7 +272,7 @@ function tileStyle(v) {
 function resize() {
   const top = area.getBoundingClientRect().top + window.scrollY;
   const w = Math.min(area.clientWidth || 320, 520, Math.max(280, (window.innerHeight || 667) - top - 68));
-  S = Math.max(240, w); dpr = window.devicePixelRatio || 1;
+  S = Math.min(area.clientWidth || 999, Math.max(240, w)); dpr = window.devicePixelRatio || 1;
   cv.style.width = S + 'px'; cv.style.height = S + 'px';
   cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
   draw();

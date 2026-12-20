@@ -318,7 +318,7 @@ if (typeof module !== 'undefined') module.exports = Fade;
     // 판은 화면 너비와 남은 높이 가운데 작은 쪽에 맞춘다 (판과 아래 단추가 한 화면에 들게)
     var top = area.getBoundingClientRect().top + window.scrollY;
     var below = $('status').offsetHeight + 4 + document.querySelector('.wrap > .controls').offsetHeight + 14;
-    S = Math.floor(Math.max(260, Math.min(area.clientWidth || 351, 500, window.innerHeight - top - below)));
+    S = Math.floor(Math.min(area.clientWidth || 999, Math.max(260, Math.min(area.clientWidth || 351, 500, window.innerHeight - top - below))));
     cell = S / N; dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.style.width = S + 'px'; cv.style.height = S + 'px'; cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr); draw();
   }
