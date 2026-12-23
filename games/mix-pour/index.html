@@ -69,6 +69,9 @@
   @keyframes sk { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
   .cap { animation: cp .2s ease-out; transform-box: fill-box; transform-origin: center bottom; }
   .cap.still { animation: none; }
+  /* 되돌리기·처음부터: 바뀐 병이 살짝 내려앉는다 */
+  .settle .in { animation: st .2s ease-out; }
+  @keyframes st { from { transform: translateY(-6px); } }
   @keyframes cp { from { transform: translateY(-14px); opacity: 0; } }
   .bdg rect { fill: var(--panel); stroke: var(--line); } .bdg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.2)); pointer-events: none; }
   .bdg text { font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--ink); }
@@ -97,7 +100,7 @@
   .pick .grid button.cur { outline: 2.5px solid var(--accent); outline-offset: -1px; }
   .pick .grid button { content-visibility: auto; contain-intrinsic-size: auto 50px; } /* 안 보이는 줄은 그리지 않아 빨리 열린다 */
   .pick .grid i { display: block; font-style: normal; font-size: 13px; letter-spacing: -1px; color: var(--muted); opacity: .45; font-weight: 400; } .pick .grid i.has { color: var(--warn); opacity: 1; }
-  @media (prefers-reduced-motion: reduce) { .wave, .ring.on, .shake .in, .cap { animation: none; } .bt .in, .bt { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .wave, .ring.on, .shake .in, .cap, .settle .in { animation: none; } .bt .in, .bt { transition: none; } }
 </style>
 </head>
 <body>
@@ -351,15 +354,19 @@ function open(m, i, resume, seeded) {
 const save = () => store.set('game:' + mode, { idx, st, hist, hinted });
 
 // 지금 말해 줄 것: 망가졌으면 까닭, 아니면 이 판의 귀띔
+let ruined = false; // 지금 모양으로는 못 푼다 (되돌려야 한다)
 function tell() {
   const am = mixing() ? MP.amounts(st, goal) : { ok: true };
   $('undoBtn').classList.toggle('call', !am.ok && !done);
+  ruined = !done && (!am.ok || !anyPour());
   if (done) return say('');
   if (!am.ok) return say(trouble(am), 'bad');
   if (!anyPour()) { $('undoBtn').classList.add('call'); return say('더 따를 곳이 없다. 되돌리기를 누르자.', 'bad'); }
   const t = TIPS[mode][idx];
   if (t && hist.length <= (idx === 1 ? 1 : 0)) return say(t, 'say');
-  say(hist.length ? '' : mixing() ? '빨강·노랑·파랑은 서로 섞인다. ‘만들 병’대로 채우자.' : '병마다 한 색으로 채우자.');
+  // 남은 병: 만들 병 가운데 아직 마개를 못 닫은 병 수
+  const left = goal.reduce((a, b) => a + b, 0) - capsOn.filter(Boolean).length;
+  say(hist.length ? '남은 병 ' + left + '개' + (left === 1 ? '. 한 병만 더 채우면 끝난다.' : '') : mixing() ? '빨강·노랑·파랑은 서로 섞인다. ‘만들 병’대로 채우자.' : '병마다 한 색으로 채우자.', hist.length && left === 1 ? 'say' : '');
 }
 function trouble(am) {
   if (am.over) return (am.need ? J(nm(am.over), '이', '가') + ' ' + am.have + '층이 됐다. ' + am.need + '층이면 된다.' : J(nm(am.over), '은', '는') + ' 만들 병에 없다.') + ' 섞으면 되돌아가지 않으니 되돌리기를 누르자.';
@@ -429,8 +436,12 @@ function liquid(i, runs, moving) {
   els[i].querySelector('.liq').innerHTML = s; els[i].querySelector('.let').innerHTML = t;
 }
 let capsOn = [];
+// 병의 화면 자리 (떠오르는 글을 병 위에 띄운다)
+function at(i) { const r = board.getBoundingClientRect(), g = geo[i]; return { x: r.left + g.x, y: r.top + g.y - 4 }; }
+// 되돌리기·처음부터: 바뀐 병이 살짝 내려앉는다 (.bt 는 자리를 transform 으로 잡으므로 안쪽 .in 만 움직인다)
+function settle(list) { list.forEach(i => { const e = els[i]; if (!e) return; e.classList.remove('settle'); void e.getBoundingClientRect(); e.classList.add('settle'); setTimeout(() => e.classList.remove('settle'), 220); }); }
 function renderAll(fresh) {
-  const caps = capped();
+  const caps = capped(), newly = fresh ? [] : caps.map((c, i) => c && !capsOn[i] ? i : -1).filter(i => i >= 0);
   st.forEach((c, i) => {
     liquid(i, runsOf(c));
     const still = fresh || capsOn[i] ? ' still' : '', cw = bw / 2 - 5;
@@ -438,7 +449,13 @@ function renderAll(fresh) {
     els[i].querySelector('.top').innerHTML = caps[i] ? `<g class="cap${still}"><circle cx="0" cy="3.5" r="10" fill="var(--good)" stroke="var(--panel)" stroke-width="2"/><path d="M-4.6 3.8l3.3 3.3 6-6.8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g>` : '';
     const L = MP.dec(c).map(nm); els[i].setAttribute('aria-label', (i + 1) + '번 병. ' + (L.length ? '아래부터 ' + L.join(', ') + (L.length < 4 ? ', 빈자리 ' + (4 - L.length) + '층' : '') : '비었다') + (caps[i] ? '. 다 됐다' : ''));
   });
-  capsOn = caps; marks(); goalCard(caps);
+  capsOn = caps; marks(); const got = goalCard(caps, fresh);
+  // 한 병을 한 색으로 채웠다: 작은 기쁨
+  // (방금 따른 것으로 못 푸는 모양이 됐으면 기뻐하지 않는다: after() 가 되돌리기를 흔든다)
+  if (newly.length && !done && (!mixing() || MP.amounts(st, goal).ok) && anyPour()) {
+    newly.forEach(i => { STDG.fx.pop(null); STDG.fx.float(at(i), nm(MP.TOP[st[i]]) + ' 한 병'); });
+    got.forEach(k => STDG.fx.anim($('goals').children[k], 'stdg-bump')); // 만들 병 카드의 그 병도 튄다
+  }
   $('cnt').textContent = hist.length; $('cnt').classList.toggle('over', hist.length > par);
   $('undoBtn').disabled = !hist.length || done; $('againBtn').disabled = !hist.length; $('hintBtn').disabled = done;
 }
@@ -459,13 +476,16 @@ function marks() {
     e.querySelector('.over').innerHTML = o;
   });
 }
-function goalCard(caps) {
+let goalOk = [];
+function goalCard(caps, fresh) {
   const have = [0, 0, 0, 0, 0, 0, 0, 0]; st.forEach((c, i) => { if (caps[i]) have[MP.TOP[c]]++; });
   const am = mixing() ? MP.amounts(st, goal) : { ok: true }, bad = am.ok ? 0 : am.over || am.short || 0, list = [];
   for (const c of [1, 2, 3, 4, 5, 6, 7]) for (let k = 0; k < goal[c]; k++) list.push([c, k < have[c]]);
+  const got = fresh ? [] : list.map(([, ok], k) => ok && !goalOk[k] ? k : -1).filter(k => k >= 0); goalOk = list.map(x => x[1]);
   const w = list.length > 6 ? 23 : 26;
   $('goals').innerHTML = list.map(([c, ok]) => `<svg width="${w}" height="38" viewBox="0 0 26 38"><path d="M4 4V30Q4 35 9 35H17Q22 35 22 30V4Z" fill="var(--p${c})" opacity="${ok ? 1 : 0.85}"/><path d="M4 4V30Q4 35 9 35H17Q22 35 22 30V4" fill="none" stroke="var(--glass)" stroke-width="1.6"/><rect x="2" y="2" width="22" height="4" rx="2" fill="var(--panel)" stroke="var(--glass)" stroke-width="1.4"/><text x="13" y="${ok || bad === c ? 16.5 : 20}" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" fill="var(--t${c})">${MP.CH[c]}</text>${ok ? '<circle cx="13" cy="32" r="7" fill="var(--good)" stroke="var(--panel)" stroke-width="1.5"/><path d="M9.8 32l2.4 2.4 4-4.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' : bad === c ? '<circle cx="13" cy="32" r="7" fill="var(--bad)" stroke="var(--panel)" stroke-width="1.5"/><path d="M13 28.4v4.2M13 35.2v.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>' : ''}</svg>`).join('');
   $('goals').setAttribute('aria-label', '만들 병: ' + list.map(([c, ok]) => nm(c) + (ok ? ' 됨' : '')).join(', '));
+  return got;
 }
 
 // ---------- 따르기 ----------
@@ -475,6 +495,8 @@ function pour(a, b) {
   const A = st[a], B = st[b]; hist.push(st.slice());
   st = st.slice(); st[a] = r[0]; st[b] = r[1]; sel = -1; save();
   done = MP.solved(st, goal);
+  STDG.fx.tap();
+  if (r[3] && !MP.full(r[1]) && !calm.matches) STDG.fx.float(at(b), nm(r[3]) + ' ' + 2 * r[2] + '층'); // 섞여서 새 색이 됐다
   if (calm.matches) { renderAll(); after(); return true; }
   $('undoBtn').disabled = done; $('againBtn').disabled = false;
   anim = { a, b, A, B, n: r[2], mix: r[3], t0: 0, dur: 235 };
@@ -506,16 +528,20 @@ function endAnim() {
   renderAll(); after();
 }
 function after() {
+  const was = ruined;
   tell(); if (idx === 0 || hist.length === 0) coach();
   if (done) win();
+  else if (ruined && !was) STDG.fx.bad($('undoBtn')); // 방금 따른 것으로 못 푸는 모양이 됐다: 되돌리기 단추를 흔든다
 }
 function undo() {
   if (done) return; endAnim(); stopJob(); if (!hist.length) return;
-  st = hist.pop(); sel = -1; mark = null; save(); renderAll(true); tell(); coach();
+  const prev = st; st = hist.pop(); sel = -1; mark = null; save(); renderAll(true); tell(); coach();
+  STDG.fx.tap(); settle(st.map((c, i) => c !== prev[i] ? i : -1).filter(i => i >= 0));
 }
 function again() {
   if (!hist.length && !done) return; endAnim(); stopJob(); STDG.hideOverlay();
-  st = parse(mode, idx).st; hist = []; sel = -1; mark = null; done = false; hinted = false; save(); STDG.start(); renderAll(true); tell(); coach();
+  const prev = st; st = parse(mode, idx).st; hist = []; sel = -1; mark = null; done = false; hinted = false; save(); STDG.start(); renderAll(true); tell(); coach();
+  STDG.fx.tap(); settle(st.map((c, i) => c !== prev[i] ? i : -1).filter(i => i >= 0));
 }
 // 첫 판: 무엇을 누를지 테두리로 보여 준다
 function coach() {
@@ -561,7 +587,7 @@ function work() {
   setTimeout(work, 0);
 }
 function showHint(path) {
-  hinted = true; save(); const [a, b] = path[0]; sel = a; mark = { a, b }; marks();
+  hinted = true; save(); const [a, b] = path[0]; sel = a; mark = { a, b }; marks(); STDG.fx.tap();
   $('undoBtn').classList.remove('call');
   say(reason(st[a], st[b]) + (path.length > 1 ? '' : ' 이것으로 끝난다.'), 'say');
 }
@@ -582,11 +608,11 @@ function reason(A, B) {
 
 // ---------- 누르고 끌기 ----------
 const where = e => { const r = board.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return geo.findIndex(g => Math.abs(x - g.x) <= g.slot / 2 && y >= g.y - LIFT && y < g.y + g.H + 12); };
-function choose(i) {
-  if (!st[i]) { sel = -1; marks(); shake(i); return say('빈 병이다. 물감이 든 병부터 고르자.'); }
-  if (capsOn[i] && !(mixing() && MP.TOP[st[i]] <= 3)) { sel = -1; marks(); shake(i); return say('다 된 병이다.'); }
+function choose(i, quiet) {
+  if (!st[i]) { sel = -1; marks(); shake(i); if (!quiet) STDG.fx.bad(null); return say('빈 병이다. 물감이 든 병부터 고르자.'); }
+  if (capsOn[i] && !(mixing() && MP.TOP[st[i]] <= 3)) { sel = -1; marks(); shake(i); if (!quiet) STDG.fx.bad(null); return say('다 된 병이다.'); }
   stopJob(); if (mark && mark.a !== i) { mark = null; if (idx === 0) { sel = i; coach(); } }
-  sel = i; marks();
+  sel = i; marks(); if (!quiet) STDG.fx.tap();
   const some = st.some((c, k) => k !== i && MP.amount(st[i], c, mixing()) > 0);
   if (!some) return say(J(nm(MP.TOP[st[i]]), '을', '를') + ' 따를 곳이 없다.');
   if (idx > 0 || hist.length) say(nm(MP.TOP[st[i]]) + ' ' + MP.RUN[st[i]] + '층. 어디에 따를까?');
@@ -603,8 +629,8 @@ function tapBottle(i) {
   if (sel < 0) return choose(i);
   if (i === sel) { if (mark && mark.a === i) return; sel = -1; marks(); return tell(); }   // 힌트가 들어 올린 병은 다시 눌러도 그대로 들고 있는다
   if (pour(sel, i)) return;
-  const why = cannot(sel, i); shake(i);
-  if (st[i] && !(capsOn[i] && MP.TOP[st[i]] > 3)) { choose(i); } else { sel = -1; marks(); }
+  const why = cannot(sel, i); shake(i); STDG.fx.bad(null);
+  if (st[i] && !(capsOn[i] && MP.TOP[st[i]] > 3)) { choose(i, true); } else { sel = -1; marks(); }
   say(why);
 }
 area.addEventListener('pointerdown', e => {
@@ -623,7 +649,7 @@ function drop(e, ok) {
   if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if (!d.on) return;
   const el = els[d.i]; el.classList.remove('drag'); el.querySelector('.in').style.transform = '';
   const o = ok ? where(e) : -1;
-  if (o >= 0 && o !== d.i) { if (!pour(d.i, o)) { const why = cannot(d.i, o); shake(o); sel = -1; marks(); say(why); } } else { sel = -1; marks(); tell(); }
+  if (o >= 0 && o !== d.i) { if (!pour(d.i, o)) { const why = cannot(d.i, o); shake(o); STDG.fx.bad(null); sel = -1; marks(); say(why); } } else { sel = -1; marks(); tell(); }
 }
 area.addEventListener('pointerup', e => drop(e, true));
 area.addEventListener('pointercancel', e => drop(e, false));

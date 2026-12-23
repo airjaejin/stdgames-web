@@ -52,7 +52,7 @@
   .chead .box { width: 18px; height: 18px; border: 2px solid var(--muted); border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; line-height: 1; color: transparent; }
   .chead input:checked + .box { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   .chead input:focus-visible + .box { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .list { overflow-y: auto; margin: 0; padding: 2px 0; list-style: none; overscroll-behavior: contain; }
+  .list { overflow-y: auto; overflow-x: hidden; margin: 0; padding: 2px 0; list-style: none; overscroll-behavior: contain; }
   .list li { display: flex; align-items: center; min-height: 40px; box-sizing: border-box; gap: 6px; padding: 4px 8px 4px 5px; font-size: 14px; line-height: 1.38; cursor: pointer; word-break: keep-all; border-left: 4px solid transparent; }
   .list li i { font-style: normal; color: var(--muted); min-width: 17px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; padding-top: 1px; }
   .list li.used span { text-decoration: line-through; color: var(--muted); }
@@ -61,6 +61,7 @@
   /* 고르기 */
   .pick { min-height: 118px; }
   .phead { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); line-height: 20px; margin: 0 2px 3px; white-space: nowrap; } .phead b { color: var(--ink); font-size: 14px; }
+  .phead span.near { color: var(--ink); font-weight: 700; } /* 남은 칸이 셋 이하 */
   .opts { display: grid; gap: 5px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); max-width: 460px; margin: 0 auto; }
   .opt { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); overflow: hidden; box-shadow: var(--shadow); }
   .opt button { border: 0; background: none; cursor: pointer; padding: 0; width: 100%; touch-action: manipulation; }
@@ -94,7 +95,7 @@
   </div>
   <div class="street" id="street"></div>
   <div class="clues"><div class="chead"><span id="chead">단서: 누르면 줄이 그어진다</span><label><input type="checkbox" id="live"><span class="box" aria-hidden="true">✓</span>바로 알려주기</label></div><ol class="list" id="list"></ol></div>
-  <div class="pick" id="pick"><div class="phead"><b id="ptitle"></b><span>그림은 놓기, ✕는 ‘아니다’ 표시</span></div><div class="opts" id="opts"></div></div>
+  <div class="pick" id="pick"><div class="phead"><b id="ptitle"></b><span id="pleft">그림은 놓기, ✕는 ‘아니다’ 표시</span></div><div class="opts" id="opts"></div></div>
   <div class="say" id="say" role="status"><p id="sayP"></p><div class="two"><button class="btn" id="sayX">그만 보기</button><button class="btn" id="sayNo">닫기</button><button class="btn primary" id="sayGo"></button></div></div>
   <div class="acts" id="acts"><button class="btn" id="undoBtn">되돌리기</button><button class="btn" id="checkBtn">검사</button><button class="btn" id="hintBtn">힌트</button></div>
   <details class="help">
@@ -525,6 +526,9 @@ function draw() {
     const r = P.cats.indexOf('roof'); return `<div class="house" style="animation-delay:${h * 60}ms">${cell[r]}<div class="body">${cell.filter((_, i) => i !== r).join('')}</div><div class="num">${h + 1}</div></div>`;
   }).join('');
   const c = (sel / n) | 0, h = sel % n; $('ptitle').textContent = `${h + 1}번 집의 ${HC.CAT[P.cats[c]].name}`;
+  // 남은 칸: 하나라도 놓은 뒤에는 처음 안내 대신 남은 칸 수를 보인다
+  const empty = put.filter(v => v < 0).length, any = empty < put.length;
+  $('pleft').textContent = !any || won ? '그림은 놓기, ✕는 ‘아니다’ 표시' : `남은 칸 ${empty}개`; $('pleft').classList.toggle('near', any && !won && empty > 0 && empty <= 3);
   $('opts').innerHTML = Array.from({ length: n }, (_, i) => {
     const it = P.items[c * n + i], here = put[sel] === i, at = put.slice(c * n, c * n + n).indexOf(i), x = no[sel] >> i & 1;
     return `<div class="opt${here ? ' here' : ''}${x && !here ? ' x' : ''}${at >= 0 && !here ? ' else' : ''}"><button class="go" data-i="${i}" aria-label="${word(it)} 놓기">${icon(it)}${word(it)}${at >= 0 && !here ? `<small>${at + 1}번</small>` : ''}</button><button class="no" data-x="${i}" aria-label="${word(it)} 아니다 표시" aria-pressed="${!!x}">✕</button></div>`;
@@ -540,6 +544,27 @@ function fit() {
   $('chead').textContent = all > room + 4 ? `단서 ${P.clues.length}개: 밀어서 더 보기` : '단서: 누르면 줄이 그어진다';
 }
 
+/* ---------- 손맛 ---------- */
+// draw() 가 동네를 새로 그리므로, 움직임은 그린 뒤의 새 칸에 건다
+const slotEl = s => $('street').querySelector(`.slot[data-s="${s}"]`);
+const filled = h => P.cats.every((_, c) => put[c * P.n + h] >= 0);
+function moveFx(before, beforeBad) {
+  const n = P.n, diff = []; for (let s = 0; s < put.length; s++) if (put[s] !== before[s]) diff.push(s);
+  if (won) return;
+  // 바로 알려주기: 방금 놓은 것으로 새로 어긋난 단서가 생겼다
+  const fresh = live ? [...bad].filter(i => !beforeBad.has(i)) : [];
+  if (fresh.length) {
+    const s = diff.find(x => put[x] >= 0); STDG.fx.bad(s !== undefined ? slotEl(s) : null, '단서 ' + (fresh[0] + 1) + '번');
+    fresh.forEach(i => STDG.fx.anim($('list').children[i], 'stdg-shake'));
+    return;
+  }
+  // 한 집을 다 채웠다: 작은 기쁨 (맞는지는 알려 주지 않는다)
+  const done = [...new Set(diff.map(s => s % n))].filter(h => filled(h) && P.cats.some((_, c) => before[c * n + h] < 0));
+  if (done.length && put.includes(-1)) { STDG.fx.pop($('street').children[done[0]].querySelector('.num'), (done[0] + 1) + '번 집'); return; }
+  STDG.fx.tap();
+  diff.forEach(s => STDG.fx.anim(slotEl(s), 'stdg-bump'));
+}
+
 /* ---------- 놓기 ---------- */
 function keep() { undo.push([put.slice(), no.slice()]); if (undo.length > 200) undo.shift(); }
 function place(s, i) {
@@ -547,17 +572,21 @@ function place(s, i) {
 }
 function cross(s, i) { keep(); no[s] ^= 1 << i; if (no[s] >> i & 1 && put[s] === i) put[s] = -1; changed(); }
 function changed() {
+  const before = undo.length ? undo[undo.length - 1][0] : put, beforeBad = bad;
   bad = new Set(live ? HC.broken(P, put) : []); hideHint(); draw(); drawList(); save();
-  if (put.includes(-1)) return; const b = HC.broken(P, put);
+  if (put.includes(-1)) return moveFx(before, beforeBad); const b = HC.broken(P, put);
   if (!b.length) return win(); bad = new Set(b); drawList(); showBad(); STDG.toast('다 채웠지만 맞지 않는 단서가 있다');
+  // 다 채웠는데 어긋난다: 빨간 단서를 흔든다 (단서 칸은 넘친 것을 자르므로 흔들어도 옆으로 밀리지 않는다)
+  STDG.fx.bad(null); b.forEach(i => STDG.fx.anim($('list').children[i], 'stdg-shake'));
 }
 function showBad() { const e = $('list').querySelector('.bad'); if (e) $('list').scrollTop = Math.max(0, e.offsetTop - $('list').offsetTop - 30); }
 function check() {
   if (won) return; if (put.every(v => v < 0)) return STDG.toast('먼저 칸을 골라 놓아 보자');
   bad = new Set(HC.broken(P, put)); drawList(); showBad(); STDG.toast(bad.size ? `빨간 단서 ${bad.size}개가 지금 놓은 것과 어긋난다` : '지금까지 어긋나는 단서는 없다');
+  if (bad.size) { STDG.fx.bad($('checkBtn')); bad.forEach(i => STDG.fx.anim($('list').children[i], 'stdg-shake')); } else STDG.fx.good($('checkBtn'));
 }
 function hint() {
-  if (won) return; const h = HC.hint(P, put, no); if (!h) return; hints++; curHint = h; document.body.classList.add('hinting');
+  if (won) return; const h = HC.hint(P, put, no); if (!h) return; hints++; curHint = h; document.body.classList.add('hinting'); STDG.fx.tap();
   const it = P.items[h.item]; $('sayP').textContent = h.text;
   $('sayGo').textContent = h.t === 'wrong' ? '빼기' : h.t === 'unx' ? '✕ 지우기' : h.at >= 0 ? `${h.at + 1}번에 ${word(it)} 놓기` : '✕ 표시하기';
   sel = h.slot !== undefined ? h.slot : ((h.item / P.n) | 0) * P.n + (h.at >= 0 ? h.at : HC.low(h.cut)); fit(); draw(); drawList(); save();
@@ -597,10 +626,14 @@ function win() {
 }
 
 /* ---------- 누르기 ---------- */
-$('street').addEventListener('click', e => { const b = e.target.closest('.slot'); if (!b || won) return; sel = +b.dataset.s; hideHint(); draw(); drawList(); });
+$('street').addEventListener('click', e => { const b = e.target.closest('.slot'); if (!b || won) return; sel = +b.dataset.s; hideHint(); draw(); drawList(); STDG.fx.tap(); });
 $('opts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || won) return; if (b.dataset.i !== undefined) place(sel, +b.dataset.i); else cross(sel, +b.dataset.x); });
-$('list').addEventListener('click', e => { const l = e.target.closest('li'); if (!l) return; const i = +l.dataset.c; if (used.has(i)) used.delete(i); else used.add(i); l.classList.toggle('used', used.has(i)); save(); });
-$('undoBtn').onclick = () => { if (!undo.length || won) return; [put, no] = undo.pop(); bad = new Set(live ? HC.broken(P, put) : []); hideHint(); draw(); drawList(); save(); };
+$('list').addEventListener('click', e => { const l = e.target.closest('li'); if (!l) return; const i = +l.dataset.c; if (used.has(i)) used.delete(i); else used.add(i); l.classList.toggle('used', used.has(i)); save(); STDG.fx.tap(); });
+$('undoBtn').onclick = () => {
+  if (!undo.length || won) return; const before = put; [put, no] = undo.pop(); bad = new Set(live ? HC.broken(P, put) : []); hideHint(); draw(); drawList(); save();
+  // 되돌리기: 누름 소리와 되돌아간 칸만 살짝 튄다
+  STDG.fx.tap(); put.forEach((v, s) => { if (v !== before[s]) STDG.fx.anim(slotEl(s), 'stdg-bump'); });
+};
 $('checkBtn').onclick = check; $('hintBtn').onclick = hint; $('sayNo').onclick = () => { if (!won) { hideHint(); draw(); return drawList(); } if (walk.k < walk.s.length) { walk.k--; showWalk(); } else openWalk(); };
 $('sayGo').onclick = () => { if (!won) return applyHint(); if (walk.k < walk.s.length) { walk.k++; showWalk(); } else next(); };
 $('sayX').onclick = () => { walk.k = walk.s.length; showWalk(); };

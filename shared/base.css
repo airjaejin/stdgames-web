@@ -170,3 +170,65 @@ canvas:focus-visible { outline-offset: -3px; }
   .overlay .stdg-like .btn { padding: 0 8px; font-size: 14px; }
 }
 @media (max-width: 300px) { .overlay .controls:has(.stdg-share) { grid-template-columns: 1fr; } .overlay .stdg-row .btn { flex: 1 1 100%; max-width: 100%; } }
+
+/* 재미 장치: 누름, 결과 창 등장, 맞음 튀기·틀림 흔들기, 떠오르는 글, 축하 조각, 새 도장 알림 (기기의 '동작 줄이기'를 따른다) */
+.btn { transition: transform .08s ease, border-color .15s; }
+.btn:active { transform: translateY(1px) scale(.98); }
+.overlay.show .card { animation: stdgIn .26s cubic-bezier(.2, .9, .3, 1.15); }
+@keyframes stdgIn { from { opacity: 0; transform: translateY(12px) scale(.95); } }
+.stdg-bump { animation: stdgBump .32s ease-out; }
+@keyframes stdgBump { 40% { scale: 1.12; } }
+.stdg-wide.stdg-bump { animation-name: stdgBumpW; }
+@keyframes stdgBumpW { 40% { scale: 1.03; } }
+.stdg-shake { animation: stdgShake .36s ease-in-out; }
+@keyframes stdgShake { 20%, 60% { translate: -6px 0; } 40%, 80% { translate: 6px 0; } }
+.stdg-wide.stdg-shake { animation-name: stdgShakeW; }
+@keyframes stdgShakeW { 20%, 60% { translate: -3px 0; } 40%, 80% { translate: 3px 0; } }
+.stdg-flash { animation: stdgFlash .7s ease-out; }
+@keyframes stdgFlash { 0%, 30% { box-shadow: 0 0 0 3px var(--warn); } 100% { box-shadow: 0 0 0 3px transparent; } }
+.overlay .card.stdg-glow { animation: stdgGlow .9s ease-out; }
+@keyframes stdgGlow { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--warn) 70%, transparent), 0 10px 40px rgba(0,0,0,.3); } to { box-shadow: 0 0 0 22px transparent, 0 10px 40px rgba(0,0,0,.3); } }
+.stdg-float { position: fixed; z-index: 58; transform: translate(-50%, -50%); font-weight: 800; font-size: 20px; line-height: 1; color: var(--good); text-shadow: 0 0 4px var(--panel), 0 0 8px var(--panel); pointer-events: none; white-space: nowrap; animation: stdgFloat .85s ease-out forwards; }
+.stdg-float.bad { color: var(--bad-text); } .stdg-float.info { color: var(--ink); } .stdg-float.small { font-size: 15px; }
+:root { --good-text: #1a7a43; --bad-text: #b3382a; }
+@media (prefers-color-scheme: dark) { :root { --good-text: #5fd38d; --bad-text: #ff8a7a; } }
+.stdg-float { color: var(--good-text); }
+@keyframes stdgFloat { from { opacity: 0; transform: translate(-50%, -30%) scale(.8); } 20% { opacity: 1; transform: translate(-50%, -70%) scale(1.12); } to { opacity: 0; transform: translate(-50%, -170%); } }
+.stdg-party { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 55; }
+.stdg-stampnote { position: fixed; left: 50%; top: 8px; transform: translate(-50%, -160%); z-index: 61; display: flex; gap: 10px; align-items: center; width: max-content; max-width: min(94vw, 360px); padding: 8px 14px 8px 10px; border-radius: 14px; background: var(--panel); color: var(--ink); border: 2px solid var(--warn); box-shadow: 0 8px 30px rgba(0,0,0,.28); transition: transform .38s cubic-bezier(.2, .9, .3, 1.3); pointer-events: none; }
+.stdg-stampnote.show { transform: translate(-50%, 0); }
+.stdg-stampnote .ic { font-size: 30px; line-height: 1; flex: none; }
+.stdg-stampnote .tx { display: flex; flex-direction: column; text-align: left; word-break: keep-all; overflow-wrap: anywhere; min-width: 0; }
+.stdg-stampnote b { font-size: 15px; } .stdg-stampnote small { font-size: 13px; color: var(--muted); }
+.stdg-stampnote.show .ic { animation: stdgStamp .5s ease-out .1s both; }
+@keyframes stdgStamp { 0% { transform: scale(2.2) rotate(-20deg); opacity: 0; } 60% { transform: scale(.9) rotate(4deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+.stdg-newbest { display: inline-block; padding: 0 6px; margin-right: 2px; border: 2px solid var(--warn); border-radius: 6px; color: var(--ink); animation: stdgStampS .5s ease-out .25s both; }
+@keyframes stdgStampS { 0% { transform: scale(1.5) rotate(-12deg); opacity: 0; } 60% { transform: scale(.95) rotate(-2deg); opacity: 1; } 100% { transform: rotate(-3deg); opacity: 1; } }
+.stdg-set { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.stdg-set .btn { min-height: 44px; flex: 1 1 120px; }
+.stdg-set .btn[aria-pressed="true"] { border-color: var(--accent); }
+.stdg-stampnote.soft { border-color: var(--line, #8885); }
+/* 큰 도장 장면: 한 번뿐인 축하 (축하 조각 아래, 알림 창 위) */
+.stdg-scene { position: fixed; inset: 0; z-index: 54; display: grid; place-items: center; padding: 16px; background: rgba(8, 12, 28, .62); opacity: 0; transition: opacity .25s; }
+.stdg-scene.show { opacity: 1; }
+.stdg-scene .box { width: min(100%, 340px); background: var(--panel); color: var(--ink); border-radius: 22px; padding: 22px 18px 18px; text-align: center; border: 3px solid var(--warn); box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+.stdg-scene .ic { font-size: 84px; line-height: 1.15; }
+.stdg-scene.show .ic { animation: stdgScene .9s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes stdgScene { 0% { transform: scale(.2) rotate(-25deg); opacity: 0; } 60% { transform: scale(1.15) rotate(6deg); opacity: 1; } 100% { transform: none; } }
+.stdg-scene .kick { margin: 4px 0 0; font-size: 13px; color: var(--muted); letter-spacing: .12em; }
+.stdg-scene h2 { margin: 2px 0 8px; font-size: 26px; }
+.stdg-scene .msg { margin: 0 0 8px; font-size: 16px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.stdg-scene .st { margin: 0 0 14px; font-size: 13px; color: var(--muted); word-break: keep-all; }
+.stdg-scene .btn { width: 100%; min-height: 48px; }
+@media (prefers-reduced-motion: reduce) {
+  .btn:active { transform: none; }
+  .overlay.show .card, .stdg-bump, .stdg-shake, .stdg-flash, .overlay .card.stdg-glow, .stdg-newbest, .stdg-stampnote.show .ic { animation: none; }
+  .stdg-stampnote, .stdg-scene { transition: none; } .stdg-scene.show .ic { animation: none; }
+}
+/* 결과 창 숫자 세어 올리기, 화면 읽기 프로그램에만 읽히는 글 */
+.stdg-count { position: relative; display: inline-block; font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 700; }
+.stdg-count.run { color: transparent; }
+.stdg-count.run::after { content: attr(data-n); position: absolute; right: 0; top: 0; color: var(--ink); }
+.stdg-count.done { animation: stdgBump .3s ease-out; }
+.stdg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .stdg-count.done { animation: none; } }

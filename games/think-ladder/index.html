@@ -52,7 +52,10 @@
   /* 푸는 화면 */
   .run { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; min-height: 30px; }
   .run .pips { display: flex; gap: 5px; } .run .pips i { width: 13px; height: 13px; border-radius: 50%; background: var(--line); } .run .pips i.ok { background: var(--good); } .run .pips i.no { background: var(--bad); border-radius: 3px; } .run .pips i.cur { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent); }
-  .run .chip { font-size: 13px; padding: 3px 9px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .run .chip { font-size: 13px; padding: 3px 9px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .run .chip.goal { border: 1.5px solid var(--good); color: var(--ink); font-weight: 700; }
+  /* 한 줄짜리 넓은 보기는 작게 튀긴다 (공통 튀기기는 1.12배라 화면 밖으로 삐져나온다) */
+  .opts.lines button.stdg-bump { animation-name: tlBump; } @keyframes tlBump { 40% { transform: scale(1.035); } }
   .run .time { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 17px; } .run .time.low { color: var(--bad); }
   .ask { font-size: 16px; font-weight: 700; line-height: 1.4; margin: 0 0 8px; text-align: center; word-break: keep-all; }
   .sub { font-size: 13px; color: var(--muted); margin: 6px 0 0; text-align: center; word-break: keep-all; }
@@ -1727,7 +1730,7 @@ if (typeof module !== 'undefined') module.exports = TL;
   }
   function start(mode, o) {
     const items = plan(mode, o || {}); if (!items.length) { home(); return; }
-    S = { mode, o: o || {}, items, i: 0, log: [], sec: 0, limit: mode === 'exam' ? MIN[Math.min(D.tier, 4)] * 60 : 0, run: false };
+    S = { mode, o: o || {}, items, i: 0, log: [], sec: 0, limit: mode === 'exam' ? MIN[Math.min(D.tier, 4)] * 60 : 0, run: false, combo: 0, most: 0 }; // combo: 이어 맞힌 수, most: 가장 긴 연속
     STDG.start(); show('play'); ask();
     clearInterval(tick); let prev = performance.now();
     tick = setInterval(() => { const now = performance.now(), dt = (now - prev) / 1000; prev = now; if (!S || !S.run || document.hidden) return; S.sec += Math.min(dt, 1.5); clock(); if (S.limit && S.sec >= S.limit) timeUp(); }, 250);
@@ -1745,8 +1748,13 @@ if (typeof module !== 'undefined') module.exports = TL;
   }
   function ask() {
     const it = S.items[S.i], p = build(it); S.p = p; S.sel = []; S.hint = false; S.done = false; S.from = S.sec; S.run = true;
-    $('chip').textContent = TL.TYPES[p.type].name + (S.mode === 'daily' || S.mode === 'wrong' ? ' · ' + TIER[p.level - 1] : ''); pips(); clock(); draw(p); bar(); window.scrollTo(0, 0);
+    // 승급 시험에서 셋을 맞혔으면 '이번에 맞히면 승급'을 알린다 (넷이면 올라간다)
+    const goal = S.mode === 'exam' && okCount() === 3;
+    $('chip').textContent = (goal ? (D.tier < 4 ? '맞히면 승급' : '맞히면 통과') + ' · ' : '') + TL.TYPES[p.type].name + (S.mode === 'daily' || S.mode === 'wrong' ? ' · ' + TIER[p.level - 1] : ''); $('chip').classList.toggle('goal', goal);
+    pips(); clock(); draw(p); bar(); window.scrollTo(0, 0);
+    if (goal) STDG.fx.pop($('chip'));
   }
+  const okCount = () => S.log.filter(x => x && x.ok).length;
   function bar() {
     const b = [], need = S.p.input === 'multi' && S.p.need;
     if (!S.done) {
@@ -1764,9 +1772,9 @@ if (typeof module !== 'undefined') module.exports = TL;
     $('opts').querySelectorAll('button').forEach((b, k) => { b.classList.toggle('sel', S.sel.includes(k)); b.setAttribute('aria-pressed', S.sel.includes(k)); }); bar();
   }
   const same = (a, b) => a.length === b.length && a.every(x => b.includes(x));
-  function whyHtml(p, ok, none) {
+  function whyHtml(p, ok, none, tag) { // tag: 맞았을 때 제목 뒤에 붙는 말 (연속, 승급 확정)
     const word = /^(names|nums)/.test(p.optCls), ans = word ? p.answer.map(i => p.opts[i]).join(', ') : p.optCls === 'faces' ? '' : p.answer.map(i => i + 1).join(', ') + '번';
-    return '<h3>' + (ok ? '맞았어요' : (none ? '풀이' : '아쉬워요') + (ans ? ' · 정답 ' + ans : '')) + '</h3>' + p.why.map(w => '<p>' + w + '</p>').join('') + (p.whyFig ? '<div class="wf">' + p.whyFig + '</div>' : '');
+    return '<h3>' + (ok ? '맞았어요' + (tag || '') : (none ? '풀이' : '아쉬워요') + (ans ? ' · 정답 ' + ans : '')) + '</h3>' + p.why.map(w => '<p>' + w + '</p>').join('') + (p.whyFig ? '<div class="wf">' + p.whyFig + '</div>' : '');
   }
   function mark(p, sel) { $('opts').classList.add('locked'); $('opts').querySelectorAll('button').forEach((b, k) => { b.classList.remove('sel'); if (p.answer.includes(k)) b.classList.add('right'); else if (sel.includes(k)) b.classList.add('wrong'); }); }
   function settle(none) {
@@ -1777,7 +1785,20 @@ if (typeof module !== 'undefined') module.exports = TL;
     const at = D.wrong.findIndex(w => w.s === it.s && w.t === it.t);
     if (ok && at >= 0) D.wrong.splice(at, 1); if (!ok && at < 0) D.wrong = D.wrong.concat({ t: it.t, l: it.l, s: it.s }).slice(-30); save();
     mark(p, S.sel); $('tip').hidden = true;
-    const w = $('why'); w.className = 'why' + (ok ? '' : ' no'); w.innerHTML = whyHtml(p, ok, none); w.hidden = false; pips(); bar();
+    S.combo = ok ? S.combo + 1 : 0; S.most = Math.max(S.most, S.combo);
+    const sure = ok && S.mode === 'exam' && okCount() === 4, tag = (S.combo >= 2 ? ' · 연속 ' + S.combo : '') + (sure ? ' · ' + (D.tier < 4 ? '승급' : '통과') + ' 확정' : '');
+    const w = $('why'); w.className = 'why' + (ok ? '' : ' no'); w.innerHTML = whyHtml(p, ok, none, tag); w.hidden = false; pips(); bar();
+    // 손맛: 맞히면 고른 보기와 이 문제의 점을 튀기고 연속 소리, 틀리면 고른 보기를 흔든 뒤 정답 보기를 튀긴다 ('모르겠어요'는 정답만)
+    const bs = $('opts').querySelectorAll('button');
+    if (ok) {
+      S.sel.forEach((k, n) => n ? STDG.fx.anim(bs[k], 'stdg-bump') : STDG.fx.combo(bs[k], S.combo));
+      STDG.fx.anim($('pips').children[S.i], 'stdg-bump');
+      if (sure) STDG.fx.float($('pips'), (D.tier < 4 ? '승급' : '통과') + ' 확정');
+    } else {
+      const bad = S.sel.filter(k => !p.answer.includes(k)), good = p.answer.map(k => bs[k]);
+      bad.forEach((k, n) => n ? STDG.fx.anim(bs[k], 'stdg-shake') : STDG.fx.bad(bs[k]));
+      setTimeout(() => good.forEach(b => STDG.fx.anim(b, 'stdg-bump')), bad.length ? 360 : 0);
+    }
     const q = w.getBoundingClientRect(), vh = window.innerHeight - 74; if (q.bottom > vh) window.scrollBy({ top: Math.min(q.bottom - vh, q.top - 130), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     const nx = S.items[S.i + 1]; if (nx && !nx.p) setTimeout(() => build(nx), 60); // 다음 문제를 미리 만든다
   }
@@ -1818,7 +1839,7 @@ if (typeof module !== 'undefined') module.exports = TL;
     }
     save(); STDG.finish({ win, score: ok, dir: 'high', unit: '개' }); STDG.best(D.tier * 10 + D.guests, 'high');
     const share = S.mode === 'daily' || S.mode === 'friend' || (S.mode === 'exam' && win);
-    $('result').innerHTML = (grown ? '<div class="scene pop">' + scene(D.tier, D.guests) + '</div>' : '') + '<div class="panel result"><h2>' + head + '</h2><p class="big">' + ok + ' / ' + n + '</p>' + (n <= 10 ? '<p class="sq" aria-hidden="true">' + S.log.map(x => x.ok ? '🟩' : '🟥').join('') + '</p>' : '') + (helper() ? '' : '<p class="sub">걸린 시간 ' + say(S.sec) + (S.limit ? ' (제한 ' + S.limit / 60 + '분)' : '') + '</p>') + '<p>' + text + '</p>'
+    $('result').innerHTML = (grown ? '<div class="scene pop">' + scene(D.tier, D.guests) + '</div>' : '') + '<div class="panel result"><h2>' + head + '</h2><p class="big">' + ok + ' / ' + n + '</p>' + (n <= 10 ? '<p class="sq" aria-hidden="true">' + S.log.map(x => x.ok ? '🟩' : '🟥').join('') + '</p>' : '') + (helper() ? '' : '<p class="sub">걸린 시간 ' + say(S.sec) + (S.limit ? ' (제한 ' + S.limit / 60 + '분)' : '') + '</p>') + (S.most >= 3 && S.most < n ? '<p class="sub">가장 긴 연속 ' + S.most + '문제</p>' : '') + '<p>' + text + '</p>'
       + (share ? '<textarea class="share" id="shareBox" rows="3" readonly aria-label="복사할 결과">' + shareText(ok) + '</textarea>' : '') + '<div class="controls">' + btn.map(([k, t, pri]) => '<button class="btn' + (pri ? ' primary' : '') + '" data-go="' + k + '">' + t + '</button>').join('') + '</div>'
       + '<div class="review">' + S.items.map((it, k) => '<button data-see="' + k + '">' + (S.log[k].ok ? '<b class="g">○</b>' : '<b class="b">✕</b>') + '<span>' + (k + 1) + '. ' + TL.TYPES[it.t].name + '</span><em>' + (S.log[k].late ? '시간 끝' : say(S.log[k].sec)) + ' · 풀이</em></button>').join('') + '</div></div>';
     const res = document.createElement('div'); $('result').querySelector('.panel.result').appendChild(res); STDG.inlineResult(res, '', { rec: false }); // 공통 줄: 열쇠, 취향, 다른 게임 고르기

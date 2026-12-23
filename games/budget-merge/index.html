@@ -160,7 +160,7 @@ function newGame(fresh) {
   rng = STDG.rng(seed);
   board = new Array(16).fill(0);
   const a = spawnTile(board, rng), b = spawnTile(board, rng);
-  used = 0; score = 0; over = false;
+  used = 0; score = 0; over = false; glows.length = 0;
   anim = { t0: performance.now(), moves: [], merged: [], spawned: [a, b], prev: null };
   STDG.start(); hud(); loop();
 }
@@ -217,13 +217,13 @@ function move(d) {
   if (anim) anim = null; // 이전 움직임은 바로 끝냄
   const res = E.slide(board, d);
   if (!res.changed) return;
-  const prev = board;
+  const prev = board, prevMax = Math.max(...prev);
   board = res.b; used++; score += res.score;
   let spawned = [];
   const reached = board.some(v => v >= target);
   if (!reached) { const s = spawnTile(board, rng); if (s >= 0) spawned = [s]; }
   anim = { t0: performance.now(), moves: res.moves, merged: res.merged, spawned, prev };
-  hud(); loop();
+  hud(); mergeFx(res, prevMax); loop();
   if (reached) return end(true);
   if (used >= budget) return end(false, '수를 다 썼습니다.');
   if (!E.canMove(board)) return end(false, '더 밀 곳이 없습니다.');
@@ -254,6 +254,29 @@ function end(win, why) {
     ...(linkBtns ? [] : [{ label: '같은 판 다시', primary: !win, onClick: () => newGame(false) }]),
     { label: mode === 'daily' ? '연습하기' : '다음 판', primary: win, onClick: () => { if (mode === 'daily') setMode('practice'); else newGame(true); } },
   ]), 350);
+}
+
+// ---------- 손맛: 합친 자리에 +점수, 한 번에 여러 쌍이면 음이 올라간다, 새로 가장 큰 수(64 이상)는 빛 고리 ----------
+const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+const glows = []; // {i, t0}: 빛 고리 (동작 줄이기면 그리지 않는다)
+const GLOW_MS = 420;
+function mergeFx(res, prevMax) {
+  const k = res.merged.length, left = budget - used;
+  if (left === 10 || left === 5) STDG.fx.anim($('leftStat'), 'stdg-shake'); // 수가 빠듯해질 때 한 번씩
+  if (!k) return;
+  if (k >= 2) STDG.fx.combo(null, k); else STDG.fx.pop(null);
+  STDG.fx.anim($('score').parentNode, 'stdg-bump');
+  const big = res.maxM >= 64 && res.maxM > prevMax;
+  if (big) {
+    STDG.fx.sfx('ok'); STDG.fx.anim($('target').parentNode, 'stdg-bump');
+    if (!RM.matches) for (const i of res.merged) if (board[i] === res.maxM) glows.push({ i, t0: performance.now() + SLIDE_MS });
+  }
+  // 밀기 움직임(SLIDE_MS)이 끝나 타일이 자리에 닿을 때 떠오른다
+  const merged = res.merged.slice(), vals = merged.map(i => board[i]);
+  setTimeout(() => {
+    const rc = cv.getBoundingClientRect(), { cell } = geom();
+    merged.forEach((i, n) => { const [x, y] = cellXY(i); STDG.fx.float({ x: rc.left + x + cell / 2, y: rc.top + y + cell * 0.12 }, '+' + vals[n]); });
+  }, SLIDE_MS);
 }
 
 // ---------- 그리기 ----------
@@ -318,16 +341,26 @@ function draw() {
     }
     const [x, y] = cellXY(i); drawTile(x, y, board[i], sc);
   }
+  // 빛 고리: 새로 가장 큰 수가 된 타일 둘레가 한 번 퍼진다
+  const now = performance.now();
+  for (const g of glows) {
+    const a = (now - g.t0) / GLOW_MS; if (a < 0 || a >= 1) continue;
+    const [x, y] = cellXY(g.i), m = cell * 0.18 * a;
+    ctx.strokeStyle = 'rgba(255,196,40,' + (1 - a) + ')'; ctx.lineWidth = 4 * (1 - a) + 1;
+    rr(x - m, y - m, cell + 2 * m, cell + 2 * m, cell * 0.16); ctx.stroke();
+  }
 }
 let raf = 0;
 function loop() {
   if (raf) return;
   const step = () => {
     raf = 0; draw();
+    const now = performance.now();
+    while (glows.length && now - glows[0].t0 >= GLOW_MS) glows.shift();
     if (anim) {
       const total = (anim.prev ? SLIDE_MS : 0) + POP_MS;
-      if (performance.now() - anim.t0 < total) raf = requestAnimationFrame(step); else { anim = null; draw(); }
-    }
+      if (now - anim.t0 < total) raf = requestAnimationFrame(step); else { anim = null; draw(); if (glows.length) raf = requestAnimationFrame(step); }
+    } else if (glows.length) raf = requestAnimationFrame(step);
   };
   raf = requestAnimationFrame(step);
 }

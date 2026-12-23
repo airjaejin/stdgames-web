@@ -34,6 +34,8 @@
   .choices button span { flex: 1; }
   .choices button.right::after, .choices button.wrong::after { font-weight: 800; font-size: 18px; }
   .choices button.right::after { content: '✓'; color: var(--good); }
+  /* 폭이 넓은 보기는 작게 튀긴다 (공통 튀기기는 1.12배라 화면 밖으로 삐져나온다) */
+  .choices button.stdg-bump { animation-name: tqBump; } @keyframes tqBump { 40% { transform: scale(1.035); } }
   .choices button.wrong::after { content: '✗'; color: var(--bad); }
   .exp { max-width: 480px; margin: 10px auto 0; font-size: 15px; line-height: 1.6; word-break: keep-all; min-height: 0; }
   .exp .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -53,6 +55,7 @@
   <div class="hud">
     <div class="stat"><b id="qn">1/10</b><span>문제</span></div>
     <div class="stat"><b id="score">0</b><span>맞힘</span></div>
+    <div class="stat"><b id="run">0</b><span>연속</span></div>
     <div class="stat"><b id="best">-</b><span>최고</span></div>
   </div>
   <div class="qcard"><div class="qnum" id="qnum"></div><div class="qtext" id="qtext"></div></div>
@@ -156,7 +159,8 @@ const $ = id => document.getElementById(id);
 const N = 10;
 const lsGet = k => { try { return localStorage.getItem('stdg:trick-quiz:' + k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem('stdg:trick-quiz:' + k, v); } catch (e) {} };
-let set = [], qi = 0, score = 0, cur = null, answered = false;
+let set = [], qi = 0, score = 0, cur = null, answered = false, run = 0, longest = 0, prevBest = null;
+const stat = id => $(id).parentNode; // 점수 칸 전체 (튀기기와 떠오르는 글은 칸에 건다)
 
 function recent() { try { return JSON.parse(lsGet('recent')) || []; } catch (e) { return []; } }
 function showBest() { const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b + '/' + N; }
@@ -164,14 +168,14 @@ function newGame() {
   STDG.hideOverlay(); STDG.start();
   set = TQ.pickSet(N, Math.random, recent());
   lsSet('recent', JSON.stringify(recent().filter(i => !set.includes(i)).concat(set).slice(-30)));
-  qi = 0; score = 0; showBest(); load();
+  qi = 0; score = 0; run = 0; longest = 0; prevBest = STDG.stats().best; showBest(); load();
 }
 function load() {
   const q = TQ.Q[set[qi]];
   cur = Object.assign({ q }, TQ.shuffleChoices(q, Math.random));
   answered = false;
-  $('qn').textContent = (qi + 1) + '/' + N; $('score').textContent = score;
-  $('qnum').textContent = '문제 ' + (qi + 1);
+  $('qn').textContent = (qi + 1) + '/' + N; $('score').textContent = score; $('run').textContent = run;
+  $('qnum').textContent = qi + 1 === N ? '마지막 문제' : '문제 ' + (qi + 1);
   $('qtext').textContent = q.q;
   const box = $('choices'); box.innerHTML = ''; box.classList.remove('locked');
   cur.order.forEach((oi, k) => {
@@ -194,6 +198,15 @@ function choose(k) {
   btns[cur.answer].classList.add('right');
   if (!ok) btns[k].classList.add('wrong');
   $('choices').classList.add('locked');
+  // 손맛: 맞히면 고른 보기를 튀기고 연속 소리, 틀리면 고른 보기를 흔든 뒤 정답 보기를 튀긴다
+  if (ok) {
+    run++; longest = Math.max(longest, run); $('run').textContent = run;
+    STDG.fx.combo(btns[k], run); STDG.fx.anim(stat('run'), 'stdg-bump');
+    if (prevBest !== null && score === prevBest + 1) STDG.fx.float(stat('best'), '최고 넘음'); // 이번 판이 지난 최고를 막 넘었다
+  } else {
+    run = 0; $('run').textContent = run; STDG.fx.bad(btns[k]);
+    const rb = btns[cur.answer]; setTimeout(() => STDG.fx.anim(rb, 'stdg-bump'), 360);
+  }
   $('verdict').innerHTML = ok ? '<b class="good">✓ 맞았다!</b>' : '<b class="bad">✗ 함정에 걸렸다.</b>';
   $('exp').textContent = cur.q.e;
   $('nextBtn').hidden = false;
@@ -204,6 +217,7 @@ function next() {
   if (qi >= N) { finish(); return; }
   load();
   window.scrollTo(0, 0);
+  if (qi + 1 === N) STDG.fx.pop(stat('qn'), '마지막 문제'); // 마지막 문제를 알린다
 }
 function finish() {
   $('nextBtn').hidden = true;
@@ -211,7 +225,7 @@ function finish() {
   const isBest = score > 0 && STDG.best(score, 'high');
   showBest();
   const word = score === 10 ? '함정을 모두 피했다!' : score >= 7 ? '꼼꼼하게 읽었다.' : score >= 4 ? '몇 개는 걸렸다.' : '함정이 많았다. 다시 해 보자.';
-  STDG.overlay(isBest ? '새 최고 기록!' : '10문제 끝', score + ' / ' + N + ' 맞힘\n' + word,
+  STDG.overlay(isBest ? '새 최고 기록!' : '10문제 끝', score + ' / ' + N + ' 맞힘' + (longest >= 2 && score < N ? ' · 가장 긴 연속 ' + longest : '') + '\n' + word,
     [{ label: '다시', primary: true, onClick: newGame }, { label: '닫기' }]);
 }
 document.addEventListener('keydown', e => {

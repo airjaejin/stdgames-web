@@ -51,6 +51,7 @@
   #why { word-break: keep-all; }
   .explain .hintline { color: var(--ink); margin: 4px 0 0; }
   .explain b.good { color: var(--good); } .explain b.bad { color: var(--bad); }
+  .explain b.run { margin-left: 6px; padding: 0 6px; border: 1.5px solid var(--good); border-radius: 6px; color: var(--ink); font-variant-numeric: tabular-nums; }
   .explain ul { text-align: left; margin: 6px 0 0; padding-left: 20px; color: var(--muted); }
   /* 어두운 화면에서도 도형 칸은 밝은 종이로 둔다: '검정' 무늬가 정말 검게 보이도록 */
   @media (prefers-color-scheme: dark) {
@@ -74,7 +75,7 @@
 <div class="wrap">
   <p class="rule">3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다.</p>
   <div class="hud">
-    <div class="stat"><b id="qn">1/10</b><span>문제</span></div>
+    <div class="stat"><b id="qn">1/10</b><span id="qnLbl">문제</span></div>
     <div class="stat"><b id="score">0</b><span>맞힘</span></div>
     <div class="stat"><b id="best">-</b><span>최고</span></div>
     <div class="stat"><b id="lvnum">1</b><span id="lvtag">쉬움</span></div>
@@ -363,7 +364,8 @@ if (typeof module !== 'undefined') module.exports = PQ;
 STDG.init('pattern-iq');
 const $ = id => document.getElementById(id);
 const QN = 10;
-let qi = 0, score = 0, puzzle = null, answered = false, rnd = Math.random, hintStep = 0;
+let qi = 0, score = 0, puzzle = null, answered = false, rnd = Math.random, hintStep = 0, streak = 0, longest = 0;
+const stat = id => $(id).parentNode; // 점수 칸 전체 (튀기기와 떠오르는 글은 칸에 건다)
 const NAME_KO = { shape: '모양', count: '개수', size: '크기', fill: '무늬', rot: '방향', lines: '선' };
 // 받침이 있는 낱말 뒤에는 a, 없으면 b
 function jo(w, a, b) { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); }
@@ -373,7 +375,7 @@ function showBest() { const b = STDG.stats().best; $('best').textContent = b ===
 function newGame() {
   STDG.hideOverlay(); STDG.start();
   rnd = STDG.rng(STDG.round()); // 같은 씨앗 = 같은 열 문제와 같은 보기 차례
-  qi = 0; score = 0; showBest(); load();
+  qi = 0; score = 0; streak = 0; longest = 0; showBest(); load();
 }
 function load() {
   const lv = PQ.LEVEL_OF_Q[qi];
@@ -381,6 +383,7 @@ function load() {
   answered = false;
   $('qn').textContent = (qi + 1) + '/' + QN; $('score').textContent = score;
   $('lvnum').textContent = '단계 ' + lv; $('lvtag').textContent = LV_NAME[lv];
+  $('qnLbl').textContent = qi + 1 === QN ? '마지막' : '문제';
   hintStep = 0;
   const mx = $('mx'); mx.innerHTML = '';
   puzzle.cells.forEach((c, i) => {
@@ -396,7 +399,7 @@ function load() {
     b.onclick = () => choose(i);
     op.appendChild(b);
   });
-  $('verdict').innerHTML = '<span style="color:var(--muted)">빈칸에 맞는 보기를 누른다.</span>';
+  $('verdict').innerHTML = '<span style="color:var(--muted)">' + (qi + 1 === QN ? '마지막 문제다. 맞는 보기를 누른다.' : '빈칸에 맞는 보기를 누른다.') + '</span>';
   $('why').innerHTML = '';
   $('nextBtn').hidden = true; $('hintBtn').hidden = false;
 }
@@ -410,11 +413,20 @@ function choose(i) {
   btns[puzzle.answerIndex].classList.add('right');
   if (!ok) btns[i].classList.add('wrong');
   $('opts').classList.add('locked');
+  // 손맛: 맞히면 고른 보기를 튀기고 연속 소리, 틀리면 고른 보기를 흔든 뒤 정답 보기를 튀긴다
+  if (ok) {
+    streak++; longest = Math.max(longest, streak);
+    STDG.fx.combo(btns[i], streak); STDG.fx.anim(stat('score'), 'stdg-bump');
+    if (streak < 3) STDG.fx.float(stat('score'), '+1'); // 3연속부터는 보기 위에 '×n 연속' 이 뜬다
+  } else {
+    streak = 0; STDG.fx.bad(btns[i]);
+    const rb = btns[puzzle.answerIndex]; setTimeout(() => STDG.fx.anim(rb, 'stdg-bump'), 360);
+  }
   const q = $('qcell'); q.className = 'q filled'; q.innerHTML = PQ.cellSvg(puzzle.answer);
   const lines = PQ.explain(puzzle);
   // 보기는 정답과 성질 하나만 다르다. 틀리면 무엇이 달랐는지 한 문장으로
   const diff = PQ.ATTRS.filter(a => puzzle.options[i][a] !== puzzle.answer[a]).map(a => NAME_KO[a]);
-  $('verdict').innerHTML = ok ? '<b class="good">✓ 맞았다!</b>' : '<b class="bad">✗ 아쉽다.</b> 정답은 ' + (puzzle.answerIndex + 1) + '번';
+  $('verdict').innerHTML = ok ? '<b class="good">✓ 맞았다!</b>' + (streak >= 2 ? '<b class="run">연속 ' + streak + '</b>' : '') : '<b class="bad">✗ 아쉽다.</b> 정답은 ' + (puzzle.answerIndex + 1) + '번';
   $('why').innerHTML = (ok ? '' : '<p class="hintline">고른 ' + (i + 1) + '번은 정답과 ' + jo(diff.join('·') || '모양', '이', '가') + ' 다르다.</p>') +
     '<ul>' + lines.map(t => '<li>' + t + '</li>').join('') + '<li>나머지는 표 전체에서 그대로다.</li></ul>';
   $('hintBtn').hidden = true;
@@ -435,6 +447,10 @@ function next() {
   if (qi >= QN) { finish(); return; }
   load();
   window.scrollTo(0, 0);
+  // 단계가 오르면 단계 칸이, 마지막 문제면 문제 칸이 한 번 튀어 다음을 알린다
+  const lv = PQ.LEVEL_OF_Q[qi];
+  if (lv > PQ.LEVEL_OF_Q[qi - 1]) STDG.fx.pop(stat('lvnum'), '▲ ' + LV_NAME[lv]);
+  else if (qi + 1 === QN) STDG.fx.pop(stat('qn'), '마지막 문제');
 }
 function finish() {
   STDG.finish({ win: score >= 7, score, dir: 'high', unit: '개' }); // 열 문제 가운데 맞힌 개수
@@ -442,7 +458,7 @@ function finish() {
   showBest();
   $('nextBtn').hidden = true;
   const word = score === 10 ? '모두 맞혔다!' : score >= 7 ? '규칙을 잘 찾았다.' : score >= 4 ? '감을 잡았다.' : '다음엔 가로줄 하나씩 천천히 보자.';
-  STDG.overlay(isBest ? '새 최고 기록!' : '10문제 끝', score + ' / ' + QN + ' 맞힘\n' + word,
+  STDG.overlay(isBest ? '새 최고 기록!' : '10문제 끝', score + ' / ' + QN + ' 맞힘' + (longest >= 2 && score < QN ? ' · 가장 긴 연속 ' + longest : '') + '\n' + word,
     [{ label: '다시', primary: true, onClick: newGame }, { label: '닫기' }]);
 }
 document.addEventListener('keydown', e => {

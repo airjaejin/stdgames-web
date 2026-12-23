@@ -48,6 +48,16 @@
   .startbox { position: absolute; left: 0; right: 0; top: 70px; height: 65px; display: flex; align-items: center; justify-content: center; background: var(--panel); }
   .startbox[hidden] { display: none; }
   .startbox .btn { min-width: 140px; min-height: 52px; font-size: 18px; }
+  /* 손맛: 연속이 붙으면 연속 칸이 파랗게 굵어지고, 마지막 10초엔 시간 칸이 빨갛게 굵어진다 (글자 굵기·테두리 두께도 바뀐다) */
+  #streakStat { min-width: 92px; }
+  .hud .stat { transition: border-color .15s, box-shadow .15s; }
+  .hud .stat.hot { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), var(--shadow); }
+  .hud .stat.hot b { color: var(--accent-text); font-weight: 900; }
+  .hud .stat.hot span { color: var(--accent-text); font-weight: 700; }
+  .hud .stat.low { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad), var(--shadow); }
+  .hud .stat.low b { color: var(--bad); font-weight: 900; }
+  .hud .stat.low span { color: var(--bad); font-weight: 700; }
+  @media (prefers-color-scheme: dark) { .hud .stat.low b, .hud .stat.low span { color: #ff8a7a; } }
 </style>
 </head>
 <body>
@@ -59,9 +69,9 @@
 <div class="wrap">
   <p class="rule">1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다.</p>
   <div class="hud">
-    <div class="stat"><b id="time">60.0</b><span>남은 초</span></div>
-    <div class="stat"><b id="score">0</b><span>점수</span></div>
-    <div class="stat"><b id="streak">0</b><span>연속</span></div>
+    <div class="stat" id="timeStat"><b id="time">60.0</b><span id="timeLbl">남은 초</span></div>
+    <div class="stat" id="scoreStat"><b id="score">0</b><span>점수</span></div>
+    <div class="stat" id="streakStat"><b id="streak">0</b><span id="streakLbl">연속</span></div>
     <div class="stat"><b id="best">-</b><span>최고</span></div>
   </div>
   <div class="timebar" id="timebar"><i id="timefill"></i></div>
@@ -84,7 +94,7 @@
       <li>시작을 누르면 60초가 흐른다. 아래 숫자판으로 답을 누른다. 키보드 숫자도 된다(Backspace 지움, Enter 넘김).</li>
       <li>답의 자릿수만큼 누르면 바로 채점한다. 틀리면 바로 다음 문제로 가고, 아래 줄에 앞 문제의 정답을 보여 준다.</li>
       <li>연속으로 맞히면 문제가 어려워진다(덧셈·뺄셈 → 곱셈·나눗셈 → 두 자리 곱셈). 틀리거나 넘기면 연속이 끊겨 다시 쉬워진다.</li>
-      <li>한 문제에 1점, 연속 6번째부터 2점, 11번째부터 3점… 최대 5점까지 오른다.</li>
+      <li>한 문제에 1점, 연속 6번째부터 2점, 11번째부터 3점… 최대 5점까지 오른다. 연속 칸에 지금 한 문제가 몇 점인지 나온다.</li>
       <li>나눗셈은 언제나 나누어떨어지고, 뺄셈 답은 0 이상이다.</li>
     </ul>
   </details>
@@ -133,8 +143,24 @@ let lastKey = '';
 
 function showBest() { const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b; }
 function setHud() {
+  const k = st ? st.streak : 0, pts = QM.points(k + 1);
   $('score').textContent = st ? st.score : 0;
-  $('streak').textContent = st ? st.streak : 0;
+  $('streak').textContent = k;
+  // 다음 문제가 2점 이상이면 '연속 2점씩' 으로 알린다. 3연속부터 칸이 굵어진다
+  $('streakLbl').textContent = pts > 1 ? '연속 ' + pts + '점씩' : '연속';
+  $('streakStat').classList.toggle('hot', k >= 3);
+}
+// 마지막 10초: 시간 칸을 빨갛고 굵게, '10초 남음' 이 한 번 떠오르고, 초가 바뀔 때마다 숫자가 튄다 (소리를 켰으면 마지막 5초는 째깍)
+let lowOn = false, lowSec = 0;
+function setLow(on, left) {
+  if (on !== lowOn) {
+    lowOn = on; $('timeStat').classList.toggle('low', on); $('timebar').classList.toggle('low', on);
+    $('timeLbl').textContent = on ? '곧 끝' : '남은 초';
+    if (on && left > 0) STDG.fx.float($('timebar'), '10초 남음', true); // 시간 막대 가운데서 (숫자를 가리지 않게)
+  }
+  if (!on) { lowSec = 0; return; }
+  const sec = Math.ceil(left / 1000);
+  if (sec !== lowSec && sec > 0) { lowSec = sec; STDG.fx.anim($('time'), 'stdg-bump'); if (sec <= 5) STDG.fx.sfx('tap'); }
 }
 function idle() {
   cancelAnimationFrame(rafId);
@@ -143,7 +169,7 @@ function idle() {
   ansEl.textContent = ' '; ansEl.className = 'answer';
   fbEl.textContent = '시작을 누르고 답을 숫자판으로 누른다'; fbEl.className = 'fb tip';
   $('lvl').textContent = '';
-  $('time').textContent = shownTime = '60.0'; $('timefill').style.transform = 'scaleX(1)'; $('timebar').classList.remove('low');
+  $('time').textContent = shownTime = '60.0'; $('timefill').style.transform = 'scaleX(1)'; setLow(false, DUR);
   $('startbox').hidden = false; padEl.classList.add('off');
   setHud(); showBest();
 }
@@ -152,7 +178,8 @@ function start() {
   STDG.start();
   seed = pending !== null ? pending : STDG.round(); pending = null; rngs = [];
   ansEl.style.visibility = '';
-  st = { t0: performance.now(), score: 0, streak: 0, correct: 0, wrong: 0, cur: null, input: '', lock: false, end: false, key: '' };
+  st = { t0: performance.now(), score: 0, streak: 0, maxStreak: 0, correct: 0, wrong: 0, cur: null, input: '', lock: false, end: false, key: '' };
+  setLow(false, DUR);
   $('startbox').hidden = true; padEl.classList.remove('off');
   fbEl.textContent = ''; fbEl.className = 'fb';
   next(); setHud(); tick();
@@ -171,16 +198,23 @@ function judge(skip) {
   const ok = !skip && Number(st.input) === st.cur.ans;
   st.lock = true;
   if (ok) {
-    st.streak++; st.correct++;
+    st.streak++; st.correct++; st.maxStreak = Math.max(st.maxStreak, st.streak);
     const pts = QM.points(st.streak);
     st.score += pts;
     ansEl.className = 'answer good';
     fbEl.className = 'fb good'; fbEl.textContent = '✓ 맞음 +' + pts + (st.streak >= 3 ? ' · ' + st.streak + '연속' : '');
     setHud();
+    // 손맛: 답이 튀고 연속이 길수록 음이 높다 (3연속부터 '×n 연속'), 얻은 점수는 점수 칸 위로 떠오른다
+    STDG.fx.combo(ansEl, st.streak);
+    STDG.fx.float($('scoreStat'), '+' + pts);
+    if (QM.points(st.streak + 1) > pts) STDG.fx.anim($('streakStat'), 'stdg-bump'); // 다음 문제부터 점수가 오른다 ('연속 n점씩' 이 바뀌는 순간)
     setTimeout(() => { if (st && !st.end) next(); }, 140);
   } else {
+    const had = st.streak;
     st.streak = 0; st.wrong++;
     ansEl.className = 'answer bad';
+    if (skip) STDG.fx.tap(); else STDG.fx.bad(ansEl);
+    if (had >= 3) STDG.fx.float($('streakStat'), '연속 끊김', true);
     ansEl.innerHTML = skip ? '&ndash;' : '<s>' + st.input + '</s>';
     // 오래 멈추지 않는다: 0.2초 뒤 다음 문제, 앞 문제의 정답은 아래 줄에 남긴다
     const c = st.cur, eq = c.a + ' ' + c.op + ' ' + c.b + ' = ' + c.ans;
@@ -204,19 +238,19 @@ function tick() {
   const left = Math.max(0, DUR - (performance.now() - st.t0));
   const tt = (left / 1000).toFixed(1); if (tt !== shownTime) { shownTime = tt; $('time').textContent = tt; }
   $('timefill').style.transform = 'scaleX(' + (left / DUR) + ')';
-  $('timebar').classList.toggle('low', left < 10000);
+  setLow(left < 10000, left);
   if (left <= 0) { finish(); return; }
   rafId = requestAnimationFrame(tick);
 }
 function finish() {
-  st.end = true; padEl.classList.add('off');
+  st.end = true; padEl.classList.add('off'); setLow(false, 0);
   exprEl.textContent = '끝!'; ansEl.textContent = ' '; ansEl.className = 'answer'; fbEl.textContent = ''; ansEl.style.visibility = 'hidden';
   STDG.finish({ win: st.score > 0, score: st.score, dir: 'high', unit: '점' });
   const isBest = st.score > 0 && STDG.best(st.score, 'high');
   showBest();
   const total = st.correct + st.wrong;
   STDG.overlay(isBest ? '새 최고 기록!' : '시간 끝',
-    '점수 ' + st.score + '점\n맞힘 ' + st.correct + ' / ' + total + '문제' + (total ? ' (' + Math.round(st.correct / total * 100) + '%)' : ''),
+    '점수 ' + st.score + '점\n맞힘 ' + st.correct + ' / ' + total + '문제' + (total ? ' (' + Math.round(st.correct / total * 100) + '%)' : '') + (st.maxStreak >= 2 ? ' · 가장 긴 연속 ' + st.maxStreak : ''),
     [{ label: '다시', primary: true, onClick: start }, { label: '닫기', onClick: () => { $('startbox').hidden = false; } }]);
 }
 

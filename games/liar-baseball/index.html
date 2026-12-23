@@ -36,7 +36,6 @@
   .chip.s { background: var(--good); color: #fff; } .chip.b { background: #f2b21b; color: #33260a; } .chip.o { border-color: var(--line); color: var(--muted); }
   .row.sus { border-color: var(--bad); border-style: solid; } .row.sus b { text-decoration: line-through; text-decoration-color: var(--bad); text-decoration-thickness: 2px; } .row.sus i { color: var(--bad); font-weight: 700; }
   .row.lie { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--panel)); } .row.win { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--panel)); }
-  .row.new { animation: pop .2s ease-out; }
   .legend { text-align: center; font-size: 13px; color: var(--muted); margin: 6px 0 10px; min-height: 19px; word-break: keep-all; }
   .entry { display: flex; justify-content: center; gap: 8px; max-width: 420px; margin: 0 auto 8px; align-items: stretch; }
   .slot { width: 56px; height: 52px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; cursor: pointer; padding: 0; color: inherit; } .slot.cur { border-color: var(--accent); }
@@ -47,8 +46,6 @@
   .pad button.act { font-size: 14px; font-weight: 600; } .pad button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   .btnrow { display: flex; gap: 8px; max-width: 420px; margin: 8px auto 0; } .btnrow .btn { flex: 1; padding: 0 4px; white-space: nowrap; }
   .think { max-width: 420px; margin: 10px auto 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; word-break: keep-all; } .think h3 { margin: 0 0 6px; font-size: 15px; } .think p { margin: 4px 0; } .think table { border-collapse: collapse; width: 100%; } .think td { padding: 3px 0; } .think td:last-child { text-align: right; font-variant-numeric: tabular-nums; } .think .zero { color: var(--muted); }
-  @keyframes pop { from { transform: scale(.9); } to { transform: none; } }
-  @media (prefers-reduced-motion: reduce) { .row.new { animation: none; } }
   @media (max-width: 360px) { .row { padding: 0 5px; gap: 4px; } .row b { font-size: 16px; letter-spacing: 0; } .chip { padding: 0 3px; } }
   @media (max-height: 700px) { .rule { margin-bottom: 6px; } .fox { margin-bottom: 6px; } .fox svg { width: 52px; height: 52px; } .bubble { min-height: 50px; padding: 4px 12px; } .log { grid-template-rows: repeat(5, 40px); gap: 3px 8px; } .log.four { grid-template-rows: repeat(4, 40px); } .legend { margin: 3px 0 5px; } .pad { gap: 6px; } .pad button { height: 44px; } .slot, .entry .btn { height: 44px; min-height: 44px; } .entry { margin-bottom: 6px; } .btnrow { margin-top: 6px; } .modes { margin-bottom: 5px; } }
   [hidden] { display: none !important; }
@@ -154,7 +151,7 @@ if (typeof module !== 'undefined') module.exports = LB;
       const inner = '<i>' + (G.sus[i] && !G.over ? '?' : i + 1) + '</i><b>' + l.g.join('') + '</b><u>' + chips(l.a) + '</u>', name = l.g.join(' ') + ', ' + LB.str(l.a);
       return can ? '<button class="' + cls + '" data-i="' + i + '" aria-pressed="' + !!G.sus[i] + '" aria-label="' + name + ', 거짓말 의심 표시">' + inner + '</button>' : '<div class="' + cls + '" aria-label="' + name + '">' + inner + '</div>';
     }).join('');
-    const n = G.log.length; $('legend').textContent = G.over ? '' : !n ? '스트라이크: 자리까지 맞음 · 볼: 숫자만 맞음' : !G.lies ? '남은 기회 ' + (G.max - n) + '번' : n < LB.LIE_IN ? '남은 기회 ' + (G.max - n) + '번 · 의심스러운 대답을 눌러 표시' : '남은 기회 ' + (G.max - n) + '번 · 이제부터는 모두 참말';
+    const n = G.log.length, lt = G.max - n === 1 ? '마지막 기회' : '남은 기회 ' + (G.max - n) + '번'; $('legend').textContent = G.over ? '' : !n ? '스트라이크: 자리까지 맞음 · 볼: 숫자만 맞음' : !G.lies ? lt : n < LB.LIE_IN ? lt + ' · 의심스러운 대답을 눌러 표시' : lt + ' · 이제부터는 모두 참말';
     document.querySelectorAll('.slot').forEach((s, i) => { s.textContent = G.cur[i] || ''; s.classList.toggle('cur', i === G.at && !G.memo); s.setAttribute('aria-label', (i + 1) + '번째 자리 ' + (G.cur[i] || '비어 있음')); });
     $('ok').disabled = G.cur.includes(null);
     $('pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => '<button data-d="' + d + '" class="' + (G.cur.includes(d) ? 'used ' : '') + (G.no[d] ? 'no' : '') + '"' + (G.no[d] ? ' aria-label="' + d + ', 아닌 숫자로 표시됨"' : '') + '>' + d + '</button>').join('') + '<button class="act' + (G.memo ? ' on' : '') + '" data-d="memo" aria-pressed="' + G.memo + '">메모</button>';
@@ -180,11 +177,16 @@ if (typeof module !== 'undefined') module.exports = LB;
   }
   function back() { if (G.over) return; let k = -1; for (let i = 2; i >= 0; i--) if (G.cur[i] !== null) { k = i; break; } if (k < 0) return; G.cur[k] = null; G.at = k; draw(); }
   function call() {
-    if (G.over || G.cur.includes(null)) return; const g = G.cur.slice(); if (G.log.some(l => l.g.join() === g.join())) { STDG.toast('이미 부른 수예요'); return; }
+    if (G.over || G.cur.includes(null)) return; const g = G.cur.slice(), same = G.log.findIndex(l => l.g.join() === g.join()); if (same >= 0) { STDG.toast('이미 부른 수예요'); STDG.fx.bad($('log').children[same]); return; } // 같은 수가 적힌 줄을 흔든다
     const t = LB.judge(G.secret, g), i = G.log.length; let a = t; if (t !== 12 && i === G.lieAt) { a = LB.lieFor(G.secret, g, G.log, G.rnd); G.lieIdx = i; }
     G.log.push({ g, a }); G.cur = [null, null, null]; G.at = 0;
     if (t === 12) { end(true); return; } if (G.log.length >= G.max) { end(false); return; }
     say(LB.str(a) + (a === 0 ? '!' : ''), G.lies && G.log.length === LB.LIE_IN ? '거짓말은 이미 했어. 이제부터는 모두 참말이야.' : g.join(' ') + '의 대답이야.'); draw();
+    // 손맛: 새 대답 줄을 튀긴다. 2스트라이크면 작은 기쁨 소리. 거짓말 차례가 끝나면 여우가, 마지막 기회면 안내 줄이 알린다
+    const row = $('log').children[i];
+    if (a >> 2 >= 2) STDG.fx.pop(row); else { STDG.fx.tap(); STDG.fx.anim(row, 'stdg-bump'); }
+    if (G.lies && G.log.length === LB.LIE_IN) STDG.fx.anim($('face'), 'stdg-bump');
+    if (G.max - G.log.length === 1) STDG.fx.float($('legend'), '마지막 기회');
   }
   function end(win) {
     const n = G.log.length, k = G.lies ? 'lie' : 'plain'; G.left = win ? [] : LB.candidates(G.log, G.lies); G.over = true; G.show = false;
@@ -200,6 +202,10 @@ if (typeof module !== 'undefined') module.exports = LB;
     G.chal = !!(win && ri && (D.mode !== 'day' || DAY)); // 도전장은 맞힌 판에만. 그냥 연 오늘의 수는 씨앗이 없다
     $('think').innerHTML = h; $('think').hidden = false; draw();
     STDG.inlineResult($('stdgRes'), $('think').textContent); // 공통 줄: 기록, 대결방 기록표(도전 결과), 열쇠, 다른 게임 고르기
+    // 손맛: 맞히면 맞힌 줄을 튀기고(축하 소리는 공통 끝 화면이 낸다), 못 맞히면 여우 말을 흔든다. 이어서 거짓말 줄을 흔들어 드러낸다
+    if (win) { const wr = $('log').querySelector('.row.win'); STDG.fx.anim(wr, 'stdg-bump'); STDG.fx.anim($('face'), 'stdg-bump'); if (D.streak[k] >= 2) STDG.fx.float(wr, '연속 ' + D.streak[k] + '판'); }
+    else STDG.fx.bad($('say').parentNode);
+    if (G.lieIdx !== undefined) { const lr = $('log').children[G.lieIdx]; setTimeout(() => STDG.fx.anim(lr, 'stdg-shake'), 420); }
   }
   function sameLink() { return STDG.sameBoardUrl(); } // 대결방이면 방 코드와 기록표를 그대로
   // 몇 번째 대답을 들었을 때 거짓말이 어느 것인지 정해졌는가
@@ -209,12 +215,12 @@ if (typeof module !== 'undefined') module.exports = LB;
   function pick() { // 남은 수를 가장 고르게 나누는 수를 하나 골라 칸에 적어 준다
     if (G.over) return; const C = LB.candidates(G.log, G.lies); if (!C.length) return; G.help++; let best = null, bs = -1; const S = C.length > 60 ? Array.from({ length: 40 }, () => C[Math.floor(Math.random() * C.length)]) : C;
     for (const g of S) { const m = new Map(); for (const x of C) { const a = LB.judge(x, g); m.set(a, (m.get(a) || 0) + 1); } let e = 0; for (const v of m.values()) e -= v / C.length * Math.log(v / C.length); if (e > bs) { bs = e; best = g; } }
-    G.cur = best.slice(); G.at = 3; G.memo = false; draw(); STDG.toast(C.length === 1 ? '남은 수는 이것 하나예요' : C.length + '개 가운데 골랐어요');
+    G.cur = best.slice(); G.at = 3; G.memo = false; draw(); document.querySelectorAll('.slot').forEach(s => STDG.fx.anim(s, 'stdg-bump')); STDG.toast(C.length === 1 ? '남은 수는 이것 하나예요' : C.length + '개 가운데 골랐어요');
   }
   $('pad').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.d === 'memo') { G.memo = !G.memo; draw(); } else digit(+b.dataset.d); };
   document.querySelector('.entry').onclick = e => { const s = e.target.closest('.slot'); if (!s || G.over) return; const i = +s.dataset.s; G.cur[i] = null; G.at = i; G.memo = false; draw(); };
   $('ok').onclick = call; $('thinkBtn').onclick = () => { G.show = !G.show; if (G.show) G.help++; draw(); if (G.show) $('think').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; $('pickBtn').onclick = pick; $('sendBtn').onclick = () => STDG.sendChallenge(); $('sameBtn').onclick = () => { location.href = sameLink(); }; $('newBtn').onclick = $('again').onclick = () => { if (D.mode === 'day' && G.over) D.mode = 'free'; save(); newGame(); };
-  $('log').onclick = e => { const b = e.target.closest('button'); if (b) { G.sus[b.dataset.i] = !G.sus[b.dataset.i]; draw(); } };
+  $('log').onclick = e => { const b = e.target.closest('button'); if (b) { G.sus[b.dataset.i] = !G.sus[b.dataset.i]; draw(); STDG.fx.tap(); } };
   $('modeSeg').onclick = e => { const b = e.target.closest('button'); if (b) { D.mode = b.dataset.m; save(); newGame(); } };
   $('ruleSeg').onclick = e => { const b = e.target.closest('button'); if (b) { D.rule = b.dataset.r; ruleNow = null; D.mode = 'free'; save(); newGame(); window.scrollTo(0, 0); } };
   document.addEventListener('keydown', e => {

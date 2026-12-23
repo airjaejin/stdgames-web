@@ -29,6 +29,10 @@
   #cv { border-radius: 8px; }
   .msg { text-align: center; color: var(--muted); font-size: 13px; min-height: 20px; margin-top: 6px; word-break: keep-all; }
   .msg.hint { color: var(--ink); }
+  .msg.bad { color: var(--bad); }
+  .msg.near { color: var(--ink); font-weight: 700; }
+  /* 거의 다 그렸을 때: 그린 선 수가 파란 글씨로 바뀐다 */
+  .hud .stat.near b { color: var(--accent-text); }
   @media (max-width: 300px) { .lvbar { gap: 6px; } .lvbar b { min-width: 0; word-break: keep-all; line-height: 1.25; } .hud { flex-wrap: wrap; } .hud .stat { flex: 1 1 64px; max-width: none; white-space: normal; word-break: keep-all; } .hud .stat span { display: block; line-height: 1.25; } }
 </style>
 </head>
@@ -187,6 +191,23 @@ function readColors() {
   const cs = getComputedStyle(document.documentElement);
   ['--panel', '--ink', '--muted', '--line', '--accent', '--bad', '--good', '--warn'].forEach(k => colors[k.slice(2)] = cs.getPropertyValue(k).trim());
 }
+// 손맛: 캔버스 안 짧은 퍼짐 (점 번호 i, 색 이름, 크기). 동작 줄이기면 그리지 않는다
+const lessMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+let rings = [], ringRaf = 0;
+function ring(i, col, big) {
+  if (lessMotion() || i == null || i < 0) return;
+  rings.push({ i, col, big: big || 1, t0: performance.now() });
+  if (!ringRaf) ringRaf = requestAnimationFrame(ringLoop);
+}
+function ringLoop() { ringRaf = 0; draw(); if (rings.length) ringRaf = requestAnimationFrame(ringLoop); }
+const drawnStat = () => document.getElementById('drawn').parentNode;
+// 판 아래 글: 시도를 새로 시작하면 힌트 글이나 처음 글로 돌아간다
+function baseMsg() {
+  if (hint) { msgEl.className = 'msg hint'; msgEl.textContent = hintText(); return; }
+  const arrows = LV.edges.some(e => e.dir);
+  msgEl.className = 'msg'; msgEl.textContent = '선 ' + LV.edges.length + '개' + (arrows ? ' · 화살표 선은 한쪽으로만' : '');
+}
+function sayMsg(text, cls) { msgEl.className = 'msg' + (cls ? ' ' + cls : ''); msgEl.textContent = text; }
 function cleared() { return lsGet(PROG_KEY) || 0; }
 function bests() { return lsGet(BEST_KEY) || {}; }
 
@@ -209,9 +230,8 @@ function loadMix() {
 }
 function setBoard() {
   path = []; usedE = new Uint8Array(LV.edges.length); usedOrder = []; drawing = false;
-  tries = 0; time = 0; done = false; hint = 0; started = false; msgEl.className = 'msg';
-  const arrows = LV.edges.some(e => e.dir);
-  msgEl.textContent = '선 ' + LV.edges.length + '개' + (arrows ? ' · 화살표 선은 한쪽으로만' : '');
+  tries = 0; time = 0; done = false; hint = 0; started = false; rings = []; badKey = '';
+  baseMsg();
   syncUI(); resize();
 }
 function startTimer() {
@@ -232,6 +252,8 @@ function syncUI() {
   document.getElementById('newBtn').textContent = mix ? '새 판' : '처음부터';
   document.getElementById('mixBtn').textContent = mix ? '단계로' : '섞은 판';
   document.getElementById('drawn').textContent = usedOrder.length + '/' + LV.edges.length;
+  const left = LV.edges.length - usedOrder.length;
+  drawnStat().classList.toggle('near', drawing && left > 0 && left <= 3);
   document.getElementById('tries').textContent = tries;
   document.getElementById('time').textContent = fmt(time);
   const b = mix ? lsGet(MIX_BEST_KEY) : bests()[L];
@@ -274,6 +296,13 @@ function draw() {
   ctx.globalAlpha = 1; ctx.fillStyle = C.panel; ctx.fillRect(0, 0, W, H);
   const lw = Math.max(5, sp * 0.09);
   ctx.lineCap = 'round';
+  // 거의 다 그렸다: 남은 선(3개 이하)을 노란 테두리로 둘러 보인다
+  const left = LV.edges.length - usedOrder.length;
+  if (drawing && left > 0 && left <= 3) {
+    ctx.save(); ctx.strokeStyle = C.warn; ctx.globalAlpha = 0.45; ctx.lineWidth = lw * 2.4;
+    LV.edges.forEach((e, k) => { if (usedE[k]) return; const [x1, y1] = P(e.a), [x2, y2] = P(e.b); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); });
+    ctx.restore();
+  }
   LV.edges.forEach((e, k) => {
     const [x1, y1] = P(e.a), [x2, y2] = P(e.b);
     ctx.strokeStyle = usedE[k] ? (done ? C.good : C.accent) : C.line; ctx.lineWidth = usedE[k] ? lw * 1.25 : lw;
@@ -313,6 +342,16 @@ function draw() {
     ctx.strokeStyle = C.accent; ctx.globalAlpha = 0.35; ctx.lineWidth = lw * 0.6;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lastPt[0], lastPt[1]); ctx.stroke(); ctx.globalAlpha = 1;
   }
+  // 퍼지는 원: 0.26초 동안 커지며 옅어진다
+  if (rings.length) {
+    const now = performance.now();
+    rings = rings.filter(g => now - g.t0 < 260);
+    for (const g of rings) {
+      const k = (now - g.t0) / 260, [x, y] = P(g.i);
+      ctx.save(); ctx.globalAlpha = (1 - k) * 0.8; ctx.strokeStyle = C[g.col] || C.accent; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(x, y, R * (1.4 + k * 1.8 * g.big), 0, 7); ctx.stroke(); ctx.restore();
+    }
+  }
 }
 function local(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
 function vertexNear(x, y, rad) {
@@ -329,11 +368,36 @@ function step(x, y) {
   if (v < 0 || v === cur) return;
   // 되돌아가기
   if (path.length >= 2 && v === path[path.length - 2]) {
-    const k = usedOrder.pop(); usedE[k] = 0; path.pop(); return;
+    const k = usedOrder.pop(); usedE[k] = 0; path.pop(); stepFx('back', cur, v); return;
   }
   const k = CORE.findEdge(LV, cur, v, usedE);
-  if (k < 0) return;
-  usedE[k] = 1; usedOrder.push(k); path.push(v);
+  if (k < 0) { stepFx('no', cur, v); return; }
+  usedE[k] = 1; usedOrder.push(k); path.push(v); stepFx('go', cur, v);
+}
+// 한 수의 반응 (규칙은 그대로, 보이고 들리는 것만). 안 되는 수는 같은 자리에서 한 번만 알린다
+let badKey = '';
+function stepFx(kind, from, to) {
+  const total = LV.edges.length, left = total - usedOrder.length;
+  if (kind === 'back') { STDG.fx.tap(); ring(from, 'muted', 0.6); badKey = ''; baseMsg(); return; }
+  if (kind === 'go') {
+    badKey = '';
+    if (!left) return; // 마지막 선: 끝 판정이 이어서 축하한다
+    // 막다른 점: 아직 선이 남았는데 이 점에서 갈 선이 없다
+    if (!LV.edges.some((e, k) => !usedE[k] && (e.a === to || (!e.dir && e.b === to)))) {
+      STDG.fx.bad(drawnStat()); ring(to, 'bad', 1.5);
+      sayMsg('이 점에서 더 갈 선이 없다. 되돌아가거나 손을 떼고 다시 그린다.', 'bad');
+    } else if (left <= 3) { STDG.fx.pop(drawnStat()); ring(to, 'warn', 1.3); sayMsg('남은 선 ' + left + '개', 'near'); }
+    else { STDG.fx.tap(); ring(to, 'accent'); }
+    return;
+  }
+  // 이어진 선은 있는데 갈 수 없다: 이미 지났거나 화살표 반대쪽
+  const e = LV.edges.find(e => (e.a === from && e.b === to) || (e.a === to && e.b === from));
+  const key = from + '>' + to + '@' + usedOrder.length;
+  if (!e || key === badKey) return;
+  badKey = key;
+  const used = usedE[LV.edges.indexOf(e)];
+  STDG.fx.bad(drawnStat()); ring(to, 'bad');
+  sayMsg(used ? '이미 지난 선이다. 한 선은 한 번만 지난다.' : '화살표와 반대쪽이다. 화살표 선은 화살표 쪽으로만 간다.', 'bad');
 }
 let onDown; cv.addEventListener('pointerdown', onDown = e => {
   if (!LV || done) return;
@@ -342,7 +406,8 @@ let onDown; cv.addEventListener('pointerdown', onDown = e => {
   const [x, y] = local(e), v = vertexNear(x, y, sp * 0.42);
   if (v < 0 || !hasDeg(v)) { STDG.toast('점에서 시작하세요'); return; }
   if (!started) { started = true; lastTick = Date.now(); STDG.start(); } // 시간은 처음 댄 순간부터
-  drawing = true; drawId = e.pointerId; path = [v]; usedE.fill(0); usedOrder = []; lastPt = [x, y];
+  drawing = true; drawId = e.pointerId; path = [v]; usedE.fill(0); usedOrder = []; lastPt = [x, y]; badKey = '';
+  STDG.fx.tap(); ring(v, 'accent', 1.2); baseMsg();
   syncUI(); draw();
 });
 cv.addEventListener('pointermove', e => {
@@ -362,7 +427,8 @@ function finishDraw() {
   if (CORE.checkPath(LV, path)) { win(); return; }
   if (path.length > 1) {
     tries++;
-    msgEl.textContent = usedOrder.length + '/' + LV.edges.length + '개에서 멈췄어요. 다시 그려 보세요.';
+    sayMsg(usedOrder.length + '/' + LV.edges.length + '개에서 멈췄어요. 다시 그려 보세요.');
+    STDG.fx.anim(document.getElementById('tries').parentNode, 'stdg-bump');
   }
   path = []; usedE.fill(0); usedOrder = [];
   syncUI(); draw();
@@ -378,8 +444,8 @@ STDG.kbGrid(cv, { rows: () => LV ? LV.rows : 1, cols: () => LV ? LV.cols : 1,
     const v = r * LV.cols + c;
     if (!drawing) { const [x, y] = P(v), q = cv.getBoundingClientRect(), s = q.width / W; onDown({ clientX: q.left + x * s, clientY: q.top + y * s, pointerId: 0, preventDefault() {} }); lastPt = null; draw(); return; }
     if (v === path[path.length - 1]) { finishDraw(); return; }
-    const n = path.length; step(...P(v));
-    if (path.length === n) STDG.toast('지금 끝 점과 바로 이어진, 아직 안 그은 선이 없다');
+    const n = path.length, bk = badKey; step(...P(v));
+    if (path.length === n && badKey === bk) STDG.toast('지금 끝 점과 바로 이어진, 아직 안 그은 선이 없다');
     syncUI(); draw();
     if (usedOrder.length === LV.edges.length) finishDraw();
   },
@@ -395,7 +461,7 @@ function win() {
   STDG.best(cleared(), 'high', '단계');
   syncUI(); draw();
   const last = L >= CORE.LEVELS;
-  msgEl.textContent = '성공!';
+  sayMsg('성공!');
   STDG.overlay(last ? '30단계를 모두 깼어요!' : L + '단계 성공!', fmt(t) + ' · 다시 그림 ' + tries + '번' + (prev && !isBest ? '\n최고 기록 ' + fmt(prev) : isBest && prev ? '\n새 최고 기록' : ''),
     last ? [{ label: '다시', primary: true, onClick: () => loadLevel(L) }, { label: '닫기' }]
       : [{ label: '다음', primary: true, onClick: () => loadLevel(L + 1) }, { label: '다시', onClick: () => loadLevel(L) }]);
@@ -410,13 +476,13 @@ function winMix() {
   STDG.finish({ win: true, score: sec, dir: 'low', unit: '초' });
   syncUI(); draw();
   document.getElementById('time').textContent = sec.toFixed(2);
-  msgEl.textContent = '성공!';
+  sayMsg('성공!');
   STDG.overlay(isBest && prev ? '새 최고 기록!' : '섞은 판 성공!', sec.toFixed(2) + '초 · 다시 그림 ' + tries + '번' + (prev && !isBest ? '\n최고 기록 ' + prev.toFixed(2) + '초' : ''),
     [{ label: '새 판', primary: true, onClick: loadMix }, { label: '닫기' }]);
 }
 document.getElementById('prevBtn').onclick = () => loadLevel(LV.L - 1);
 document.getElementById('nextBtn').onclick = () => { if (LV.L <= cleared()) loadLevel(LV.L + 1); };
-document.getElementById('newBtn').onclick = () => { if (LV.mix) loadMix(); else loadLevel(LV.L); };
+document.getElementById('newBtn').onclick = () => { STDG.fx.tap(); if (LV.mix) loadMix(); else loadLevel(LV.L); };
 document.getElementById('mixBtn').onclick = () => {
   if (LV.mix) { lsSet(MODE_KEY, 'level'); location.href = location.pathname; return; } // 페이지를 새로 열어 단계로 (끝 알림이 섞은 판의 씨앗을 쓰지 않게)
   lsSet(MODE_KEY, 'mix'); loadMix();
@@ -424,10 +490,14 @@ document.getElementById('mixBtn').onclick = () => {
 function giveHint() {
   if (!LV || done) return;
   hint = Math.min(hint + 1, 1 + Math.ceil((LV.walk.length - 1) / 3));
-  msgEl.className = 'msg hint';
-  if (hint === 1) msgEl.textContent = CORE.oddVerts(LV).length ? '선이 홀수 개 붙은 점이 둘이다. 그중 하나(노란 원)에서 시작해야 다른 하나에서 끝난다.' : '모든 점에 선이 짝수 개라 어디서 시작해도 되고, 시작한 점으로 돌아와 끝난다.';
-  else msgEl.textContent = '노란 원에서 번호 차례로 그린다. 남은 선을 둘로 나누는 선은 되도록 나중에 지난다.';
+  baseMsg(); STDG.fx.tap();
+  if (hint === 1) { const odd = CORE.oddVerts(LV); (odd.length ? odd : [LV.start]).forEach(i => ring(i, 'warn', 1.6)); }
+  else ring(LV.walk[0], 'warn', 1.6);
   draw();
+}
+function hintText() {
+  if (hint === 1) return CORE.oddVerts(LV).length ? '선이 홀수 개 붙은 점이 둘이다. 그중 하나(노란 원)에서 시작해야 다른 하나에서 끝난다.' : '모든 점에 선이 짝수 개라 어디서 시작해도 되고, 시작한 점으로 돌아와 끝난다.';
+  return '노란 원에서 번호 차례로 그린다. 남은 선을 둘로 나누는 선은 되도록 나중에 지난다.';
 }
 document.getElementById('hintBtn').onclick = giveHint;
 window.addEventListener('resize', resize);

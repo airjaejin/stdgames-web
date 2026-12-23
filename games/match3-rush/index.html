@@ -25,6 +25,15 @@
   .timebar { height: 6px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; max-width: 480px; overflow: hidden; }
   .timebar i { display: block; height: 100%; background: var(--good); width: 100%; transition: background .3s; }
   .timebar i.low { background: var(--bad); }
+  .phase.bad { color: var(--bad); }
+  @media (prefers-color-scheme: dark) { .phase.bad { color: #ff8a7a; } }
+  /* 손맛: 마지막 10초엔 시간 칸이 빨갛고 굵어지며 이름이 '곧 끝' 으로 바뀐다 */
+  .hud .stat { transition: border-color .15s, box-shadow .15s; }
+  .hud .stat.low { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad), var(--shadow); }
+  .hud .stat.low b { color: var(--bad); font-weight: 900; }
+  .hud .stat.low span { color: var(--bad); font-weight: 700; }
+  @media (prefers-color-scheme: dark) { .hud .stat.low b, .hud .stat.low span { color: #ff8a7a; } }
+  .phase { width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; } /* 글 폭만큼만: 튀길 때 옆으로 넘치지 않게 */
 </style>
 </head>
 <body>
@@ -36,8 +45,8 @@
 <div class="wrap">
   <p class="rule">이웃한 둘을 바꿔 같은 것 셋을 맞춘다. 1분 동안 점수를 모은다.</p>
   <div class="hud">
-    <div class="stat"><b id="score">0</b><span>점수</span></div>
-    <div class="stat"><b id="time">60</b><span>초</span></div>
+    <div class="stat" id="scoreStat"><b id="score">0</b><span>점수</span></div>
+    <div class="stat" id="timeStat"><b id="time">60</b><span id="timeLbl">초</span></div>
     <div class="stat"><b id="best">-</b><span>최고</span></div>
   </div>
   <div class="timebar"><i id="tbar"></i></div>
@@ -202,7 +211,7 @@ STDG.init('match3-rush');
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
 const N = M3.N, TIME = 60000;
-let rng, g, score, busy, over, started, tEnd, lastInput, hint, sel, combo, gameId = 0;
+let rng, g, score, busy, over, started, tEnd, lastInput, hint, sel, combo, maxCombo = 0, gameId = 0;
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cur = -1;     // 키보드 커서
 const pos = {};   // id -> {r, c} 그리는 자리 (없으면 판 자리)
@@ -214,10 +223,10 @@ function newGame() {
   gameId++;
   rng = STDG.rng(STDG.round()); // 첫 판, 채워지는 보석, 섞기 모두 이 판의 씨앗으로 정한다
   g = M3.makeBoard(rng); score = 0; busy = false; over = false; started = false; tEnd = 0;
-  lastInput = performance.now(); hint = null; sel = -1; combo = 0; pausedLeft = -1;
+  lastInput = performance.now(); hint = null; sel = -1; combo = 0; maxCombo = 0; pausedLeft = -1;
   for (const k in pos) delete pos[k]; for (const k in scl) delete scl[k];
   STDG.hideOverlay(); STDG.start();
-  $('phase').textContent = '첫 수를 두면 60초가 흐릅니다'; $('phase').classList.remove('combo');
+  $('phase').textContent = '첫 수를 두면 60초가 흐릅니다'; $('phase').classList.remove('combo', 'bad');
   hud();
 }
 let bestCache = null;
@@ -234,6 +243,20 @@ function hud() {
   const w = Math.round(tl / TIME * 400) / 4, low = tl < 10000;
   if (hudLast.w !== w) { hudLast.w = w; $('tbar').style.width = w + '%'; }
   if (hudLast.low !== low) { hudLast.low = low; $('tbar').classList.toggle('low', low); }
+  // 마지막 10초: 시간 칸을 빨갛고 굵게, '10초 남음' 이 한 번 떠오르고, 초가 바뀔 때마다 숫자가 튄다 (소리를 켰으면 마지막 5초는 째깍)
+  const hot = started && !over && tl > 0 && low;
+  if (hudLast.hot !== hot) {
+    hudLast.hot = hot; $('timeStat').classList.toggle('low', hot); $('timeLbl').textContent = hot ? '곧 끝' : '초';
+    if (hot) STDG.fx.float($('tbar').parentElement, '10초 남음', true); // 시간 막대 가운데서 (숫자를 가리지 않게)
+  }
+  const sec = hot ? Math.ceil(tl / 1000) : 0;
+  if (hudLast.sec !== sec) { hudLast.sec = sec; if (sec) { STDG.fx.anim($('time'), 'stdg-bump'); if (sec <= 5) STDG.fx.sfx('tap'); } }
+}
+// 판 칸 자리(여럿이면 가운데)를 화면 자리로: 떠오르는 글을 그 자리에 띄운다
+function cellXY(cells) {
+  const b = cv.getBoundingClientRect(), cell = S / N; let x = 0, y = 0;
+  cells.forEach(i => { x += i % N; y += Math.floor(i / N); });
+  return { x: b.left + (x / cells.length + 0.5) * cell, y: b.top + (y / cells.length + 0.5) * cell };
 }
 // 다른 탭으로 가면 시간을 멈춘다
 let pausedLeft = -1;
@@ -262,6 +285,9 @@ async function doSwap(a, b) {
     setPos(A.id, ra[0] + (rb[0] - ra[0]) * e, ra[1] + (rb[1] - ra[1]) * e);
     setPos(B.id, rb[0] + (ra[0] - rb[0]) * e, rb[1] + (ra[1] - rb[1]) * e); });
   if (!valid) {
+    // 손맛: 틀림 소리·진동, 두 칸 사이에 ✗, 까닭은 아래 줄에 (첫 수 전에는 시작 안내를 그대로 둔다)
+    STDG.fx.bad(null); STDG.fx.float(cellXY([a, b]), '✗', true);
+    if (started) { const ph = $('phase'); ph.textContent = '셋이 이어지지 않아 되돌렸다'; ph.classList.remove('combo'); ph.classList.add('bad'); }
     await animate(140, p => { const e = ease(p);
       setPos(A.id, rb[0] + (ra[0] - rb[0]) * e, rb[1] + (ra[1] - rb[1]) * e);
       setPos(B.id, ra[0] + (rb[0] - ra[0]) * e, ra[1] + (rb[1] - ra[1]) * e); });
@@ -280,12 +306,18 @@ async function resolve(sw) {
   for (;;) {
     const res = M3.clearSet(g, sw);
     if (!res.kill.length) break;
-    combo++;
+    combo++; maxCombo = Math.max(maxCombo, combo);
     const gain = M3.points(res.kill.length, combo);
     score += gain;
     const ph = $('phase');
-    ph.textContent = combo > 1 ? '연쇄 ×' + combo + '  +' + gain : '+' + gain;
-    ph.classList.toggle('combo', combo > 1);
+    const made = res.created.map(c => c.sp === 'bomb' ? '무지개 조각' : '줄 조각');
+    ph.textContent = (combo > 1 ? '연쇄 ×' + combo + '  +' + gain : '+' + gain) + (made.length ? ' · ' + [...new Set(made)].join(', ') : '');
+    ph.classList.toggle('combo', combo > 1); ph.classList.remove('bad');
+    // 손맛: 지운 자리에서 점수가 떠오르고, 연쇄가 이어질수록 음이 높다. 점수 칸이 튀고 연쇄 줄도 튄다
+    STDG.fx.float(cellXY(res.kill), '+' + gain);
+    STDG.fx.combo(null, combo);
+    STDG.fx.anim($('scoreStat'), 'stdg-bump');
+    if (combo > 1) STDG.fx.anim(ph, 'stdg-bump');
     const dying = res.kill.map(i => g[i].id);
     await animate(150, p => dying.forEach(id => scl[id] = p < 0.35 ? 1 + p * 0.5 : Math.max(0, 1.17 * (1 - (p - 0.35) / 0.65))));
     dying.forEach(id => delete scl[id]);
@@ -317,7 +349,7 @@ function end() {
   const old = STDG.stats().best;
   const isNew = STDG.best(score, 'high'); bestCache = null;
   hud(); $('phase').textContent = '시간 끝'; $('phase').classList.remove('combo');
-  setTimeout(() => STDG.overlay('시간 끝', '점수 ' + score + (isNew ? '\n새 최고 기록입니다.' : '\n최고 ' + old), [
+  setTimeout(() => STDG.overlay('시간 끝', '점수 ' + score + (maxCombo >= 2 ? ' · 가장 긴 연쇄 ×' + maxCombo : '') + (isNew ? '\n새 최고 기록입니다.' : '\n최고 ' + old), [
     { label: '판 보기' }, { label: '다시', primary: true, onClick: newGame },
   ]), 300);
 }

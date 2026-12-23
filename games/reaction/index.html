@@ -36,6 +36,13 @@
   .trials b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
   .trials span { font-size: 13px; color: var(--muted); }
   .trials .cur { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  /* 손맛: 기다리는 동안 판 안쪽 테두리가 숨 쉬듯 조였다 풀린다. 이번 판에서 가장 빠른 회차엔 ★ */
+  .pad.wait { animation: rxWait 1.2s ease-in-out infinite; }
+  @keyframes rxWait { 50% { box-shadow: inset 0 0 0 7px rgba(255,255,255,.3), var(--shadow); } }
+  .trials .top { border-color: var(--good); box-shadow: inset 0 0 0 1px var(--good); }
+  .trials .top span { color: var(--good); font-weight: 700; }
+  @media (prefers-color-scheme: dark) { .trials .top span { color: #5fd38d; } }
+  @media (prefers-reduced-motion: reduce) { .pad.wait { animation: none; } }
 </style>
 </head>
 <body>
@@ -58,7 +65,7 @@
     <ul>
       <li>큰 판을 누르면 빨간색으로 바뀐다. 1.5~5초 사이 아무 때나 초록으로 바뀌면 최대한 빨리 누른다.</li>
       <li>초록이 되기 전에 누르면 <b>부정출발</b>. 그 회차만 다시 한다.</li>
-      <li>다섯 번 잰 뒤 평균을 보여 준다. 평균이 낮을수록 좋다. 키보드 스페이스바나 Enter로도 할 수 있다.</li>
+      <li>다섯 번 잰 뒤 평균을 보여 준다. 평균이 낮을수록 좋다. 이번 판에서 가장 빠른 회차엔 ★가 붙는다. 키보드 스페이스바나 Enter로도 할 수 있다.</li>
       <li>화면 주사율과 기기에 따라 몇십 ms 차이가 날 수 있다. 같은 기기에서 비교하자.</li>
     </ul>
   </details>
@@ -101,9 +108,11 @@ let g = null, timer = 0;
 function showBest() { const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b; }
 function renderTrials() {
   let h = '';
+  // 이번 판에서 가장 빠른 회차 (두 번 이상 쟀을 때, 100ms 미만은 미리 누른 것일 수 있어 빼고 센다)
+  const fair = g.times.filter(t => t >= 100), top = g.times.length > 1 && fair.length ? g.times.indexOf(Math.min(...fair)) : -1;
   for (let i = 0; i < RX.TRIALS; i++) {
     const t = g.times[i];
-    h += '<div class="' + (i === g.times.length && g.state !== 'done' ? 'cur' : '') + '"><b>' + (t === undefined ? '-' : t) + '</b><span>' + (i + 1) + '회</span></div>';
+    h += '<div class="' + (i === g.times.length && g.state !== 'done' ? 'cur' : i === top ? 'top' : '') + '"><b>' + (t === undefined ? '-' : t) + '</b><span>' + (i === top ? '★ ' : '') + (i + 1) + '회</span></div>';
   }
   $('trials').innerHTML = h;
   $('trial').textContent = Math.min(g.times.length + 1, RX.TRIALS) + '/' + RX.TRIALS;
@@ -135,17 +144,27 @@ function act(stamp) {
   if (g.state === 'idle' && g.times.length === 0 && g.falses === 0) STDG.start();
   const r = RX.press(g, g.state === 'go' ? t : now);
   if (r === 'arm') {
+    STDG.fx.tap();
     view('wait', '기다린다…', '초록이 되면 누른다');
     clearTimeout(timer);
     timer = setTimeout(goNow, Math.max(0, g.goAt - performance.now()));
   } else if (r === 'early') {
     clearTimeout(timer);
     view('early', '부정출발!', '초록이 되기 전에 눌렀다. 눌러서 이 회차를 다시 한다');
+    STDG.fx.bad(pad);
   } else if (r === 'hit') {
     const ms = g.times[g.times.length - 1];
     renderTrials();
+    STDG.fx.anim($('trials').children[g.times.length - 1], 'stdg-bump');
     if (g.state === 'done') finish();
-    else view('shown', ms + ' ms', (ms < 100 ? '너무 빠르다. 미리 누르지 않았는지 보자. ' : '') + '눌러서 ' + (g.times.length + 1) + '회차');
+    else {
+      const word = ms < 100 ? '너무 빠르다. 미리 누르지 않았는지 보자. ' : ms < 220 ? '번개 같다. ' : ms < 280 ? '빠르다. ' : '';
+      view('shown', ms + ' ms', word + '눌러서 ' + (g.times.length + 1) + '회차');
+      // 손맛: 아주 빠르면 튀어 오르며 '번개!', 빠르면 맞음 소리, 그 밖엔 가볍게 튄다
+      if (ms >= 100 && ms < 220) STDG.fx.pop($('big'), '번개!');
+      else if (ms >= 100 && ms < 280) STDG.fx.good($('big'));
+      else { STDG.fx.tap(); STDG.fx.anim($('big'), 'stdg-bump'); }
+    }
   }
 }
 function finish() {

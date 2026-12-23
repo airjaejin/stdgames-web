@@ -271,6 +271,7 @@ const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
 let s, U = 48, Wp = 336, Hp = 540, dpr = 1, colors = {};
 let started = false, best = null, last = 0, acc = 0, fast = false;
 let aim = null, aimAng = 0, keyAim = false, parts = [], pops = [], shake = 0, shiftAnim = 0, launcherPulse = 0, landMark = null;
+let volley = 0, prevState = 'aim'; // 이번에 쏜 공으로 깬 벽돌 수 (깰수록 음이 높아진다. 점수와 상관없다)
 const DT = 1 / 60;
 const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 // 새 배열을 만들지 않고 살아 있는 것만 남긴다 (한 장면마다 쓰레기를 만들지 않게)
@@ -299,7 +300,7 @@ function layout() {
 function newGame() {
   STDG.hideOverlay();
   s = B.create(STDG.round()); // 벽돌 줄과 공 고리가 나오는 차례는 이 판의 씨앗으로 정한다
-  started = false; fast = false; aim = null; aimAng = 0; parts.length = 0; pops.length = 0; trN = 0; shiftAnim = 0; landMark = null;
+  started = false; fast = false; aim = null; aimAng = 0; parts.length = 0; pops.length = 0; trN = 0; shiftAnim = 0; landMark = null; volley = 0; prevState = 'aim';
   try { best = STDG.stats().best; } catch (e) { best = null; }
   hud();
 }
@@ -312,22 +313,30 @@ function hud() {
   fb.classList.toggle('on', fast && s.state === 'fly');
 }
 
-/* ---------- 소리 ---------- */
+/* ---------- 소리 (기본 끔): 사이트 전체 설정(STDG.settings)을 따른다 ---------- */
+// 아래 단추와 '하는 법' 아래 공통 단추가 같은 값을 켜고 끈다. 예전에 이 게임에서만 켜 둔 사람은 처음 한 번 전체 설정을 켜 준다
 let audio = null, soundOn = false;
-try { soundOn = localStorage.getItem('stdg:ball-bricks:sound') === '1'; } catch (e) {}
+try { if (localStorage.getItem('stdg:ball-bricks:sound') === '1') STDG.settings.set('sound', 1); localStorage.removeItem('stdg:ball-bricks:sound'); } catch (e) {}
+function readSound() { soundOn = !!STDG.settings.get().sound; }
 let lastBlip = 0;
 function blip(freq, dur, vol, type) {
   if (!soundOn) return;
   const now = performance.now(); if (now - lastBlip < 25) return; lastBlip = now;
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
     const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
     o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur + .02);
   } catch (e) {}
 }
-function soundLabel() { $('soundBtn').textContent = soundOn ? '소리 켬' : '소리 끔'; }
+function soundLabel() { readSound(); const b = $('soundBtn'); b.textContent = soundOn ? '🔊 소리 켬' : '🔇 소리 끔'; b.setAttribute('aria-pressed', String(soundOn)); }
+function toggleSound() {
+  readSound(); STDG.settings.set('sound', soundOn ? 0 : 1); soundLabel();
+  const row = document.querySelector('details.help .stdg-set'); if (row && STDG.setRow) row.replaceWith(STDG.setRow()); // 공통 단추 글도 맞춘다
+  lastBlip = 0; blip(500, .05, .03);
+}
 
 /* ---------- 겨누기 ---------- */
 function toWorld(e) {
@@ -378,7 +387,10 @@ window.addEventListener('keydown', e => {
 function toggleFast() { if (s.state !== 'fly') return; fast = !fast; hud(); }
 $('fastBtn').onclick = toggleFast;
 $('newBtn').onclick = newGame;
-$('soundBtn').onclick = () => { soundOn = !soundOn; try { localStorage.setItem('stdg:ball-bricks:sound', soundOn ? '1' : '0'); } catch (e) {} soundLabel(); blip(500, .05, .03); };
+$('soundBtn').onclick = toggleSound;
+// '하는 법' 아래 공통 소리 단추를 누르거나 다른 탭에서 바꾸면 이 단추 글도 따라간다
+document.querySelector('details.help').addEventListener('click', e => { if (e.target.closest && e.target.closest('.stdg-set')) soundLabel(); });
+window.addEventListener('storage', soundLabel); window.addEventListener('pageshow', soundLabel);
 document.addEventListener('visibilitychange', () => { last = 0; });
 
 // 겨눈 길 미리 보기: 첫 충돌까지, 그다음 튕긴 길 조금
@@ -426,20 +438,34 @@ function brickColor(b, light) {
   return `hsl(${(A[0] + dh * t + 360) % 360},${A[1] + (C[1] - A[1]) * t}%,${A[2] + (C[2] - A[2]) * t + (light || 0)}%)`;
 }
 function handleEvents() {
+  const calm = RM.matches; // 동작 줄이기: 조각, 퍼지는 테, 흔들기를 끈다
   for (const e of s.events) {
-    if (e.type === 'hit') {
+    if (e.type === 'fire') {
+      volley = 0;
+    } else if (e.type === 'hit') {
       blip(380 + Math.min(600, e.b.hp * 6), .04, .02, 'square');
-      for (let i = 0; i < 2; i++) parts.push(mkPart(e.x * U, e.y * U, brickColor(e.b, 10), 0.5, 0.3));
+      if (!calm) for (let i = 0; i < 2; i++) parts.push(mkPart(e.x * U, e.y * U, brickColor(e.b, 10), 0.5, 0.3));
     } else if (e.type === 'break') {
-      const b = e.b, col = brickColor({ hp: b.max }, 0);
-      for (let i = 0; i < 16; i++) parts.push(mkPart((b.c + Math.random()) * U, (b.r + Math.random()) * U, col, 1, 0.6));
-      pops.push({ kind: 'break', x: (b.c + .5) * U, y: (b.r + .5) * U, age: 0, life: .3, col });
-      if (!RM.matches) shake = Math.min(5, shake + 1.6);
-      blip(220, .1, .04, 'triangle');
+      const b = e.b, col = brickColor({ hp: b.max }, 0), x = (b.c + .5) * U, y = (b.r + .5) * U;
+      volley++;
+      if (!calm) {
+        for (let i = 0; i < 12; i++) parts.push(mkPart((b.c + Math.random()) * U, (b.r + Math.random()) * U, col, 1, 0.6));
+        pops.push({ kind: 'break', x, y, age: 0, life: .3, col });
+        shake = Math.min(5, shake + 1.6);
+      }
+      // 이번에 쏜 공으로 깬 수: 깰수록 음이 한 칸씩 높아지고, 둘째부터 그 자리에 ×n 이 뜬다
+      lastBlip = 0; blip(330 * Math.pow(2, Math.min(volley - 1, 14) / 7), .1, .045, 'triangle');
+      if (volley >= 2) pops.push({ kind: 'txt', txt: '×' + volley, x, y, age: 0, life: .6, col: '#ffd166', sz: .34 });
+      // 바닥 바로 위 줄(다음 차례면 끝나는 줄)을 다 비웠다
+      if (b.r >= B.ROWS - 2 && !s.bricks.some(o => o.r >= B.ROWS - 2)) {
+        pops.push({ kind: 'big', txt: '위기를 넘겼다', x: Wp / 2, y: (B.ROWS - 3) * U, age: 0, life: 1.1, col: '#ffd166' });
+        STDG.fx.buzz('ok');
+      }
     } else if (e.type === 'ring') {
-      pops.push({ kind: 'ring', x: e.x * U, y: e.y * U, age: 0, life: .45 });
+      if (!calm) pops.push({ kind: 'ring', x: e.x * U, y: e.y * U, age: 0, life: .45 });
       pops.push({ kind: 'txt', txt: '+1', x: e.x * U, y: e.y * U, age: 0, life: .7 });
-      blip(880, .08, .04);
+      lastBlip = 0; blip(880, .08, .04); STDG.fx.buzz('pop');
+      STDG.fx.anim($('balls').parentNode, 'stdg-bump');
     } else if (e.type === 'first') {
       landMark = { x: e.x, age: 0 };
     } else if (e.type === 'turn') {
@@ -452,6 +478,16 @@ function handleEvents() {
   s.events.length = 0;
   hud();
 }
+// 공이 다 돌아왔다: 많이 깼으면 한 번 크게 알리고, 판을 다 비웠으면 축하한다
+function volleyEnd() {
+  if (!s.bricks.length && volley) {
+    pops.push({ kind: 'big', txt: '판을 다 비웠다', x: Wp / 2, y: Hp * .42, age: 0, life: 1.3, col: '#7ee0a6' });
+    STDG.fx.sfx('ok'); STDG.fx.buzz('ok'); STDG.fx.party(40);
+  } else if (volley >= 3) {
+    pops.push({ kind: 'big', txt: '한 번에 ' + volley + '개 깼다', x: Wp / 2, y: Hp * .42, age: 0, life: 1.1, col: '#ffd166' });
+    STDG.fx.combo(null, volley);
+  }
+}
 function mkPart(x, y, col, spread, life) {
   const a = Math.random() * Math.PI * 2, sp = (60 + Math.random() * 200) * spread;
   return { x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, col, age: 0, life: life * (0.6 + Math.random() * 0.6), sz: 2 + Math.random() * 3 };
@@ -462,8 +498,8 @@ function gameOver() {
   try { isBest = STDG.best(sc, 'high'); best = STDG.stats().best; } catch (e) {}
   STDG.finish({ win: false, score: sc, dir: 'high', unit: '차례' });
   shake = RM.matches ? 0 : 8;
-  if (navigator.vibrate) try { navigator.vibrate(80); } catch (e) {}
-  blip(120, .4, .05, 'sawtooth');
+  STDG.fx.buzz('bad');
+  lastBlip = 0; blip(120, .4, .05, 'sawtooth');
   setTimeout(() => STDG.overlay(isBest && sc > 0 ? '새 기록!' : '벽돌이 바닥에 닿았다', `${sc}차례 버팀 · 공 ${s.count}개`,
     [{ label: '다시', primary: true, onClick: newGame }, { label: '판 보기' }]), 650);
 }
@@ -479,6 +515,8 @@ function frame(t) {
     for (let k = 0; k < reps; k++) { B.update(s, DT); if (s.events.length) handleEvents(); }
     for (const b of s.balls) if (!b.done) trPush(b.x, b.y);
     if (s.state === 'fly' && s.flyT > 9 && !fast) { fast = true; STDG.toast('오래 걸려서 2배로 감습니다'); hud(); }
+    if (prevState === 'fly' && s.state === 'collect') volleyEnd();
+    prevState = s.state;
     acc -= DT;
   }
   for (const p of parts) { p.age += el; p.vy += 500 * el; p.x += p.vx * el; p.y += p.vy * el; }
@@ -600,9 +638,13 @@ function render(now) {
     } else if (p.kind === 'break') {
       ctx.strokeStyle = p.col; ctx.globalAlpha = 1 - k; ctx.lineWidth = 3;
       const h = U * (0.45 + k * 0.4); ctx.strokeRect(p.x - h, p.y - h, h * 2, h * 2); ctx.globalAlpha = 1;
-    } else if (p.kind === 'txt') {
-      ctx.globalAlpha = 1 - k * k; ctx.fillStyle = '#7ee0a6'; ctx.font = font(900, Math.max(14, Math.round(U * 0.4))); ctx.textAlign = 'center';
-      ctx.fillText(p.txt, p.x, p.y - k * U * 0.8); ctx.globalAlpha = 1;
+    } else if (p.kind === 'txt' || p.kind === 'big') { // 떠오르는 글: +1 고리, ×n 깸, 한 번에 n개
+      const big = p.kind === 'big', rise = RM.matches ? 0 : (big ? .35 : .8);
+      ctx.globalAlpha = 1 - k * k; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+      ctx.font = font(900, big ? Math.max(20, Math.round(U * 0.62)) : Math.max(14, Math.round(U * (p.sz || 0.4))));
+      const y = p.y - k * U * rise;
+      ctx.lineWidth = big ? 5 : 3; ctx.strokeStyle = 'rgba(15,18,24,.8)'; ctx.strokeText(p.txt, p.x, y);
+      ctx.fillStyle = p.col || '#7ee0a6'; ctx.fillText(p.txt, p.x, y); ctx.globalAlpha = 1;
     }
   }
   for (const p of parts) {

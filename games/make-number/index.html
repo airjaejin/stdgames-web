@@ -180,17 +180,19 @@ if (typeof module !== 'undefined') module.exports = MN;
   let D = { level: 0, rule: 0, best: {}, day: null }; try { D = Object.assign(D, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* 저장이 막힌 브라우저 */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { /* 저장이 막힌 브라우저 */ } };
   let G = null, sel = null, op = null, tick = 0;
+  // 손맛: draw() 가 수 칸을 새로 그리므로 움직임은 그린 뒤의 칸에 건다
+  const tileEl = i => $('tiles').querySelector('[data-t="' + i + '"]');
   const num = (v, small) => v[1] === 1 ? MN.show(v) : '<span class="fr' + (small ? ' s' : '') + '"><i>' + String(v[0]).replace('-', '−') + '</i><u>' + v[1] + '</u></span>';
   const stepText = s => num(s[0], 1) + ' ' + MN.SIGN[s[1]] + ' ' + num(s[2], 1) + ' = ' + num(s[3], 1), key = () => D.level + (D.level < 3 && D.rule ? 'r' : '');
   const lvOf = i => D.level === 3 ? [0, 0, 1, 1, 2][i] : D.level;
   function newGame() {
     clearInterval(tick); const seed = D.level === 3 ? 'mn' + STDG.todaySeed() : 'mn' + Math.random();
-    G = { rnd: STDG.rng(seed), i: 0, probs: [], sec: 0, help: 0, solved: 0, run: false, over: false }; STDG.start(); load();
+    G = { rnd: STDG.rng(seed), i: 0, probs: [], sec: 0, help: 0, solved: 0, run: false, over: false, streak: 0 }; STDG.start(); load();
     let prev = performance.now(); tick = setInterval(() => { const t = performance.now(), d = (t - prev) / 1000; prev = t; if (G.run && !document.hidden) { G.sec += Math.min(d, 1.5); $('time').textContent = mmss(G.sec); } }, 250);
   }
   const prob = i => G.probs[i] || (G.probs[i] = MN.make(lvOf(i), G.rnd, D.level < 3 && D.rule === 1));
   function load() {
-    const p = prob(G.i); G.p = p; G.t = p.nums.map(n => [n, 1]); G.hist = []; G.steps = []; G.done = false; G.tip = null; G.run = true; sel = op = null; G.fresh = -1;
+    const p = prob(G.i); G.p = p; G.t = p.nums.map(n => [n, 1]); G.hist = []; G.steps = []; G.done = false; G.tip = null; G.run = true; sel = op = null; G.fresh = -1; G.helped = false;
     $('cnt').textContent = '목표 · 풀이 ' + p.n + '가지'; $('goal').textContent = p.target; $('sols').hidden = true; note(G.i ? '' : '수, 셈, 수 차례로 누르세요.'); draw();
     if (D.level < 3 && G.i + 1 < N) { const g = G; setTimeout(() => { if (G === g) prob(G.i + 1); }, 400); }
   }
@@ -207,30 +209,42 @@ if (typeof module !== 'undefined') module.exports = MN;
   function tile(i) {
     if (G.done || !G.t[i]) return; G.tip = null;
     if (sel === null) sel = i; else if (sel === i) { sel = null; op = null; } else if (!op) sel = i; else {
-      const a = G.t[sel], b = G.t[i], v = MN.calc(a, op, b); if (!v) { STDG.toast('0으로는 나눌 수 없어요'); return; }
-      G.hist.push({ t: G.t.slice(), steps: G.steps.slice() }); G.steps = G.steps.concat([[a, op, b, v]]); G.t = G.t.slice(); G.t[sel] = null; G.t[i] = v; G.fresh = i; sel = i; op = null; note('');
-      if (G.t.filter(Boolean).length === 1) { sel = null; if (MN.same(v, G.p.target)) { finish(true); return; } note('<b class="b">' + MN.show(v) + '</b>' + (/[136780]$/.test(MN.show(v)) ? '이' : '가') + ' 남았어요. 되돌려서 다른 길을 찾아보세요.'); const el = $('tiles'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+      const a = G.t[sel], b = G.t[i], v = MN.calc(a, op, b); if (!v) { STDG.toast('0으로는 나눌 수 없어요'); STDG.fx.bad(tileEl(i)); return; }
+      G.hist.push({ t: G.t.slice(), steps: G.steps.slice() }); G.steps = G.steps.concat([[a, op, b, v]]); G.t = G.t.slice(); G.t[sel] = null; G.t[i] = v; G.fresh = i; sel = i; op = null;
+      // 남은 셈 수: 거의 다 왔다는 것만 알리고, 이 길로 풀리는지는 알려 주지 않는다
+      const left = G.t.filter(Boolean).length; note(left > 1 ? (left === 2 ? '<b>셈 한 번</b>만 남았다.' : '남은 수 ' + left + '개 · 셈 ' + (left - 1) + '번 남았다.') : '');
+      if (left === 1) { sel = null; if (MN.same(v, G.p.target)) { finish(true); return; } note('<b class="b">' + MN.show(v) + '</b>' + (/[136780]$/.test(MN.show(v)) ? '이' : '가') + ' 남았어요. 되돌려서 다른 길을 찾아보세요.'); const el = $('tiles'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); STDG.fx.bad(null); }
+      else STDG.fx.pop(null); // 두 수가 하나로 합쳐졌다 (새 칸은 제 움직임으로 튄다)
+      draw(); return;
     }
-    draw();
+    STDG.fx.tap(); draw();
   }
-  function opClick(o) { if (G.done) return; if (sel === null) { const on = G.t.map((v, i) => v ? i : -1).filter(i => i >= 0); if (on.length === 1) return; STDG.toast('먼저 수를 고르세요'); return; } op = op === o ? null : o; G.tip = null; draw(); }
+  function opClick(o) { if (G.done) return; if (sel === null) { const on = G.t.map((v, i) => v ? i : -1).filter(i => i >= 0); if (on.length === 1) return; STDG.toast('먼저 수를 고르세요'); STDG.fx.bad($('ops').querySelector('[data-o="' + o + '"]')); return; } op = op === o ? null : o; G.tip = null; STDG.fx.tap(); draw(); }
   const acts = {
-    undo() { const h = G.hist.pop(); if (!h) return; G.t = h.t; G.steps = h.steps; sel = op = null; G.tip = null; note(''); draw(); },
+    undo() {
+      const h = G.hist.pop(); if (!h) return; const before = G.t; G.t = h.t; G.steps = h.steps; sel = op = null; G.tip = null; note(''); draw();
+      STDG.fx.tap(); G.t.forEach((v, i) => { if (v !== before[i]) STDG.fx.anim(tileEl(i), 'stdg-bump'); }); // 되돌아온 두 수만 살짝 튄다
+    },
     hint() {
+      G.helped = true; STDG.fx.tap();
       const on = G.t.map((v, i) => v ? i : -1).filter(i => i >= 0), s = on.length > 1 && MN.solve(on.map(i => G.t[i]), G.p.target); G.help++;
       if (!s) { note('지금 남은 수로는 목표 수가 나오지 않아요. 되돌려 보세요.'); G.tip = null; draw(); return; }
       const [a, o, b] = s[0], ia = on.find(i => MN.show(G.t[i]) === MN.show(a)), ib = on.find(i => i !== ia && MN.show(G.t[i]) === MN.show(b)); G.tip = { t: [ia, ib], o }; sel = op = null;
       const r = s[0][3], rest = on.filter(i => i !== ia && i !== ib).map(i => num(G.t[i], 1)).concat(num(r, 1));
       note('먼저 ' + num(a, 1) + ' ' + MN.SIGN[o] + ' ' + num(b, 1) + ' = ' + num(r, 1) + (s.length === 1 ? '. 이것이 목표 수다.' : '. 그러면 남은 ' + rest.join(', ') + '에서 목표 수 ' + G.p.target + '까지 갈 수 있다.')); draw();
     },
-    give() { G.help++; finish(false); },
-    next() { if (G.i + 1 < N) { G.i++; load(); } else end(); },
+    give() { G.help++; G.helped = true; finish(false); },
+    next() { STDG.fx.tap(); if (G.i + 1 < N) { G.i++; load(); } else end(); },
   };
   function finish(ok) {
     G.done = true; G.run = false; if (ok) G.solved++;
+    // 힌트 없이 맞히면 이어진 수가 는다. 셋째부터는 '×3 연속' 이 떠오른다
+    G.streak = ok && !G.helped ? G.streak + 1 : 0;
     note(ok ? '<b class="g">맞았어요.</b>' + (G.p.n > 1 ? ' 다른 풀이도 보세요.' : ' 풀이가 이것 하나뿐인 문제였어요.') : '<b>풀이</b>를 따라가 보세요.');
     const mine = ok ? G.steps.map(s => MN.show(s[3])).join() : '', list = G.p.sols.filter(s => !ok || G.p.n > 1).slice(0, 6);
     $('sols').innerHTML = '<h3>' + (G.p.n > 6 ? '풀이 ' + G.p.n + '가지 가운데 여섯' : '풀이 ' + G.p.n + '가지') + '</h3><ol>' + list.map(s => '<li>' + s.map(stepText).join(', ') + '</li>').join('') + '</ol>'; $('sols').hidden = !list.length; draw();
+    // 맞힌 칸은 초록 바탕이라 떠오르는 글은 목표 수 위에 띄운다 (칸은 제 움직임으로 튄다)
+    if (ok) { if (G.streak >= 3) { STDG.fx.combo(null, G.streak); STDG.fx.float($('goal'), '×' + G.streak + ' 연속'); } else { STDG.fx.good(null); STDG.fx.float($('goal'), '맞았다'); } }
   }
   function end() {
     clearInterval(tick); const clean = G.solved === N && !G.help, sec = Math.round(G.sec), k = key(), rec = clean && (!D.best[k] || sec < D.best[k]); if (rec) D.best[k] = sec;

@@ -402,8 +402,10 @@ function makeStars() {
 
 /* ---------- 상태 ---------- */
 let world, aimX = PC.W / 2, cur = 0, next = 0, cooldown = 0, over = false, best = null;
-let acc = 0, last = 0, fx = [], shake = 0, dangerT = 0, started = false, dropRng = Math.random;
+let acc = 0, last = 0, shake = 0, dangerT = 0, started = false, dropRng = Math.random;
 const COOLDOWN = 0.5;
+const fx = []; // 효과 (조각, 고리, 글). 장면마다 새 배열을 만들지 않고 살아 있는 것만 남긴다
+function prune(a, alive) { let k = 0; for (let i = 0; i < a.length; i++) if (alive(a[i])) a[k++] = a[i]; a.length = k; }
 const WEIGHTS = [30, 26, 21, 14, 9];
 function randTier() {
   let s = WEIGHTS.reduce((a, b) => a + b, 0), x = dropRng() * s;
@@ -414,7 +416,7 @@ function newGame() {
   STDG.hideOverlay();
   world = PC.World();
   dropRng = STDG.rng(STDG.round()); // 떨어뜨릴 천체 차례는 이 판의 씨앗으로 정한다 (같은 씨앗 = 같은 차례)
-  cur = randTier(); next = randTier(); cooldown = 0; over = false; fx = []; shake = 0; dangerT = 0;
+  cur = randTier(); next = randTier(); cooldown = 0; over = false; fx.length = 0; shake = 0; dangerT = 0; chain = 0; lastMergeT = -9; dangerPeak = 0; dangerTick = -1;
   started = false; aimX = PC.W / 2;
   best = STDG.stats().best;
   hud(); drawNext();
@@ -441,7 +443,7 @@ function drawStrip() {
 
 /* ---------- 크기 ---------- */
 let bgGrad = null;
-const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false }; // 기기의 '동작 줄이기' (켜고 끄면 바로 따른다)
 function layout() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   const maxW = Math.min(area.clientWidth || 360, 520);
@@ -458,20 +460,32 @@ function layout() {
   buildSprites(); drawStrip();
 }
 
-/* ---------- 소리 (기본 끔) ---------- */
+/* ---------- 소리 (기본 끔): 사이트 전체 설정(STDG.settings)을 따른다 ---------- */
+// 위 단추와 '하는 법' 아래 공통 단추가 같은 값을 켜고 끈다. 예전에 이 게임에서만 켜 둔 사람은 처음 한 번 전체 설정을 켜 준다
 let audio = null, soundOn = false;
-try { soundOn = localStorage.getItem('stdg:planet-merge:sound') === '1'; } catch (e) {}
+try { if (localStorage.getItem('stdg:planet-merge:sound') === '1') STDG.settings.set('sound', 1); localStorage.removeItem('stdg:planet-merge:sound'); } catch (e) {}
+function readSound() { soundOn = !!STDG.settings.get().sound; }
+function unlockAudio() { // 누르는 손길 안에서 소리 장치를 깨운다 (휴대폰은 그래야 소리가 난다)
+  if (!soundOn) return;
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {}
+}
 function blip(freq, dur, vol, type) {
   if (!soundOn) return;
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
     const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
     o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * 1.5, t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur + .02);
   } catch (e) {}
 }
-function soundLabel() { const b = $('soundBtn'); b.textContent = soundOn ? '🔊' : '🔇'; b.setAttribute('aria-label', soundOn ? '소리 켬' : '소리 끔'); b.title = b.getAttribute('aria-label'); }
+function soundLabel() { readSound(); const b = $('soundBtn'); b.textContent = soundOn ? '🔊' : '🔇'; b.setAttribute('aria-label', soundOn ? '소리 켬' : '소리 끔'); b.setAttribute('aria-pressed', String(soundOn)); b.title = b.getAttribute('aria-label'); }
+function toggleSound() {
+  readSound(); STDG.settings.set('sound', soundOn ? 0 : 1); soundLabel();
+  const row = document.querySelector('details.help .stdg-set'); if (row && STDG.setRow) row.replaceWith(STDG.setRow()); // 공통 단추 글도 맞춘다
+  unlockAudio(); blip(440, .05, .04);
+}
 
 /* ---------- 떨어뜨리기 ---------- */
 function clampAim(x) { const r = T[cur].r; return Math.max(r + 1, Math.min(PC.W - r - 1, x)); }
@@ -480,30 +494,56 @@ function drop() {
   if (!started) { started = true; STDG.start(); }
   const x = clampAim(aimX);
   PC.addBody(world, cur, x, PC.DROP_Y, 0, 60, { a: Math.random() * 6.28 });
-  blip(220, .06, .04, 'triangle');
+  unlockAudio(); STDG.fx.tap(); // 누르는 손길 안에서 두 소리 장치(이 게임, 사이트 공통)를 함께 깨운다
   cur = next; next = randTier(); cooldown = COOLDOWN;
   drawNext();
 }
 
 /* ---------- 효과 ---------- */
+// 연쇄: 앞 합침에서 CHAIN_GAP초 안에 또 합쳐지면 이어진 것으로 센다 (한 번 떨어뜨려 줄줄이 커질 때). 점수는 그대로, 소리와 글만
+const CHAIN_GAP = 0.8;
+let chain = 0, lastMergeT = -9;
 function onEvents() {
+  const calm = RM.matches; // 동작 줄이기: 조각, 고리, 흔들기를 끄고 글은 제자리에서 흐려지기만
   for (const e of world.events) {
+    chain = world.time - lastMergeT < CHAIN_GAP ? chain + 1 : 1; lastMergeT = world.time;
     const col = LOOK[Math.min(e.tier, LOOK.length - 1)].base;
-    const n = 10 + e.tier * 2, R = T[Math.min(e.tier, T.length - 1)].r;
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * (120 + e.tier * 25);
-      fx.push({ k: 'p', x: e.x + Math.cos(a) * R * .6, y: e.y + Math.sin(a) * R * .6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: .45 + Math.random() * .3, col, s: 1.5 + Math.random() * 2.5 });
+    const R = T[Math.min(e.tier, T.length - 1)].r, big = e.type === 'vanish' || e.tier >= 6;
+    if (!calm) {
+      const n = 8 + e.tier * 2;
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * (120 + e.tier * 25);
+        fx.push({ k: 'p', x: e.x + Math.cos(a) * R * .6, y: e.y + Math.sin(a) * R * .6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: .45 + Math.random() * .3, col, s: 1.5 + Math.random() * 2.5 });
+      }
+      fx.push({ k: 'ring', x: e.x, y: e.y, r: R, t: 0, life: big ? .5 : .35, col: big ? '#fbbf24' : '#ffffff', w: big ? 6 : 3 });
     }
-    fx.push({ k: 'ring', x: e.x, y: e.y, r: R, t: 0, life: .35, col: e.type === 'vanish' ? '#fbbf24' : '#ffffff' });
-    fx.push({ k: 'txt', x: e.x, y: e.y - R * .3, t: 0, life: .8, txt: '+' + e.pts });
-    if (e.type === 'merge' && e.tier >= 6) shake = Math.max(shake, 2 + e.tier - 6);
-    if (e.type === 'vanish') { shake = 8; STDG.toast('블랙홀 둘이 사라졌다! +100'); }
+    fx.push({ k: 'txt', x: e.x, y: e.y - R * .3, t: 0, life: big ? 1.1 : .8, txt: '+' + e.pts, big });
+    if (chain >= 2) {
+      fx.push({ k: 'chain', x: e.x, y: e.y - R * .3 - 26, t: 0, life: 1, txt: '연쇄 ×' + chain });
+      STDG.fx.combo(null, chain); // 이어질수록 음이 높아진다
+    } else blip(260 * Math.pow(1.12, e.tier), .12, .06);
+    if (!calm && e.type === 'merge' && e.tier >= 6) shake = Math.max(shake, 2 + e.tier - 6);
+    if (e.type === 'vanish') { if (!calm) shake = 8; STDG.toast('블랙홀 둘이 사라졌다! +100'); }
     if (e.type === 'merge' && e.tier >= 7) STDG.toast(T[e.tier].name + ' 탄생!');
-    blip(260 * Math.pow(1.12, e.tier), .12, .06);
-    if (navigator.vibrate && e.tier >= 5) try { navigator.vibrate(12); } catch (err) {}
+    if (big) { STDG.fx.sfx('ok'); STDG.fx.buzz('ok'); } else if (e.tier >= 4) STDG.fx.buzz('pop');
   }
-  if (world.events.length) hud();
+  if (world.events.length) { hud(); STDG.fx.anim($('score').parentNode, 'stdg-bump'); }
   world.events.length = 0;
+}
+// 아슬아슬: 넘치기 1초 넘게 위험하다가 살아나면 짧게 알린다. 위험한 동안 0.5초마다 똑딱 소리
+let dangerPeak = 0, dangerTick = -1;
+function dangerFx() {
+  if (dangerT > 0) {
+    dangerPeak = Math.max(dangerPeak, dangerT);
+    const tk = Math.floor(dangerT * 2);
+    if (tk !== dangerTick) { dangerTick = tk; blip(330 + tk * 70, .05, .035, 'square'); }
+    return;
+  }
+  if (dangerPeak >= 1 && !over) {
+    fx.push({ k: 'chain', x: PC.W / 2, y: PC.DANGER_Y + 30, t: 0, life: 1.1, txt: '아슬아슬했다' });
+    STDG.fx.sfx('ok');
+  }
+  dangerPeak = 0; dangerTick = -1;
 }
 
 /* ---------- 그리기 ---------- */
@@ -568,8 +608,16 @@ function render(now) {
   for (const f of fx) {
     const p = f.t / f.life;
     if (f.k === 'p') { ctx.globalAlpha = 1 - p; ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(f.x * s, f.y * s, f.s * (1 - p * .5), 0, Math.PI * 2); ctx.fill(); }
-    else if (f.k === 'ring') { ctx.globalAlpha = (1 - p) * .8; ctx.strokeStyle = f.col; ctx.lineWidth = 3 * (1 - p) + .5; ctx.beginPath(); ctx.arc(f.x * s, f.y * s, f.r * s * (1 + p * .8), 0, Math.PI * 2); ctx.stroke(); }
-    else if (f.k === 'txt') { ctx.globalAlpha = 1 - p * p; ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.round(16 + 4 * (1 - p)) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(f.txt, f.x * s, (f.y - p * 40) * s); }
+    else if (f.k === 'ring') { ctx.globalAlpha = (1 - p) * .8; ctx.strokeStyle = f.col; ctx.lineWidth = f.w * (1 - p) + .5; ctx.beginPath(); ctx.arc(f.x * s, f.y * s, f.r * s * (1 + p * .8), 0, Math.PI * 2); ctx.stroke(); }
+    else { // 떠오르는 글: +점수 (큰 합침은 크고 노랗게), 연쇄 ×n, 아슬아슬
+      const rise = RM.matches ? 0 : p * 40, pop = RM.matches ? 0 : Math.max(0, 1 - p * 5); // 처음 0.2 동안 살짝 크게
+      const px = f.k === 'chain' ? 15 : f.big ? 24 : 17;
+      ctx.globalAlpha = 1 - p * p; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+      ctx.font = '800 ' + Math.round(px * (1 + .25 * pop)) + 'px system-ui, sans-serif';
+      const x = Math.max(36, Math.min(PC.W * s - 36, f.x * s)), y = (f.y - rise) * s;
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,12,30,.75)'; ctx.strokeText(f.txt, x, y);
+      ctx.fillStyle = f.k === 'chain' ? '#7dd3fc' : f.big ? '#fde047' : '#fff'; ctx.fillText(f.txt, x, y);
+    }
   }
   ctx.globalAlpha = 1;
 }
@@ -592,11 +640,11 @@ function frame(t) {
       if (dangerT >= 2) { gameOver(); break; }
     }
     if (n === 5) acc = 0;
-    onEvents();
+    onEvents(); dangerFx();
   }
   for (const f of fx) { f.t += el; if (f.k === 'p') { f.x += f.vx * el; f.y += f.vy * el; f.vy += 400 * el; } }
-  fx = fx.filter(f => f.t < f.life);
-  shake = reduceMotion ? 0 : Math.max(0, shake - el * 30);
+  prune(fx, f => f.t < f.life);
+  shake = RM.matches ? 0 : Math.max(0, shake - el * 30);
   if (popAge.size > 400) popAge.clear();
   render(t);
 }
@@ -609,7 +657,7 @@ function gameOver() {
   STDG.finish({ win: false, score: sc, dir: 'high', unit: '점' });
   hud();
   let top = 0; for (const b of world.bodies) top = Math.max(top, b.tier);
-  if (navigator.vibrate) try { navigator.vibrate(80); } catch (e) {}
+  STDG.fx.buzz('bad'); blip(150, .3, .05, 'triangle');
   setTimeout(() => STDG.overlay(isBest ? '새 기록!' : '통이 넘쳤다', `점수 ${sc}\n가장 큰 천체: ${T[top].name}`,
     [{ label: '다시', primary: true, onClick: newGame }, { label: '판 보기' }]), 600);
 }
@@ -630,7 +678,10 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { keys[e.key] = false; });
 setInterval(() => { if (keys.ArrowLeft) aimX = clampAim(aimX) - 6; if (keys.ArrowRight) aimX = clampAim(aimX) + 6; }, 16);
 $('newBtn').onclick = newGame;
-$('soundBtn').onclick = () => { soundOn = !soundOn; try { localStorage.setItem('stdg:planet-merge:sound', soundOn ? '1' : '0'); } catch (e) {} soundLabel(); blip(440, .05, .04); };
+$('soundBtn').onclick = toggleSound;
+// '하는 법' 아래 공통 소리 단추를 누르거나 다른 탭에서 바꾸면 위 단추 그림도 따라간다
+document.querySelector('details.help').addEventListener('click', e => { if (e.target.closest && e.target.closest('.stdg-set')) soundLabel(); });
+window.addEventListener('storage', soundLabel); window.addEventListener('pageshow', soundLabel);
 let rsz; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(layout, 120); });
 document.addEventListener('visibilitychange', () => { last = 0; });
 

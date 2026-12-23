@@ -27,6 +27,8 @@
   .lvbar b { min-width: 96px; text-align: center; font-size: 17px; }
   #cv { border-radius: 10px; }
   .msg { text-align: center; color: var(--muted); font-size: 13px; min-height: 20px; margin-top: 6px; word-break: keep-all; }
+  /* 거의 다 껐다 (남은 최소 2번 이하): 글이 진해진다 */
+  .msg.near { color: var(--ink); font-weight: 700; }
   @media (max-width: 300px) { .lvbar { gap: 6px; } .lvbar b { min-width: 0; word-break: keep-all; line-height: 1.25; } .hud { flex-wrap: wrap; } .hud .stat { flex: 1 1 64px; max-width: none; white-space: normal; word-break: keep-all; } .hud .stat span { display: block; line-height: 1.25; } }
 </style>
 </head>
@@ -139,6 +141,10 @@ const PROG_KEY = 'stdg:lights-off:cleared', BEST_KEY = 'stdg:lights-off:bestMove
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), area = document.getElementById('area'), msgEl = document.getElementById('msg');
 let LV = null, board = null, moves = 0, hist = [], hints = 0, flash = -1, flashT = 0, time = 0, done = false, started = false;
 let colors = {}, size = 0, timerId = 0, lastTick = 0;
+// 손맛: 뒤집힌 칸의 짧은 움직임 (켜진 칸은 커지며 들어오고, 꺼진 칸은 빛이 스러진다). 동작 줄이기면 없다
+const lessMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const FLIP_MS = 220;
+let flips = {}, wave = null, raf = 0;
 
 function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
@@ -154,7 +160,7 @@ function loadLevel(L) {
   L = Math.max(1, Math.min(CORE.LEVELS, L));
   LV = CORE.level(L, STDG.rng);
   lsSet(CUR_KEY, L);
-  board = LV.board.slice(); moves = 0; hist = []; hints = 0; flash = -1; time = 0; done = false; started = false;
+  board = LV.board.slice(); moves = 0; hist = []; hints = 0; flash = -1; time = 0; done = false; started = false; flips = {}; wave = null; lastLeft = LV.min;
   msgEl.textContent = LV.N + '×' + LV.N + ' · 최소 ' + LV.min + '번이면 다 끌 수 있다';
   syncUI(); resize();
 }
@@ -179,21 +185,56 @@ function syncUI() {
   document.getElementById('best').textContent = b ? b + '번' : '-';
   document.getElementById('undoBtn').disabled = !hist.length || done;
   document.getElementById('hintBtn').disabled = done;
+  msgEl.classList.remove('near');
   if (!done && !moves) msgEl.textContent = LV.N + '×' + LV.N + ' · 최소 ' + LV.min + '번이면 다 끌 수 있다';
-  else if (!done) msgEl.textContent = '남은 불 ' + board.filter(x => x).length + '개 · 여기서 최소 ' + CORE.solveMin(LV.N, board).count + '번 더';
+  else if (!done) { const left = CORE.solveMin(LV.N, board).count; msgEl.textContent = '남은 불 ' + board.filter(x => x).length + '개 · 여기서 최소 ' + left + '번 더'; msgEl.classList.toggle('near', left <= 2); }
 }
+// i 를 눌러 뒤집힌 칸들의 움직임을 건다 (규칙은 CORE.press 그대로, 보이는 것만)
+function flipFx(i) {
+  if (lessMotion()) return;
+  const N = LV.N, r = (i / N) | 0, c = i % N, t0 = performance.now();
+  [i, r > 0 ? i - N : -1, r < N - 1 ? i + N : -1, c > 0 ? i - 1 : -1, c < N - 1 ? i + 1 : -1].forEach(j => { if (j >= 0) flips[j] = t0; });
+  wave = { i, t0 };
+  kick();
+}
+function kick() { if (!raf) raf = requestAnimationFrame(loop); }
+function loop() {
+  raf = 0;
+  const now = performance.now();
+  if (flash >= 0 && now - flashT >= 4000) flash = -1;
+  for (const j in flips) if (now - flips[j] >= FLIP_MS) delete flips[j];
+  if (wave && now - wave.t0 >= 300) wave = null;
+  draw();
+  if (flash >= 0 || wave || Object.keys(flips).length) kick();
+}
+let lastLeft = 0;
+const movesStat = () => document.getElementById('moves').parentNode;
 function tap(i) {
   if (!LV || done) return;
   if (!started) { started = true; STDG.start(); }
-  hist.push({ b: board.slice(), m: moves }); if (hist.length > 500) hist.shift();
+  const again = hist.length && hist[hist.length - 1].i === i;
+  hist.push({ b: board.slice(), m: moves, i }); if (hist.length > 500) hist.shift();
   CORE.press(LV.N, board, i); moves++;
   if (flash === i) flash = -1;
+  STDG.fx.tap(); flipFx(i);
+  after();
+  if (done) return;
+  // 방금 누른 칸을 또 누르면 제자리다: 한 문장으로 알려 준다 (수는 그대로 센다)
+  if (again) { STDG.fx.anim(movesStat(), 'stdg-shake'); msgEl.textContent = '같은 칸을 두 번 누르면 제자리다. 되돌리기는 수를 세지 않는다.'; }
+}
+function undo() {
+  if (!LV || done || !hist.length) return;
+  const h = hist.pop(); board = h.b; moves = h.m;
+  STDG.fx.tap(); if (h.i != null) flipFx(h.i);
   after();
 }
-function undo() { if (!LV || done || !hist.length) return; const h = hist.pop(); board = h.b; moves = h.m; after(); }
 function after() {
   syncUI(); draw();
-  if (board.every(x => !x)) win();
+  if (board.every(x => !x)) { win(); return; }
+  // 거의 다: 남은 최소가 1번이 되면 한 번 튀긴다
+  const left = CORE.solveMin(LV.N, board).count;
+  if (left === 1 && lastLeft > 1) STDG.fx.pop(movesStat());
+  lastLeft = left;
 }
 function stars() { return Math.max(1, (moves <= LV.min ? 3 : moves <= LV.min + Math.ceil(LV.min / 2) ? 2 : 1)); }
 function win() {
@@ -216,12 +257,12 @@ function hint() {
   if (!s || !s.count) return;
   const cells = []; s.x.forEach((v, i) => { if (v) cells.push(i); });
   flash = cells[Math.floor(Math.random() * cells.length)];
-  hints++; flashT = performance.now();
+  hints++; flashT = performance.now(); STDG.fx.tap();
   const r = Math.floor(flash / LV.N) + 1, c = flash % LV.N + 1;
   msgEl.textContent = '깜빡이는 칸(위에서 ' + r + '줄, 왼쪽에서 ' + c + '칸)을 누르면 남은 최소 수가 ' + s.count + '번에서 ' + (s.count - 1) + '번으로 준다.';
   anim();
 }
-function anim() { draw(); if (flash >= 0 && performance.now() - flashT < 4000) requestAnimationFrame(anim); else { flash = -1; draw(); } }
+function anim() { draw(); kick(); }
 
 function resize() {
   if (!LV) return;
@@ -240,21 +281,35 @@ function draw() {
   if (!LV || !size) return;
   const C = colors, N = LV.N, s = size / N, g = Math.max(3, s * 0.07);
   ctx.globalAlpha = 1; ctx.fillStyle = C.panel; ctx.fillRect(0, 0, size, size);
+  const now = performance.now();
   for (let i = 0; i < N * N; i++) {
     const x = (i % N) * s + g / 2, y = Math.floor(i / N) * s + g / 2, w = s - g;
-    rrect(x, y, w, w, Math.min(10, s * 0.16));
-    if (board[i]) {
-      const grd = ctx.createRadialGradient(x + w / 2, y + w / 2, w * 0.1, x + w / 2, y + w / 2, w * 0.7);
-      grd.addColorStop(0, '#fff6c8'); grd.addColorStop(1, C.c4);
-      ctx.fillStyle = grd; ctx.fill();
-    } else {
+    const lit = () => { const q = ctx.createRadialGradient(x + w / 2, y + w / 2, w * 0.1, x + w / 2, y + w / 2, w * 0.7); q.addColorStop(0, '#fff6c8'); q.addColorStop(1, C.c4); return q; };
+    const ft = flips[i] != null ? Math.min(1, (now - flips[i]) / FLIP_MS) : 1;
+    if (ft < 1) {
+      // 뒤집히는 중: 꺼진 바탕 위에 켜진 칸이 커지며 들어오거나(켜짐) 빛이 스러진다(꺼짐)
+      rrect(x, y, w, w, Math.min(10, s * 0.16));
       ctx.fillStyle = C.ink; ctx.globalAlpha = 0.12; ctx.fill(); ctx.globalAlpha = 1;
+      const k = board[i] ? 0.7 + 0.3 * (1 - (1 - ft) * (1 - ft)) : 1, ww = w * k, xx = x + (w - ww) / 2, yy = y + (w - ww) / 2;
+      ctx.globalAlpha = board[i] ? 1 : 1 - ft;
+      rrect(xx, yy, ww, ww, Math.min(10, s * 0.16) * k); ctx.fillStyle = lit(); ctx.fill(); ctx.globalAlpha = 1;
+      rrect(x, y, w, w, Math.min(10, s * 0.16));
+    } else {
+      rrect(x, y, w, w, Math.min(10, s * 0.16));
+      if (board[i]) { ctx.fillStyle = lit(); ctx.fill(); }
+      else { ctx.fillStyle = C.ink; ctx.globalAlpha = 0.12; ctx.fill(); ctx.globalAlpha = 1; }
     }
     if (i === flash) {
       const ph = (performance.now() - flashT) / 250;
       ctx.lineWidth = 4; ctx.strokeStyle = C.accent; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(ph * Math.PI);
       ctx.stroke(); ctx.globalAlpha = 1;
     }
+  }
+  // 누른 칸에서 퍼지는 원
+  if (wave) {
+    const k = Math.min(1, (now - wave.t0) / 300), cx = (wave.i % N + 0.5) * s, cy = (Math.floor(wave.i / N) + 0.5) * s;
+    ctx.save(); ctx.globalAlpha = (1 - k) * 0.6; ctx.strokeStyle = C.accent; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx, cy, s * (0.3 + k * 1.1), 0, 7); ctx.stroke(); ctx.restore();
   }
 }
 cv.addEventListener('pointerdown', e => {
@@ -277,7 +332,7 @@ const kb = STDG.kbGrid(cv, { rows: () => LV ? LV.N : 1, cols: () => LV ? LV.N : 
 document.getElementById('hintBtn').onclick = hint;
 document.getElementById('prevBtn').onclick = () => loadLevel(LV.L - 1);
 document.getElementById('nextBtn').onclick = () => { if (LV.L <= cleared()) loadLevel(LV.L + 1); };
-document.getElementById('newBtn').onclick = () => loadLevel(LV.L);
+document.getElementById('newBtn').onclick = () => { STDG.fx.tap(); loadLevel(LV.L); };
 window.addEventListener('resize', resize);
 if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); draw(); });
 readColors(); startTimer();
