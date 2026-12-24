@@ -7,6 +7,7 @@
 <meta name="claude:search" content="혼자 잡기 체스: 생각하는 퍼즐. 규칙: 움직일 때마다 다른 말을 잡아야 한다. 말 하나만 남기면 성공. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="움직일 때마다 다른 말을 잡아야 한다. 말 하나만 남기면 성공. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/solo-capture/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="혼자 잡기 체스 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"혼자 잡기 체스","description":"움직일 때마다 다른 말을 잡아야 한다. 말 하나만 남기면 성공.","url":"https://airjaejin.github.io/stdgames-web/games/solo-capture/index.html","image":"https://airjaejin.github.io/stdgames-web/games/solo-capture/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -332,7 +334,11 @@ if (typeof module !== 'undefined') module.exports = Solo;
     S.apply(b, m); delete pcs[m[0]]; pcs[m[1]] = el; layer.appendChild(el); dress(el, b.c[m[1]]);
     if (snap) { el.classList.add('still'); setTimeout(function () { el.classList.remove('still'); }, 30); } else void el.offsetWidth;
     place(el, m[1]); last = m; sel = -1; caps = []; hint = null;
-    if (S.count(b) === 1) finish(); ui();
+    /* 손맛: 잡은 말이 튀고 남은 말 수가 튄다. 막히면 되돌리기 단추가 흔들리고, 둘만 남았는데 잡을 수 있으면 알린다 */
+    var left = S.count(b); STDG.fx.pop(el); STDG.fx.anim($('left'), 'stdg-bump');
+    if (left === 1) finish(); ui();
+    if (left > 1 && !S.moves(b).length) STDG.fx.bad($('undoBtn'));
+    else if (left === 2) STDG.fx.float($('left'), '한 번만 더', { small: true });
   }
   function finish() {
     won = true; var d = opt.d, i = opt.i[d], first;
@@ -345,20 +351,20 @@ if (typeof module !== 'undefined') module.exports = Solo;
     var g = gen; setTimeout(function () { if (g === gen && won) STDG.overlay(first ? '성공' : '또 성공', txt, btn); }, 380);
   }
   function again() { undos = hints = 0; counted = false; STDG.start(); reset(); }
-  function undo() { if (!hist.length) return; gen++; var h = hist.pop(); b.c = h.c; last = h.last; sel = -1; caps = []; hint = null; won = false; undos++; STDG.hideOverlay(); drawAll(); ui(); }
+  function undo() { if (!hist.length) return; STDG.fx.back(); gen++; var h = hist.pop(); b.c = h.c; last = h.last; sel = -1; caps = []; hint = null; won = false; undos++; STDG.hideOverlay(); drawAll(); ui(); }
   function askHint() {
     if (won) return; go = go || S.solver(); hints++; sel = -1; caps = []; hint = S.hint(b, go);
-    if (hint) { ui(); return; }
+    if (hint) { STDG.fx.tap(); ui(); return; }
     // 이미 막힌 길이다. 몇 수를 되돌리면 풀리는지 센다
     var k = hist.length, n = 0; while (k > 0) { k--; n++; if (go({ w: b.w, h: b.h, lim: b.lim, c: hist[k].c }).ways > 0) break; }
-    ui(); $('undoBtn').classList.add('call');
+    ui(); $('undoBtn').classList.add('call'); STDG.fx.bad($('undoBtn'));
     $('tip').innerHTML = '<span class="hot">이 길은 이미 막혔다.</span> ' + (n === 1 ? '한 수' : n === 2 ? '두 수' : n === 3 ? '세 수' : n + '수') + ' 되돌려 보자. 거기서는 끝까지 가는 길이 있다.';
   }
 
   /* ---------- 손대기 ---------- */
   function sqAt(e) { var q = $('bd').getBoundingClientRect(), x = Math.floor((e.clientX - q.left) / q.width * b.w), y = Math.floor((e.clientY - q.top) / q.height * b.h); return x < 0 || y < 0 || x >= b.w || y >= b.h ? -1 : y * b.w + x; }
   var drag = null, bd = $('bd');
-  function choose(s) { sel = s; caps = S.reach(b, s); hint = null; ui(); }
+  function choose(s) { sel = s; caps = S.reach(b, s); hint = null; STDG.fx.tap(); ui(); }
   // 키보드: 방향키로 칸을 고르고 Enter 로 말을 고른 뒤, 고리가 뜬 말에서 Enter 로 잡는다
   STDG.kbGrid(bd, { rows: function () { return b.h; }, cols: function () { return b.w; },
     rect: function (r, c) { var w = bd.clientWidth / b.w, h = bd.clientHeight / b.h; return { x: c * w, y: r * h, w: w, h: h }; },
@@ -373,7 +379,7 @@ if (typeof module !== 'undefined') module.exports = Solo;
       var hit = sel >= 0 && s !== sel && caps.indexOf(s) >= 0; drag = { id: e.pointerId, s: s, x: e.clientX, y: e.clientY, on: false, again: sel === s, hit: hit ? [sel, s] : null, el: pcs[s] };
       if (!hit) choose(s); try { bd.setPointerCapture(e.pointerId); } catch (x) { /* 흉내 낸 손가락 */ }
     }
-    else { if (sel >= 0 && MK[s].classList.contains('way')) STDG.toast('빈칸으로는 갈 수 없다. 꼭 다른 말을 잡아야 한다.'); sel = -1; caps = []; ui(); }
+    else { if (sel >= 0 && MK[s].classList.contains('way')) { STDG.toast('빈칸으로는 갈 수 없다. 꼭 다른 말을 잡아야 한다.'); STDG.fx.bad(pcs[sel]); } sel = -1; caps = []; ui(); }
   });
   bd.addEventListener('pointermove', function (e) {
     if (!drag || drag.id !== e.pointerId) return; var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -384,13 +390,13 @@ if (typeof module !== 'undefined') module.exports = Solo;
     if (!drag || drag.id !== e.pointerId) return; var d = drag; drag = null;
     if (!d.on) { if (d.hit) { if (e.type === 'pointerup') play(d.hit); } else if (d.again) { sel = -1; caps = []; ui(); } return; }
     d.el.classList.remove('drag'); var s = e.type === 'pointerup' ? sqAt(e) : -1;
-    if (s >= 0 && s !== d.s && caps.indexOf(s) >= 0) play([d.s, s], true); else place(d.el, d.s);
+    if (s >= 0 && s !== d.s && caps.indexOf(s) >= 0) play([d.s, s], true); else { place(d.el, d.s); if (s >= 0 && s !== d.s) STDG.fx.bad(d.el); /* 잡을 수 없는 칸에 놓았다 */ }
   }
   bd.addEventListener('pointerup', drop); bd.addEventListener('pointercancel', drop);
 
   $('seg').onclick = function (e) { var x = e.target.closest('button'); if (!x || x.dataset.v === opt.d) return; opt.d = x.dataset.v; load(); };
   $('prev').onclick = function () { opt.i[opt.d]--; load(); }; $('next').onclick = function () { opt.i[opt.d]++; load(); };
-  $('undoBtn').onclick = undo; $('hintBtn').onclick = askHint; $('resetBtn').onclick = function () { undos++; reset(); };
+  $('undoBtn').onclick = undo; $('hintBtn').onclick = askHint; $('resetBtn').onclick = function () { undos++; STDG.fx.back(); reset(); };
   // 새 판: 아직 못 푼 다음 판으로 간다
   $('newBtn').onclick = function () {
     var d = opt.d; if (d === 'd') { STDG.toast('오늘의 판은 하루에 하나다.'); return; }

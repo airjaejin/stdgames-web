@@ -7,6 +7,7 @@
 <meta name="claude:search" content="화살표 탈출: 생각하는 퍼즐. 규칙: 막히지 않은 화살표부터 눌러 판 밖으로 내보낸다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="막히지 않은 화살표부터 눌러 판 밖으로 내보낸다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/arrow-escape/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="화살표 탈출 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"화살표 탈출","description":"막히지 않은 화살표부터 눌러 판 밖으로 내보낸다.","url":"https://airjaejin.github.io/stdgames-web/games/arrow-escape/index.html","image":"https://airjaejin.github.io/stdgames-web/games/arrow-escape/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -187,7 +189,7 @@ const $ = id => document.getElementById(id);
 const MAX_LIVES = 3;
 
 let level = 1, N = 5, pieces = [], grid = [], startPieces = [], lives = MAX_LIVES, over = false;
-let exiting = [], bump = null, flash = null, colorsOf = [], hintId = -1, hints = 0;
+let exiting = [], bump = null, flash = null, colorsOf = [], hintId = -1, hints = 0, run = 0; /* run: 부딪히지 않고 이어 내보낸 수 */
 const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function setMsg(t, strong) { const m = $('msg'); m.textContent = t || ''; m.classList.toggle('strong', !!strong); }
 
@@ -209,7 +211,7 @@ function startLevel() {
 }
 function resetBoard() {
   pieces = startPieces.map(p => ({ cells: p.cells.slice(), dir: p.dir }));
-  grid = makeGrid(N, pieces); lives = MAX_LIVES; over = false; exiting = []; bump = null; flash = null; hintId = -1; hints = 0;
+  grid = makeGrid(N, pieces); lives = MAX_LIVES; over = false; exiting = []; bump = null; flash = null; hintId = -1; hints = 0; run = 0;
   setMsg(level === 1 ? '머리 앞이 빈 화살표를 누르면 판 밖으로 나간다.' : '');
   resize(); hud();
 }
@@ -234,6 +236,7 @@ function tap(i) {
     setMsg('부딪혔다. 머리 앞 줄에 붉게 빛나는 화살표가 있어 나갈 수 없다. 목숨 ' + lives + '개 남음.', true);
     bump = { id, t0: now, dir: p.dir }; flash = { id: bl, t0: now };
     hud(); loop();
+    run = 0; STDG.fx.bad($('lives').parentNode); /* 목숨 칸이 흔들린다 */
     if (lives <= 0) {
       over = true;
       STDG.finish({ win: false, score: level - 1, dir: 'high', unit: '단계' });
@@ -252,6 +255,9 @@ function tap(i) {
   setMsg('');
   p.cells.forEach(c2 => { grid[c2] = -1; }); pieces[id] = null;
   hud(); loop();
+  /* 손맛: 부딪히지 않고 이어 내보낼수록 음이 높아진다. 세 개 남으면 남은 수를 알린다 */
+  run++; STDG.fx.combo($('left').parentNode, run, { float: false });
+  if (leftCount() > 0 && leftCount() <= 3) setMsg('남은 화살표 ' + leftCount() + '개', true);
   if (leftCount() === 0) {
     over = true;
     STDG.finish({ win: true, score: level, dir: 'high', unit: '단계' });
@@ -378,17 +384,17 @@ STDG.kbGrid(cv, { rows: () => N, cols: () => N,
   rect: (r, c) => { const { pad, cell } = geom(); return { x: pad + c * cell, y: pad + r * cell, w: cell, h: cell }; },
   act: (r, c) => tap(r * N + c), help: '방향키로 칸을 고르고 Enter 나 Space 로 그 칸의 조각을 내보낸다.' });
 
-$('newBtn').onclick = () => { if (!over) STDG.finish({ win: false, score: level - 1, dir: 'high', unit: '단계' }); newRun(); };
-$('restartBtn').onclick = () => { STDG.start(); resetBoard(); };
+$('newBtn').onclick = () => { STDG.fx.tap(); if (!over) STDG.finish({ win: false, score: level - 1, dir: 'high', unit: '단계' }); newRun(); };
+$('restartBtn').onclick = () => { STDG.fx.back(); STDG.start(); resetBoard(); };
 $('hintBtn').onclick = () => {
   if (over) return;
   // 바로 나갈 수 있는 화살표 가운데, 빼면 다른 화살표를 가장 많이 풀어 주는 것
   let best = -1, bs = -1;
   pieces.forEach((p, k) => { if (!p || blockerOf(N, grid, pieces, k) !== -1) return; const g2 = grid.map(x => x === k ? -1 : x); let sc = 0; pieces.forEach((q, j) => { if (q && j !== k && blockerOf(N, grid, pieces, j) !== -1 && blockerOf(N, g2, pieces, j) === -1) sc++; }); if (sc > bs) { bs = sc; best = k; } });
   if (best < 0) return;
-  hintId = best; hints++;
+  hintId = best; hints++; STDG.fx.tap();
   setMsg('힌트: 점선 화살표는 머리 앞 줄이 비어 있어 바로 나간다.' + (bs > 0 ? ' 빼면 막혀 있던 화살표 ' + bs + '개가 풀린다.' : ''), true);
-  draw();
+  STDG.fx.flash($('msg')); draw();
 };
 
 readColors();

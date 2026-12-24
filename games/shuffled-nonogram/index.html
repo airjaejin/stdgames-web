@@ -7,6 +7,7 @@
 <meta name="claude:search" content="순서 없는 노노그램: 생각하는 퍼즐. 규칙: 줄 끝의 수만큼 이어 칠해 그림을 찾는다. 다만 수의 순서는 알려 주지 않는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="줄 끝의 수만큼 이어 칠해 그림을 찾는다. 다만 수의 순서는 알려 주지 않는다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/shuffled-nonogram/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="순서 없는 노노그램 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"순서 없는 노노그램","description":"줄 끝의 수만큼 이어 칠해 그림을 찾는다. 다만 수의 순서는 알려 주지 않는다.","url":"https://airjaejin.github.io/stdgames-web/games/shuffled-nonogram/index.html","image":"https://airjaejin.github.io/stdgames-web/games/shuffled-nonogram/og.jpg","inLanguage":"ko","genre":"선·그림 논리 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -64,6 +66,7 @@
   #bd .clue .ok { fill: var(--muted); opacity: .55; text-decoration: line-through; }
   #bd .clue.met .num { fill: var(--muted); opacity: .6; text-decoration: none; }
   #bd .clue.met .pill { opacity: .45; }
+  #bd .clue { transform-box: fill-box; transform-origin: center; } /* 줄을 다 맞추면 수 묶음이 제자리에서 튄다 */
   #bd .corner { font-size: 13px; fill: var(--muted); text-anchor: middle; font-weight: 600; }
   #bd .f { fill: var(--fill); display: none; transform-box: fill-box; transform-origin: center; }
   #bd .x { stroke: var(--x); stroke-width: 2; stroke-linecap: round; display: none; fill: none; }
@@ -584,7 +587,7 @@ bd.addEventListener('pointerdown', e => {
   if (!right) stroke.t = setTimeout(() => {
     if (!stroke || stroke.axis) return;
     stroke.to = stroke.from === 2 ? 0 : stroke.from === 1 ? 2 : tool === 1 ? 2 : 1;
-    try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) { /* 떨림이 없는 기기 */ }
+    STDG.fx.buzz('pop'); /* 길게 누름: 사이트 떨림 설정을 따른다 */
     paint();
   }, 380);
   paint();
@@ -602,8 +605,18 @@ bd.addEventListener('pointerup', e => { if (stroke && e.pointerId === stroke.id)
 bd.addEventListener('pointercancel', e => { if (stroke && e.pointerId === stroke.id) endStroke(false); });
 function change(list) {
   const old = list.filter(([q, v]) => !G.fixed.has(q) && G.m[q] !== v).map(([q, v]) => [q, G.m[q], v]); if (!old.length) return paint();
+  const b0 = bitsOf(G.m);
   G.started = true; G.undo.push(old); if (G.undo.length > 300) G.undo.shift(); old.forEach(([q, , v]) => { G.m[q] = v; });
-  G.strokes++; save(); paint(); sync(); tips(); if (solved()) win();
+  G.strokes++; save(); paint(); sync(); tips(); lineFx(b0); if (solved()) win();
+}
+/* 손맛: 칸을 바꾸면 톡, 이번에 수를 다 맞춘 줄이 생기면 그 줄의 수 묶음이 튄다. 남은 줄이 셋 아래면 아래 글을 강조한다 */
+const linesLeft = b => b.rowMet.filter(v => !v).length + b.colMet.filter(v => !v).length;
+function lineFx(b0) {
+  const b1 = bitsOf(G.m), els = [];
+  for (let i = 0; i < V.n; i++) { if (b1.rowMet[i] && !b0.rowMet[i]) els.push($('r' + i)); if (b1.colMet[i] && !b0.colMet[i]) els.push($('c' + i)); }
+  if (!els.length) { STDG.fx.tap(); return; }
+  STDG.fx.pop(els[0]); els.slice(1).forEach(el => STDG.fx.anim(el, 'stdg-bump'));
+  const left = linesLeft(b1); if (left > 0 && left <= 3) STDG.fx.flash($('tip'));
 }
 const want = q => (G.p.sol[Math.floor(q / G.p.n)] >> (q % G.p.n)) & 1;
 const solved = () => G.m.every((v, q) => (v === 1) === !!want(q));
@@ -620,7 +633,7 @@ function doHint() {
   if (G.done) return; clearAll(); const bad = mistakes();
   if (bad.length) return card('', '칠한 칸이나 X표 가운데 맞지 않는 것이 있다. 먼저 그 칸부터 찾는다.', '', [['닫기', clearAll], ['틀린 칸 보기', doCheck, true]]);
   const b = bitsOf(G.m), h = SN.hint(G.p, b.F, b.D); if (!h) return STDG.toast('더 알려 줄 것이 없다');
-  H = h; cur = null; hover = null; over();
+  H = h; cur = null; hover = null; over(); STDG.fx.tap();
   const n = G.p.n, name = (h.row ? '가로 ' : '세로 ') + (h.k + 1) + '번째 줄', clue = h.clue.length ? h.clue.join(' ') : '0';
   const strips = h.show.length ? stripSvg(n, h.show, { fill: h.fill, empty: h.empty }, n === 12 ? 11 : n === 10 ? 12 : 14) : '';
   card(`${name} · 수 <b>${clue}</b>`, h.text, strips, [['닫기', clearAll], ['칸에 표시', () => {
@@ -630,8 +643,8 @@ function doHint() {
 }
 function doCheck() {
   if (G.done) return; clearAll(); const bad = mistakes();
-  if (!bad.length) { STDG.toast(G.m.some((v, q) => v && !G.fixed.has(q)) ? '지금까지 모두 맞다' : '아직 칠한 칸이 없다'); return; }
-  wrong = bad; over(); card('', '틀린 칸이 ' + bad.length + '개 있다. 빨간 테두리를 친 칸이다.', '', [['닫기', clearAll], ['틀린 칸 지우기', () => { clearAll(); change(bad.map(q => [q, 0])); }, true]]);
+  if (!bad.length) { const any = G.m.some((v, q) => v && !G.fixed.has(q)); STDG.toast(any ? '지금까지 모두 맞다' : '아직 칠한 칸이 없다'); if (any) STDG.fx.good($('checkBtn')); else STDG.fx.tap(); return; }
+  wrong = bad; over(); STDG.fx.bad($('over')); /* 틀린 칸 표시가 흔들린다 */ card('', '틀린 칸이 ' + bad.length + '개 있다. 빨간 테두리를 친 칸이다.', '', [['닫기', clearAll], ['틀린 칸 지우기', () => { clearAll(); change(bad.map(q => [q, 0])); }, true]]);
 }
 
 /* ---------- 판 열기, 저장 ---------- */
@@ -658,6 +671,7 @@ function tips() {
   if (seen < 4) s = '칸을 누르거나 끌면 칠해진다. 길게 누르면 X표가 된다.';
   else if (G.given.length && G.strokes < 6) s = '동그라미 친 칸은 처음부터 알려 준 칸이다.';
   else if (seen < 14) s = '수를 다 맞춘 줄은 흐려지고, 남은 칸에 점이 찍힌다.';
+  const left = G.strokes ? linesLeft(bitsOf(G.m)) : 0; if (left > 0 && left <= 3) s = (G.i + 1) + '번째 그림 · 남은 줄 ' + left + '개'; /* 거의 다 됐다 */
   if (G.strokes && seen < 14) lsSet('tips', seen + 1);
   t.textContent = s;
 }
@@ -701,8 +715,8 @@ function closeBook() { bookEl.hidden = true; document.documentElement.style.over
 
 /* ---------- 단추와 글쇠 ---------- */
 document.querySelectorAll('#mode button').forEach(b => { b.onclick = () => { const r = b.dataset.k; if (r === G.rule) return; open(doneMap(r)[G.pic.name] === undefined ? G.i : nextPic(G.i, r), r); }; });
-document.querySelectorAll('#tool button').forEach(b => { b.onclick = () => { tool = +b.dataset.k; sync(); }; });
-function undo() { if (G.done || !G.undo.length) return; clearAll(); G.undo.pop().forEach(([q, v]) => { G.m[q] = v; }); save(); paint(); sync(); }
+document.querySelectorAll('#tool button').forEach(b => { b.onclick = () => { tool = +b.dataset.k; STDG.fx.tap(); sync(); }; });
+function undo() { if (G.done || !G.undo.length) return; clearAll(); G.undo.pop().forEach(([q, v]) => { G.m[q] = v; }); STDG.fx.back(); save(); paint(); sync(); tips(); }
 $('undoBtn').onclick = undo; $('hintBtn').onclick = doHint; $('checkBtn').onclick = doCheck; $('bookBtn').onclick = openBook; $('newBtn').onclick = () => open(nextPic(G.i, G.rule), G.rule);
 $('resetBtn').onclick = () => {
   if (!G.m.some((v, q) => v && !G.fixed.has(q))) return STDG.toast('아직 칠한 칸이 없다');

@@ -7,6 +7,7 @@
 <meta name="claude:search" content="거울 뱀 둘: 손 빠르기 아케이드. 규칙: 두 뱀이 거울처럼 함께 움직인다. 둘 다 살아남게 먹이를 먹는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="두 뱀이 거울처럼 함께 움직인다. 둘 다 살아남게 먹이를 먹는다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/twin-snakes/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="거울 뱀 둘 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"거울 뱀 둘","description":"두 뱀이 거울처럼 함께 움직인다. 둘 다 살아남게 먹이를 먹는다.","url":"https://airjaejin.github.io/stdgames-web/games/twin-snakes/index.html","image":"https://airjaejin.github.io/stdgames-web/games/twin-snakes/og.jpg","inLanguage":"ko","genre":"손 빠르기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -162,18 +164,20 @@ function turn(d) {
   if (phase === 'over') return;
   if (phase === 'ready') { phase = 'play'; STDG.start(); acc = 0; }
   else if (phase === 'paused') { phase = 'play'; last = 0; }
-  TS.turn(st, d);
+  if (TS.turn(st, d)) STDG.fx.tap(); /* 받아들인 방향만 톡 */
 }
 const ox = i => i ? TS.HW + GAP : 0;
 function burst(x, y, col, n, sp) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (0.4 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: 0.3 + Math.random() * 0.35, col }); } }
 function handleEvents() {
+  let ate = 0; /* 이번 걸음에 먹은 것 가운데 가장 큰 점수 (두 뱀이 같이 먹어도 소리는 한 번) */
   for (const e of st.events) {
-    if (e.t === 'eat') { const x = ox(e.i) + e.x + 0.5, y = e.y + 0.5; burst(x, y, SC[e.i], 12, 6); texts.push({ s: '+' + e.pts, x, y, t: 0, big: e.pts > 1 }); shake = Math.max(shake, e.pts > 1 ? 0.35 : 0.15); }
+    if (e.t === 'eat') { const x = ox(e.i) + e.x + 0.5, y = e.y + 0.5; burst(x, y, SC[e.i], 12, 6); texts.push({ s: '+' + e.pts, x, y, t: 0, big: e.pts > 1 }); shake = Math.max(shake, e.pts > 1 ? 0.35 : 0.15); ate = Math.max(ate, e.pts); }
     else if (e.t === 'food') rings.push({ x: ox(e.i) + e.x + 0.5, y: e.y + 0.5, t: 0, col: SC[e.i] });
     else if (e.t === 'die') {
       shake = 0.8; phase = 'over';
       e.who.forEach((w, i) => { if (w) { const h = st.snakes[i].body[0]; burst(ox(i) + h[0] + 0.5, h[1] + 0.5, SC[i], 24, 9); } });
       const nb = STDG.best(st.score, 'high');
+      if (!nb) { STDG.fx.sfx('bad'); STDG.fx.buzz('bad'); } /* 새 최고면 축하 소리와 진동이 따로 난다 */
       STDG.finish({ win: false, score: st.score, dir: 'high', unit: '점' });
       const name = i => i ? '오른쪽(파랑) 뱀' : '왼쪽(주황) 뱀';
       const why = e.who.map((w, i) => w ? name(i) + '이 ' + (w === 'wall' ? '벽' : '제 몸') + '에 부딪힘' : null).filter(Boolean).join('\n');
@@ -182,12 +186,20 @@ function handleEvents() {
   }
   st.events = [];
   hud();
+  /* 먹으면 점수 칸이 튄다. 짝 보너스(+4)는 더 크게 알린다 */
+  if (ate > 1) STDG.fx.good($('score').parentNode); else if (ate) STDG.fx.pop($('score').parentNode);
 }
 function step(dt) {
   time += dt;
   if (phase === 'play') {
     acc += dt; const iv = TS.interval(st);
-    if (acc >= iv) { acc -= iv; TS.tick(st); handleEvents(); }
+    if (acc >= iv) {
+      acc -= iv;
+      /* 가던 쪽이 벽이나 제 몸이었는데 마지막 걸음에 방향을 틀어 살았다: 살짝 떨린다 */
+      const close = st.queue.length > 0 && !!(TS.deadly(st, 0, st.dir) || TS.deadly(st, 1, st.dir));
+      TS.tick(st); handleEvents();
+      if (close && !st.over) STDG.fx.buzz('pop');
+    }
   }
   for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy = p.vy * 0.92 + 8 * dt; }
   prune(parts, keepPart);

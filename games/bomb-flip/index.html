@@ -7,6 +7,7 @@
 <meta name="claude:search" content="폭탄 뒤집기: 컴퓨터와 두는 판 놀이. 규칙: 끼워 뒤집는 놀이. 다섯 번 뒤집힌 돌은 폭탄이 되고, 터진 자리는 벽이 된다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="끼워 뒤집는 놀이. 다섯 번 뒤집힌 돌은 폭탄이 되고, 터진 자리는 벽이 된다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/bomb-flip/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="폭탄 뒤집기 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"폭탄 뒤집기","description":"끼워 뒤집는 놀이. 다섯 번 뒤집힌 돌은 폭탄이 되고, 터진 자리는 벽이 된다.","url":"https://airjaejin.github.io/stdgames-web/games/bomb-flip/index.html","image":"https://airjaejin.github.io/stdgames-web/games/bomb-flip/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":["SinglePlayer","MultiPlayer"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -453,6 +455,13 @@ if (typeof module !== 'undefined') module.exports = Bomb;
       STDG.toast('펑! 흑 ' + lost[1] + '개, 백 ' + lost[2] + '개가 사라졌습니다');
     } else if (res.newBombs.length) STDG.toast(nm(mover) + ' 폭탄 ' + res.newBombs.length + '개가 생겼습니다');
     else if (st.passed && !st.over) STDG.toast(nm(3 - mover) + '은 둘 곳이 없어 넘깁니다');
+    /* 손맛: 내 수는 내 돌 수 칸이 튀고, 폭탄이 생기거나 터지면 소리가 다르다. 컴퓨터가 둔 수는 여린 소리만 낸다 */
+    var sEl = $('s' + (mover === 1 ? 'B' : 'W')), boomEl = $('hBoom').parentNode;
+    if (opt.mode === 'cpu' && mover !== opt.side) { STDG.fx.tap(); if (res.blasts.length) STDG.fx.anim(boomEl, 'stdg-bump'); }
+    else if (res.blasts.length) STDG.fx.pop(boomEl);
+    else if (res.newBombs.length) STDG.fx.pop(sEl);
+    else { STDG.fx.tap(); STDG.fx.anim(sEl, 'stdg-bump'); }
+    if (st.passed && !st.over) STDG.fx.flash($('status')); /* 차례가 넘어가지 않았다 */
     var wait = RM.matches ? 60 : res.blasts.length ? FLIP_MS + BLAST_MS : FLIP_MS + 40;
     if (opt.mode === 'mail') { // 둔 수를 적고, 차례가 넘어갔으면 '수 보내기' 창을 연다 (친구가 둘 곳이 없으면 내가 이어 둔다. 끝난 판은 결과 창에서 보낸다)
       mv.push(i);
@@ -484,7 +493,7 @@ if (typeof module !== 'undefined') module.exports = Bomb;
     var nb = false;
     if (win && !mail) nb = STDG.best(my, 'high');
     if (!mail) STDG.finish({ win: win, score: my === null ? undefined : my, dir: 'high', unit: '개' });
-    else if (STDG.mail.done()) STDG.finish({ win: win }); // 링크로 둔 판은 이 기기에서 한 번만 센다
+    else if (STDG.mail.done()) STDG.finish({ win: win, draw: r.winner === 3 }); // 링크로 둔 판은 이 기기에서 한 번만 센다
     updateUI();
     var txt = '흑 ' + r.b + ' : 백 ' + r.w + '\n폭발 ' + st.booms + '번' + (nb ? '\n새 최고 기록!' : '');
     setTimeout(function () {
@@ -500,21 +509,22 @@ if (typeof module !== 'undefined') module.exports = Bomb;
       if (!canTakeBack()) return;
       gen++; anim = null;
       st = hist.pop(); mv.pop(); tip = null; STDG.hideOverlay();
-      STDG.mail.sent(tok(), { turn: st.turn, quiet: true }); M = STDG.mail.now(); updateUI(); return;
+      STDG.mail.sent(tok(), { turn: st.turn, quiet: true }); M = STDG.mail.now(); STDG.fx.back(); updateUI(); return;
     }
     gen++; anim = null;
     var back = 1;
     if (opt.mode === 'cpu') { back = 0; for (var k = hist.length - 1; k >= 0; k--) { back++; if (hist[k].turn === opt.side) break; } if (hist[hist.length - back].turn !== opt.side) return; }
-    st = hist[hist.length - back]; hist.length -= back; ended = false; tip = null; STDG.hideOverlay(); updateUI();
+    st = hist[hist.length - back]; hist.length -= back; ended = false; tip = null; STDG.hideOverlay(); STDG.fx.back(); updateUI();
   }
+  function nope(i) { var rc = cv.getBoundingClientRect(), q = cxy(i); STDG.fx.bad(null, '✗', { at: { x: rc.left + q[0], y: rc.top + q[1] }, small: true }); } /* 둘 수 없는 칸: 그 칸에서 ✗ 가 떠오른다 */
   function cellAt(e) { var rc = cv.getBoundingClientRect(); var c = Math.floor((e.clientX - rc.left) / cell), r = Math.floor((e.clientY - rc.top) / cell); return r < 0 || r >= N || c < 0 || c >= N ? -1 : r * N + c; }
   var onDown; cv.addEventListener('pointerdown', onDown = function (e) {
     e.preventDefault();
     // 뒤집기가 끝나면 터지는 그림이 남아 있어도 바로 둘 수 있다
     if (!humanCanPlay() || (anim && performance.now() - anim.t0 < FLIP_MS)) return;
     var i = cellAt(e); if (i < 0) return;
-    if (st.b[i] === Bomb.WALL) { STDG.toast('벽에는 둘 수 없습니다'); return; }
-    if (!Bomb.flipsFor(st.b, i, st.turn)) { STDG.toast('끼워 뒤집을 수 있는 칸에만 둘 수 있습니다'); return; }
+    if (st.b[i] === Bomb.WALL) { STDG.toast('벽에는 둘 수 없습니다'); nope(i); return; }
+    if (!Bomb.flipsFor(st.b, i, st.turn)) { STDG.toast('끼워 뒤집을 수 있는 칸에만 둘 수 있습니다'); nope(i); return; }
     doMove(i);
   });
   cv.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; var i = cellAt(e); if (i !== hover) { hover = i; draw(); } });
@@ -534,10 +544,10 @@ if (typeof module !== 'undefined') module.exports = Bomb;
     else text = '돌 ' + n + '개를 뒤집고, 상대가 둘 곳은 ' + Bomb.moves(c.b, 3 - me).length + '곳이 된다.';
     return { i: i, why: res.flipped, text: text };
   }
-  $('tipBtn').onclick = function () { if (!humanCanPlay() || anim) return; tip = makeTip(); updateUI(); };
-  $('newBtn').onclick = function () { if (opt.mode === 'mail') M = null; newGame(); }; $('undoBtn').onclick = undo;
+  $('tipBtn').onclick = function () { if (!humanCanPlay() || anim) return; tip = makeTip(); STDG.fx.tap(); updateUI(); STDG.fx.flash($('status')); };
+  $('newBtn').onclick = function () { STDG.fx.tap(); if (opt.mode === 'mail') M = null; newGame(); }; $('undoBtn').onclick = undo;
   $('sendBtn').onclick = function () { STDG.mail.open(); };
-  $('hintBtn').onclick = function () { showHint = !showHint; updateUI(); };
+  $('hintBtn').onclick = function () { showHint = !showHint; STDG.fx.tap(); updateUI(); };
   window.__bf = { get st() { return st; }, opt: opt };
   // 시험이 본다: 둔 수, 둘 수 있는 수, 사람이 둔 것처럼 한 수 두기
   window.__vs = { moves: tok, turn: function () { return st.turn; }, over: function () { return st.over; }, can: humanCanPlay,

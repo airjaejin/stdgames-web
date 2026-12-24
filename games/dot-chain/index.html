@@ -7,6 +7,7 @@
 <meta name="claude:search" content="점 이어 지우기: 생각하는 퍼즐. 규칙: 이웃한 같은 색 점을 선으로 이어 지운다. 정해진 수 안에 목표를 채운다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="이웃한 같은 색 점을 선으로 이어 지운다. 정해진 수 안에 목표를 채운다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/dot-chain/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="점 이어 지우기 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"점 이어 지우기","description":"이웃한 같은 색 점을 선으로 이어 지운다. 정해진 수 안에 목표를 채운다.","url":"https://airjaejin.github.io/stdgames-web/games/dot-chain/index.html","image":"https://airjaejin.github.io/stdgames-web/games/dot-chain/og.jpg","inLanguage":"ko","genre":"타일·카드 맞추기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -165,7 +167,7 @@ function undo() {
   moveLog.pop();
   const log = moveLog; startLevel(true);
   for (const m of log) play(m.path, m.loop);
-  moveLog = log; hud(); draw();
+  moveLog = log; STDG.fx.back(); hud(); draw();
 }
 function play(pth, lp) {
   const r = DC.apply(board, rng, pth, lp);
@@ -205,7 +207,7 @@ function showHint() {
     for (let c = 0; c < DC.K; c++) { const r = search(c); if (r.best.length >= 2 && (!pick || r.best.length > pick.path.length)) pick = { path: r.best, to: -1, why: '목표 색이 이어진 곳이 없다. ' + DC.NAMES[c] + ' ' + r.best.length + '개를 지워 판을 섞는다.' }; }
   }
   if (!pick) return;
-  hintPath = pick.path; hintLoop = pick.to; why = pick.why; hud(); draw();
+  hintPath = pick.path; hintLoop = pick.to; why = pick.why; hud(); draw(); STDG.fx.tap(); STDG.fx.flash($('phase'));
 }
 
 function startLevel(replay) {
@@ -241,7 +243,7 @@ function commit() {
   const pth = path.slice(), lp = loop;
   path = []; loop = false; ptr = null;
   if (pth.length === 1 && !hintPath && !over) why = '같은 색 이웃 점까지 끌어서 잇는다.'; // 눌렀다 뗀 것만으로는 아무 일도 없어서 하는 법을 알려 준다
-  if (pth.length < 2 || !DC.validPath(board, pth)) { hud(); draw(); return; }
+  if (pth.length < 2 || !DC.validPath(board, pth)) { hud(); draw(); if (why && pth.length === 1) STDG.fx.flash($('phase')); return; }
   const prevBoard = board;
   const r = play(pth, lp);
   moveLog.push({ path: pth, loop: lp }); hintPath = null; hintLoop = -1; why = '';
@@ -250,6 +252,11 @@ function commit() {
   board = r.board; busy = true;
   if (r.shuffled) setTimeout(() => STDG.toast('이을 점이 없어 섞었습니다'), 450);
   hud(); loop_();
+  /* 손맛: 목표 색을 지우면 그 목표 위로 지운 수가 떠오르고, 목표 하나를 다 채우면 ✓. 고리는 더 또렷한 소리. 남은 수가 3, 1 이면 '남은 수' 칸이 흔들린다 */
+  const gi = lv.goals.findIndex(g => g.c === r.color), was = gi < 0 ? 0 : need[r.color] + r.cleared.length, gEl = was > 0 ? $('goals').children[gi] : null;
+  const txt = !gEl ? '' : need[r.color] <= 0 ? '✓' : '+' + r.cleared.length;
+  if (lp || txt === '✓') STDG.fx.good(gEl, txt); else STDG.fx.pop(gEl, txt);
+  if ((left === 3 || left === 1) && lv.goals.some(g => need[g.c] > 0)) STDG.fx.anim($('moves').parentNode, 'stdg-shake');
 }
 function afterAnim() {
   anim = null; busy = false; draw();
@@ -259,6 +266,7 @@ function afterAnim() {
 }
 function finish(win) {
   over = true; hud();
+  if (!win) STDG.fx.bad($('moves').parentNode);
   STDG.finish({ win, score: win ? left : 0, dir: 'high', unit: '수' });
   if (win) {
     const p = loadProg();
@@ -374,7 +382,7 @@ area.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (busy || over) return;
   const h = hit(e); if (h.i < 0) return;
-  dragging = true; path = [h.i]; loop = false; loopTo = -1; ptr = [h.x, h.y];
+  dragging = true; path = [h.i]; loop = false; loopTo = -1; ptr = [h.x, h.y]; STDG.fx.tap();
   try { area.setPointerCapture(e.pointerId); } catch (_) {}
   hud(); draw();
 });
@@ -383,6 +391,7 @@ area.addEventListener('pointermove', e => {
   const h = hit(e); ptr = [h.x, h.y];
   const i = h.i, last = path[path.length - 1];
   if (i >= 0 && i !== last) {
+    const n0 = path.length, lp0 = loop;
     if (loop) { if (i === path[path.length - 2]) { loop = false; loopTo = -1; path.pop(); } }
     else if (path.length >= 2 && i === path[path.length - 2]) path.pop();
     else if (DC.adj(last, i) && board[i] === board[path[0]]) {
@@ -390,6 +399,8 @@ area.addEventListener('pointermove', e => {
       if (k < 0) path.push(i);
       else if (k <= path.length - 4) { loop = true; loopTo = i; }
     }
+    /* 손맛: 점을 하나 이을 때마다 음이 오른다. 고리가 닫히면 또렷한 소리, 되짚어 풀면 여린 소리 */
+    if (loop && !lp0) STDG.fx.pop(null); else if (path.length > n0) STDG.fx.combo(null, path.length - 1, { float: false }); else if (path.length < n0) STDG.fx.back();
     hud();
   } else if (loop && i === last) { /* 고리 유지 */ }
   draw();
@@ -411,11 +422,11 @@ const kb = STDG.kbGrid(cv, { rows: () => N, cols: () => N,
   act: (r, c) => { if (dragging) kbSend('pointerup', r, c); else { kbSend('pointerdown', r, c); ptr = null; draw(); } },
   keys: { Escape: () => { if (dragging) area.dispatchEvent(new PointerEvent('pointercancel')); } },
   help: '방향키로 점을 고르고 Enter 로 잇기 시작한다. 방향키로 같은 색 점을 잇고 Enter 로 터뜨린다. Esc 는 그만두기.' });
-$('newBtn').onclick = () => startLevel();
+$('newBtn').onclick = () => { STDG.fx.back(); startLevel(); };
 $('hintBtn').onclick = showHint;
 $('undoBtn').onclick = undo;
-$('prevBtn').onclick = () => { if (L > 1) { L--; startLevel(); } };
-$('nextBtn').onclick = () => { if (L < Math.min(DC.LEVELS, unlocked())) { L++; startLevel(); } };
+$('prevBtn').onclick = () => { if (L > 1) { L--; STDG.fx.tap(); startLevel(); } };
+$('nextBtn').onclick = () => { if (L < Math.min(DC.LEVELS, unlocked())) { L++; STDG.fx.tap(); startLevel(); } };
 
 readColors();
 if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); const f = () => { readColors(); hud(); draw(); }; mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }

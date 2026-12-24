@@ -7,6 +7,7 @@
 <meta name="claude:search" content="식 가로세로: 생각하는 퍼즐. 규칙: 남은 숫자를 빈칸에 놓아 가로 식과 세로 식을 모두 맞춘다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="남은 숫자를 빈칸에 놓아 가로 식과 세로 식을 모두 맞춘다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/cross-math/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="식 가로세로 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"식 가로세로","description":"남은 숫자를 빈칸에 놓아 가로 식과 세로 식을 모두 맞춘다.","url":"https://airjaejin.github.io/stdgames-web/games/cross-math/index.html","image":"https://airjaejin.github.io/stdgames-web/games/cross-math/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -53,8 +55,8 @@
   .dock { position: relative; margin-top: 10px; }
   .guide { margin: 0 0 6px; text-align: center; word-break: keep-all; font-size: 13.5px; color: var(--muted); min-height: 19px; }
   .tray { display: grid; gap: 5px 4px; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; }
-  .tile { height: 42px; border: 1.5px solid var(--accent); border-radius: 10px; background: var(--tile); color: var(--ink); font: inherit; font-weight: 700; font-size: 18px; line-height: 1; padding: 0; cursor: grab; box-shadow: var(--shadow); font-variant-numeric: tabular-nums; touch-action: none; }
-  .tile.sg { border-radius: 21px; font-size: 21px; }
+  .tile { height: 44px; border: 1.5px solid var(--accent); border-radius: 10px; background: var(--tile); color: var(--ink); font: inherit; font-weight: 700; font-size: 18px; line-height: 1; padding: 0; cursor: grab; box-shadow: var(--shadow); font-variant-numeric: tabular-nums; touch-action: none; }
+  .tile.sg { border-radius: 22px; font-size: 21px; }
   .tile.gone { background: none; border: 1.5px dashed var(--line); color: var(--muted); opacity: .55; box-shadow: none; cursor: default; font-weight: 500; }
   .tile.on { background: var(--accent); color: var(--accent-ink); }
   .tile.lift { opacity: .35; }
@@ -65,6 +67,7 @@
   .say.good { border-color: var(--good); } #sayX { display: none; } .walking #sayX { display: block; } .walking .say .two { grid-template-columns: 1.1fr .8fr 1.1fr; } .say .btn { padding: 0 6px; } .say small { font-size: 13px; color: var(--muted); font-weight: 700; margin-right: 6px; }
   .talking .say { display: flex; } .talking .tray, .talking .acts, .talking .guide { visibility: hidden; }
   .toast { width: max-content; max-width: 92vw; text-align: center; }
+  @media (max-height: 760px) { .tile { height: 42px; } } /* 낮은 화면에서 타일을 키우면 11줄 판의 칸이 1px 줄어든다 */
   @media (max-height: 740px) { .topbar { padding: 3px 12px; } .rule { display: none; } .bar { margin-bottom: 5px; } .dock { margin-top: 6px; } .acts { margin-top: 6px; } .acts .btn { min-height: 44px; } .tile { height: 40px; } .tray { row-gap: 4px; } }
   @media (prefers-reduced-motion: reduce) { .won .cell, .strip.pop, .strip.no.pop { animation: none; } .strip { transition: none; } }
 </style>
@@ -354,21 +357,25 @@ function fit() {
 /* ---------- 놓기와 빼기 ---------- */
 function keep() { undo.push(on.slice()); if (undo.length > 200) undo.shift(); }
 function place(k, q) { // 타일 k를 칸 q에. 칸에서 칸으로 옮기면 서로 바꾼다
-  if (isSign(P.tray[k]) !== q >= P.m) { STDG.toast(q >= P.m ? '동그란 칸에는 부호를 놓는다' : '네모난 칸에는 숫자를 놓는다'); return false; }
-  const i = idx(q), from = at(k), old = on[i]; if (from === i) return false; keep(); if (from >= 0) on[from] = old; on[i] = k; sel = null; lastQ = q; changed(); return true;
+  if (isSign(P.tray[k]) !== q >= P.m) { STDG.toast(q >= P.m ? '동그란 칸에는 부호를 놓는다' : '네모난 칸에는 숫자를 놓는다'); STDG.fx.bad(cellEl[q]); return false; }
+  const i = idx(q), from = at(k), old = on[i]; if (from === i) return false; keep(); if (from >= 0) on[from] = old; on[i] = k; sel = null; lastQ = q; STDG.fx.tap(); changed();
+  const rest = tileEl.filter((e, j) => at(j) < 0); if (!won && rest.length === 1 && on.filter(x => x < 0).length === 1) STDG.fx.anim(rest[0], 'stdg-bump'); /* 하나 남았다: 남은 타일이 튄다 */
+  return true;
 }
-function takeBack(i) { keep(); on[i] = -1; sel = null; changed(); }
+function takeBack(i) { keep(); on[i] = -1; sel = null; STDG.fx.back(); changed(); }
 function changed() {
-  quiet(); const v = vals(), now = P.eqs.map(e => CM.state(e, v));
-  now.forEach((s, i) => { if (s && s !== last[i]) { const e = stripEl[i]; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }); last = now; draw(); save();
+  quiet(); const v = vals(), now = P.eqs.map(e => CM.state(e, v)); let fb = 0;
+  now.forEach((s, i) => { if (s && s !== last[i]) { const e = stripEl[i]; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); fb = s < 0 || fb < 0 ? -1 : 1; } }); last = now; draw(); save();
+  /* 손맛: 식이 새로 맞으면 맞은 식이 많을수록 높은 음, 새로 틀리면 낮은 소리와 떨림 (식 띠는 제 움직임으로 튀거나 흔들린다) */
+  if (fb < 0) STDG.fx.bad(null); else if (fb > 0) STDG.fx.combo(null, now.filter(s => s === 1).length, { float: false });
   if (on.includes(-1)) return; if (now.every(s => s === 1)) win(); else STDG.toast(`맞지 않는 식이 ${now.filter(s => s < 0).length}개 있다`);
 }
 function tapCell(q) {
   if (won || curHint && quiet()) return; const i = idx(q);
   if (sel && sel.k !== undefined) { if (!place(sel.k, q)) draw(); return; }
-  if (on[i] >= 0) return takeBack(i); sel = sel && sel.q === q ? null : { q }; draw();
+  if (on[i] >= 0) return takeBack(i); sel = sel && sel.q === q ? null : { q }; STDG.fx.tap(); draw();
 }
-function tapTile(k) { if (won || at(k) >= 0) return; if (sel && sel.q !== undefined) { if (!place(k, sel.q)) draw(); return; } sel = sel && sel.k === k ? null : { k }; draw(); }
+function tapTile(k) { if (won || at(k) >= 0) return; if (sel && sel.q !== undefined) { if (!place(k, sel.q)) draw(); return; } sel = sel && sel.k === k ? null : { k }; STDG.fx.tap(); draw(); }
 
 /* ---------- 끌기 ---------- */
 let drag = null, skipClick = 0, lastQ = -1; // lastQ: 화살표로 움직일 때 떠나는 자리
@@ -399,7 +406,7 @@ function quiet() { if (!curHint && !$('dock').classList.contains('talking')) ret
 function hint() {
   if (won) return; if (mode === 'run' && run.streak > 0 && !hints && !warned) { warned = true; return STDG.toast(`힌트를 쓰면 연속 ${run.streak}판이 끊긴다. 그래도 보려면 한 번 더 누르자`); }
   const h = CM.hint(P, vals()); if (!h) return; hints++; if (mode === 'run' && run.streak) { run.streak = 0; store.set('run', run); bar(); }
-  sel = null; curHint = h; say(h.text, h.t === 'wrong' ? '빼기' : `${CM.show(h.x)} 놓기`); draw(); save();
+  sel = null; curHint = h; say(h.text, h.t === 'wrong' ? '빼기' : `${CM.show(h.x)} 놓기`); STDG.fx.tap(); draw(); save();
 }
 function applyHint() {
   const h = curHint; if (!h) return; const i = idx(h.cell); if (h.t === 'wrong') return takeBack(i);
@@ -429,21 +436,21 @@ function win() {
 }
 
 /* ---------- 단추와 키보드 ---------- */
-$('undoBtn').onclick = () => { if (!undo.length || won) return; on = undo.pop(); sel = null; quiet(); last = P.eqs.map(e => CM.state(e, vals())); draw(); save(); };
-$('clearBtn').onclick = () => { if (won || on.every(k => k < 0)) return; keep(); on = on.map(() => -1); sel = null; changed(); };
+$('undoBtn').onclick = () => { if (!undo.length || won) return; on = undo.pop(); sel = null; quiet(); last = P.eqs.map(e => CM.state(e, vals())); STDG.fx.back(); draw(); save(); };
+$('clearBtn').onclick = () => { if (won || on.every(k => k < 0)) return; keep(); on = on.map(() => -1); sel = null; STDG.fx.back(); changed(); };
 $('hintBtn').onclick = hint; const walking = () => won && walk && walk.k < walk.s.length;
 $('sayNo').onclick = () => { if (!won) { quiet(); return draw(); } if (walking()) { walk.k--; showWalk(); } else openWalk(); };
 $('sayGo').onclick = () => { if (!won) return applyHint(); if (walking()) { walk.k++; showWalk(); } else next(); };
 $('sayX').onclick = () => { walk.k = walk.s.length; showWalk(); };
-$('lvSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.l === mode) return; mode = b.dataset.l; start(); });
-$('newBtn').onclick = () => { if (mode === 'daily' && !won) { on = on.map(() => -1); undo = []; sel = null; quiet(); last = P.eqs.map(() => 0); draw(); save(); return STDG.toast('오늘 판을 처음부터 다시 푼다'); }
+$('lvSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.l === mode) return; mode = b.dataset.l; STDG.fx.tap(); start(); });
+$('newBtn').onclick = () => { STDG.fx.tap(); if (mode === 'daily' && !won) { on = on.map(() => -1); undo = []; sel = null; quiet(); last = P.eqs.map(() => 0); draw(); save(); return STDG.toast('오늘 판을 처음부터 다시 푼다'); }
   if (mode === 'run' && run.n && !won) return STDG.overlay('처음부터 다시 할까?', `지금까지 ${run.n}판을 풀었고, 연속은 ${run.streak}판이다. 다시 하면 쉬움부터 시작한다.`, [{ label: '처음부터', onClick: () => { run = { n: 0, streak: 0 }; store.set('run', run); start(); } }, { label: '이어서 하기', primary: true }]);
   start();
 };
 let typed = '', typeT;
 function typeNum(d) {
   clearTimeout(typeT); typed += d; const left = P.tray.map((v, k) => [String(v), k]).filter(([v, k]) => !isSign(+v) && at(k) < 0), hit = left.find(([v]) => v === typed), more = left.some(([v]) => v !== typed && v.startsWith(typed));
-  const go = () => { typed = ''; if (hit) place(hit[1], sel.q); else STDG.toast('아래에 없는 숫자다'); }; if (!more) go(); else typeT = setTimeout(() => { if (sel && sel.q !== undefined) go(); typed = ''; }, 700);
+  const go = () => { typed = ''; if (hit) place(hit[1], sel.q); else { STDG.toast('아래에 없는 숫자다'); STDG.fx.bad(sel && sel.q !== undefined ? cellEl[sel.q] : null); } }; if (!more) go(); else typeT = setTimeout(() => { if (sel && sel.q !== undefined) go(); typed = ''; }, 700);
 }
 document.addEventListener('keydown', e => {
   if (document.querySelector('.overlay.show')) return; const k = e.key.toLowerCase(); if (won) { if (walking()) { if (k === 'arrowright') $('sayGo').click(); else if (k === 'arrowleft' && walk.k) $('sayNo').click(); } else if (k === 'enter' && $('dock').classList.contains('talking') && e.target.tagName !== 'BUTTON') next(); return; }
@@ -455,7 +462,7 @@ document.addEventListener('keydown', e => {
   }
   if (k === 'h') return hint(); if (k === 'escape') { quiet(); sel = null; return draw(); } if (k === 'enter' && curHint && e.target.tagName !== 'BUTTON') return applyHint();
   if (!sel || sel.q === undefined) return; if (k === 'backspace' || k === 'delete') { if (on[idx(sel.q)] >= 0) { const q = sel.q; takeBack(idx(q)); sel = { q }; draw(); } return; }
-  const sg = { '+': CM.ADD, '-': CM.SUB, '*': CM.MUL, 'x': CM.MUL, '/': CM.DIV }[k]; if (sg) { e.preventDefault(); const t = P.tray.findIndex((v, j) => v === sg && at(j) < 0); if (t < 0) return STDG.toast('아래에 없는 부호다'); return void place(t, sel.q); }
+  const sg = { '+': CM.ADD, '-': CM.SUB, '*': CM.MUL, 'x': CM.MUL, '/': CM.DIV }[k]; if (sg) { e.preventDefault(); const t = P.tray.findIndex((v, j) => v === sg && at(j) < 0); if (t < 0) { STDG.fx.bad(cellEl[sel.q]); return STDG.toast('아래에 없는 부호다'); } return void place(t, sel.q); }
   if (/^[0-9]$/.test(k)) typeNum(k);
 });
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail) b.blur(); });

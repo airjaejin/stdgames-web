@@ -7,6 +7,7 @@
 <meta name="claude:search" content="방 고리: 생각하는 퍼즐. 규칙: 방마다 한 번씩 들르는 고리 하나를 그린다. 숫자는 그 방에서 지나는 칸 수. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="방마다 한 번씩 들르는 고리 하나를 그린다. 숫자는 그 방에서 지나는 칸 수. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/room-loop/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="방 고리 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"방 고리","description":"방마다 한 번씩 들르는 고리 하나를 그린다. 숫자는 그 방에서 지나는 칸 수.","url":"https://airjaejin.github.io/stdgames-web/games/room-loop/index.html","image":"https://airjaejin.github.io/stdgames-web/games/room-loop/og.jpg","inLanguage":"ko","genre":"선·그림 논리 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -417,6 +419,7 @@ function draw() {
 
 // 힌트: 답(만들 때의 고리, 하나뿐임을 확인함)과 견준다. 틀린 선·× 먼저, 없으면 이을 선 하나와 까닭.
 let hintNow = null;
+let seen = 0; /* 손맛: 바로 앞에 들른 방 수 (늘어날 때 튀기고, 모든 방을 들르면 한 번 알린다) */
 function stateKey() { return [...edges].sort().join(' ') + '|' + [...xs].sort().join(' '); }
 function solEdges() {
   const L = puz.loop, out = new Set();
@@ -457,6 +460,7 @@ function hint() {
   hintNow = Object.assign(h, { key: stateKey() });
   const t = $('tip'); t.textContent = h.text; t.className = 'tip ' + (h.bad ? 'bad' : 'hint');
   draw();
+  if (h.bad) STDG.fx.bad(t); else { STDG.fx.tap(); STDG.fx.flash(t); }
 }
 
 function update(tell) {
@@ -466,10 +470,16 @@ function update(tell) {
   let visited = 0;
   for (let g = 0; g < puz.R; g++) if (check.cnt[g] > 0) visited++;
   $('rooms').textContent = visited + '/' + puz.R;
+  if (visited > seen) {
+    if (visited === puz.R && !check.win) { STDG.fx.pop($('rooms')); STDG.fx.flash($('rooms').parentNode); }
+    else STDG.fx.anim($('rooms'), 'stdg-bump');
+  }
+  seen = visited;
+  if (!hintNow && visited === puz.R && !check.closed) $('tip').textContent = '모든 방을 들렀다. 선을 이어 고리 하나로 닫는다.';
   $('solved').textContent = STDG.stats().wins;
   draw();
   if (check.win && !done) win();
-  else if (tell && check.closed && check.reason) STDG.toast(check.reason);
+  else if (tell && check.closed && check.reason) { STDG.toast(check.reason); STDG.fx.bad($('tip')); }
 }
 
 function tipDefault() {
@@ -513,7 +523,7 @@ cv.addEventListener('pointermove', e => {
     const b = Math.abs(dr) >= Math.abs(dc) ? a + Math.sign(dr) * n : a + Math.sign(dc);
     const k = ekey(a, b);
     if (!drag.mode) drag.mode = edges.has(k) ? -1 : 1;
-    if (drag.mode === 1) { edges.add(k); xs.delete(a); xs.delete(b); } else edges.delete(k);
+    if (drag.mode === 1) { if (!edges.has(k)) STDG.fx.tap(); edges.add(k); xs.delete(a); xs.delete(b); } else if (edges.delete(k)) STDG.fx.back(); /* 선 하나마다 소리 (그을 때, 지울 때) */
     drag.cur = b; drag.moved = true;
   }
   update(false);
@@ -524,8 +534,8 @@ function up() {
   if (!d.moved) {
     const v = d.start;
     let has = false; for (const k of edges) { const [a, b] = k.split(',').map(Number); if (a === v || b === v) { has = true; break; } }
-    if (has) STDG.toast('선이 지나는 칸이에요. 선을 지우려면 그 위로 끄세요');
-    else if (xs.has(v)) xs.delete(v); else xs.add(v);
+    if (has) { STDG.toast('선이 지나는 칸이에요. 선을 지우려면 그 위로 끄세요'); STDG.fx.bad(); }
+    else { STDG.fx.tap(); if (xs.has(v)) xs.delete(v); else xs.add(v); }
   }
   const changed = d.before.edges.size !== edges.size || d.before.xs.size !== xs.size ||
     [...edges].some(k => !d.before.edges.has(k)) || [...xs].some(k => !d.before.xs.has(k));
@@ -553,8 +563,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'h' || e.key === 'H') { e.preventDefault(); hint(); }
   else if (e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') { e.preventDefault(); $('undoBtn').click(); }
 });
-$('undoBtn').onclick = () => { if (!done && history.length) { const h = history.pop(); edges = h.edges; xs = h.xs; update(false); } };
-$('clearBtn').onclick = () => { if (!done && (edges.size || xs.size)) { history.push({ edges: new Set(edges), xs: new Set(xs) }); edges = new Set(); xs = new Set(); update(false); } };
+$('undoBtn').onclick = () => { if (!done && history.length) { const h = history.pop(); edges = h.edges; xs = h.xs; STDG.fx.back(); update(false); } };
+$('clearBtn').onclick = () => { if (!done && (edges.size || xs.size)) { history.push({ edges: new Set(edges), xs: new Set(xs) }); edges = new Set(); xs = new Set(); STDG.fx.back(); update(false); } };
 $('sizeSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   size = +b.dataset.n; ls.set('stdg:room-loop:size', size); newGame();

@@ -7,6 +7,7 @@
 <meta name="claude:search" content="목표 수 만들기: 생각 퀴즈. 규칙: 숫자 네 개를 한 번씩 모두 써서 더하고 빼고 곱하고 나눠 목표 수를 만든다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="숫자 네 개를 한 번씩 모두 써서 더하고 빼고 곱하고 나눠 목표 수를 만든다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/make-number/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="목표 수 만들기 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"목표 수 만들기","description":"숫자 네 개를 한 번씩 모두 써서 더하고 빼고 곱하고 나눠 목표 수를 만든다.","url":"https://airjaejin.github.io/stdgames-web/games/make-number/index.html","image":"https://airjaejin.github.io/stdgames-web/games/make-number/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -248,8 +250,9 @@ if (typeof module !== 'undefined') module.exports = MN;
   }
   function end() {
     clearInterval(tick); const clean = G.solved === N && !G.help, sec = Math.round(G.sec), k = key(), rec = clean && (!D.best[k] || sec < D.best[k]); if (rec) D.best[k] = sec;
-    const first = D.level === 3 && (!D.day || D.day.d !== STDG.todaySeed()); if (first) D.day = { d: STDG.todaySeed(), ok: G.solved, s: sec }; save(); STDG.finish({ win: G.solved === N, score: G.solved, dir: 'high', unit: '문제' });
-    STDG.overlay(G.solved + '문제를 풀었어요', '걸린 시간 ' + say2(sec) + (clean ? (rec ? '\n가장 빠른 기록이에요.' : '\n가장 빠른 기록은 ' + say2(D.best[k]) + '입니다.') : '\n힌트와 풀이를 ' + G.help + '번 보았습니다.') + (D.level === 3 ? '\n오늘 문제는 내일 바뀝니다.' : ''), [{ label: '다시', primary: true, onClick: newGame }].concat(D.level < 2 ? [{ label: '더 어렵게', onClick: () => { D.level++; save(); newGame(); } }] : []));
+    const first = D.level === 3 && (!D.day || D.day.d !== STDG.todaySeed()); if (first) D.day = { d: STDG.todaySeed(), ok: G.solved, s: sec }; save(); STDG.finish({ win: G.solved === N, score: clean ? sec : undefined, dir: 'low', unit: '초', secs: sec }); // 기록은 걸린 시간 하나: 힌트·풀이 없이 다 푼 판만 넘긴다 (D.best 와 같은 조건)
+    const lv = ['쉬움', '보통', '어려움', '오늘 문제'][D.level] + (D.level < 3 && D.rule ? '(원래 규칙)' : ''); // 기록은 난이도마다 따로 둔다
+    STDG.overlay(G.solved + '문제를 풀었다', '걸린 시간 ' + say2(sec) + (clean ? (rec ? '\n' + lv + '에서 가장 빠른 기록이다.' : '\n' + lv + '에서 가장 빠른 기록은 ' + say2(D.best[k]) + '다.') : '\n힌트와 풀이를 ' + G.help + '번 보아 시간은 기록에 남지 않는다.') + (D.level === 3 ? '\n오늘 문제는 내일 바뀐다.' : ''), [{ label: '다시', primary: true, onClick: newGame }].concat(D.level < 2 ? [{ label: '더 어렵게', onClick: () => { D.level++; save(); newGame(); } }] : []));
   }
   $('tiles').onclick = e => { const b = e.target.closest('button'); if (b) tile(+b.dataset.t); }; $('ops').onclick = e => { const b = e.target.closest('button'); if (b) opClick(b.dataset.o); };
   $('btns').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) acts[b.dataset.b](); }; $('newBtn').onclick = newGame;
@@ -258,6 +261,8 @@ if (typeof module !== 'undefined') module.exports = MN;
     if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.overlay.show')) return;
     if (/^[1-4]$/.test(e.key)) tile(+e.key - 1); else if ('+-*/'.includes(e.key)) { e.preventDefault(); opClick(e.key); } else if (e.key === 'Backspace') { e.preventDefault(); if (!G.done) acts.undo(); } else if (e.key === 'Enter' && G.done) { e.preventDefault(); acts.next(); } else if (e.key === 'h' && !G.done) acts.hint();
   });
+  // 예전에는 공통 기록에 푼 문제 수(높을수록 좋다)를 넘겼다. 초 기록과 섞이지 않게, 그 잣대로 적힌 값은 한 번만 지운다 (날짜와 판 수는 둔다)
+  try { const o = JSON.parse(localStorage.getItem('stdg:make-number')); if (o && o.unit === '문제') { ['fbest', 'fdir', 'top', 'tdir', 'wb'].forEach(k => delete o[k]); if (Array.isArray(o.recent)) o.recent = o.recent.map(x => ({ t: x && x.t })); o.unit = '초'; o.dir = 'low'; localStorage.setItem('stdg:make-number', JSON.stringify(o)); } } catch (e) { /* 저장이 막힌 브라우저 */ }
   STDG.init('make-number'); newGame(); window.MNUI = { g: () => G, tile, opClick };
 })();
 </script>

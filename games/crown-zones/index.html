@@ -7,6 +7,7 @@
 <meta name="claude:search" content="구역 왕관: 생각하는 퍼즐. 규칙: 가로줄, 세로줄, 색 구역마다 왕관 하나. 왕관끼리 닿지 않는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="가로줄, 세로줄, 색 구역마다 왕관 하나. 왕관끼리 닿지 않는다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/crown-zones/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="구역 왕관 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"구역 왕관","description":"가로줄, 세로줄, 색 구역마다 왕관 하나. 왕관끼리 닿지 않는다.","url":"https://airjaejin.github.io/stdgames-web/games/crown-zones/index.html","image":"https://airjaejin.github.io/stdgames-web/games/crown-zones/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -195,7 +197,7 @@ const ls = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 막힘 */ } },
 };
 let size = +(ls.get('stdg:crown-zones:size') || 7);
-let puz, marks, history, done, cell, dpr, colors, t0, timerId, drag = null, hintCells = null, hints = 0;
+let puz, marks, history, done, cell, dpr, colors, t0, timerId, drag = null, hintCells = null, hints = 0, nearSaid = false;
 
 function readColors() {
   const cs = getComputedStyle(document.documentElement);
@@ -213,7 +215,7 @@ function newGame() {
   if (!p) p = czMake(Math.max(6, size - 1), Math.random, 1500) || czMake(6, Math.random, 5000);
   puz = p;
   marks = new Array(puz.n * puz.n).fill(0); // 0 빈칸, 1 ×, 2 왕관
-  history = []; done = false; hintCells = null; hints = 0; setMsg('');
+  history = []; done = false; hintCells = null; hints = 0; nearSaid = false; setMsg('');
   STDG.start();
   document.querySelectorAll('#sizeSeg button').forEach(b => b.classList.toggle('on', +b.dataset.n === size));
   showBest();
@@ -315,7 +317,7 @@ function hint() {
   for (let i = 0; i < n; i++) { const r = [], c = []; for (let j = 0; j < n; j++) { r.push(i * n + j); c.push(j * n + i); } lines.push([(i + 1) + '번째 가로줄', r], [(i + 1) + '번째 세로줄', c]); }
   for (let g = 0; g < n; g++) { const cs = []; for (let v = 0; v < N; v++) if (reg[v] === g) cs.push(v); lines.push(['이 색 구역', cs]); }
   const crowns = []; for (let v = 0; v < N; v++) if (marks[v] === 2) crowns.push(v);
-  const say = (t, at, area, act) => { history.push(marks.slice()); if (act) act(); hints++; hintCells = { at, area: area || [] }; update(); setMsg('힌트: ' + t, true); checkWin(); };
+  const say = (t, at, area, act) => { history.push(marks.slice()); if (act) act(); hints++; hintCells = { at, area: area || [] }; update(); setMsg('힌트: ' + t, true); STDG.fx.tap(); STDG.fx.flash($('msg')); checkWin(); };
   const wrong = crowns.find(v => !isSol(v));
   if (wrong !== undefined) {
     const other = crowns.find(w => w !== wrong && touch(w, wrong));
@@ -379,6 +381,21 @@ function checkWin() {
     [{ label: '판 보기' }, { label: '다음 판', primary: true, onClick: newGame }]);
 }
 
+/* 손맛: 방금 누른 칸 v 가 무엇이 됐는가에 따라. × 는 여린 소리, 왕관은 '왕관' 칸이 튀고, 규칙을 어긴 왕관은 그 칸에서 까닭이 떠오르며 흔들린다 */
+function feel(v) {
+  if (marks[v] === 1) return STDG.fx.tap();
+  if (marks[v] === 0) return STDG.fx.back();
+  const n = puz.n, R = x => (x / n) | 0, C = x => x % n, el = $('crowns').parentNode, crowns = [];
+  marks.forEach((m, i) => { if (m === 2) crowns.push(i); });
+  const bad = czConflicts(n, puz.reg, crowns);
+  if (bad.has(v)) {
+    const q = cv.getBoundingClientRect(), others = crowns.filter(w => w !== v);
+    const why = others.some(w => R(w) === R(v) || C(w) === C(v)) ? '같은 줄' : others.some(w => puz.reg[w] === puz.reg[v]) ? '같은 구역' : '서로 닿음';
+    return STDG.fx.bad(el, why, { at: { x: q.left + (C(v) + .5) * cell, y: q.top + R(v) * cell }, small: true }); /* 칸 위쪽 가장자리에서 떠올라 왕관을 가리지 않는다 */
+  }
+  if (!bad.size && crowns.length === n - 1 && !nearSaid) { nearSaid = true; return STDG.fx.pop(el, '하나 남았다'); } /* 판마다 한 번 */
+  STDG.fx.pop(el);
+}
 function cellAt(e) {
   const rect = cv.getBoundingClientRect();
   const c = Math.floor((e.clientX - rect.left) / cell), r = Math.floor((e.clientY - rect.top) / cell);
@@ -404,8 +421,10 @@ function up() {
   if (!drag) return;
   const d = drag; drag = null;
   if (!d.moved) marks[d.start] = (marks[d.start] + 1) % 3;
-  if (marks.some((m, i) => m !== d.before[i])) { history.push(d.before); hintCells = null; setMsg(''); }
+  const ch = marks.some((m, i) => m !== d.before[i]);
+  if (ch) { history.push(d.before); hintCells = null; setMsg(''); }
   update();
+  if (ch) { if (d.moved) STDG.fx.tap(); else feel(d.start); } /* 끌어서 친 × 는 한 번만 소리 낸다 */
   checkWin();
 }
 cv.addEventListener('pointerup', up);
@@ -418,17 +437,17 @@ STDG.kbGrid(cv, { rows: () => puz.n, cols: () => puz.n,
     const v = r * puz.n + c, before = marks.slice();
     marks[v] = (marks[v] + 1) % 3;
     history.push(before); hintCells = null; setMsg('');
-    update(); checkWin();
+    update(); feel(v); checkWin();
   },
   help: '방향키로 칸을 고르고 Enter 나 Space 를 누를 때마다 빈칸, ×, 왕관으로 바뀐다.' });
 
-$('newBtn').onclick = newGame;
-$('undoBtn').onclick = () => { if (!done && history.length) { marks = history.pop(); hintCells = null; setMsg(''); update(); } };
+$('newBtn').onclick = () => { STDG.fx.tap(); newGame(); };
+$('undoBtn').onclick = () => { if (!done && history.length) { marks = history.pop(); hintCells = null; setMsg(''); STDG.fx.back(); update(); } };
 $('hintBtn').onclick = hint;
-$('clearBtn').onclick = () => { if (!done && marks.some(m => m)) { history.push(marks.slice()); marks.fill(0); update(); } };
+$('clearBtn').onclick = () => { if (!done && marks.some(m => m)) { history.push(marks.slice()); marks.fill(0); STDG.fx.back(); update(); } };
 $('sizeSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  size = +b.dataset.n; ls.set('stdg:crown-zones:size', size); newGame();
+  size = +b.dataset.n; ls.set('stdg:crown-zones:size', size); STDG.fx.tap(); newGame();
 });
 window.addEventListener('resize', () => { if (puz) resize(); });
 if (window.matchMedia) {

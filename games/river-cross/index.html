@@ -7,6 +7,7 @@
 <meta name="claude:search" content="강 건너기: 생각하는 퍼즐. 규칙: 배에 태울 수 있는 만큼 태워, 탈 없이 모두 강을 건넌다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="배에 태울 수 있는 만큼 태워, 탈 없이 모두 강을 건넌다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/river-cross/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="강 건너기 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"강 건너기","description":"배에 태울 수 있는 만큼 태워, 탈 없이 모두 강을 건넌다.","url":"https://airjaejin.github.io/stdgames-web/games/river-cross/index.html","image":"https://airjaejin.github.io/stdgames-web/games/river-cross/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -289,7 +291,7 @@ function chip(i, where) {
   if (extra) { const sm = document.createElement('small'); sm.textContent = extra; el.appendChild(sm); }
   if (where !== 'boat' && S.at[i] !== S.side) el.classList.add('dim');
   if (hintSet && hintSet.has(i)) el.classList.add('hl');
-  el.onclick = ev => { ev.stopPropagation(); tapChar(i, where); };
+  el.onclick = ev => { ev.stopPropagation(); tapChar(i, where, el); };
   return el;
 }
 function render() {
@@ -320,22 +322,28 @@ function renderGrid() {
   }
   [...g.children].forEach((b, i) => { b.classList.toggle('solved', !!p[i]); b.classList.toggle('cur', i === pi); });
 }
-function tapChar(i, where) {
+/* 손맛: 타고 내릴 때 누름 소리와 함께 탄 사람이 튄다. 못 타면 누른 사람을(배가 꽉 찼으면 배를) 흔든다 */
+function tapChar(i, where, el) {
   if (done) return;
   if (hintSet && !hintSet.has(i)) { hintSet = null; msg(''); }
-  if (where === 'boat') { aboard = aboard.filter(x => x !== i); render(); return; }
-  if (S.at[i] !== S.side) { STDG.toast(P.bridge ? '등불이 반대쪽에 있어요.' : '배가 반대쪽에 있어요.'); return; }
-  if (aboard.length >= P.cap) { STDG.toast((P.bridge ? '한 번에 ' : '배에는 ') + P.cap + (P.bridge ? '명까지만 건너요.' : '자리뿐이에요.')); return; }
+  if (where === 'boat') { aboard = aboard.filter(x => x !== i); STDG.fx.tap(); render(); return; }
+  if (S.at[i] !== S.side) { STDG.toast(P.bridge ? '등불이 반대쪽에 있어요.' : '배가 반대쪽에 있어요.'); STDG.fx.bad(el); return; }
+  if (aboard.length >= P.cap) { STDG.toast((P.bridge ? '한 번에 ' : '배에는 ') + P.cap + (P.bridge ? '명까지만 건너요.' : '자리뿐이에요.')); STDG.fx.bad($('boat')); return; }
   aboard.push(i); render();
+  STDG.fx.tap(); STDG.fx.anim($('boat').children[aboard.length - 1], 'stdg-bump');
 }
 function cross() {
   if (done) return;
   const r = RC.cross(P, S, aboard);
-  if (r.err) { STDG.toast(r.err); msg(r.err); return; }
+  if (r.err) { STDG.toast(r.err); msg(r.err); STDG.fx.bad($('boat')); return; }
   hist.push({ S, aboard: aboard.slice() });
   S = r.s; msg(''); hintSet = null;
   render();
-  if (RC.won(P, S)) win();
+  STDG.fx.pop($('moves'));
+  if (RC.won(P, S)) return win();
+  /* 거의 다 됐다: 남은 모두를 한 번에 태워 건널 수 있으면 알린다 */
+  const rest = S.at.map((v, i) => v === 1 ? -1 : i).filter(i => i >= 0);
+  if (S.side === 0 && rest.length <= P.cap) { const z = RC.cross(P, S, rest); if (z.s && RC.won(P, z.s)) { msg('한 번만 더 건너면 모두 도착한다.', 'hint'); STDG.fx.flash($('msg')); } }
 }
 function win() {
   done = true;
@@ -352,7 +360,7 @@ function win() {
 }
 function undo() {
   if (!hist.length) return;
-  const h = hist.pop(); S = h.S; aboard = h.aboard; done = false; hintSet = null; msg(''); render();
+  const h = hist.pop(); S = h.S; aboard = h.aboard; done = false; hintSet = null; msg(''); render(); STDG.fx.back();
 }
 // 힌트: 지금 상태에서 가장 짧은 풀이의 다음 건넘을 보여 준다
 function nameList(ids) { return ids.map(i => P.chars[i].n).join(', '); }
@@ -362,12 +370,14 @@ function hint() {
   if (!r || !r.path.length) {
     hintSet = null; render();
     msg(P.timeLimit ? '지금부터는 ' + P.timeLimit + '분 안에 끝낼 수 없다. 되돌리기로 돌아간다.' : '여기서는 끝낼 길이 없다. 되돌리기로 돌아간다.', 'hint');
+    STDG.fx.bad($('msg')); STDG.fx.anim($('undoBtn'), 'stdg-bump');
     return;
   }
   const next = r.path[0], off = aboard.filter(i => !next.includes(i));
   hintSet = new Set(next); render();
   const rest = P.timeLimit ? '모두 ' + r.time + '분에 건넌다' : '남은 ' + r.crossings + '번 만에 모두 건넌다';
   msg((off.length ? nameList(off) + ' 내리고 ' : '') + nameList(next) + ' 태워 건너면 ' + rest + '.', 'hint');
+  STDG.fx.tap(); STDG.fx.flash($('msg'));
 }
 $('boat').onclick = cross;
 $('crossBtn').onclick = cross;

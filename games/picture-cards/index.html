@@ -7,6 +7,7 @@
 <meta name="claude:search" content="조각 그림 카드: 생각하는 퍼즐. 규칙: 카드 자리를 맞바꿔 그림을 맞춘다. 맞게 붙은 카드는 한 덩어리로 움직인다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="카드 자리를 맞바꿔 그림을 맞춘다. 맞게 붙은 카드는 한 덩어리로 움직인다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/picture-cards/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="조각 그림 카드 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"조각 그림 카드","description":"카드 자리를 맞바꿔 그림을 맞춘다. 맞게 붙은 카드는 한 덩어리로 움직인다.","url":"https://airjaejin.github.io/stdgames-web/games/picture-cards/index.html","image":"https://airjaejin.github.io/stdgames-web/games/picture-cards/og.jpg","inLanguage":"ko","genre":"타일·카드 맞추기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -2120,6 +2122,7 @@ let phase = 'idle';      // paint(그리는 중) → show(완성 그림 보여 �
 let job = 0;             // 그리던 일을 그만두게 하는 번호
 let anim = null, fx = [], drag = null, pickSet = null, pickAt = -1, cur = -1, hintNow = null, peek = 0, peekTo = 0, timer = 0, botRun = null;
 let pic = document.createElement('canvas'); // 완성 그림 한 장. 카드마다 이 그림에서 제 조각을 오려 쓴다
+let joins = 0; /* 손맛: 이어서 붙인 횟수 (붙일 때마다 음이 오른다). 안 붙은 움직임·되돌리기·힌트에 0으로 */
 
 const seedOf = key => { const a = SEEDS[key]; return a[Math.floor(Math.random() * a.length)]; };
 function nextScene() {
@@ -2146,7 +2149,7 @@ function openTab(tab) {
 function newGame(o) { begin(makeGame((o && o.tab) || (G ? G.tab : 'easy'), o), 'new'); }
 
 function begin(g, how) {
-  G = g; job++; clearTimeout(timer); anim = null; fx = []; drag = null; pickSet = null; pickAt = cur = -1; hintNow = null; peek = peekTo = 0; botRun = null; paths.clear();
+  G = g; job++; joins = 0; clearTimeout(timer); anim = null; fx = []; drag = null; pickSet = null; pickAt = cur = -1; hintNow = null; peek = peekTo = 0; botRun = null; paths.clear();
   $('peekBtn').classList.remove('on'); STDG.hideOverlay(); closeAlbum();
   document.querySelectorAll('#tabs button').forEach(b => { const on = b.dataset.t === g.tab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   phase = 'paint'; layout(); hud(true); say('그림을 그리는 중이다.');
@@ -2339,7 +2342,8 @@ function apply(set, dx, dy, held) {
   G.undo.push({ cells: before, moves: G.moves }); if (G.undo.length > 300) G.undo.shift(); G.cells = m.cells; G.moves++; pickSet = null; pickAt = -1; hintNow = null; drag = null; baseKey = '';
   const fresh = PC.seams(m.cells, G.C).filter(q => !was.has(m.cells[q[0]] * 2 + q[1])), win = PC.done(m.cells), lum = PC.lumps(m.cells, G.C); D.seen = true;
   anim = moveAnim(before, m.cells, still.matches ? 0 : held ? 150 : 210, held); if (held) anim.list.forEach(q => { if (q.top && q.dx === 0 && q.dy === 0) q.top = 0; });
-  anim.after = () => { if (fresh.length) fx.push({ k: 'seam', list: fresh, t0: performance.now(), ms: still.matches ? 200 : 460, set: win ? null : lum.list[lum.id[fresh[0][0]]] }); if (win) won(); };
+  joins = fresh.length ? joins + 1 : 0; const run = joins;
+  anim.after = () => { if (fresh.length) { fx.push({ k: 'seam', list: fresh, t0: performance.now(), ms: still.matches ? 200 : 460, set: win ? null : lum.list[lum.id[fresh[0][0]]] }); STDG.fx.combo(null, run, { float: false }); /* 카드가 닿아 이음매가 반짝일 때 */ } if (win) won(); };
   if (win) phase = 'won'; else {
     const big = fresh.length ? lum.list[lum.id[fresh[0][0]]].length : 0;
     if (fresh.length) say(big + '장이 한 덩어리가 됐다.' + (G.moves < 12 && big < 4 ? ' 이제 함께 움직인다.' : ''), true);
@@ -2347,12 +2351,15 @@ function apply(set, dx, dy, held) {
     else say(G.moves < 4 ? '색과 선이 이어지는 카드끼리 붙여 본다.' : '');
   }
   keep(); hud(); wake();
+  /* 손맛: 놓는 소리. 덩어리를 가르기만 했으면 남은 덩어리 칸을 흔들고, 덩어리가 셋 아래로 줄면 그 칸에 테를 두른다 */
+  if (!fresh.length && tear) STDG.fx.bad($('left').parentNode); else STDG.fx.tap();
+  if (!win && fresh.length && lum.list.length <= 3) STDG.fx.flash($('left').parentNode);
 }
 function undo() {
-  if (phase !== 'play' || !G.undo.length) return; const u = G.undo.pop(), b = G.cells; G.cells = u.cells; G.moves = u.moves; pickSet = null; pickAt = -1; hintNow = null; drag = null; fx = []; baseKey = ''; anim = moveAnim(b, u.cells, still.matches ? 0 : 180); keep(); hud(); say('한 번 되돌렸다.'); wake();
+  if (phase !== 'play' || !G.undo.length) return; joins = 0; STDG.fx.back(); const u = G.undo.pop(), b = G.cells; G.cells = u.cells; G.moves = u.moves; pickSet = null; pickAt = -1; hintNow = null; drag = null; fx = []; baseKey = ''; anim = moveAnim(b, u.cells, still.matches ? 0 : 180); keep(); hud(); say('한 번 되돌렸다.'); wake();
 }
 function hint() {
-  if (phase !== 'play') return; const h = PC.hint(G.cells, G.C, G.R); if (!h) return; pickSet = null; pickAt = -1; setPeek(false); hintNow = Object.assign(h, { t: performance.now() });
+  if (phase !== 'play') return; const h = PC.hint(G.cells, G.C, G.R); if (!h) return; joins = 0; STDG.fx.tap(); STDG.fx.flash($('tip')); pickSet = null; pickAt = -1; setPeek(false); hintNow = Object.assign(h, { t: performance.now() });
   const one = h.set.length === 1; say(h.home ? '화살표 ' + (one ? '카드는' : '덩어리는') + ' 거기가 제자리다.' : '화살표 ' + (one ? '카드는' : '덩어리는') + ' 빛나는 그림 ' + ({ '위': '위쪽', '아래': '아래쪽' }[h.side] || h.side) + '에 이어진다.', true); wake();
 }
 function won() {
@@ -2406,12 +2413,12 @@ area.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 // 눌러서 고르고, 눌러서 놓기
 function tap(p) {
   const lum = PC.lumps(G.cells, G.C), set = lum.list[lum.id[p]];
-  if (!pickSet) { pickSet = set; pickAt = p; if (hintNow && !hintNow.first) hintNow = null; say('옮길 자리를 누르면 서로 바뀐다.', true); wake(); return; }
-  if (p === pickAt) { pickSet = null; pickAt = -1; say(''); wake(); return; } // 같은 카드를 또 누르면 내려놓는다
+  if (!pickSet) { pickSet = set; pickAt = p; STDG.fx.tap(); if (hintNow && !hintNow.first) hintNow = null; say('옮길 자리를 누르면 서로 바뀐다.', true); wake(); return; }
+  if (p === pickAt) { pickSet = null; pickAt = -1; STDG.fx.tap(); say(''); wake(); return; } // 같은 카드를 또 누르면 내려놓는다
   const own = pickSet.includes(p), dx = p % G.C - pickAt % G.C, dy = Math.floor(p / G.C) - Math.floor(pickAt / G.C);
   if (PC.fits(pickSet, G.C, G.R, dx, dy)) return apply(pickSet, dx, dy);
   if (!own && PC.fits(set, G.C, G.R, -dx, -dy)) return apply(set, -dx, -dy);
-  fx.push({ k: 'no', set: pickSet, t0: performance.now(), ms: 500 }); say('덩어리가 판 밖으로 나가서 그 자리에는 못 놓는다.', true); wake();
+  fx.push({ k: 'no', set: pickSet, t0: performance.now(), ms: 500 }); STDG.fx.bad(); say('덩어리가 판 밖으로 나가서 그 자리에는 못 놓는다.', true); wake();
 }
 cv.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];

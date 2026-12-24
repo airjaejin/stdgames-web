@@ -7,6 +7,7 @@
 <meta name="claude:search" content="조건 도미노: 생각하는 퍼즐. 규칙: 도미노를 모두 놓아 색 구역마다 적힌 조건(합, 같음, 다름)을 맞춘다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="도미노를 모두 놓아 색 구역마다 적힌 조건(합, 같음, 다름)을 맞춘다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/domino-zones/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="조건 도미노 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"조건 도미노","description":"도미노를 모두 놓아 색 구역마다 적힌 조건(합, 같음, 다름)을 맞춘다.","url":"https://airjaejin.github.io/stdgames-web/games/domino-zones/index.html","image":"https://airjaejin.github.io/stdgames-web/games/domino-zones/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -84,7 +86,7 @@
   .ring { fill: var(--accent); animation: pulse 1s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: .35; } }
   .controls { margin: 8px 0 12px; }
-  .opt { display: flex; justify-content: center; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); margin: 0 0 4px; min-height: 40px; }
+  .opt { display: flex; justify-content: center; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); margin: 0 0 4px; min-height: 44px; }
   .opt { position: relative; }
   .opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   .opt .box { width: 22px; height: 22px; flex: none; border: 2px solid var(--muted); border-radius: 6px; background: var(--panel); display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
@@ -855,7 +857,7 @@ const play = $('play'), boardEl = $('board'), overEl = $('over'), tagsEl = $('ta
 let diff = 'easy', daily = false, num = 0, pz = null, pre = null;
 let pos = [], rot = [], own = null, hist = [], done = false, hints = 0, elapsed = 0, hintNow = null;
 let cell = 44, hc = 26, slotW = 58, slotH = 56, cols = 6, bx = 0, by = 0, handY = 0;
-let els = [], tagEls = [], drag = null;
+let els = [], tagEls = [], drag = null, zst = [], fullBad = false; /* zst: 구역마다 지금 상태 ('ok' | 'bad' | ''). fullBad: 다 놓았는데 틀린 채인가 */
 
 // ---------- 판 고르기 ----------
 function dayNo() { const d = STDG.todaySeed().split('-').map(Number); return Math.round(Date.UTC(d[0], d[1] - 1, d[2]) / 864e5); }
@@ -872,13 +874,13 @@ function open(i, saved) {
   pz = DZ.make(diff, SEEDS[diff][i]); pre = DZ.prep(pz);
   const D = pz.doms.length;
   pos = new Array(D).fill(null); rot = new Array(D).fill(0); own = new Int8Array(pre.n).fill(-1);
-  hist = []; done = false; hints = 0; elapsed = 0; hintNow = null; drag = null;
+  hist = []; done = false; hints = 0; elapsed = 0; hintNow = null; drag = null; zst = []; fullBad = false;
   if (saved) {
     rot = saved.rot; hints = saved.hints; elapsed = saved.t; done = saved.done;
     saved.pos.forEach((q, k) => { if (q) { pos[k] = { a: q[0], b: q[1] }; own[q[0]] = own[q[1]] = k; } });
   } else STDG.start();
   ls.set('last', { diff, daily });
-  build();
+  build(); fullBad = pos.every(Boolean) && !done;
   if (done) say('다 맞춘 판이다. 새 판을 눌러 이어 가자.'); else tip();
   noHint(); $('time').textContent = fmt(elapsed); save();
 }
@@ -996,9 +998,10 @@ function refresh() {
     } else { const [x, y] = slotXY(i); put(i, x, y, hc / cell); }
     e.classList.toggle('on', !!q); handEl.children[i].classList.toggle('on', !!q);
   });
-  const v = values(); let ok = 0;
+  const v = values(); let ok = 0; zst = [];
   pz.zones.forEach((z, i) => {
-    const st = DZ.zoneState(z, v), t = tagEls[i], w = z.t === 'E' ? '같음' : z.t === 'D' ? '다름' : z.t === '=' ? ' ' + z.n : z.t + z.n;
+    const st = DZ.zoneState(z, v), t = tagEls[i]; zst[i] = st || '';
+    const w = z.t === 'E' ? '같음' : z.t === 'D' ? '다름' : z.t === '=' ? ' ' + z.n : z.t + z.n;
     if (st === 'ok') ok++;
     t.className = 'tag z' + z.col + (st ? ' ' + st : '');
     t.textContent = st === 'ok' ? '✓' + w.trim() : st === 'bad' ? '✗' + w.trim() : (z.t === 'E' || z.t === 'D' ? '' : '합') + w;
@@ -1036,9 +1039,21 @@ function setPos(i, q) {
   pos[i] = q;
   if (q) { own[q.a] = i; own[q.b] = i; }
 }
-function changed() { noHint(); clearMarks(); const ok = refresh(); save(); if (pos.every(Boolean) && ok === pz.zones.length) win(); else tip(); }
+function changed(back) { /* back: 빼기, 되돌리기 */
+  noHint(); clearMarks(); const was = zst, ok = refresh(); save();
+  const full = pos.every(Boolean), won = full && ok === pz.zones.length, wasFb = fullBad; fullBad = full && !won;
+  if (won) win(); else tip();
+  /* 손맛: 조건이 새로 맞으면 그 조건표가 튀고 (맞은 조건이 많을수록 높은 음), 새로 어긋나면 흔들린다. 다 놓았는데 틀리면 안내 줄이 흔들린다 */
+  let up = 0, down = 0;
+  zst.forEach((s, i) => { if (s === (was[i] || '')) return; if (s === 'ok') { up++; STDG.fx.anim(tagEls[i], 'stdg-bump'); } else if (s === 'bad') { down++; STDG.fx.anim(tagEls[i], 'stdg-shake'); } });
+  if (won) return; /* 끝은 끝 화면이 알린다 */
+  if (back) STDG.fx.back();
+  else if (down || (fullBad && !wasFb)) STDG.fx.bad(fullBad ? msgEl : null);
+  else if (up) STDG.fx.combo(null, ok, { float: false });
+  else STDG.fx.tap();
+}
 function tapDomino(i) {
-  if (!pos[i]) { rot[i]++; refresh(); save(); return; }
+  if (!pos[i]) { rot[i]++; refresh(); save(); STDG.fx.tap(); return; }
   // 판 위: 한 번에 90도씩. 세울 자리가 없으면 그 자리에서 앞뒤를 바꾼다
   const q = pos[i], flat = pz.cells[q.b] === pz.cells[q.a] + 1, can = c => c !== undefined && c >= 0 && (own[c] < 0 || own[c] === i), go = [];
   const at = (c, dr, dc) => { const v = pz.cells[c], r = ((v / pz.w) | 0) + dr, k = v % pz.w + dc; return r < 0 || r >= pz.h || k < 0 || k >= pz.w ? -1 : pre.at[r * pz.w + k]; };
@@ -1072,7 +1087,7 @@ play.addEventListener('pointerdown', e => {
   let i = c >= 0 ? own[c] : -1;
   if (i < 0 && y > handY - 4) for (let k = 0; k < pos.length; k++) { const [sx, sy] = slotXY(k); if (!pos[k] && Math.abs(x - sx) <= slotW / 2 && Math.abs(y - sy) <= slotH / 2 + 1) i = k; }
   if (i < 0) {
-    if (c >= 0 && !done) { clearMarks(); noHint(); const z = pz.zone[c]; if (z >= 0) { overEl.innerHTML = ring(pz.zones[z].cells); say('{z' + z + '} 구역은 ' + DZ.zoneText(pz.zones[z]) + '.', 'hint'); } else say('점선 칸에는 조건이 없다. 아무 눈이나 된다.', 'hint'); }
+    if (c >= 0 && !done) { clearMarks(); noHint(); const z = pz.zone[c]; if (z >= 0) { overEl.innerHTML = ring(pz.zones[z].cells); say('{z' + z + '} 구역은 ' + DZ.zoneText(pz.zones[z]) + '.', 'hint'); } else say('점선 칸에는 조건이 없다. 아무 눈이나 된다.', 'hint'); STDG.fx.tap(); }
     return;
   }
   if (done) return;
@@ -1112,7 +1127,7 @@ function drop(e, cancel) {
   } else if (q) {
     // 판 가까이면 제자리로, 멀리 끌어냈으면 손으로
     const near = pz.cells.some((_, c) => Math.hypot(X(c) + cell / 2 - d.cx, Y(c) + cell / 2 - d.cy) < cell * 0.9);
-    if (near) { refresh(); tip(); } else { snap(); setPos(i, null); changed(); }
+    if (near) { refresh(); tip(); } else { snap(); setPos(i, null); changed(true); }
   } else refresh();
 }
 play.addEventListener('pointerup', e => drop(e, false));
@@ -1135,7 +1150,7 @@ function hint() {
     if (n.dead !== undefined) { const x = X(n.dead) + cell / 2, y = Y(n.dead) + cell / 2, r = cell * 0.2; s += '<path class="dead" d="M' + (x - r) + ' ' + (y - r) + 'l' + 2 * r + ' ' + 2 * r + 'M' + (x + r) + ' ' + (y - r) + 'l' + -2 * r + ' ' + 2 * r + '"/>'; }
     overEl.innerHTML = s;
     n.doms.forEach(i => els[i].classList.add(n.put ? 'mark' : 'wrong'));
-    say(n.text, 'hint'); noHint();
+    say(n.text, 'hint'); noHint(); STDG.fx.tap(); STDG.fx.flash(msgEl);
     return;
   }
   const h = DZ.hint(pz, pos.map((q, d) => q && { d, a: q.a, b: q.b, x: faceA(d), y: faceB(d) }).filter(Boolean));
@@ -1143,7 +1158,7 @@ function hint() {
   hints++; hintNow = h;
   overEl.innerHTML = (h.zones.length ? ring(z2cells(h.zones)) : '') + h.cells.map(spot).join('');
   h.doms.forEach(i => els[i].classList.add('mark'));
-  say(h.text, 'hint'); $('hintBtn').textContent = h.next ? '더 보기' : '힌트'; save();
+  say(h.text, 'hint'); $('hintBtn').textContent = h.next ? '더 보기' : '힌트'; save(); STDG.fx.tap(); STDG.fx.flash(msgEl);
 }
 
 // ---------- 끝 ----------
@@ -1164,17 +1179,17 @@ function win() {
 }
 
 // ---------- 단추와 열쇠 ----------
-$('newBtn').onclick = () => { daily = false; load(true); };
-$('todayBtn').onclick = () => { daily = !daily; load(false); };
-$('diffSeg').onclick = e => { const b = e.target.closest('button'); if (!b || (b.dataset.d === diff)) return; diff = b.dataset.d; load(false); };
+$('newBtn').onclick = () => { STDG.fx.tap(); daily = false; load(true); };
+$('todayBtn').onclick = () => { STDG.fx.tap(); daily = !daily; load(false); };
+$('diffSeg').onclick = e => { const b = e.target.closest('button'); if (!b || (b.dataset.d === diff)) return; diff = b.dataset.d; STDG.fx.tap(); load(false); };
 $('undoBtn').onclick = () => {
   const h = hist.pop(); if (!h || done) return;
-  pos.forEach((q, i) => setPos(i, null)); rot = h.rot; h.pos.forEach((q, i) => { if (q) setPos(i, q); }); changed();
+  pos.forEach((q, i) => setPos(i, null)); rot = h.rot; h.pos.forEach((q, i) => { if (q) setPos(i, q); }); changed(true);
 };
-$('clearBtn').onclick = () => { if (done || !pos.some(Boolean)) return; snap(); pos.forEach((q, i) => setPos(i, null)); changed(); };
+$('clearBtn').onclick = () => { if (done || !pos.some(Boolean)) return; snap(); pos.forEach((q, i) => setPos(i, null)); changed(true); };
 $('hintBtn').onclick = hint;
 $('numChk').checked = !!ls.get('digits'); document.body.classList.toggle('digits', $('numChk').checked);
-$('numChk').onchange = e => { ls.set('digits', e.target.checked); document.body.classList.toggle('digits', e.target.checked); };
+$('numChk').onchange = e => { STDG.fx.tap(); ls.set('digits', e.target.checked); document.body.classList.toggle('digits', e.target.checked); };
 document.addEventListener('keydown', e => {
   if (document.querySelector('.overlay.show') || e.altKey) return;
   const k = e.key.toLowerCase();

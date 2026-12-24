@@ -7,6 +7,7 @@
 <meta name="claude:search" content="아홉 판 삼목: 컴퓨터와 두는 판 놀이. 규칙: 내가 둔 칸의 자리가 상대가 둘 판을 정한다. 작은 판 셋을 한 줄로 이기면 승리. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="내가 둔 칸의 자리가 상대가 둘 판을 정한다. 작은 판 셋을 한 줄로 이기면 승리. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/nine-boards/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="아홉 판 삼목 · STDGames">
@@ -16,11 +17,13 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"아홉 판 삼목","description":"내가 둔 칸의 자리가 상대가 둘 판을 정한다. 작은 판 셋을 한 줄로 이기면 승리.","url":"https://airjaejin.github.io/stdgames-web/games/nine-boards/index.html","image":"https://airjaejin.github.io/stdgames-web/games/nine-boards/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":["SinglePlayer","MultiPlayer"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
-  .topbar a, .topbar .icon-btn { height: 40px; }
-  /* 링크로 한 수씩: 제목 아래에 한 줄이 붙어도 맨 위 줄(40px)이 높아지지 않게. 판과 조작 단추가 한 화면에 든다 */
+  /* 맨 위 단추는 44px. 위아래 여백을 줄여 맨 위 줄 높이는 60px(낮은 화면 48px) 그대로다. 판과 조작 단추가 한 화면에 든다 */
+  .topbar { padding-top: 8px; padding-bottom: 8px; }
+  /* 링크로 한 수씩: 제목 아래에 한 줄이 붙어도 맨 위 줄이 높아지지 않게 */
   .topbar.stdg-hasvs h1 { line-height: 24px; } .topbar .rule.stdg-vs { bottom: 5px; }
   :root { --fa: #2b67b1; --ta: #d5e4f6; --fb: #c8640a; --tb: #fbe3c8; --cell: #ffffff; --grid: #cfcabf; --last: #f7dd7d; --go: #1f8a4c; --risk: #cf3b26; --off: #efece5; }
   @media (prefers-color-scheme: dark) { :root { --fa: #6aa6ec; --ta: #22364f; --fb: #f3a85c; --tb: #4a3218; --cell: #262a30; --grid: #454b54; --last: #7a6420; --go: #5fd08d; --risk: #ff8068; --off: #1d2024; } }
@@ -73,7 +76,7 @@
   .controls { margin: 6px 0 8px; } .controls .btn { padding: 0 14px; }
   .rec { text-align: center; font-size: 13px; color: var(--muted); margin: 0; font-variant-numeric: tabular-nums; }
   @media (max-width: 400px) { .opts .seg button { padding: 6px 8px; } }
-  @media (max-height: 720px) { .topbar { padding: 4px 12px; } .rule { margin-bottom: 6px; line-height: 1.4; } .opts { margin-bottom: 4px; } .tip { margin-top: 5px; } }
+  @media (max-height: 720px) { .topbar { padding: 2px 12px; } .rule { margin-bottom: 6px; line-height: 1.4; } .opts { margin-bottom: 4px; } .tip { margin-top: 5px; } }
   @media (prefers-reduced-motion: reduce) { .sm.nudge, #state i { animation: none; } }
   /* 글씨를 크게 키운 좁은 화면: 가로로 넘치지 않게 줄을 바꾸고 줄인다 */
   @media (max-width: 300px) { .opts { flex-wrap: wrap; } .opts .seg { flex-wrap: wrap; max-width: 100%; } .vs { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; height: auto; gap: 2px 4px; } .side { max-width: 100%; white-space: normal; word-break: keep-all; } .side:last-child { margin-left: auto; } #state { order: 3; flex: 1 0 100%; text-align: center; white-space: normal; word-break: keep-all; } }
@@ -395,7 +398,7 @@ if (typeof module !== 'undefined') module.exports = Nine;
     // 상대 고르기: 컴퓨터와 둘 때는 수준과 '둘이서', 둘이 둘 때는 '컴퓨터 · 한 기기 · 링크로' (한 줄에 다 넣으면 폰에서 넘친다)
     var two = mail || opt.lv === 0, seg = $('lvSeg'), had = segTwo !== two && seg.contains(document.activeElement);
     if (segTwo !== two) { segTwo = two; seg.innerHTML = two ? SEG2 : SEG1; }
-    Array.prototype.forEach.call(seg.children, function (b) { b.classList.toggle('on', two ? b.dataset.v === (mail ? 'm' : '0') : +b.dataset.v === opt.lv); });
+    Array.prototype.forEach.call(seg.children, function (b) { var on = two ? b.dataset.v === (mail ? 'm' : '0') : +b.dataset.v === opt.lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     if (had && seg.querySelector('.on')) seg.querySelector('.on').focus();
     $('preBtn').textContent = opt.pre ? '미리 보기 켬' : '미리 보기 끔'; $('preBtn').setAttribute('aria-pressed', opt.pre);
     $('sideA').innerHTML = mark(0) + name(0) + ' <b>' + N.wins(s, 0) + '</b>'; $('sideB').innerHTML = '<b>' + N.wins(s, 1) + '</b> ' + name(1) + mark(1); $('sideA').classList.toggle('on', !s.over && t === 0); $('sideB').classList.toggle('on', !s.over && t === 1);
@@ -449,6 +452,19 @@ if (typeof module !== 'undefined') module.exports = Nine;
       M = STDG.mail.now();
     }
     if (s.over) { finish(); ui(); } else { ui(); next(); }
+    feel(m);
+  }
+  // 손맛: 둔 표시가 튄다. 작은 판을 이기면 큰 표시와 점수 칸이 튀고, 한 판만 더 이기면 큰 줄이 되는 순간에 한 번 알린다. 컴퓨터의 수는 여리게 한다
+  // (작은 판과 칸의 class 는 ui() 가 매번 새로 쓰므로, 그 안의 표시와 점수 칸을 움직인다)
+  function feel(m) {
+    var who = 1 - s.turn, q = (m / 9) | 0, human = mail || opt.lv === 0 || who === 0, side = $(who ? 'sideB' : 'sideA');
+    STDG.fx.anim(CE[m].firstChild, 'stdg-bump');
+    if (s.own[q] !== who) { STDG.fx.tap(); return; }
+    var big = SM[q].querySelector('.big');
+    if (human) STDG.fx.good(big); else { STDG.fx.tap(); STDG.fx.anim(big, 'stdg-bump'); }
+    STDG.fx.anim(side, 'stdg-bump');
+    var near = !s.over && N.LINES.some(function (L) { var n = 0, o = 0; L.forEach(function (k) { if (s.own[k] === who) n++; else if (s.own[k] === -1) o++; }); return L.indexOf(q) >= 0 && n === 2 && o === 1; });
+    if (human && near) STDG.fx.float(side, '한 판 남음', { small: true });
   }
   function next() { if (!s.over && opt.lv && s.turn === 1) think(); }
   var chan = typeof MessageChannel !== 'undefined' ? new MessageChannel() : null, jobs = [];
@@ -457,8 +473,8 @@ if (typeof module !== 'undefined') module.exports = Nine;
   // 생각을 10ms씩 잘라 한다. 화면이 멈추지 않는다.
   function run(o, done) { var g = gen, t0 = performance.now(), it = E.think(N.clone(s), o); (function step() { if (g !== gen) return; var r = E.slice(it, 10); if (r === undefined) soon(step); else done(r, performance.now() - t0); })(); }
   function think() { busy = true; ui(); run(N.LEVELS[opt.lv], function (r) { var g = gen; setTimeout(function () { if (g !== gen) return; busy = false; go(r.move); }, Math.max(0, landAt + 420 - performance.now())); }); }
-  function askHint() { if (!mine() || hinting || mail) return; hinting = true; hints++; hint = null; pre = -1; ui();
-    function tell(r) { hinting = false; hint = { move: r.move, text: N.explain(s, r.move) }; save(); ui(); }
+  function askHint() { if (!mine() || hinting || mail) return; STDG.fx.tap(); hinting = true; hints++; hint = null; pre = -1; ui();
+    function tell(r) { hinting = false; hint = { move: r.move, text: N.explain(s, r.move) }; save(); ui(); STDG.fx.anim(CE[r.move].firstChild, 'stdg-bump'); STDG.fx.flash($('tip')); }
     run({ time: 340 }, function (r) {
       var easy = r.score > N.NEAR ? [] : N.calm(s); if (!easy.length || easy.indexOf(r.move) >= 0) { tell(r); return; }
       // 가장 센 수가 상대에게 작은 판 하나를 내주는 수라면, 값이 비슷한 알기 쉬운 수를 알려 준다
@@ -467,7 +483,7 @@ if (typeof module !== 'undefined') module.exports = Nine;
   }
   function canUndo() { return mail ? my() >= 0 && !s.over && moves.length > 0 && s.turn !== my() : opt.lv === 0 ? moves.length > 0 : moves.length > opt.first; } // 한 수씩: 방금 둔 내 수만 (친구가 답하기 전까지)
   function undo() {
-    if (!canUndo()) return; gen++; busy = hinting = false; hint = null; pre = -1;
+    if (!canUndo()) return; STDG.fx.back(); gen++; busy = hinting = false; hint = null; pre = -1;
     if (mail) { var K = moves.slice(0, -1); s = N.create(0); moves = []; K.forEach(function (m) { go(m, true); }); STDG.hideOverlay(); STDG.mail.sent(toks(), { turn: s.turn + 1, quiet: true }); M = STDG.mail.now(); ui(); return; }
     undos++; do moves.pop(); while (opt.lv && (moves.length + opt.first) % 2); var L = moves; s = N.create(opt.first); moves = []; L.forEach(function (m) { go(m, true); }); STDG.hideOverlay(); save(); ui();
   }
@@ -480,7 +496,7 @@ if (typeof module !== 'undefined') module.exports = Nine;
   function finish() {
     var w = s.winner === 0, lv = opt.lv, btn, line;
     if (mail) { // 한 수씩 판: 이 기기에서 한 번만 세고, 결과를 친구에게 보내거나 새 판을 만든다
-      if (STDG.mail.done()) STDG.finish({ win: s.winner === my() });
+      if (STDG.mail.done()) STDG.finish({ win: s.winner === my(), draw: s.winner === 2 });
       btn = [{ label: '판 보기' }]; if (my() >= 0) btn.push({ label: '결과 보내기', onClick: function () { STDG.mail.open(); } });
       btn.push({ label: '새 판 두기', primary: true, onClick: function () { M = null; fresh(); } });
       var g0 = gen, n = moves.length; setTimeout(function () { if (g0 === gen) STDG.overlay(endTitle(), endWhy() + '\n' + n + '수 만에 끝났다.', btn); }, 750); return;
@@ -500,8 +516,9 @@ if (typeof module !== 'undefined') module.exports = Nine;
   function cellAt(e) { var el = document.elementFromPoint(e.clientX, e.clientY), x = el && el.closest ? el.closest('.c') : null; return x && bd.contains(x) ? +x.dataset.m : -1; }
   function look(m) { var v = m >= 0 && canPut(m) ? m : -1; if (v !== pre) { pre = v; ui(); } }
   function deny(m) {
-    var q = (m / 9) | 0; if (s.must >= 0 && q !== s.must) { STDG.toast(N.WHERE[s.must] + ' 판에만 둘 수 있다.'); var b = SM[s.must]; b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }
-    else if (s.own[q] !== -1) STDG.toast('이미 끝난 판이다.');
+    var q = (m / 9) | 0; if (s.must >= 0 && q !== s.must) { STDG.toast(N.WHERE[s.must] + ' 판에만 둘 수 있다.'); STDG.fx.bad(); var b = SM[s.must]; b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }
+    else if (s.own[q] !== -1) { STDG.toast('이미 끝난 판이다.'); STDG.fx.bad(SM[q].querySelector('.big')); }
+    else if (!canPut(m)) STDG.fx.bad(CE[m].firstChild); /* 이미 표시가 있는 칸 */
   }
   // 키보드: 아홉 판 전체를 9×9 칸으로 보고 방향키로 고른다. Enter 로 둔다
   var kbM = function (r, c) { return ((r / 3 | 0) * 3 + (c / 3 | 0)) * 9 + (r % 3) * 3 + c % 3; };

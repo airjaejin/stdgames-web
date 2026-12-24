@@ -7,6 +7,7 @@
 <meta name="claude:search" content="여우 가두기: 생각하는 퍼즐. 규칙: 칸을 하나씩 막아, 가장자리로 도망가는 여우를 가둔다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="칸을 하나씩 막아, 가장자리로 도망가는 여우를 가둔다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/trap-fox/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="여우 가두기 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"여우 가두기","description":"칸을 하나씩 막아, 가장자리로 도망가는 여우를 가둔다.","url":"https://airjaejin.github.io/stdgames-web/games/trap-fox/index.html","image":"https://airjaejin.github.io/stdgames-web/games/trap-fox/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -234,6 +236,8 @@ if (typeof module !== 'undefined') module.exports = Fox;
   function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} }
   var level = lsGet('level', 1), st, busy = false, gen = 0, hover = -1, foxAnim = null, ended = false, lastBlock = -1, hintCell = -1, hintMsg = '', hints = 0;
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* 손맛: sealed 는 여우가 나갈 길이 다 막혔는가, atEdge 는 여우가 가장자리 칸에 닿았는가 (알림 줄에 쓴다). popT 는 방금 막은 칸이 자라나기 시작한 때 */
+  var sealed = false, atEdge = false, popT = 0, POP_MS = 150;
   var C = {};
   function readColors() { var cs = getComputedStyle(document.documentElement); ['--panel', '--ink', '--line', '--muted', '--accent', '--bad', '--good', '--bg', '--c3', '--warn'].forEach(function (k) { C[k.slice(2)] = cs.getPropertyValue(k).trim(); }); }
   readColors();
@@ -284,8 +288,9 @@ if (typeof module !== 'undefined') module.exports = Fox;
     ctx.clearRect(0, 0, S, H);
     var now = performance.now();
     for (var i = 0; i < NN; i++) {
-      var p = center(i);
-      hexPath(p[0], p[1], R * 0.94);
+      var p = center(i), grow = 1;
+      if (i === lastBlock && popT) { var pk = (now - popT) / POP_MS; if (pk >= 1) popT = 0; else grow = 0.6 + 0.4 * pk * (2 - pk); } /* 방금 막은 칸은 작게 나와 자란다 */
+      hexPath(p[0], p[1], R * 0.94 * grow);
       if (st.wall[i]) { ctx.fillStyle = C.ink; ctx.globalAlpha = 0.72; ctx.fill(); ctx.globalAlpha = 1; }
       else {
         ctx.fillStyle = C.panel; ctx.fill();
@@ -308,7 +313,7 @@ if (typeof module !== 'undefined') module.exports = Fox;
       if (t >= 1) { var done = foxAnim.done; foxAnim = null; if (done) done(); }
     }
     drawFox(fp[0], fp[1] + R * 0.05, R * 0.78, alpha);
-    if (foxAnim) requestAnimationFrame(draw);
+    if (foxAnim || popT) requestAnimationFrame(draw);
   }
   function rec() { return lsGet('rec', {}); }
   function updateUI() {
@@ -316,13 +321,13 @@ if (typeof module !== 'undefined') module.exports = Fox;
     var r = rec()[level] || { w: 0, l: 0, best: null };
     $('hWin').textContent = r.w; $('hLose').textContent = r.l; $('hBest').textContent = r.best == null ? '-' : r.best;
     var el = $('status');
-    el.textContent = !st.wall ? '판을 고르는 중…' : st.over ? (st.result === 'win' ? '여우를 가뒀다.' : '여우가 달아났다.') : hintMsg ? hintMsg : st.blocks ? '막을 칸을 누른다.' : '빈 칸을 눌러 막는다. 여우가 가장자리 밖으로 나가기 전에 가둔다.';
+    el.textContent = !st.wall ? '판을 고르는 중…' : st.over ? (st.result === 'win' ? '여우를 가뒀다.' : '여우가 달아났다.') : hintMsg ? hintMsg : atEdge ? '여우가 가장자리에 닿았다. 다음 걸음에 달아난다.' : sealed ? '나갈 길을 다 막았다. 남은 칸을 채워 가둔다.' : st.blocks ? '막을 칸을 누른다.' : '빈 칸을 눌러 막는다. 여우가 가장자리 밖으로 나가기 전에 가둔다.';
     el.classList.toggle('tip', !st.over && !hintMsg);
     draw();
   }
   // 판 고르기를 나눠 돌린다: 한 번에 판 하나를 깔고 봇으로 가둬 본다 (Fox.create 와 같은 셈)
   function newGame() {
-    var my = ++gen; busy = true; foxAnim = null; ended = false; lastBlock = -1; hintCell = -1; hintMsg = ''; hints = 0;
+    var my = ++gen; busy = true; foxAnim = null; ended = false; lastBlock = -1; hintCell = -1; hintMsg = ''; hints = 0; sealed = false; atEdge = false; popT = 0;
     STDG.hideOverlay();
     var t = 0;
     (function step() {
@@ -336,7 +341,7 @@ if (typeof module !== 'undefined') module.exports = Fox;
   function hint() {
     if (!st || !st.wall || st.over || busy || foxAnim) return;
     var mv = Fox.botMove(st, 2); if (mv.cell < 0) return;
-    hints++; hintCell = mv.cell;
+    hints++; hintCell = mv.cell; STDG.fx.tap();
     var before = Fox.distMap(st.wall).dist[st.fox];
     st.wall[mv.cell] = 1; var after = Fox.distMap(st.wall).dist[st.fox]; st.wall[mv.cell] = 0;
     var near = Fox.NB[st.fox].indexOf(mv.cell) >= 0;
@@ -349,15 +354,23 @@ if (typeof module !== 'undefined') module.exports = Fox;
   }
   function tap(i) {
     if (!st || !st.wall || st.over || busy || foxAnim) return;
-    if (i < 0 || st.wall[i] || i === st.fox) return;
+    if (i < 0) return;
+    if (st.wall[i] || i === st.fox) { STDG.fx.bad(); return; } /* 이미 막힌 칸, 여우가 선 칸 */
     hintCell = -1; hintMsg = '';
     var from = center(st.fox);
     var res = Fox.block(st, i); lastBlock = i;
     if (!res) return;
+    popT = reduce ? 0 : performance.now();
+    STDG.fx.tap(); STDG.fx.anim($('hBlocks'), 'stdg-bump');
     if (res === 'move') {
+      /* 여우가 옮겨 간 뒤: 나갈 길이 막 다 막혔으면 알림 줄이 튀고, 가장자리에 닿았으면 알림 줄이 흔들린다 */
+      var was = sealed; sealed = Fox.distMap(st.wall).dist[st.fox] >= 1e9; atEdge = !!Fox.EDGE[st.fox];
       busy = true; foxAnim = { from: from, to: center(st.fox), t0: performance.now(), dur: reduce ? 1 : 170, done: function () { busy = false; updateUI(); } };
       updateUI();
+      if (sealed && !was) STDG.fx.good($('status'));
+      else if (atEdge) { STDG.fx.anim($('status'), 'stdg-shake'); STDG.fx.buzz('pop'); }
     } else if (res === 'lose') {
+      STDG.fx.sfx('bad'); STDG.fx.buzz('bad');
       var od = Fox.OUTDIR[st.fox], to = centerRC(od[0], od[1]);
       busy = true; foxAnim = { from: from, to: to, t0: performance.now(), dur: reduce ? 1 : 240, escape: true, done: function () { busy = false; finish(); } };
       updateUI();

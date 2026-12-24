@@ -7,6 +7,7 @@
 <meta name="claude:search" content="규칙 바뀌는 지뢰찾기: 생각하는 퍼즐. 규칙: 판마다 숫자의 뜻이나 지뢰 놓는 법이 하나씩 다르다. 찍지 않고 풀린다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="판마다 숫자의 뜻이나 지뢰 놓는 법이 하나씩 다르다. 찍지 않고 풀린다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/mine-rules/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="규칙 바뀌는 지뢰찾기 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"규칙 바뀌는 지뢰찾기","description":"판마다 숫자의 뜻이나 지뢰 놓는 법이 하나씩 다르다. 찍지 않고 풀린다.","url":"https://airjaejin.github.io/stdgames-web/games/mine-rules/index.html","image":"https://airjaejin.github.io/stdgames-web/games/mine-rules/og.jpg","inLanguage":"ko","genre":"지뢰 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -498,7 +500,7 @@ function pressable(el, at, tap, hold, hover) {
     if (p) return; const c = at(e); if (c === null) return; e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (err) { /* 이미 떼어진 손가락 */ }
     p = { id: e.pointerId, c, x: e.clientX, y: e.clientY, done: false, t: 0 };
     if (e.button === 2) { p.done = true; hold(c); return; }
-    p.t = setTimeout(() => { if (!p || p.done) return; p.done = true; try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) { /* 떨림이 없는 기기 */ } hold(p.c); if (hover) hover(null, true); }, 380); if (hover) hover(c, true);
+    p.t = setTimeout(() => { if (!p || p.done) return; p.done = true; STDG.fx.buzz('pop'); hold(p.c); if (hover) hover(null, true); }, 380); if (hover) hover(c, true);
   });
   el.addEventListener('pointermove', e => { if (!p || e.pointerId !== p.id || p.done) return; if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 14) { p.done = true; clearTimeout(p.t); if (hover) hover(null, true); } });
   const end = ok => e => { if (!p || e.pointerId !== p.id) return; clearTimeout(p.t); const q = p; p = null; if (hover) hover(null, true); if (ok && !q.done) tap(q.c); };
@@ -573,15 +575,22 @@ function spread(a) { // 0이면 세는 칸이 모두 안전하니 저절로 열�
 }
 function tap(c) {
   if (G.done) return; cur = null; if (!hintEl.hidden) closeHint();
-  if (G.open[c]) { if (look === c) { look = null; chord(c); } else { look = c; draw(); } return; }
+  if (G.open[c]) { if (look === c) { look = null; chord(c); } else { look = c; draw(); STDG.fx.tap(); } return; }
   if (G.hit[c]) { look = null; draw(); return; } look = null;
-  if (tool === 'flag') return flag(c); if (G.flag[c]) { STDG.toast('깃발을 꽂은 칸이다. 길게 누르면 뽑힌다'); draw(); return; }
+  if (tool === 'flag') return flag(c); if (G.flag[c]) { STDG.toast('깃발을 꽂은 칸이다. 길게 누르면 뽑힌다'); draw(); STDG.fx.bad(null, null, { buzz: false }); return; }
   reveal([c]);
 }
-function flag(c) { if (G.done || G.open[c] || G.hit[c]) return; if (!hintEl.hidden) closeHint(); G.flag[c] ^= 1; fresh = G.flag[c] ? { [c]: 1 } : {}; save(); sync(); draw(); }
+function flag(c) { if (G.done || G.open[c] || G.hit[c]) return; if (!hintEl.hidden) closeHint(); G.flag[c] ^= 1; fresh = G.flag[c] ? { [c]: 1 } : {}; save(); sync(); draw(); if (G.flag[c]) STDG.fx.tap(); else STDG.fx.back(); }
+/* 손맛: 한두 칸이 열리면 누름 소리, 여럿이 한꺼번에 열리면 '터짐' 반응. 안전한 칸이 셋 아래로 남으면 판 위 가운데 글이 '안전한 칸 n개'로 바뀌고 (sync) 강조된다 */
+function openFx(was) {
+  const got = G.open.reduce((a, b) => a + b, 0) - was, left = G.b.mine.filter((m, a) => !m && !G.open[a]).length; if (!got) return;
+  if (got >= 5) STDG.fx.pop(null); else STDG.fx.tap();
+  if (left > 0 && left <= 3) STDG.fx.flash($('where'));
+}
 function reveal(cells) {
+  const was = G.open.reduce((a, b) => a + b, 0);
   fresh = {}; for (const c of cells) { if (G.open[c]) continue; if (G.b.mine[c]) { boom(c); return; } G.open[c] = 1; G.flag[c] = 0; fresh[c] = 1; spread(c); }
-  save(); sync(); draw(); tips(); if (G.b.mine.every((m, a) => m || G.open[a])) win();
+  save(); sync(); draw(); tips(); if (G.b.mine.every((m, a) => m || G.open[a])) win(); else openFx(was);
 }
 function chord(a) { // 숫자를 한 번 더 누르면, 깃발로 보아 그 숫자만으로 안전한 칸을 한꺼번에 연다
   const x = G.open.map((o, i) => o ? 0 : G.flag[i] || G.hit[i] ? 1 : -1), l = []; MINE.numCons(G.b, a, G.n[a]).forEach(c => { const out = []; if (MINE.look(c, x, out) > 0) out.forEach(o => { if (!o[1]) l.push(o[0]); }); }); if (l.length) reveal(l); else draw();
@@ -600,17 +609,17 @@ function why(c, val, k) { // 칸 c가 val인 까닭. 없으면 null
 const never = (t, z) => { try { return !MINE.sat(t, MINE.index(t, z.length), z, 500); } catch (e) { return false; } };
 function tidy(p, k) { for (let go = true; go;) { go = false; for (let i = 0; i < p.used.length && p.used.length > 1; i++) { const only = {}; p.used.forEach((j, m) => { if (m !== i) only[j] = 1; }); const q = MINE.refute(k.cons, k.by, k.x, p.c, 1 - p.val, only); if (q && q.used.length < p.used.length) { p = q; go = true; break; } } } return p; }
 function boom(c) {
-  const k = known(), e = why(c, 1, k); G.hit[c] = 1; G.flag[c] = 0; G.hearts--; fresh = { [c]: 1 }; shake = true; save(); sync(); try { if (navigator.vibrate) navigator.vibrate([30, 40, 30]); } catch (err) { /* 떨림이 없는 기기 */ }
+  const k = known(), e = why(c, 1, k); G.hit[c] = 1; G.flag[c] = 0; G.hearts--; fresh = { [c]: 1 }; shake = true; save(); sync(); STDG.fx.bad($('hearts')); /* 손맛: 틀림 소리와 세 번 떨림 (사이트 설정을 따른다), 하트 줄이 흔들린다 */
   H = e ? { at: e.at, cells: [c], val: 1, show: e.show, boom: c } : { at: [], cells: [], val: 1, show: [], boom: c }; draw(); shake = false;
   const t = e ? '지뢰였다. ' + e.text.replace(/ 그래서 지뢰다\.$/, '') : '지뢰였다. 아직은 알 수 없던 칸이다. 찍지 않아도 확실한 칸이 따로 있다.';
   if (G.hearts > 0) card(t, e ? [['계속하기', closeHint, true]] : [['닫기', closeHint], ['확실한 칸 보기', doHint, true]], G.hearts); else lose(t);
 }
 function doHint() {
-  if (G.done) return; closeHint(); look = null; const k = known(), count = id => { if (G.lastHint !== id) { G.lastHint = id; G.hints++; save(); } };
+  if (G.done) return; closeHint(); look = null; STDG.fx.tap(); const k = known(), count = id => { if (G.lastHint !== id) { G.lastHint = id; G.hints++; save(); } };
   for (let c = 0; c < G.open.length; c++) if (G.flag[c] && !G.b.mine[c]) { const e = why(c, 0, k); if (e) { count('f' + c); H = { at: e.at, cells: [c], val: 0, show: e.show }; draw(); return card('깃발을 꽂았지만 안전한 칸이다. ' + e.text, [['닫기', closeHint], ['깃발 빼고 열기', () => { closeHint(); G.flag[c] = 0; reveal([c]); }, true]]); } }
   const ps = MINE.proofs(k.cons, k.x); if (!ps.length) return STDG.toast('깃발과 숫자를 다시 살펴본다');
   ps.sort((a, b) => a.cost + a.val * .2 - b.cost - b.val * .2); const e = SAY.explain(G.b, k.cons, k.x, ps[0]); count(e.cells.join()); H = { at: e.at, cells: e.cells, val: e.val, show: e.show }; draw();
-  card(e.text, [['닫기', closeHint], [e.val ? '깃발 꽂기' : e.cells.length > 1 ? '모두 열기' : '열기', () => { const l = e.cells; closeHint(); if (e.val) { fresh = {}; l.forEach(c => { G.flag[c] = 1; fresh[c] = 1; }); save(); sync(); draw(); } else reveal(l); }, true]]);
+  card(e.text, [['닫기', closeHint], [e.val ? '깃발 꽂기' : e.cells.length > 1 ? '모두 열기' : '열기', () => { const l = e.cells; closeHint(); if (e.val) { fresh = {}; l.forEach(c => { G.flag[c] = 1; fresh[c] = 1; }); save(); sync(); draw(); STDG.fx.tap(); } else reveal(l); }, true]]);
 }
 function card(text, buttons, hp) {
   hintEl.innerHTML = '<p></p><div class="row"></div>'; hintEl.querySelector('p').textContent = text; const r = hintEl.querySelector('.row'); if (hp !== undefined) r.innerHTML = `<span class="hearts" role="img" aria-label="하트 ${hp}개">${heartsHtml(hp, 3, true)}</span>`; buttons.forEach(([label, fn, main]) => { const b = document.createElement('button'); b.className = 'btn' + (main ? ' primary' : ''); b.textContent = label; b.onclick = fn; r.appendChild(b); });
@@ -634,7 +643,7 @@ function lose(text) {
   G.done = 2; save(); STDG.finish({ win: false }); sync(); doneUI(); const me = G; card(text, [['닫기', closeHint]]);
   setTimeout(() => { if (G !== me) return; STDG.overlay('하트를 다 잃었다', text, [{ label: '판 보기' }, { label: '다시 풀기', primary: true, onClick: again }]); starRow(null); }, calm() ? 300 : 1100);
 }
-function again() { const m = G.meta, d = G.d; lsDel('save:' + m.id); begin(d, m, false); }
+function again() { const m = G.meta, d = G.d; lsDel('save:' + m.id); STDG.fx.back(); begin(d, m, false); }
 function doneUI() {
   const el = $('doneCard'); $('tools').style.display = G.done ? 'none' : ''; el.hidden = !G.done; if (!G.done) return;
   el.innerHTML = '<div><b></b><span></span></div><button class="btn">다시 풀기</button><button class="btn primary"></button>'; el.querySelector('b').textContent = G.done === 1 ? '다 풀었다' : '하트가 없다';
@@ -649,6 +658,7 @@ function drawCard() {
 function sync() {
   const m = G.meta, f = G.flag.reduce((a, b) => a + b, 0) + G.hit.reduce((a, b) => a + b, 0), all = stars(); $('hearts').innerHTML = heartsHtml(G.hearts, 3); $('hearts').setAttribute('aria-label', '하트 ' + G.hearts + '개');
   $('where').textContent = m.t === 'daily' ? '오늘의 판' : m.t === 'free' ? '연습 판 · ' + G.b.w + '×' + G.b.w : m.k + 1 + '단계 · 규칙 ' + (m.ri + 1) + '/9'; $('left').textContent = '지뢰 ' + G.b.M + '개 · 깃발 ' + f;
+  const safeLeft = G.b.mine.filter((x, a) => !x && !G.open[a]).length; if (!G.done && safeLeft > 0 && safeLeft <= 3) $('where').textContent = '안전한 칸 ' + safeLeft + '개'; /* 거의 다 됐다 (칸 수와 지뢰 수로 누구나 셀 수 있는 값) */
   $('starN').textContent = '★ ' + Object.values(all).reduce((a, b) => a + b, 0); $('dayBtn').textContent = dayDone() ? '오늘의 판 ✓' : '오늘의 판'; $('dayBtn').classList.toggle('on', m.t === 'daily');
   document.querySelectorAll('#tool button').forEach(b => { b.classList.toggle('on', b.dataset.k === tool); b.setAttribute('aria-pressed', b.dataset.k === tool); }); doneUI();
 }
@@ -700,8 +710,8 @@ function closeBook() { bookEl.hidden = true; document.documentElement.style.over
 /* ---------- 누르기와 글쇠 ---------- */
 function cellAt(e) { const r = bd.getBoundingClientRect(), k = V.W / r.width, x = Math.floor(((e.clientX - r.left) * k - 1) / V.c), y = Math.floor(((e.clientY - r.top) * k - 1) / V.c), n = G.b.w; return x < 0 || y < 0 || x >= n || y >= n ? null : y * n + x; }
 pressable(bd, cellAt, tap, c => { if (G.open[c]) return; flag(c); }, c => { if (G.done || press === c) return; press = c !== null && !G.open[c] && !G.hit[c] ? c : null; draw(); });
-document.querySelectorAll('#tool button').forEach(b => { b.onclick = () => { tool = b.dataset.k; sync(); }; });
-$('hintBtn').onclick = doHint; $('listBtn').onclick = openBook; $('dayBtn').onclick = daily; $('newBtn').onclick = free;
+document.querySelectorAll('#tool button').forEach(b => { b.onclick = () => { tool = b.dataset.k; STDG.fx.tap(); sync(); }; });
+$('hintBtn').onclick = doHint; $('listBtn').onclick = openBook; $('dayBtn').onclick = daily; $('newBtn').onclick = () => { STDG.fx.tap(); free(); };
 $('againBtn').onclick = () => { if (G.open.join('') === G.first.join('') && !G.flag.some(Boolean) && !G.hit.some(Boolean)) return STDG.toast('아직 연 칸이 없다'); STDG.overlay('처음부터 다시 풀까?', '연 칸과 깃발이 모두 지워진다.', [{ label: '그만두기' }, { label: '다시 풀기', primary: true, onClick: again }]); starRow(null); };
 addEventListener('keydown', e => {
   if (e.altKey || e.metaKey || e.ctrlKey) return; const k = e.key; if (!bookEl.hidden) { if (k === 'Escape') closeBook(); return; } if (k === 'Escape') { look = null; closeHint(); draw(); return; } if (document.querySelector('.overlay.show') || G.done) return;

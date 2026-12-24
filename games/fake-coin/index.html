@@ -7,6 +7,7 @@
 <meta name="claude:search" content="가짜 동전 찾기: 생각 퀴즈. 규칙: 무게가 다른 동전 하나를 정해진 횟수만 저울에 달아 찾는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="무게가 다른 동전 하나를 정해진 횟수만 저울에 달아 찾는다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/fake-coin/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="가짜 동전 찾기 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"가짜 동전 찾기","description":"무게가 다른 동전 하나를 정해진 횟수만 저울에 달아 찾는다.","url":"https://airjaejin.github.io/stdgames-web/games/fake-coin/index.html","image":"https://airjaejin.github.io/stdgames-web/games/fake-coin/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -27,9 +29,10 @@
   .pan svg.rope { position: absolute; inset: 0; width: 100%; height: 100%; } .pan .plate { position: absolute; left: 0; right: 0; bottom: 0; height: 9px; border-radius: 3px 3px 10px 10px; background: var(--scaleInk); } .pan .hold { position: absolute; left: 2px; right: 2px; bottom: 10px; display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: 3px; } .pan .hold.many { left: -2px; right: -2px; gap: 2px; }
   .pan.on::before { content: ''; position: absolute; inset: 30px -2px -7px; border: 2px dashed var(--accent); border-radius: 12px; opacity: .75; } .pan .here { position: absolute; left: 0; right: 0; bottom: 34px; text-align: center; font-size: 13px; color: var(--accent-text); pointer-events: none; }
   .wrap { --scaleInk: #5f6670; } @media (prefers-color-scheme: dark) { .wrap { --scaleInk: #a5adb8; } }
-  .coin { width: 42px; height: 42px; border: 0; background: none; padding: 0; cursor: pointer; touch-action: none; border-radius: 50%; flex: none; -webkit-tap-highlight-color: transparent; } .coin svg { width: 100%; height: 100%; display: block; overflow: visible; } .pan .coin { width: 33px; height: 33px; } .pan .hold.many .coin { width: 30px; height: 30px; }
+  .coin { width: var(--c, 44px); height: var(--c, 44px); border: 0; background: none; padding: 0; cursor: pointer; touch-action: none; border-radius: 50%; flex: none; -webkit-tap-highlight-color: transparent; } .coin svg { width: 100%; height: 100%; display: block; overflow: visible; } .pan .coin { width: 33px; height: 33px; } .pan .hold.many .coin { width: 30px; height: 30px; }
   .coin.sel { box-shadow: 0 0 0 4px var(--accent); } .coin.dim { opacity: .38; } .coin.fake { box-shadow: 0 0 0 4px var(--bad); } .coin.good { box-shadow: 0 0 0 4px var(--good); } .coin.pop { animation: pop .2s ease-out; }
-  .pool { display: grid; gap: 5px; justify-content: center; margin: 8px auto 4px; } .hole { width: 42px; height: 42px; border-radius: 50%; border: 1.5px dashed var(--line); box-sizing: border-box; }
+  /* 동전은 44px. 한 줄에 여덟 개(동전 15~16개)거나 화면이 좁으면 폭에 들어가게 줄인다. --per 는 한 줄의 동전 수 */
+  .pool { --c: min(44px, calc((100vw - 4px - (var(--per, 5) - 1) * 5px) / var(--per, 5))); display: grid; grid-template-columns: repeat(var(--per, 5), var(--c)); gap: 5px; justify-content: center; margin: 8px auto 4px; } .hole { width: var(--c); height: var(--c); border-radius: 50%; border: 1.5px dashed var(--line); box-sizing: border-box; }
   .status { text-align: center; font-size: 15px; min-height: 44px; display: flex; align-items: center; justify-content: center; margin: 2px auto 0; max-width: 420px; word-break: keep-all; line-height: 1.45; } .legend { text-align: center; font-size: 13px; color: var(--muted); min-height: 18px; margin: 0 0 6px; word-break: keep-all; }
   .btnrow { display: flex; gap: 7px; max-width: 420px; margin: 0 auto; } .btnrow .btn { flex: 1; padding: 0 2px; white-space: nowrap; font-size: 15px; } .btnrow .btn.primary { flex: 1.25; }
   .hist { max-width: 420px; margin: 8px auto 0; display: grid; gap: 4px; } .hist div { display: grid; grid-template-columns: 22px 1fr 24px 1fr; align-items: center; font-size: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 2px 8px; font-variant-numeric: tabular-nums; } .hist i { font-style: normal; color: var(--muted); font-size: 13px; } .hist b { text-align: center; font-size: 17px; } .hist span:nth-child(2) { text-align: right; }
@@ -203,7 +206,7 @@ if (typeof module !== 'undefined') module.exports = FC;
       el.classList.toggle('on', G.mode === 'weigh' && !G.shown && G.side === k); el.setAttribute('aria-label', (k === 'L' ? '왼쪽' : '오른쪽') + ' 접시' + (G[k].length ? ', ' + nums(G[k]) + '번' : ', 비어 있음'));
       el.innerHTML = '<svg class="rope" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0 L3 96 M50 0 L97 96" stroke="var(--scaleInk)" stroke-opacity=".45" stroke-width="1.4" fill="none" vector-effect="non-scaling-stroke"/></svg><div class="hold' + (G[k].length > 8 ? ' many' : '') + '">' + G[k].map(i => coin(i, (G.fresh === i ? 'pop' : '') + (pick && G.sel === i ? ' sel' : '') + (G.mode === 'over' && G.end.real.coin === i ? ' fake' : ''))).join('') + '</div><div class="plate"></div>' + (!G[k].length && G.mode === 'weigh' && G.side === k ? '<div class="here">여기에 담기</div>' : '');
     }
-    G.fresh = -1; $('pool').style.gridTemplateColumns = 'repeat(' + per + ', 42px)';
+    G.fresh = -1; $('pool').style.setProperty('--per', per);
     $('pool').innerHTML = G.st.kind.map((k, i) => on.includes(i) ? '<span class="hole"></span>' : coin(i, (pick && G.sel === i ? 'sel' : '') + (G.mode === 'over' && G.end.mine.coin === i ? (G.end.ok ? ' good' : ' sel') : '') + (G.mode === 'over' && !G.end.ok && G.end.real.coin === i ? ' fake' : ''))).join('');
     const c = FC.count(D.auto || G.mode === 'over' ? G.st : G.first), leg = []; if (c.U) leg.push('노랑 모름'); if (c.H) leg.push('▼ 가짜라면 무거움'); if (c.L) leg.push('▲ 가짜라면 가벼움'); if (c.G) leg.push('회색 진짜'); $('legend').textContent = leg.join(' · ');
     $('status').innerHTML = '<span>' + (G.msg || idle()) + '</span>';
@@ -221,33 +224,35 @@ if (typeof module !== 'undefined') module.exports = FC;
   }
   function settle() { if (G.shown) { G.L = []; G.R = []; G.shown = null; G.msg = ''; tilt(null); } } // 달아 본 뒤 접시를 비운다
   function put(i, side) { // side: 'L' 'R' 또는 null(내려놓기)
-    if (G.busy || G.mode !== 'weigh') return; settle(); G.L = G.L.filter(x => x !== i); G.R = G.R.filter(x => x !== i);
-    if (side) { if (G[side].length >= 10) { STDG.toast('접시가 가득 찼어요'); draw(); return; } G[side].push(i); G.fresh = i; } G.msg = ''; draw();
+    if (G.busy || G.mode !== 'weigh') return; settle(); const was = G.L.includes(i) || G.R.includes(i); G.L = G.L.filter(x => x !== i); G.R = G.R.filter(x => x !== i);
+    if (side) { if (G[side].length >= 10) { STDG.toast('접시가 가득 찼어요'); draw(); STDG.fx.bad(document.querySelector('.pan.' + side.toLowerCase())); return; } G[side].push(i); G.fresh = i; STDG.fx.tap(); } else if (was) STDG.fx.back(); G.msg = ''; draw(); /* 손맛: 올리면 누름 소리, 내리면 여린 소리, 가득 찬 접시는 흔들린다 */
   }
   function tapCoin(i) {
-    if (G.busy) return; if (G.mode === 'pick') { G.sel = G.sel === i ? null : i; G.msg = ''; draw(); return; } if (G.mode !== 'weigh') return;
+    if (G.busy) return; if (G.mode === 'pick') { G.sel = G.sel === i ? null : i; G.msg = ''; STDG.fx.tap(); draw(); return; } if (G.mode !== 'weigh') return;
     if (!G.shown && (G.L.includes(i) || G.R.includes(i))) put(i, null); else put(i, G.side);
   }
   function weigh() {
     if (G.busy || G.shown || !G.L.length || !G.R.length || G.w <= 0) return;
-    if (G.L.length !== G.R.length && !G.warned) { G.warned = true; G.msg = '개수가 다르면 많은 쪽이 무거워서 알 수 있는 것이 없습니다. 같은 수로 올려 보세요.'; draw(); return; } if (G.L.length !== G.R.length) { STDG.toast('양쪽에 같은 수를 올리세요'); return; }
-    const before = FC.cases(G.st), j = FC.judge(G.st, G.L, G.R, G.w); G.busy = true; G.msg = '…'; tilt(j.res); draw();
+    if (G.L.length !== G.R.length && !G.warned) { G.warned = true; G.msg = '개수가 다르면 많은 쪽이 무거워서 알 수 있는 것이 없습니다. 같은 수로 올려 보세요.'; draw(); STDG.fx.bad($('status')); return; } if (G.L.length !== G.R.length) { STDG.toast('양쪽에 같은 수를 올리세요'); STDG.fx.bad($('status')); return; }
+    const before = FC.cases(G.st), j = FC.judge(G.st, G.L, G.R, G.w); G.busy = true; G.msg = '…'; tilt(j.res); STDG.fx.tap(); draw();
     timer = setTimeout(() => {
       G.hist.push({ L: G.L.slice(), R: G.R.slice(), res: j.res, st: G.st, w: G.w }); G.st = j.s; G.w--; G.shown = j; G.busy = false; const now = FC.cases(j.s);
       G.msg = '<b>' + (j.res === 0 ? '평형입니다.' : j.res === 1 ? '왼쪽이 무겁습니다.' : '오른쪽이 무겁습니다.') + '</b>' + (D.auto ? ' 남은 경우 ' + before + ' → ' + now + '가지' : ''); if (G.w === 0) { G.msg += (D.auto ? '<br>' : ' ') + '이제 가짜를 고르세요.'; G.mode = 'pick'; G.sel = null; } draw();
+      /* 손맛: 저울이 멎으면 결과 줄이 튄다. 남은 경우가 하나가 되면 (동전 표시가 저절로 바뀔 때만) 맞음 반응과 '찾았다' 단추 강조 */
+      if (D.auto && FC.solved(G.st)) { STDG.fx.good($('status')); STDG.fx.flash(document.querySelector('#btns [data-b="found"]')); } else STDG.fx.pop($('status'));
     }, 250);
   }
   const acts = {
-    weigh, clear() { settle(); draw(); },
-    undo() { if (G.busy) return; if (G.mode === 'weigh' && !G.shown && (G.L.length || G.R.length)) { G.L = []; G.R = []; G.msg = ''; draw(); return; } const h = G.hist.pop(); if (!h) return; if (G.shown) G.shown = null; G.st = h.st; G.w = h.w; G.L = h.L; G.R = h.R; G.shown = null; G.mode = 'weigh'; G.help++; G.msg = ''; tilt(null); draw(); },
+    weigh, clear() { settle(); STDG.fx.tap(); draw(); },
+    undo() { if (G.busy) return; if (G.mode === 'weigh' && !G.shown && (G.L.length || G.R.length)) { G.L = []; G.R = []; G.msg = ''; STDG.fx.back(); draw(); return; } const h = G.hist.pop(); if (!h) return; if (G.shown) G.shown = null; G.st = h.st; G.w = h.w; G.L = h.L; G.R = h.R; G.shown = null; G.mode = 'weigh'; G.help++; G.msg = ''; tilt(null); STDG.fx.back(); draw(); },
     hint() {
-      if (G.busy) return; settle(); G.help++; if (FC.solved(G.st)) { G.msg = '남은 경우가 하나뿐입니다. <b>찾았다</b>를 누르고 고르세요.'; draw(); return; }
+      if (G.busy) return; settle(); G.help++; STDG.fx.tap(); STDG.fx.flash($('status')); if (FC.solved(G.st)) { G.msg = '남은 경우가 하나뿐입니다. <b>찾았다</b>를 누르고 고르세요.'; draw(); return; }
       const a = FC.advise(G.st, G.w); if (!a) { G.msg = '지금 남은 ' + cnt(FC.cases(G.st)) + '는 저울 ' + G.w + '번으로 다 가를 수 없습니다. 되돌려서 다르게 달아 보세요.'; G.L = []; G.R = []; draw(); return; }
       G.L = a.left; G.R = a.right; const r = [0, 1, 2].map(x => FC.after(G.st, a.left, a.right, x)).map(s => FC.possible(s) ? FC.cases(s) : 0); G.msg = '이렇게 달면 평형일 때 ' + r[0] + ', 왼쪽이 무거울 때 ' + r[1] + ', 오른쪽이 무거울 때 ' + r[2] + '가지가 남습니다.'; draw();
     },
-    found() { if (G.busy) return; settle(); G.L = []; G.R = []; G.mode = 'pick'; G.sel = null; G.msg = ''; draw(); }, back() { G.msg = ''; if (G.w) { G.mode = 'weigh'; draw(); } else acts.undo(); },
+    found() { if (G.busy) return; settle(); G.L = []; G.R = []; G.mode = 'pick'; G.sel = null; G.msg = ''; STDG.fx.tap(); draw(); }, back() { G.msg = ''; if (G.w) { G.mode = 'weigh'; STDG.fx.back(); draw(); } else acts.undo(); },
     none() { finish({ none: true }); }, this() { finish({ coin: G.sel }); }, heavy() { finish({ coin: G.sel, type: 'H' }); }, light() { finish({ coin: G.sel, type: 'L' }); },
-    again() { if (D.mode === 'free') G.keep = true; begin(); }, nextStage() { D.stage++; save(); begin(); }, newFree() { D.mode = 'free'; save(); begin(); },
+    again() { if (D.mode === 'free') G.keep = true; STDG.fx.tap(); begin(); }, nextStage() { D.stage++; save(); STDG.fx.tap(); begin(); }, newFree() { D.mode = 'free'; save(); STDG.fx.tap(); begin(); },
   };
   function leftover(list) { // 아직 될 수 있던 것을 말로
     const none = list.some(x => x.none), L = list.filter(x => !x.none), ids = [...new Set(L.map(x => x.coin + 1 + '번'))];
@@ -257,7 +262,7 @@ if (typeof module !== 'undefined') module.exports = FC;
   }
   function finish(a) {
     const r = FC.answer(G.st, a); G.end = { ok: r.ok, real: r.real, mine: a }; G.mode = 'over'; const clean = !G.help;
-    if (D.mode === 'stage' && r.ok) D.done[D.stage] = Math.max(D.done[D.stage] || 0, clean ? 2 : 1); if (D.mode === 'day' && (!D.day || D.day.d !== STDG.todaySeed())) D.day = { d: STDG.todaySeed(), ok: r.ok }; save(); STDG.finish({ win: r.ok, score: r.ok ? 1 : 0, dir: 'high', unit: '번' });
+    if (D.mode === 'stage' && r.ok) D.done[D.stage] = Math.max(D.done[D.stage] || 0, clean ? 2 : 1); if (D.mode === 'day' && (!D.day || D.day.d !== STDG.todaySeed())) D.day = { d: STDG.todaySeed(), ok: r.ok }; save(); STDG.finish({ win: r.ok, score: r.ok ? G.p.kind.length : 0, dir: 'high', unit: '개' }); // 기록: 가짜를 찾아낸 판의 동전 수. 못 찾으면 0 이라 최고 기록에 들지 않는다
     // 밝히기: 가짜와 진짜를 하나씩 올려 보여 준다
     const good = G.st.kind.findIndex((_, i) => i !== r.real.coin); if (r.real.none) { G.L = [0]; G.R = [1]; tilt(0); } else { G.L = [r.real.coin]; G.R = [good]; tilt(r.real.type === 'H' ? 1 : 2); }
     G.msg = r.ok ? '<b>' + (r.real.none ? '맞습니다. 모두 진짜입니다.' : '찾았습니다. ' + (r.real.coin + 1) + '번이 ' + (r.real.type === 'H' ? '무겁습니다.' : '가볍습니다.')) + '</b>' : '<b>' + (r.real.none ? '가짜는 없었습니다.' : '가짜는 ' + (r.real.coin + 1) + '번이었습니다.') + '</b>';
@@ -269,6 +274,7 @@ if (typeof module !== 'undefined') module.exports = FC;
       const f = FC.advise(G.first, G.p.w), q = [0, 1, 2].map(x => FC.after(G.first, f.left, f.right, x)).map(s => FC.possible(s) ? FC.cases(s) : 0); h += '<p>좋은 첫 저울 하나: <b>' + nums(f.left) + '</b> 대 <b>' + nums(f.right) + '</b>. 평형이면 ' + q[0] + '가지, 왼쪽이 무거우면 ' + q[1] + '가지, 오른쪽이 무거우면 ' + q[2] + '가지만 남습니다.</p>';
     }
     if (D.mode === 'day') h += '<p>오늘의 동전은 내일 바뀝니다.</p>'; $('after').innerHTML = h; $('after').hidden = false; draw();
+    if (!r.ok) STDG.fx.bad($('status')); /* 손맛: 못 찾았으면 결과 줄이 흔들린다 (찾은 판의 축하는 공통 결과 처리가 한다) */
     const box = document.createElement('div'); $('after').appendChild(box); STDG.inlineResult(box, $('after').textContent); // 공통 줄: 기록, 대결방, 열쇠, 다른 게임 고르기
   }
   const begin0 = begin; begin = function () { $('after').hidden = true; begin0(); };
@@ -276,18 +282,20 @@ if (typeof module !== 'undefined') module.exports = FC;
   const at = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest ? el : null; };
   document.querySelector('.wrap').addEventListener('pointerdown', e => { const c = e.target.closest('.coin'); if (!c || !G) return; drag = { i: +c.dataset.c, x: e.clientX, y: e.clientY, id: e.pointerId, g: null, html: c.innerHTML, w: c.offsetWidth }; });
   window.addEventListener('pointermove', e => {
-    if (!drag || e.pointerId !== drag.id) return; if (!drag.g && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 9 && G.mode === 'weigh' && !G.busy) { const g = document.createElement('div'); g.className = 'ghost'; g.style.width = g.style.height = '42px'; g.innerHTML = drag.html; document.body.appendChild(g); drag.g = g; }
+    if (!drag || e.pointerId !== drag.id) return; if (!drag.g && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 9 && G.mode === 'weigh' && !G.busy) { const g = document.createElement('div'); g.className = 'ghost'; g.style.width = g.style.height = '44px'; g.innerHTML = drag.html; document.body.appendChild(g); drag.g = g; }
     if (drag.g) { drag.g.style.left = e.clientX + 'px'; drag.g.style.top = e.clientY + 'px'; }
   });
   const drop = e => { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if (d.g) { d.g.remove(); skip = performance.now(); if (e.type === 'pointerup') { const el = at(e.clientX, e.clientY), pan = el && el.closest('.pan'); if (pan) { put(d.i, pan.dataset.p); G.side = pan.dataset.p; draw(); } else put(d.i, null); } } };
   let skip = -1e9; window.addEventListener('pointerup', drop); window.addEventListener('pointercancel', drop);
   document.querySelector('.wrap').addEventListener('click', e => {
-    if (performance.now() - skip < 60) return; const c = e.target.closest('.coin'); if (c) { tapCoin(+c.dataset.c); return; } const p = e.target.closest('.pan'); if (p && G.mode === 'weigh' && !G.busy) { settle(); G.side = p.dataset.p; draw(); return; }
+    if (performance.now() - skip < 60) return; const c = e.target.closest('.coin'); if (c) { tapCoin(+c.dataset.c); return; } const p = e.target.closest('.pan'); if (p && G.mode === 'weigh' && !G.busy) { settle(); G.side = p.dataset.p; STDG.fx.tap(); draw(); return; }
     const b = e.target.closest('#btns button'); if (b && !b.disabled) acts[b.dataset.b]();
   });
   document.querySelectorAll('.pan').forEach(p => p.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === p) { e.preventDefault(); p.click(); } }));
-  $('newBtn').onclick = () => { if (D.mode === 'free') G.keep = true; begin(); }; $('prev').onclick = () => { if (D.stage > 0) { D.stage--; save(); begin(); } }; $('next').onclick = () => { if (D.stage < STAGES.length - 1) { D.stage++; save(); begin(); } };
+  $('newBtn').onclick = () => { if (D.mode === 'free') G.keep = true; STDG.fx.tap(); begin(); }; $('prev').onclick = () => { if (D.stage > 0) { D.stage--; save(); STDG.fx.tap(); begin(); } }; $('next').onclick = () => { if (D.stage < STAGES.length - 1) { D.stage++; save(); STDG.fx.tap(); begin(); } };
   $('modeSeg').onclick = e => { const b = e.target.closest('button'); if (b) { D.mode = b.dataset.m; save(); begin(); } }; $('autoSeg').onclick = e => { const b = e.target.closest('button'); if (b) { D.auto = b.dataset.a === '1'; save(); draw(); } };
+  // 예전에는 공통 기록에 맞혔는가(1번/0번)를 넘겼다. 동전 수 기록과 섞이지 않게, 그 잣대로 적힌 값은 한 번만 지운다 (날짜와 판 수는 둔다)
+  try { const o = JSON.parse(localStorage.getItem('stdg:fake-coin')); if (o && o.unit === '번') { ['fbest', 'fdir', 'top', 'tdir', 'wb'].forEach(k => delete o[k]); if (Array.isArray(o.recent)) o.recent = o.recent.map(x => ({ t: x && x.t })); o.unit = '개'; localStorage.setItem('stdg:fake-coin', JSON.stringify(o)); } } catch (e) { /* 저장이 막힌 브라우저 */ }
   STDG.init('fake-coin'); begin(); window.FCUI = { g: () => G, d: () => D, STAGES, go: (m, s) => { D.mode = m; if (s !== undefined) D.stage = s; begin(); }, acts, tapCoin };
 })();
 </script>

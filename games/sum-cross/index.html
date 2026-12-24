@@ -7,6 +7,7 @@
 <meta name="claude:search" content="합 가로세로: 생각하는 퍼즐. 규칙: 칸에 1~9를 넣어 줄마다 주어진 합을 맞춘다. 한 줄에 같은 수는 없다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="칸에 1~9를 넣어 줄마다 주어진 합을 맞춘다. 한 줄에 같은 수는 없다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/sum-cross/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="합 가로세로 · STDGames">
@@ -16,13 +17,14 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"합 가로세로","description":"칸에 1~9를 넣어 줄마다 주어진 합을 맞춘다. 한 줄에 같은 수는 없다.","url":"https://airjaejin.github.io/stdgames-web/games/sum-cross/index.html","image":"https://airjaejin.github.io/stdgames-web/games/sum-cross/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
   .rule { margin-bottom: 6px; }
   /* 크기 고르기와 시간·빈칸을 한 줄에 둔다 (375px 폰에서 판과 숫자 단추가 한 화면에 들게) */
   .bar { display: flex; justify-content: center; align-items: stretch; gap: 6px; margin: 0 0 8px; }
-  .bar .seg button { padding: 6px 9px; }
+  .bar .seg button { padding: 6px 9px; min-width: 44px; }
   .bar .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1px 8px; min-width: 62px; text-align: center; box-shadow: var(--shadow); }
   .bar .stat b { display: block; font-size: 17px; line-height: 1.25; font-variant-numeric: tabular-nums; }
   .bar .stat span { display: block; font-size: 13px; line-height: 1.3; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -280,6 +282,15 @@ function readColors() {
 function bests() { return lsGet(BEST_KEY) || {}; }
 const msgEl = document.getElementById('msg');
 function setMsg(t, cls) { msgEl.textContent = t; msgEl.className = 'msg' + (cls ? ' ' + cls : ''); }
+/* 손맛: 칸에 잠깐 겹쳐 그리는 빛 {i, t0, col}. 넣은 칸이 빛나고, 합을 맞춘 줄은 물결처럼 빛난다 */
+const GLOW_MS = 420, calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+let glows = [], glowRaf = 0;
+function glow(cells, col, gap) {
+  if (calm() || !cells.length) return;
+  const t0 = performance.now(); cells.forEach((i, k) => glows.push({ i, t0: t0 + k * (gap || 0), col }));
+  if (!glowRaf) glowRaf = requestAnimationFrame(glowStep);
+}
+function glowStep() { glowRaf = 0; const now = performance.now(); glows = glows.filter(g => now - g.t0 < GLOW_MS); draw(); if (glows.length) glowRaf = requestAnimationFrame(glowStep); }
 
 function newGame(N) {
   if (busy) return;
@@ -304,7 +315,7 @@ function start(p, want) {
   const N = p.N, runH = new Array(N * N).fill(-1), runV = new Array(N * N).fill(-1);
   p.runs.forEach((q, k) => q.cells.forEach(j => { if (q.dir === 0) runH[j] = k; else runV[j] = k; }));
   G = { N, wh: p.wh, sol: p.val, runs: p.runs, runH, runV, cells: new Array(N * N).fill(0), notes: new Array(N * N).fill(0), time: 0, done: false };
-  sel = -1; hist = [];
+  sel = -1; hist = []; glows = [];
   lsSet(SIZE_KEY, N);
   setMsg((N !== want ? '시간 안에 ' + want + '×' + want + ' 판을 못 만들어 ' + N + '×' + N + '로 냈다.\n' : '') + '흰 칸을 누르고 아래 숫자를 누른다. 막히면 힌트.', 'tip');
   STDG.start();
@@ -359,13 +370,15 @@ function showCombos() {
 function pushHist() { hist.push({ cells: G.cells.slice(), notes: G.notes.slice() }); if (hist.length > 300) hist.shift(); }
 function input(v) {
   if (!G || G.done) return;
-  if (sel < 0 || !G.wh[sel]) { STDG.toast('먼저 흰 칸을 누른다'); return; }
+  if (sel < 0 || !G.wh[sel]) { STDG.toast('먼저 흰 칸을 누른다'); STDG.fx.bad(); return; }
   pushHist();
+  let st0 = null; /* 넣기 전 두 줄의 상태 (손맛에서 이번에 맞춘 줄을 가린다) */
   if (memo) {
-    if (G.cells[sel]) { hist.pop(); STDG.toast('숫자가 있는 칸에는 메모를 못 한다'); return; }
+    if (G.cells[sel]) { hist.pop(); STDG.toast('숫자가 있는 칸에는 메모를 못 한다'); STDG.fx.bad(); return; }
     G.notes[sel] ^= 1 << (v - 1);
   } else {
     if (G.cells[sel] === v) { hist.pop(); return; }
+    st0 = [G.runH[sel], G.runV[sel]].map(runState);
     G.cells[sel] = v; G.notes[sel] = 0;
     // 같은 줄 메모에서 지운다
     [G.runH[sel], G.runV[sel]].forEach(k => G.runs[k].cells.forEach(j => { G.notes[j] &= ~(1 << (v - 1)); }));
@@ -375,6 +388,21 @@ function input(v) {
     // 틀렸으면 까닭을 한 문장으로
     for (const k of [G.runH[sel], G.runV[sel]]) { const why = runWhy(k); if (why) { setMsg('✗ ' + why, 'bad'); break; } }
   }
+  if (st0) numFx(sel, st0); else STDG.fx.tap();
+}
+/* 수를 넣은 뒤: 줄이 어긋나면 까닭 줄이 흔들리고, 이번에 합을 맞춘 줄이 있으면 그 줄이 빛난다. 빈칸이 셋 아래면 빈칸 수를 강조한다 */
+function numFx(i, st0) {
+  if (!G || G.done) return; /* 다 맞췄으면 끝 화면이 축하한다 */
+  const ks = [G.runH[i], G.runV[i]], st1 = ks.map(runState);
+  if (st1.includes(2)) { STDG.fx.bad(msgEl); glow([i], 'bad'); return; }
+  const done = ks.filter((k, j) => st1[j] === 1 && st0[j] !== 1);
+  if (done.length) {
+    const N = G.N, cells = [], far = j => Math.abs(Math.floor(j / N) - Math.floor(i / N)) + Math.abs(j % N - i % N);
+    done.forEach(k => G.runs[k].cells.forEach(j => { if (!cells.includes(j)) cells.push(j); }));
+    glow(cells.sort((a, b) => far(a) - far(b)), 'good', 30); STDG.fx.good();
+  } else { STDG.fx.tap(); glow([i], 'accent'); }
+  let left = 0; for (let j = 0; j < G.N * G.N; j++) if (G.wh[j] && !G.cells[j]) left++;
+  if (left > 0 && left <= 3) STDG.fx.flash(document.getElementById('left').parentNode);
 }
 const DIR = ['가로', '세로'];
 // 수 뒤의 조사: 받침이 있으면 a, 없으면 b (1 일, 2 이, 3 삼 … 0 십)
@@ -404,6 +432,7 @@ function hint() {
     sel = i; syncUI(); draw();
     const why = runWhy(G.runH[i]) || runWhy(G.runV[i]);
     setMsg('✗ 고른 칸의 ' + J(G.cells[i], '은', '는') + ' 답과 다르다. ' + (dup.has(i) || why ? why : '지우고 다시 본다.'), 'bad');
+    STDG.fx.bad(msgEl); glow([i], 'bad');
     return;
   }
   const A = G.runs.map((q, k) => runAllowed(k)), cand = i => A[G.runH[i]].a & A[G.runV[i]].a;
@@ -421,16 +450,18 @@ function hint() {
     if (pick < 0) return;
     why = '이 칸의 후보는 ' + digits(cand(pick)).join(', ') + (hasJong(digits(cand(pick)).at(-1)) ? '으로' : '로') + ' 가장 적다. 답은 ' + J(G.sol[pick], '이다', '다') + '.';
   }
+  const st0 = [G.runH[pick], G.runV[pick]].map(runState);
   sel = pick; pushHist(); G.cells[pick] = G.sol[pick]; G.notes[pick] = 0;
   [G.runH[pick], G.runV[pick]].forEach(k => G.runs[k].cells.forEach(j => { G.notes[j] &= ~(1 << (G.sol[pick] - 1)); }));
   after();
   if (!G.done) setMsg('힌트: ' + why, 'tip');
+  numFx(pick, st0);
 }
 function erase() {
   if (!G || G.done || sel < 0 || !G.wh[sel] || (!G.cells[sel] && !G.notes[sel])) return;
-  pushHist(); G.cells[sel] = 0; G.notes[sel] = 0; after();
+  pushHist(); G.cells[sel] = 0; G.notes[sel] = 0; STDG.fx.tap(); after();
 }
-function undo() { if (!G || G.done || !hist.length) return; const h = hist.pop(); G.cells = h.cells; G.notes = h.notes; after(); }
+function undo() { if (!G || G.done || !hist.length) return; const h = hist.pop(); G.cells = h.cells; G.notes = h.notes; STDG.fx.back(); after(); }
 // 줄 상태: 0 진행 중, 1 다 맞음, 2 틀림
 function runState(k) {
   const q = G.runs[k]; let s = 0, full = true, seen = 0, dup = false;
@@ -519,6 +550,11 @@ function draw() {
       for (let n = 0; n < 9; n++) if (G.notes[i] & (1 << n)) ctx.fillText(n + 1, x + s * (0.2 + 0.3 * (n % 3)), y + s * (0.2 + 0.3 * Math.floor(n / 3)) + 1);
     }
   }
+  if (glows.length) { /* 손맛: 칸 위에 겹치는 빛 (스러진다) */
+    const now = performance.now();
+    for (const g of glows) { const k = (now - g.t0) / GLOW_MS; if (k < 0 || k >= 1) continue; ctx.globalAlpha = 0.45 * (1 - k); ctx.fillStyle = C[g.col]; ctx.fillRect((g.i % N) * s, Math.floor(g.i / N) * s, s, s); }
+    ctx.globalAlpha = 1;
+  }
   ctx.strokeStyle = C.line; ctx.lineWidth = 1;
   for (let k = 0; k <= N; k++) {
     const p = Math.min(Math.max(Math.round(k * s) + 0.5, 0.5), size - 0.5);
@@ -533,6 +569,7 @@ cv.addEventListener('pointerdown', e => {
   if (c < 0 || c >= N || w < 0 || w >= N) return;
   const i = w * N + c;
   if (!G.wh[i]) return;
+  if (sel !== i) STDG.fx.tap();
   sel = i; syncUI(); draw(); e.preventDefault();
 });
 document.addEventListener('keydown', e => {
@@ -555,7 +592,7 @@ document.addEventListener('keydown', e => {
 });
 document.getElementById('undoBtn').onclick = undo;
 document.getElementById('hintBtn').onclick = hint;
-document.getElementById('memoBtn').onclick = () => { memo = !memo; syncUI(); };
+document.getElementById('memoBtn').onclick = () => { memo = !memo; STDG.fx.tap(); syncUI(); };
 function confirmNew(N) {
   if (G && !G.done && hist.length) STDG.overlay('새 판을 시작할까?', '지금 판은 사라진다.', [{ label: '새 판', primary: true, onClick: () => newGame(N) }, { label: '계속하기' }]);
   else newGame(N);

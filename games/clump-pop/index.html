@@ -7,6 +7,7 @@
 <meta name="claude:search" content="덩어리 터뜨리기: 생각하는 퍼즐. 규칙: 붙어 있는 같은 색 덩어리를 눌러 터뜨린다. 클수록 점수가 크다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="붙어 있는 같은 색 덩어리를 눌러 터뜨린다. 클수록 점수가 크다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/clump-pop/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="덩어리 터뜨리기 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"덩어리 터뜨리기","description":"붙어 있는 같은 색 덩어리를 눌러 터뜨린다. 클수록 점수가 크다.","url":"https://airjaejin.github.io/stdgames-web/games/clump-pop/index.html","image":"https://airjaejin.github.io/stdgames-web/games/clump-pop/og.jpg","inLanguage":"ko","genre":"타일·카드 맞추기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -140,10 +142,15 @@ function hud() {
   $('undoBtn').disabled = !hist.length || busy;
   let p = '';
   if (hover && hover.length >= 2) p = hover.length + '개 · +' + CPOP.points(hover.length) + '점';
-  else if (!over) p = '덩어리를 눌러 터뜨리세요';
+  else if (!over) p = near() ? '남은 조각 ' + CPOP.count(cols) + '개 · 다 비우면 +' + CPOP.BONUS + '점' : '덩어리를 눌러 터뜨리세요';
   $('phase').textContent = p;
 }
 
+/* 거의 다 비웠다: 조각이 8개 아래로 남았고 아직 터뜨릴 덩어리가 있다 */
+function near() { const n = CPOP.count(cols); return n > 0 && n <= 8 && CPOP.hasMoves(cols); }
+/* 칸들 [[x,y],...] 한가운데의 화면 자리 (떠오르는 글용) */
+function scrOf(cells) { const r = cv.getBoundingClientRect(); let x = 0, y = 0; cells.forEach(p => { x += p[0] + .5; y += H - p[1] - .5; }); return { x: r.left + x / cells.length * cell, y: r.top + y / cells.length * cell }; }
+function nope(c) { STDG.fx.bad(null, '✗', { at: scrOf([c]), small: true }); }
 function posMap(c) { const m = {}; c.forEach((col, x) => col.forEach((t, y) => m[t.id] = [x, y])); return m; }
 function popGroup(g) {
   if (busy || over || g.length < 2) return;
@@ -156,6 +163,10 @@ function popGroup(g) {
   cols = next; score += gain; hover = null; busy = true;
   if (!CPOP.count(cols)) { score += CPOP.BONUS; }
   hud(); loop();
+  /* 손맛: 터진 자리에서 얻은 점수가 떠오르고 점수 칸이 튄다. 일곱 개 넘는 덩어리는 소리가 더 또렷하다. 다 비우면 보너스가 떠오르고, 거의 다 비우면 '남은 조각' 칸이 켜진다 */
+  const sEl = $('score').parentNode, at = scrOf(g);
+  if (g.length >= 7) STDG.fx.good(sEl, '+' + gain, { at }); else STDG.fx.pop(sEl, gain ? '+' + gain : '', { at, small: true });
+  if (!CPOP.count(cols)) STDG.fx.float(sEl, '+' + CPOP.BONUS); else if (near()) STDG.fx.flash($('left').parentNode);
 }
 function afterAnim() {
   busy = false; anim = null; hud(); draw();
@@ -177,7 +188,7 @@ function end() {
 }
 function undo() {
   if (busy || !hist.length) return;
-  const h = hist.pop(); cols = h.cols; score = h.score; over = false; hover = null; STDG.hideOverlay(); hud(); draw();
+  const h = hist.pop(); cols = h.cols; score = h.score; over = false; hover = null; STDG.hideOverlay(); STDG.fx.back(); hud(); draw();
 }
 
 // ---------- 그리기 ----------
@@ -267,7 +278,7 @@ area.addEventListener('pointerup', e => {
   if (!c || !d || busy || over) return;
   const g = CPOP.group(cols, d[0], d[1]);
   if (g.some(p => p[0] === c[0] && p[1] === c[1])) {
-    if (g.length >= 2) popGroup(g); else STDG.toast('혼자인 조각은 못 터뜨립니다');
+    if (g.length >= 2) popGroup(g); else { STDG.toast('혼자인 조각은 못 터뜨립니다'); nope(d); }
   } else { hover = null; hud(); draw(); }
 });
 area.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hover = null; hud(); draw(); } });
@@ -280,17 +291,17 @@ STDG.kbGrid(cv, { rows: () => H, cols: () => W,
     if (busy || over) return;
     const y = H - 1 - r; if (!CPOP.at(cols, c, y)) return;
     const g = CPOP.group(cols, c, y);
-    if (g.length >= 2) popGroup(g); else STDG.toast('혼자인 조각은 못 터뜨립니다');
+    if (g.length >= 2) popGroup(g); else { STDG.toast('혼자인 조각은 못 터뜨립니다'); nope([c, y]); }
   } });
 function segs(id, fn) {
   document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => {
-    document.querySelectorAll('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v); newGame();
+    document.querySelectorAll('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v); STDG.fx.tap(); newGame();
   });
 }
 segs('modeSeg', v => mode = v);
 segs('colSeg', v => K = +v);
-$('newBtn').onclick = () => { if (mode === 'daily') { STDG.toast('오늘의 판은 하루 하나입니다. 처음부터 다시 시작합니다'); newGame(true); } else newGame(); };
-$('restartBtn').onclick = () => newGame(true);
+$('newBtn').onclick = () => { STDG.fx.tap(); if (mode === 'daily') { STDG.toast('오늘의 판은 하루 하나입니다. 처음부터 다시 시작합니다'); newGame(true); } else newGame(); };
+$('restartBtn').onclick = () => { STDG.fx.back(); newGame(true); };
 $('undoBtn').onclick = undo;
 
 readColors();

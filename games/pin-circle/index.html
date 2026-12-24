@@ -7,6 +7,7 @@
 <meta name="claude:search" content="도는 원에 꽂기: 손 빠르기 게임. 규칙: 도는 원에 바늘을 꽂는다. 이미 꽂힌 바늘에 닿으면 끝. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="도는 원에 바늘을 꽂는다. 이미 꽂힌 바늘에 닿으면 끝. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/pin-circle/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="도는 원에 꽂기 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"도는 원에 꽂기","description":"도는 원에 바늘을 꽂는다. 이미 꽂힌 바늘에 닿으면 끝.","url":"https://airjaejin.github.io/stdgames-web/games/pin-circle/index.html","image":"https://airjaejin.github.io/stdgames-web/games/pin-circle/og.jpg","inLanguage":"ko","genre":"손 빠르기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -197,19 +199,28 @@ function hud() {
   $('nextBtn').disabled = level >= Math.min(unlocked, P.LEVELS);
 }
 
-/* ---------- 소리 ---------- */
-let audio = null, soundOn = lsGet('sound', '0') === '1';
+/* ---------- 소리 (기본 끔): 사이트 전체 설정(STDG.settings)을 따른다 ---------- */
+// 아래 단추와 '하는 법' 아래 공통 단추가 같은 값을 켜고 끈다. 예전에 이 게임에서만 켜 둔 사람은 처음 한 번 전체 설정을 켜 준다
+let audio = null, soundOn = false;
+try { if (localStorage.getItem(KEY + 'sound') === '1') STDG.settings.set('sound', 1); localStorage.removeItem(KEY + 'sound'); } catch (e) {}
+function readSound() { soundOn = !!STDG.settings.get().sound; }
 function blip(freq, dur, vol, type) {
   if (!soundOn) return;
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
     const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
     o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur + .02);
   } catch (e) {}
 }
-function soundLabel() { $('soundBtn').textContent = soundOn ? '소리 켬' : '소리 끔'; }
+function soundLabel() { readSound(); const b = $('soundBtn'); b.textContent = soundOn ? '소리 켬' : '소리 끔'; b.setAttribute('aria-pressed', String(soundOn)); }
+function toggleSound() {
+  readSound(); STDG.settings.set('sound', soundOn ? 0 : 1); soundLabel();
+  const row = document.querySelector('details.help .stdg-set'); if (row && STDG.setRow) row.replaceWith(STDG.setRow()); /* 공통 단추 글도 맞춘다 */
+  blip(500, .05, .03);
+}
 
 /* ---------- 입력 ---------- */
 function tap() {
@@ -218,7 +229,7 @@ function tap() {
   if (s.state !== 'play') return;
   if (P.fire(s)) {
     if (!attemptStarted) { attemptStarted = true; STDG.start(); }
-    blip(700, .05, .03, 'triangle');
+    STDG.fx.tap(); /* 누르는 손길 안에서 공통 소리 장치도 깨운다 (통과 소리가 거기서 난다) */
     hud();
   }
 }
@@ -234,7 +245,9 @@ window.addEventListener('keydown', e => {
 $('newBtn').onclick = () => startLevel(level);
 $('prevBtn').onclick = () => startLevel(level - 1);
 $('nextBtn').onclick = () => startLevel(level + 1);
-$('soundBtn').onclick = () => { soundOn = !soundOn; lsSet('sound', soundOn ? '1' : '0'); soundLabel(); blip(500, .05, .03); };
+$('soundBtn').onclick = toggleSound;
+document.querySelector('details.help').addEventListener('click', e => { if (e.target.closest && e.target.closest('.stdg-set')) soundLabel(); });
+window.addEventListener('storage', soundLabel); window.addEventListener('pageshow', soundLabel);
 document.addEventListener('visibilitychange', () => { last = 0; });
 
 /* ---------- 사건 ---------- */
@@ -252,14 +265,18 @@ function handleEvents() {
         parts.push({ x, y, vx: Math.cos(a) * sp * (Math.random() < .5 ? 1 : -1), vy: Math.abs(Math.sin(a)) * sp * 0.6 + 30, age: 0, life: .35, col: THEMES[(level - 1) % THEMES.length][0], sz: 2.5 });
       }
       blip(330 + s.shot * 30, .07, .04, 'square');
-      if (navigator.vibrate) try { navigator.vibrate(8); } catch (er) {}
+      STDG.fx.buzz('pop'); STDG.fx.anim($('left'), 'stdg-bump');
+      /* 거의 다 됐다: 남은 바늘 3개부터 그 칸에 테를 두르고, 하나 남으면 판에 알린다 */
+      const rem = s.def.need - s.shot;
+      if (rem > 0 && rem <= 3) STDG.fx.flash($('left').parentNode);
+      if (rem === 1 && s.def.need > 1) banner = { txt: '마지막 바늘', sub: '', age: 0, life: 1.0 };
     } else if (e.type === 'fail') {
       failPin = { local: e.local };
       // 튕겨 나가는 바늘
       loose.push({ x: cx, y: cy + (P.R + P.L * 0.5 + 0.25) * U, vx: (Math.random() < .5 ? -1 : 1) * (140 + Math.random() * 80), vy: 120, rot: 0, vr: (Math.random() < .5 ? -1 : 1) * 12, age: 0 });
       shake = RM.matches ? 0 : 12; redFlash = 1; endT = performance.now();
       blip(130, .35, .06, 'sawtooth');
-      if (navigator.vibrate) try { navigator.vibrate([40, 30, 60]); } catch (er) {}
+      STDG.fx.buzz('bad');
       STDG.finish({ win: false, score: level - 1, dir: 'high', unit: '단계' });
       setTimeout(() => {
         if (s.state === 'fail') STDG.overlay('바늘이 부딪혔다', `${level}단계 · ${s.shot}/${s.def.need}개 꽂음`, [{ label: '다시', primary: true, onClick: () => startLevel(level) }]);
@@ -283,8 +300,7 @@ function onWin() {
     const a = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 320, rr = Math.random() * P.R * U;
     parts.push({ x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, age: 0, life: .7 + Math.random() * .5, col: i % 3 ? theme[1] : theme[0], sz: 3 + Math.random() * 5 });
   }
-  [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => blip(f, .14, .04), i * 70));
-  if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {}
+  /* 통과 소리와 떨림은 STDG.finish 의 축하가 낸다 (같은 가락이 두 번 겹치지 않게 여기서는 내지 않는다) */
   STDG.finish({ win: true, score: level, dir: 'high', unit: '단계' });
   STDG.best(level, 'high');
   if (level + 1 > unlocked) { unlocked = Math.min(P.LEVELS, level + 1); lsSet('unlocked', unlocked); }

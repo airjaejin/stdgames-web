@@ -7,6 +7,7 @@
 <meta name="claude:search" content="숫자 채우기 9×9: 생각하는 퍼즐. 규칙: 가로줄, 세로줄, 3×3 칸마다 1~9를 한 번씩 쓴다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="가로줄, 세로줄, 3×3 칸마다 1~9를 한 번씩 쓴다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/sudoku/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="숫자 채우기 9×9 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"숫자 채우기 9×9","description":"가로줄, 세로줄, 3×3 칸마다 1~9를 한 번씩 쓴다.","url":"https://airjaejin.github.io/stdgames-web/games/sudoku/index.html","image":"https://airjaejin.github.io/stdgames-web/games/sudoku/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -226,6 +228,18 @@ const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const area = document.getElementById('area'), padEl = document.getElementById('pad');
 let G = null;          // {diff, puzzle, solution, cells, notes, time, miss, done}
 let sel = -1, memo = false, hist = [], lastTick = 0, timerId = 0, colors = {}, size = 0;
+/* 손맛: 칸에 잠깐 겹쳐 그리는 빛 {i, t0, col}. 맞는 수는 그 칸이, 다 채운 줄·3×3 칸은 물결처럼 빛난다 */
+const GLOW_MS = 420, calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+let glows = [], glowRaf = 0;
+function glow(cells, col, gap) {
+  if (calm() || !cells.length) return;
+  const t0 = performance.now(); cells.forEach((i, k) => glows.push({ i, t0: t0 + k * (gap || 0), col }));
+  if (!glowRaf) glowRaf = requestAnimationFrame(glowStep);
+}
+function glowStep() { glowRaf = 0; const now = performance.now(); glows = glows.filter(g => now - g.t0 < GLOW_MS); draw(); if (glows.length) glowRaf = requestAnimationFrame(glowStep); }
+const leftCells = () => G && !G.done ? G.cells.filter((v, i) => v !== G.solution[i]).length : 0;
+const msgBox = () => document.getElementById('msg');
+function nope() { STDG.fx.bad(msgBox()); } /* 안 되는 누름: 까닭이 적힌 줄이 흔들린다 */
 
 function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
@@ -268,6 +282,7 @@ function genSliced(diff, rnd, budget, done) {
 }
 function baseMsg() {
   if (!G) return '';
+  const left = leftCells(); if (left > 0 && left <= 3) return '남은 칸 ' + left + '개'; /* 거의 다 됐다 */
   const bt = bestTimes()[G.diff], clues = G.puzzle.filter(Boolean).length;
   return DIFF_NAME[G.diff] + ' · 처음 숫자 ' + clues + '개 · 최고 ' + (bt ? fmt(bt) : '-');
 }
@@ -323,20 +338,34 @@ function pushHist() { hist.push({ cells: G.cells.slice(), notes: G.notes.slice()
 
 function input(v) {
   if (!G || G.done) return;
-  if (sel < 0) { setMsg('먼저 판에서 칸을 누른다.', true); return; }
-  if (G.puzzle[sel]) { setMsg('처음부터 있던 숫자는 바꿀 수 없다.', true); return; }
+  if (sel < 0) { setMsg('먼저 판에서 칸을 누른다.', true); nope(); return; }
+  if (G.puzzle[sel]) { setMsg('처음부터 있던 숫자는 바꿀 수 없다.', true); nope(); return; }
   if (memo) {
-    if (G.cells[sel]) { setMsg('숫자가 있는 칸에는 메모를 적을 수 없다.', true); return; }
+    if (G.cells[sel]) { setMsg('숫자가 있는 칸에는 메모를 적을 수 없다.', true); nope(); return; }
     pushHist();
-    G.notes[sel] ^= 1 << (v - 1);
+    G.notes[sel] ^= 1 << (v - 1); STDG.fx.tap();
   } else {
     if (G.cells[sel] === v) return;
     pushHist();
     G.cells[sel] = v; G.notes[sel] = 0;
-    if (v !== G.solution[sel]) { G.miss++; after(); setMsg(whyWrong(sel, v), true); return; }
+    if (v !== G.solution[sel]) { G.miss++; after(); setMsg(whyWrong(sel, v), true); STDG.fx.bad(document.getElementById('miss').parentNode); glow([sel], 'bad'); return; }
     PEERS[sel].forEach(j => { G.notes[j] &= ~(1 << (v - 1)); });
   }
   after();
+  if (!memo) rightFx(sel, v);
+}
+/* 맞는 수가 들어갔다: 그 칸이 빛난다. 가로줄·세로줄·3×3 칸을 다 채웠으면 그 줄이 물결치고, 한 숫자 아홉 개를 다 놓았으면 그 숫자 단추가 튄다 */
+function rightFx(i, v) {
+  if (!G || G.done) return; /* 다 채웠으면 끝 화면이 축하한다 */
+  const full = [0, 1, 2].filter(k => { for (let j = 0; j < 81; j++) if (unitOf(j, k) === unitOf(i, k) && G.cells[j] !== G.solution[j]) return false; return true; });
+  const allV = G.cells.filter((x, j) => x === v && x === G.solution[j]).length === 9;
+  if (full.length || allV) {
+    const cells = []; for (let j = 0; j < 81; j++) if (full.some(k => unitOf(j, k) === unitOf(i, k))) cells.push(j);
+    const far = j => Math.abs(SD.ROW[j] - SD.ROW[i]) + Math.abs(SD.COL[j] - SD.COL[i]);
+    glow(cells.sort((a, b) => far(a) - far(b)), 'good', 22);
+    STDG.fx.good(allV ? padEl.querySelector('[data-v="' + v + '"]') : null);
+  } else { STDG.fx.tap(); glow([i], 'accent'); }
+  const left = leftCells(); if (left > 0 && left <= 3) STDG.fx.flash(msgBox());
 }
 const UNAME = ['가로줄', '세로줄', '3×3 칸'];
 const JB = [0, 1, 0, 1, 0, 0, 1, 1, 1, 0]; // 숫자 읽는 소리에 받침이 있는가 (일, 삼, 육, 칠, 팔)
@@ -383,15 +412,16 @@ function hint() {
   if (h.v === 0) { G.cells[h.i] = 0; G.notes[h.i] = 0; }
   else { G.cells[h.i] = h.v; G.notes[h.i] = 0; PEERS[h.i].forEach(j => { G.notes[j] &= ~(1 << (h.v - 1)); }); }
   after(); if (!G.done) setMsg('힌트: ' + h.why, true);
+  if (h.v === 0) { STDG.fx.tap(); glow([h.i], 'bad'); } else rightFx(h.i, h.v);
 }
 function erase() {
   if (!G || G.done || sel < 0 || G.puzzle[sel]) return;
   if (!G.cells[sel] && !G.notes[sel]) return;
-  pushHist(); G.cells[sel] = 0; G.notes[sel] = 0; after();
+  pushHist(); G.cells[sel] = 0; G.notes[sel] = 0; STDG.fx.tap(); after();
 }
 function undo() {
   if (!G || G.done || !hist.length) return;
-  const h = hist.pop(); G.cells = h.cells; G.notes = h.notes; after();
+  const h = hist.pop(); G.cells = h.cells; G.notes = h.notes; STDG.fx.back(); after();
 }
 function after() {
   save(); syncUI(); draw(); setMsg('');
@@ -468,6 +498,10 @@ function draw() {
       }
     }
   }
+  if (G && glows.length) { /* 손맛: 칸 위에 겹치는 빛 (스러진다) */
+    const now = performance.now();
+    for (const g of glows) { const k = (now - g.t0) / GLOW_MS; if (k < 0 || k >= 1) continue; ctx.globalAlpha = 0.45 * (1 - k); ctx.fillStyle = C[g.col]; ctx.fillRect(SD.COL[g.i] * s, SD.ROW[g.i] * s, s, s); }
+  }
   // 선
   ctx.globalAlpha = 1;
   for (let k = 0; k <= 9; k++) {
@@ -484,6 +518,7 @@ cv.addEventListener('pointerdown', e => {
   const r = cv.getBoundingClientRect();
   const c = Math.floor((e.clientX - r.left) / (r.width / 9)), w = Math.floor((e.clientY - r.top) / (r.height / 9));
   if (c < 0 || c > 8 || w < 0 || w > 8) return;
+  if (sel !== w * 9 + c) STDG.fx.tap();
   sel = w * 9 + c; draw(); e.preventDefault();
 });
 document.addEventListener('keydown', e => {
@@ -506,7 +541,7 @@ document.addEventListener('keydown', e => {
 });
 document.getElementById('undoBtn').onclick = undo;
 document.getElementById('hintBtn').onclick = hint;
-document.getElementById('memoBtn').onclick = () => { memo = !memo; syncUI(); };
+document.getElementById('memoBtn').onclick = () => { memo = !memo; STDG.fx.tap(); syncUI(); };
 document.getElementById('newBtn').onclick = () => {
   if (G && !G.done && hist.length) STDG.overlay('새 판을 시작할까요?', '지금 판은 사라집니다.', [{ label: '새 판', primary: true, onClick: () => newGame() }, { label: '계속하기' }]);
   else newGame();

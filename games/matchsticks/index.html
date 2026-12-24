@@ -7,6 +7,7 @@
 <meta name="claude:search" content="성냥개비 셈: 생각하는 퍼즐. 규칙: 성냥개비 하나를 옮겨 틀린 식을 맞게 고친다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="성냥개비 하나를 옮겨 틀린 식을 맞게 고친다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/matchsticks/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="성냥개비 셈 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"성냥개비 셈","description":"성냥개비 하나를 옮겨 틀린 식을 맞게 고친다.","url":"https://airjaejin.github.io/stdgames-web/games/matchsticks/index.html","image":"https://airjaejin.github.io/stdgames-web/games/matchsticks/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -257,27 +259,30 @@ function place(src, dst) {
       cur = base.map(k => ({ t: k.t, m: k.m }));
       cur[src[0]].m &= ~src[1]; cur[dst[0]].m |= dst[1];
       STDG.toast('먼저 옮긴 성냥은 제자리로 돌아갔다');
-    } else { STDG.toast('한 개만 옮길 수 있다'); return; }
+    } else { STDG.toast('한 개만 옮길 수 있다'); STDG.fx.bad(area); return; }
   }
   sel = null;
   evaluate();
 }
 function evaluate() {
   const n = diffCount(cur);
-  if (n === 0) { msg('성냥 하나를 옮겨 본다.'); hud(); draw(); return; }
+  if (n === 0) { msg('성냥 하나를 옮겨 본다.'); hud(); draw(); STDG.fx.back(); return; } /* 제자리에 도로 놓았다 */
   const ok = MS.check(cur);
   if (ok === true) { win(); return; }
   const key = cur.map(k => k.m).join(',');
   if (key !== lastWrongKey) { tries++; lastWrongKey = key; }
   msg(ok === null ? '숫자나 기호가 안 되는 모양이다.' : '식이 아직 틀렸다. (' + MS.toString(cur).replace(/-/g, '−') + ')', 'warn');
   hud(); draw();
+  STDG.fx.bad($('tries').parentNode); /* 손맛: 틀린 식이면 '틀린 시도' 칸이 흔들린다 (까닭은 판 아래 줄) */
 }
 function win() {
   done = true; sel = null;
   msg('맞았다! ' + MS.toString(cur).replace(/-/g, '−'), 'ok');
   STDG.finish({ win: true, score: tries, dir: 'low', unit: '번' });
+  const had = Object.keys(prog()).length;
   if (!randomMode) { const p = prog(); p[li] = 1; setProg(p); STDG.best(Object.keys(p).length, 'high'); }
   hud(); draw();
+  if (Object.keys(prog()).length > had) STDG.fx.anim($('cleared').parentNode, 'stdg-bump'); /* 깬 단계 수가 늘었다 (소리와 축하는 공통 결과 처리가 한다) */
   const last = !randomMode && li === LEVELS.length - 1;
   setTimeout(() => STDG.overlay(randomMode ? '풀었다!' : last ? '마지막 단계까지 깼다!' : (li + 1) + '단계 깸',
     MS.toString(base).replace(/-/g, '−') + '  →  ' + MS.toString(cur).replace(/-/g, '−') + '\n틀린 시도 ' + tries + '번' + (hint ? ' · 힌트 씀' : ''), [
@@ -411,7 +416,7 @@ function endDrag(e) {
   if (!drag) return;
   const d = drag; drag = null;
   if (!d.moved) { // 누르기: 고르기
-    sel = sel && sel[0] === d.src[0] && sel[1] === d.src[1] ? null : d.src; draw(); return;
+    sel = sel && sel[0] === d.src[0] && sel[1] === d.src[1] ? null : d.src; if (sel) STDG.fx.tap(); else STDG.fx.back(); draw(); return;
   }
   const t = nearestSlot(d.x, d.y, d.src);
   if (t) place(d.src, t); else draw();
@@ -426,13 +431,13 @@ const kb2 = STDG.kbGrid(cv, { rows: () => 1, cols: () => Math.max(1, kbSlots().l
   act: (r, c) => {
     if (done || !layout) return; const t = kbSlots()[c]; if (!t) return;
     const on = bitOn(cur, t[0], t[1]);
-    if (on) { sel = sel && sel[0] === t[0] && sel[1] === t[1] ? null : t; draw(); }
+    if (on) { sel = sel && sel[0] === t[0] && sel[1] === t[1] ? null : t; if (sel) STDG.fx.tap(); else STDG.fx.back(); draw(); }
     else if (sel) place(sel, t);
-    else STDG.toast('먼저 성냥이 있는 자리에서 Enter 로 집는다');
+    else { STDG.toast('먼저 성냥이 있는 자리에서 Enter 로 집는다'); STDG.fx.bad(area); }
   },
   say: (r, c) => { const t = kbSlots()[c]; return t ? (c + 1) + '번째 자리, ' + (bitOn(cur, t[0], t[1]) ? '성냥 있음' : '빈 자리') : ''; },
   help: '방향키로 성냥 자리를 고른다. 성냥에서 Enter 로 집고, 빈 자리에서 Enter 로 놓는다.' });
-$('undoBtn').onclick = () => { if (done) return; cur = base.map(k => ({ t: k.t, m: k.m })); sel = null; msg('성냥 하나를 옮겨 본다.'); hud(); draw(); };
+$('undoBtn').onclick = () => { if (done) return; cur = base.map(k => ({ t: k.t, m: k.m })); sel = null; msg('성냥 하나를 옮겨 본다.'); hud(); draw(); STDG.fx.back(); };
 // 식의 두 쪽 값 (숫자·기호로 읽을 수 있을 때)
 function sides(eq) {
   const t = MS.toString(eq); if (t.includes('?')) return null;
@@ -454,12 +459,13 @@ function giveHint() {
   else if (hint === 2) msg(pre + (fi === ti ? '뺀 성냥은 같은 글자 안 다른 자리로 간다: ' + glyph(base, fi) + '→' + glyph(after, fi) + '.' : '뺀 성냥은 점선 상자 글자에 놓는다: ' + glyph(base, fi) + '→' + glyph(after, fi) + ', ' + glyph(base, ti) + '→' + glyph(after, ti) + '.'), 'hint');
   else msg(pre + '빛나는 성냥을 파란 점선 자리로 옮긴다: ' + MS.toString(after).replace(/-/g, '−'), 'hint');
   hud(); draw();
+  STDG.fx.tap(); STDG.fx.flash($('msg'));
 }
 $('hintBtn').onclick = giveHint;
-$('newBtn').onclick = () => randomMode ? loadRandom() : load(puzzle);
-$('prevBtn').onclick = () => randomMode ? loadLevel(li) : loadLevel(li - 1);
-$('nextBtn').onclick = () => randomMode ? loadRandom() : loadLevel(li + 1);
-$('rndBtn').onclick = loadRandom;
+$('newBtn').onclick = () => { STDG.fx.tap(); randomMode ? loadRandom() : load(puzzle); };
+$('prevBtn').onclick = () => { STDG.fx.tap(); randomMode ? loadLevel(li) : loadLevel(li - 1); };
+$('nextBtn').onclick = () => { STDG.fx.tap(); randomMode ? loadRandom() : loadLevel(li + 1); };
+$('rndBtn').onclick = () => { STDG.fx.tap(); loadRandom(); };
 $('lvBtn').onclick = () => { $('lvGrid').classList.toggle('show'); renderGrid(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { sel = null; draw(); } if ((e.key === 'z' || e.key === 'Z') && (e.ctrlKey || e.metaKey)) $('undoBtn').onclick(); });
 window.addEventListener('resize', resize);

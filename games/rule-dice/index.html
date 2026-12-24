@@ -7,6 +7,7 @@
 <meta name="claude:search" content="규칙 카드 주사위: 운과 생각을 섞은 주사위 놀이. 규칙: 주사위 다섯 개로 족보를 만들어 목표 점수를 넘긴다. 판마다 규칙을 바꾸는 카드를 하나씩 얻는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="주사위 다섯 개로 족보를 만들어 목표 점수를 넘긴다. 판마다 규칙을 바꾸는 카드를 하나씩 얻는다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/rule-dice/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="규칙 카드 주사위 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"규칙 카드 주사위","description":"주사위 다섯 개로 족보를 만들어 목표 점수를 넘긴다. 판마다 규칙을 바꾸는 카드를 하나씩 얻는다.","url":"https://airjaejin.github.io/stdgames-web/games/rule-dice/index.html","image":"https://airjaejin.github.io/stdgames-web/games/rule-dice/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -328,33 +330,40 @@ function roll() {
   if (S.phase !== 'play' || S.r >= rolls() || (S.r && S.kept.every(Boolean))) return;
   back = null; warn = -1; flipping = false; tips = null; S.last = null;
   if (!S.r) S.kept = [0, 0, 0, 0, 0];
-  S.r++; const six = S.r === 1 && fl().six2, moved = [];
+  STDG.fx.tap(); S.r++; const six = S.r === 1 && fl().six2, moved = [];
   for (let i = 0; i < 5; i++) if (!S.kept[i]) { S.d[i] = six && i < 2 ? 6 : RD.die(S.seed, S.p, S.t, S.r, i); moved.push(i); }
   save();
-  if (calm.matches) { draw(); hello(); return; }
+  if (calm.matches) { draw(); hello(); landed(); return; }
   table.classList.remove('idle'); place();
   let n = 0; moved.forEach(i => { dice[i].classList.remove('roll'); void dice[i].offsetWidth; dice[i].classList.add('roll'); });
   const step = () => { n++; if (n >= 6) return settle(); moved.forEach(i => paint(i, 1 + (Math.random() * 6 | 0))); rolling = setTimeout(step, 50); };
   step();
 }
-function settle() { if (!rolling) return; clearTimeout(rolling); rolling = 0; dice.forEach(e => e.classList.remove('roll')); draw(); hello(); }
+function settle() { if (!rolling) return; clearTimeout(rolling); rolling = 0; dice.forEach(e => e.classList.remove('roll')); draw(); hello(); landed(); }
+/* 손맛: 굴린 주사위가 멎었을 때, 지금 가장 높은 족보를 내면 목표를 넘는 순간에 그 족보 칸이 튄다 */
+function landed() {
+  if (S.phase !== 'play' || !S.r || !isNew()) return;
+  const b = RD.bestNow(env(), S.d, opens());
+  if (b.v > 0 && S.tot + b.v >= goal()) STDG.fx.pop($('grid').children[b.k]);
+}
 function tapDie(i) {
   if (rolling) settle(); if (S.phase !== 'play' || !S.r) return;
   warn = -1;
-  if (flipping) { S.d[i] = RD.flipOf(S.d[i]); S.flips--; flipping = false; tips = null; save(); draw(); return say(S.flips ? '뒤집기가 한 번 남았다.' : '이 판의 뒤집기를 다 썼다.'); }
-  if (S.r >= rolls()) return say('다 굴렸다. 족보를 하나 골라 점수를 낸다.', 'say');
-  S.kept[i] = S.kept[i] ? 0 : 1; save(); place(); buttons(); if (!tips) hello();
+  if (flipping) { S.d[i] = RD.flipOf(S.d[i]); S.flips--; flipping = false; tips = null; save(); draw(); STDG.fx.pop(dice[i]); return say(S.flips ? '뒤집기가 한 번 남았다.' : '이 판의 뒤집기를 다 썼다.'); }
+  if (S.r >= rolls()) { STDG.fx.bad(dice[i]); return say('다 굴렸다. 족보를 하나 골라 점수를 낸다.', 'say'); }
+  S.kept[i] = S.kept[i] ? 0 : 1; STDG.fx.tap(); save(); place(); buttons(); if (!tips) hello();
 }
 
 // ---------- 점수 내기 ----------
 function choose(k) {
   if (rolling) settle(); if (S.phase !== 'play') return;
-  if (!S.r) return say('먼저 굴리자.', 'say');
+  if (!S.r) { STDG.fx.tap(); STDG.fx.anim($('rollBtn'), 'stdg-bump'); return say('먼저 굴리자.', 'say'); }
+  if (!open(k)) STDG.fx.bad($('grid').children[k]);
   if (!open(k)) return say(nm(k) + '는 이 판에 이미 냈다.'.replace(/^는/, BATCHIM(nm(k)) ? '은' : '는'));
   const q = RD.score(env(), S.d, k, true), v = q ? q.score : 0, b = RD.bestNow(env(), S.d, opens());
   const end = S.t >= turns(), lim = isNew() ? (fl().safe ? Math.ceil(goal() * fl().safe) : goal()) : 0;
-  if (warn !== k && isNew() && end && S.tot + v < lim && S.tot + b.v >= lim) { warn = k; return say('‘' + nm(b.k) + '’' + (BATCHIM(nm(b.k)) ? '을' : '를') + ' 내면 판을 넘긴다. 그래도 이것을 내려면 한 번 더 누르자.', 'warn'); }
-  if (warn !== k && !v && b.v > 0) { warn = k; return say('0점이다. 그래도 내려면 한 번 더 누르자.', 'warn'); }
+  if (warn !== k && isNew() && end && S.tot + v < lim && S.tot + b.v >= lim) { warn = k; return say('‘' + nm(b.k) + '’' + (BATCHIM(nm(b.k)) ? '을' : '를') + ' 내면 판을 넘긴다. 그래도 이것을 내려면 한 번 더 누르자.', 'warn'), again(); }
+  if (warn !== k && !v && b.v > 0) { warn = k; return say('0점이다. 그래도 내려면 한 번 더 누르자.', 'warn'), again(); }
   warn = -1; flipping = false; tips = null; back = JSON.stringify(S);
   S.tot += v; S.prev = v; S.cnt[k]++; S.got[k] += v; S.grow[k]++;
   S.last = { k, v, q, d: S.d.slice() }; if (!S.top || v > S.top.v) S.top = { k, v };
@@ -363,10 +372,20 @@ function choose(k) {
   else if (S.tot >= goal()) clear('');
   else if (end) { if (fl().safe && S.tot >= lim) { S.cards = S.cards.filter(c => c !== 'safe'); clear('‘한 번 봐주기’를 써서 넘겼다. 이 카드는 사라진다.'); } else lose(); }
   else S.t++;
-  save(); draw(); hello();
+  save(); draw(); hello(); scored(v);
 }
+/* 손맛: 낸 점수가 합계 위로 떠오른다. 판을 넘기면 점수 줄에 테를 두르고, 못 넘기고 끝나면 흔든다. 마지막 차례가 되면 한 번 알린다 */
+function scored(v) {
+  const el = $('st').querySelector('.m b'), txt = v ? '+' + num(v) : '', r = el.getBoundingClientRect();
+  const at = { x: r.left + r.width / 2, y: $('st').getBoundingClientRect().top }; /* 글은 점수 줄 위 가장자리에서 뜬다 (합계 숫자를 가리지 않게) */
+  if (S.phase === 'pick') { STDG.fx.good(el, txt, { at }); STDG.fx.flash($('st')); }
+  else if (S.phase === 'over' && isNew()) STDG.fx.bad($('st'));
+  else if (v) STDG.fx.pop(el, txt, { at }); else STDG.fx.tap();
+  if (isNew() && S.phase === 'play' && S.t === turns() && S.t > 1) STDG.fx.float($('st').querySelector('.z'), '마지막 차례', { info: true, small: true });
+}
+function again() { STDG.fx.tap(); STDG.fx.flash(msgEl); } /* 한 번 더 누르라는 알림 줄에 테 */
 const BATCHIM = w => (w.charCodeAt(w.length - 1) - 0xac00) % 28 > 0;
-function undo() { if (!back) return; S = JSON.parse(back); back = null; save(); draw(); say('방금 낸 것을 물렀다.'); }
+function undo() { if (!back) return; S = JSON.parse(back); back = null; save(); draw(); say('방금 낸 것을 물렀다.'); STDG.fx.back(); }
 function clear(note) {
   back = null; S.note = note; S.phase = 'pick'; S.offer = RD.offer(S.seed, S.p, S.cards, 3);
   record();
@@ -395,10 +414,11 @@ function later(f) { const s = S; setTimeout(() => { if (S === s) f(); }, calm.ma
 
 // ---------- 카드 고르기 ----------
 function take(id) {
-  if (S.cards.length < RD.MAXHOLD) { S.cards.push(id); return next(); }
-  swap = id; pickView();
+  if (S.cards.length < RD.MAXHOLD) { S.cards.push(id); next(); return got(S.cards.length - 1); }
+  swap = id; STDG.fx.tap(); pickView();
 }
-function drop(i) { S.cards[i] = swap; swap = null; next(); }
+function drop(i) { S.cards[i] = swap; swap = null; next(); got(i); }
+function got(i) { STDG.fx.pop($('rack').children[i]); } /* 손맛: 새로 얻은 카드가 카드 줄에서 튄다 */
 function next() {
   S.p++; S.t = 1; S.r = 0; S.cnt = new Array(9).fill(0); S.got = new Array(9).fill(0); S.kept = [0, 0, 0, 0, 0]; S.prev = 0; S.last = null; S.note = ''; S.offer = []; S.phase = 'play';
   S.tot = Math.floor(goal() * (fl().start || 0)); S.flips = fl().flip || 0; swap = null; save(); draw(); hello();
@@ -514,8 +534,9 @@ const RULE = $('rule').textContent;
 for (let i = 0; i < 5; i++) { const b = document.createElement('button'); b.className = 'die'; b.onclick = () => tapDie(i); table.insertBefore(b, $('res')); dice.push(b); }
 $('grid').addEventListener('click', e => { const b = e.target.closest('.cb'); if (b) choose(+b.dataset.k); });
 $('grid').addEventListener('pointerover', e => { if (e.pointerType !== 'mouse' || rolling || S.phase !== 'play' || !S.r || warn >= 0 || flipping) return; const b = e.target.closest('.cb'); if (!b || !open(+b.dataset.k)) return; const q = RD.score(env(), S.d, +b.dataset.k, true); if (q) say(nm(+b.dataset.k) + ': ' + formula(q), 'say'); });
-$('rollBtn').onclick = roll; $('hintBtn').onclick = hint;
-$('flipBtn').onclick = () => { if (rolling) settle(); flipping = !flipping; tips = null; buttons(); place(); say(flipping ? '뒤집을 주사위를 누르자. 1과 6, 2와 5, 3과 4가 맞바뀐다.' : '', 'say'); };
+$('rollBtn').onclick = roll; $('hintBtn').onclick = hinted;
+function hinted() { const on = S.phase === 'play'; hint(); if (on) { STDG.fx.tap(); STDG.fx.flash(msgEl); } } /* 힌트 글이 적힌 뒤에 그 줄에 테를 두른다 */
+$('flipBtn').onclick = () => { if (rolling) settle(); STDG.fx.tap(); flipping = !flipping; tips = null; buttons(); place(); say(flipping ? '뒤집을 주사위를 누르자. 1과 6, 2와 5, 3과 4가 맞바뀐다.' : '', 'say'); };
 $('modeSeg').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.m !== tab) { save(); enter(b.dataset.m); } };
 $('newBtn').onclick = () => {
   if (S.phase === 'over' || (S.p === 1 && S.t === 1 && !S.r)) return enter(tab, true);
@@ -524,7 +545,7 @@ $('newBtn').onclick = () => {
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.overlay.show')) return; const a = document.activeElement;
   if ((e.key === ' ' || e.key === 'Enter') && (!a || a === document.body || a.classList.contains('die'))) { if (S.phase === 'play') { e.preventDefault(); roll(); } }
-  else if (/^[1-5]$/.test(e.key)) tapDie(+e.key - 1); else if (e.key === 'h' || e.key === 'ㅗ') hint(); else if (e.key === 'z' || e.key === 'ㅋ') undo();
+  else if (/^[1-5]$/.test(e.key)) tapDie(+e.key - 1); else if (e.key === 'h' || e.key === 'ㅗ') hinted(); else if (e.key === 'z' || e.key === 'ㅋ') undo();
 });
 let rz = 0; window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { if (!rolling) draw(); }); });
 

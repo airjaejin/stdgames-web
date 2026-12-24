@@ -120,6 +120,42 @@ canvas:focus-visible { outline-offset: -3px; }
 .overlay .stdg-extra:empty, .stdg-inline .stdg-extra:empty { display: none; }
 .overlay .stdg-extra, .stdg-inline .stdg-extra { margin: 0 0 10px; }
 .overlay .stdg-rec, .stdg-inline .stdg-rec { font-weight: 700; color: var(--ink); margin: 0 0 4px; word-break: keep-all; }
+/* 랭크 줄: 지금 단계 · 다음 걸음까지의 막대 · 이번 판 점수 */
+.stdg-rank { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.5; text-align: left; }
+.stdg-rank .rk { flex: none; white-space: nowrap; }
+.stdg-rank .bar { flex: 1 1 40px; min-width: 24px; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.stdg-rank .bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--warn); transition: width .7s ease-out; }
+.stdg-rank .pt { flex: none; font-variant-numeric: tabular-nums; }
+.stdg-rank.up .rk { padding: 0 6px; border: 2px solid var(--warn); border-radius: 6px; animation: stdgStampS .5s ease-out .45s both; }
+@media (prefers-reduced-motion: reduce) { .stdg-rank .bar i { transition: none; } .stdg-rank.up .rk { animation: none; } }
+/* 결과 창 아래: 다음 추천(왼쪽)과 다른 게임 고르기(오른쪽)를 한 줄에 */
+/* 숙련 다섯 칸 (결과 줄 끝), 게임 안 '내 기록' 창 */
+.stdg-rec .stdg-ms { white-space: nowrap; }
+.stdg-rec .stdg-ms.up { color: var(--accent-text); font-weight: 700; }
+.stdg-my { text-align: left; }
+.stdg-my .msr { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; }
+.stdg-my .msr b { font-size: 15px; white-space: nowrap; }
+.stdg-my .msr .bar { flex: 1 1 60px; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.stdg-my .msr .bar i { display: block; height: 100%; background: var(--warn); border-radius: 4px; }
+.stdg-my .msr small { font-size: 13px; color: var(--muted); }
+.stdg-my .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 8px; }
+.stdg-my .grid div { border: 1px solid var(--line); border-radius: 10px; padding: 6px 2px; text-align: center; min-width: 0; }
+.stdg-my .grid b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stdg-my .grid span { display: block; font-size: 13px; color: var(--muted); word-break: keep-all; line-height: 1.25; }
+.stdg-my .hd { margin: 6px 0 2px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.stdg-my ol { margin: 0; padding: 0; list-style: none; counter-reset: n; }
+.stdg-my ol li { counter-increment: n; display: flex; justify-content: space-between; gap: 8px; padding: 4px 2px; border-top: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
+.stdg-my ol li b::before { content: counter(n) '위 '; font-weight: 400; color: var(--muted); }
+.stdg-my ol.fr li b::before { content: none; }
+.stdg-my ol li span { color: var(--muted); }
+.stdg-nextrow { display: flex; align-items: stretch; gap: 8px; text-align: left; }
+.stdg-nextrow .stdg-reco { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; padding: 3px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); text-decoration: none; line-height: 1.3; }
+.stdg-nextrow .stdg-reco:hover { border-color: var(--accent); }
+.stdg-nextrow .stdg-reco small { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stdg-nextrow .stdg-reco b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stdg-nextrow .stdg-back { flex: none; max-width: 38%; padding: 0 4px; text-align: center; word-break: keep-all; line-height: 1.25; }
+@media (max-width: 340px) { .stdg-nextrow .stdg-reco b { white-space: normal; word-break: keep-all; } } /* 좁으면 게임 이름은 자르지 않고 두 줄로 */
+@media (max-width: 300px) { .stdg-nextrow { flex-direction: column; } .stdg-nextrow .stdg-back { max-width: none; } .stdg-rank { flex-wrap: wrap; } }
 .overlay .stdg-foot:empty, .stdg-inline .stdg-foot:empty { display: none; }
 .overlay .stdg-foot, .stdg-inline .stdg-foot { margin-top: 8px; text-align: center; }
 .overlay .stdg-today, .stdg-inline .stdg-today, .overlay .stdg-key, .stdg-inline .stdg-key { margin: 0 0 8px; font-size: 14px; color: var(--ink); word-break: keep-all; }
@@ -197,6 +233,7 @@ canvas:focus-visible { outline-offset: -3px; }
 .stdg-party { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 55; }
 .stdg-stampnote { position: fixed; left: 50%; top: 8px; transform: translate(-50%, -160%); z-index: 61; display: flex; gap: 10px; align-items: center; width: max-content; max-width: min(94vw, 360px); padding: 8px 14px 8px 10px; border-radius: 14px; background: var(--panel); color: var(--ink); border: 2px solid var(--warn); box-shadow: 0 8px 30px rgba(0,0,0,.28); transition: transform .38s cubic-bezier(.2, .9, .3, 1.3); pointer-events: none; }
 .stdg-stampnote.show { transform: translate(-50%, 0); }
+.stdg-stampnote.low { top: auto; bottom: 10px; transform: translate(-50%, 180%); } .stdg-stampnote.low.show { transform: translate(-50%, 0); } /* 결과 창이 위까지 차 있으면 아래쪽에 */
 .stdg-stampnote .ic { font-size: 30px; line-height: 1; flex: none; }
 .stdg-stampnote .tx { display: flex; flex-direction: column; text-align: left; word-break: keep-all; overflow-wrap: anywhere; min-width: 0; }
 .stdg-stampnote b { font-size: 15px; } .stdg-stampnote small { font-size: 13px; color: var(--muted); }

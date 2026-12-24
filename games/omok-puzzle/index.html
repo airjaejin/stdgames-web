@@ -7,6 +7,7 @@
 <meta name="claude:search" content="오목 묘수: 생각하는 퍼즐. 규칙: 흑을 두어 정해진 수 안에 다섯 줄을 만든다. 백은 가장 오래 버티는 수로 막는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="흑을 두어 정해진 수 안에 다섯 줄을 만든다. 백은 가장 오래 버티는 수로 막는다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/omok-puzzle/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="오목 묘수 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"오목 묘수","description":"흑을 두어 정해진 수 안에 다섯 줄을 만든다. 백은 가장 오래 버티는 수로 막는다.","url":"https://airjaejin.github.io/stdgames-web/games/omok-puzzle/index.html","image":"https://airjaejin.github.io/stdgames-web/games/omok-puzzle/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -483,22 +485,24 @@ if (typeof module !== 'undefined') module.exports = OP;
   function play(m) {
     if (!canPlay() || b[m]) return;
     var a = OP.answer(pz, b, node, m); sel = -1; hover = -1; hintInfo = null; hintStep = 0;
-    b[m] = 1; moves.push({ c: m, p: 1 });
+    b[m] = 1; moves.push({ c: m, p: 1 }); STDG.fx.tap();
     if (a.kind === 'win') { won = { line: a.line }; finish(); ui(); return; }
-    if (a.kind === 'noFive') { failed = { r: -1 }; mistakes++; msg = '<span class="bad">틀렸다.</span> ' + OP.why(a) + ' 되돌리기로 다시 한다.'; ui(); return; }
+    if (a.kind === 'noFive') { failed = { r: -1 }; mistakes++; msg = '<span class="bad">틀렸다.</span> ' + OP.why(a) + ' 되돌리기로 다시 한다.'; ui(); wrong(); return; }
     busy = true; msg = a.kind === 'ok' ? '<span class="good">좋다.</span> 백이 생각한다…' : '백이 둔다…'; ui();
     var g = gen;
     setTimeout(function () {
       if (g !== gen) return; busy = false;
       b[a.r] = 2; moves.push({ c: a.r, p: 2 });
-      if (a.kind === 'ok') { node++; msg = '<span class="good">좋다.</span> ' + a.desc + ' 남은 수 ' + left() + '.'; }
+      if (a.kind === 'ok') { node++; msg = '<span class="good">좋다.</span> ' + a.desc + ' 남은 수 ' + left() + '.'; STDG.fx.good($('left')); if (left() === 1) STDG.fx.flash($('left').parentNode); /* 마지막 한 수: 남은 수에 테 */ }
       else {
         mistakes++; failed = { r: a.r, threat: a.kind === 'counter' || a.kind === 'blockCounter' ? a.threat : [], line: a.line };
         msg = '<span class="bad">틀렸다.</span> ' + OP.why(a) + ' 되돌리기로 다시 한다.';
       }
-      ui();
+      ui(); if (failed) wrong();
     }, 230);
   }
+  /* 손맛: 틀린 수는 판을 흔들고, 다시 할 길(되돌리기 단추)을 튀긴다 */
+  function wrong() { STDG.fx.bad(cv); STDG.fx.anim($('undoBtn'), 'stdg-bump'); }
   function finish() {
     var bits = 1 | (mistakes ? 0 : 2) | (hintsUsed ? 0 : 4), key = id();
     if (opt.lv === DAY) { days[STDG.todaySeed()] = (days[STDG.todaySeed()] | 0) | bits; lsSet('daily', days); }
@@ -515,7 +519,7 @@ if (typeof module !== 'undefined') module.exports = OP;
   }
   function again() { mistakes = 0; hintsUsed = 0; counted = false; STDG.start(); reset(true); }
   function undo() {
-    if (!moves.length || busy) return; gen++;
+    if (!moves.length || busy) return; gen++; STDG.fx.back();
     var last = moves[moves.length - 1];
     if (last.p === 2) { moves.pop(); b[last.c] = 0; }
     var bl = moves.pop(); b[bl.c] = 0;
@@ -529,7 +533,7 @@ if (typeof module !== 'undefined') module.exports = OP;
     hintsUsed++; sel = -1;
     hintInfo = OP.hint(pz, b, node); hintStep = Math.min(2, hintStep + 1);
     msg = hintStep === 1 ? '<span class="hl">힌트</span> ' + hintInfo.lookText + ' <span style="color:var(--muted)">한 번 더 누르면 자리를 알려 준다.</span>' : '<span class="hl">힌트</span> ' + hintInfo.text;
-    ui();
+    ui(); STDG.fx.tap(); STDG.fx.flash($('tip'));
   }
 
   /* ---------- 손대기 ---------- */
@@ -547,7 +551,7 @@ if (typeof module !== 'undefined') module.exports = OP;
     rect: function (r, c) { return { x: c * cell, y: r * cell, w: cell, h: cell }; },
     act: function (r, c) { var q = cv.getBoundingClientRect(); onDown({ clientX: q.left + (c + .5) * cell, clientY: q.top + (r + .5) * cell, pointerType: 'mouse', button: 0, pointerId: 1, preventDefault: function () {} }); } });
   $('putBtn').onclick = function () { if (sel >= 0) play(sel); };
-  $('undoBtn').onclick = undo; $('hintBtn').onclick = askHint; $('resetBtn').onclick = function () { reset(false); msg = '처음으로 돌렸다. 남은 수 ' + pz.n + '.'; ui(); };
+  $('undoBtn').onclick = undo; $('hintBtn').onclick = askHint; $('resetBtn').onclick = function () { STDG.fx.back(); reset(false); msg = '처음으로 돌렸다. 남은 수 ' + pz.n + '.'; ui(); };
   lvSel.onchange = function () { opt.lv = +lvSel.value; load(); };
   $('prev').onclick = function () { opt.i[opt.lv]--; load(); }; $('next').onclick = function () { opt.i[opt.lv]++; load(); };
   // 새 판: 이 단계에서 아직 못 푼 다음 문제

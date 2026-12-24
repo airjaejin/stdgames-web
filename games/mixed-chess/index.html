@@ -7,6 +7,7 @@
 <meta name="claude:search" content="섞인 군대 체스: 컴퓨터와 두는 판 놀이. 규칙: 체스와 같지만, 왕 말고 어떤 말을 받을지는 판마다 다르다. 상대 왕을 꼼짝 못 하게 하면 이긴다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="체스와 같지만, 왕 말고 어떤 말을 받을지는 판마다 다르다. 상대 왕을 꼼짝 못 하게 하면 이긴다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/mixed-chess/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="섞인 군대 체스 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"섞인 군대 체스","description":"체스와 같지만, 왕 말고 어떤 말을 받을지는 판마다 다르다. 상대 왕을 꼼짝 못 하게 하면 이긴다.","url":"https://airjaejin.github.io/stdgames-web/games/mixed-chess/index.html","image":"https://airjaejin.github.io/stdgames-web/games/mixed-chess/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":["SinglePlayer","MultiPlayer"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -49,8 +51,9 @@
     .opts { gap: 4px 6px; margin-left: -8px; margin-right: -8px; }
     .opts .seg button { padding: 6px; font-size: 13px; }
     .opts select { font-size: 13px; padding: 0 19px 0 7px; } .opts.cpu select { width: calc(4em + 30px); }
-    .stepper button { width: 40px; } .stepper b { min-width: 46px; font-size: 14px; }
+    .stepper b { min-width: 46px; font-size: 14px; }
   }
+  @media (max-width: 374px) { .stepper button { width: 40px; } } /* 375px 부터는 ‹ › 가 44px 이어도 고르기 셋이 한 줄에 든다 */
 
   /* 판의 너비: 작은 화면에서도 아래 단추까지 한눈에 들어오게 높이를 보고 줄인다 */
   .play { --bs: min(100%, 520px, max(320px, calc(100vh - 336px))); width: var(--bs); margin: 0 auto; }
@@ -1064,7 +1067,7 @@ if (typeof module !== 'undefined') module.exports = Chess;
       (st.over ? ' · ' + (st.winner === 3 ? '비겼다' : side(st.winner === 1 ? 0 : 8) + '이 이겼다') : U.inCheck() ? ' · 장군' : '');
   }
   function play(m, quiet) {
-    var by = U.turn(), f = C.from(m), t = C.to(m), cs = C.isEp(m) ? (by ? t + 16 : t - 16) : t, dead = U.at(cs), pc = U.at(f);
+    var by = U.turn(), f = C.from(m), t = C.to(m), cs = C.isEp(m) ? (by ? t + 16 : t - 16) : t, dead = U.at(cs), pc = U.at(f), mine = myTurn();
     hist.push({ snap: U.snapshot(), last: last, lw: lost.w.slice(), lb: lost.b.slice() });
     if (dead) lost[dead & 8 ? 'b' : 'w'].push(dead);
     U.make(m); seq.push(m); last = [f, t]; sel = foe = -1; moves = []; hint = null; st = U.status();
@@ -1075,7 +1078,20 @@ if (typeof module !== 'undefined') module.exports = Chess;
       M = STDG.mail.now();
     }
     if (st.over) { finish(); ui(); } else if (opt.vs === 'cpu' && U.turn() === 8) think(); else ui();
+    moveFx(mine, by, dead, C.promo(m));
   }
+  /* 손맛: 사람이 둔 수는 누름 소리, 말을 잡으면 '터짐' 반응과 함께 줄어든 군대 점수가 튄다 (위쪽 점수에는 '-3' 같은 글도 떠오른다. 아래쪽은 판을 가리지 않게 글 없이).
+   * 폰이 바뀌면 그쪽 점수가 튄다. 컴퓨터가 둔 수는 소리만 여리게 낸다. 둘 차례인 사람의 왕이 위험하면 안내 줄이 강조된다. */
+  function moveFx(mine, by, dead, pr) {
+    var top = flip ? 0 : 8, pt = function (c) { return $(c === top ? 'ptB' : 'ptW'); }, h = home();
+    if (!mine) { STDG.fx.tap(); if (dead) STDG.fx.anim(pt(by ^ 8), 'stdg-bump'); }
+    else if (dead) { var el = pt(by ^ 8), q = el.getBoundingClientRect(); STDG.fx.pop(el, (by ^ 8) === top && (dead & 7) < 6 ? '-' + C.POINT[dead & 7] : null, { at: { x: q.left + q.width / 2, y: q.top - 8 } }); } /* 글은 점수 숫자를 가리지 않게 그 위에서 떠오른다 */
+    else if (pr) STDG.fx.good(pt(by));
+    else STDG.fx.tap();
+    if (st.over) { if (st.winner === 3) return; if (h < 0) STDG.fx.good($('tip')); else if ((st.winner === 1) !== (h === 0)) STDG.fx.bad($('tip')); } /* 이긴 판의 축하는 STDG.finish 가 한다 */
+    else if (myTurn() && (U.inCheck() || (opt.help && warn.mate))) STDG.fx.flash($('tip'));
+  }
+  function pickFx(s) { if (moves.length) STDG.fx.tap(); else if (pcs[s]) STDG.fx.bad(pcs[s].firstChild, null, { buzz: false }); } /* 든 말이 갈 칸이 없으면 그 말이 흔들린다 */
   var chan = typeof MessageChannel !== 'undefined' ? new MessageChannel() : null, jobs = [];
   if (chan) chan.port1.onmessage = function () { var j = jobs.shift(); if (j) j(); };
   function soon(fn) { if (chan) { jobs.push(fn); chan.port2.postMessage(0); } else setTimeout(fn, 0); }
@@ -1092,8 +1108,8 @@ if (typeof module !== 'undefined') module.exports = Chess;
   }
   function askHint() {
     if (opt.vs === 'mail' || !canPlay() || hinting) return;
-    hinting = true; hints++; sel = foe = -1; moves = []; hint = null; ui();
-    function tell(r) { hinting = false; var x = C.explain(U, r.move, r.score); hint = { from: C.from(r.move), to: C.to(r.move), text: x.text, at: x.at }; save(); ui(); }
+    hinting = true; hints++; sel = foe = -1; moves = []; hint = null; ui(); STDG.fx.tap();
+    function tell(r) { hinting = false; var x = C.explain(U, r.move, r.score); hint = { from: C.from(r.move), to: C.to(r.move), text: x.text, at: x.at }; save(); ui(); STDG.fx.flash($('tip')); }
     run({ time: 340, full: true }, function (r) {
       var easy = r.score > C.WINS || U.inCheck() ? [] : C.calm(U);
       if (!easy.length || easy.indexOf(r.move) >= 0) { tell(r); return; }
@@ -1109,7 +1125,7 @@ if (typeof module !== 'undefined') module.exports = Chess;
     U.load(h.snap); last = h.last; lost = { w: h.lw, b: h.lb }; st = U.status(); sel = foe = -1; moves = []; hint = null; undos++;
     closePromo(); STDG.hideOverlay(); drawAll(); look(); save();
     if (mail) { STDG.mail.sent(toks(), { turn: turnNo(), quiet: true }); M = STDG.mail.now(); }
-    ui();
+    ui(); STDG.fx.back();
   }
   // 이긴 쪽과 까닭. 내 쪽이 있으면(컴퓨터와, 한 수씩) 내 쪽에서 본 말로, 없으면(한 기기에서 둘이, 구경) 흰 쪽·검은 쪽으로 적는다
   function endTitle() { var h = home(); return st.winner === 3 ? '비겼다' : h < 0 ? side(st.winner === 1 ? 0 : 8) + '이 이겼다' : (st.winner === 1) === (h === 0) ? '이겼다' : '졌다'; }
@@ -1122,7 +1138,7 @@ if (typeof module !== 'undefined') module.exports = Chess;
   // 둘이서 둔 판의 끝. 한 수씩 판은 이 기기에서 한 번만 센다 (링크를 다시 열어도)
   function finishVs() {
     var mail = opt.vs === 'mail', h = home(), win = h >= 0 && st.winner !== 3 && (st.winner === 1) === (h === 0), btn = [{ label: '판 보기' }];
-    if (mail) { if (STDG.mail.done()) STDG.finish({ win: win }); }
+    if (mail) { if (STDG.mail.done()) STDG.finish({ win: win, draw: st.winner === 3 }); }
     else { if (!counted) { counted = true; STDG.finish({ win: false }); } lsDel(slot()); }
     if (mail) { if (h >= 0) btn.push({ label: '결과 보내기', onClick: function () { STDG.mail.open(); } }); btn.push({ label: '새 판 두기', primary: true, onClick: newGame }); }
     else { if (opt.rule === 'new') btn.push({ label: '같은 군대', onClick: function () { begin(start); } }); btn.push({ label: opt.rule === 'old' ? '다시' : '새 군대', primary: true, onClick: newGame }); }
@@ -1171,8 +1187,8 @@ if (typeof module !== 'undefined') module.exports = Chess;
       if ($('promo').classList.contains('show') || st.over || busy) return; var s = sqOf(r, c);
       if (sel >= 0 && s !== sel && tryTo(s)) return;
       var p = U.at(s);
-      if (p && movable(p)) { if (sel === s) { sel = -1; moves = []; } else pickUp(s); ui(); }
-      else { sel = -1; moves = []; hint = null; foe = p && foe !== s ? s : -1; ui(); } },
+      if (p && movable(p)) { if (sel === s) { sel = -1; moves = []; STDG.fx.back(); } else { pickUp(s); pickFx(s); } ui(); }
+      else { sel = -1; moves = []; hint = null; foe = p && foe !== s ? s : -1; ui(); if (foe >= 0) STDG.fx.tap(); } },
     say: function (r, c) { return C.sqName(sqOf(r, c)) + (sel === sqOf(r, c) ? ', 든 말' : ''); },
     help: '방향키로 칸을 고르고 Enter 나 Space 로 내 말을 든다. 갈 칸으로 가서 다시 누르면 둔다.' });
   var drag = null;
@@ -1181,8 +1197,8 @@ if (typeof module !== 'undefined') module.exports = Chess;
     var s = sqAt(e); if (s < 0 || st.over || busy) return;
     if (sel >= 0 && s !== sel && tryTo(s)) return;
     var p = U.at(s);
-    if (p && movable(p)) { var again = sel === s; pickUp(s); ui(); drag = { id: e.pointerId, s: s, x: e.clientX, y: e.clientY, on: false, again: again, el: pcs[s] }; try { $('bd').setPointerCapture(e.pointerId); } catch (x) { /* 흉내 낸 손가락 */ } }
-    else { sel = -1; moves = []; hint = null; foe = p && foe !== s ? s : -1; ui(); }
+    if (p && movable(p)) { var again = sel === s; pickUp(s); ui(); if (!again) pickFx(s); drag = { id: e.pointerId, s: s, x: e.clientX, y: e.clientY, on: false, again: again, el: pcs[s] }; try { $('bd').setPointerCapture(e.pointerId); } catch (x) { /* 흉내 낸 손가락 */ } }
+    else { sel = -1; moves = []; hint = null; foe = p && foe !== s ? s : -1; ui(); if (foe >= 0) STDG.fx.tap(); }
   });
   $('bd').addEventListener('pointermove', function (e) {
     if (!drag || drag.id !== e.pointerId) return;
@@ -1192,10 +1208,10 @@ if (typeof module !== 'undefined') module.exports = Chess;
   });
   function drop(e) {
     if (!drag || drag.id !== e.pointerId) return; var d = drag; drag = null;
-    if (!d.on) { if (d.again) { sel = -1; moves = []; ui(); } return; }
+    if (!d.on) { if (d.again) { sel = -1; moves = []; ui(); STDG.fx.back(); } return; }
     d.el.classList.remove('drag'); d.el.classList.add('still'); setTimeout(function () { d.el.classList.remove('still'); }, 30);
     var s = e.type === 'pointerup' ? sqAt(e) : -1; place(d.el, s >= 0 && s !== d.s && moves.some(function (x) { return C.to(x.m) === s; }) ? s : d.s);
-    if (s >= 0 && s !== d.s) tryTo(s);
+    if (s >= 0 && s !== d.s && !tryTo(s)) STDG.fx.bad(d.el.firstChild); /* 갈 수 없는 칸에 놓았다: 말이 제자리에서 흔들린다 */
   }
   $('bd').addEventListener('pointerup', drop); $('bd').addEventListener('pointercancel', drop);
 
@@ -1205,19 +1221,19 @@ if (typeof module !== 'undefined') module.exports = Chess;
       var b = document.createElement('button'); b.innerHTML = art(U.turn() | C.promo(x.m)) + C.NAME[C.promo(x.m)];
       b.onclick = function () { closePromo(); play(x.m); }; row.appendChild(b);
     });
-    $('promo').classList.add('show');
+    $('promo').classList.add('show'); STDG.fx.tap();
   }
   function closePromo() { $('promo').classList.remove('show'); }
   $('promo').addEventListener('pointerdown', function (e) { if (e.target === $('promo')) { closePromo(); if (sel >= 0 && pcs[sel]) place(pcs[sel], sel); ui(); } e.stopPropagation(); });
 
-  $('newBtn').onclick = function () { ask(newGame); };
+  $('newBtn').onclick = function () { STDG.fx.tap(); ask(newGame); };
   $('undoBtn').onclick = undo; $('hintBtn').onclick = askHint;
-  $('helpBtn').onclick = function () { opt.help = !opt.help; saveOpt(); if (sel >= 0) pickUp(sel); ui(); };
-  $('sendBtn').onclick = function () { STDG.mail.open(); };
+  $('helpBtn').onclick = function () { opt.help = !opt.help; saveOpt(); if (sel >= 0) pickUp(sel); ui(); STDG.fx.tap(); };
+  $('sendBtn').onclick = function () { STDG.fx.tap(); STDG.mail.open(); };
   $('vsSel').onchange = function () { setVs($('vsSel').value); };
-  $('stDown').onclick = function () { ask(function () { setStage(opt.stage[opt.rule] - 1); }); };
-  $('stUp').onclick = function () { ask(function () { setStage(opt.stage[opt.rule] + 1); }); };
-  $('ruleSeg').onclick = function (e) { var b = e.target.closest('button'); if (!b || b.disabled || b.dataset.v === opt.rule) return; ask(function () { opt.rule = keepRule = b.dataset.v; saveOpt(); newGame(); }); };
+  $('stDown').onclick = function () { STDG.fx.tap(); ask(function () { setStage(opt.stage[opt.rule] - 1); }); };
+  $('stUp').onclick = function () { STDG.fx.tap(); ask(function () { setStage(opt.stage[opt.rule] + 1); }); };
+  $('ruleSeg').onclick = function (e) { var b = e.target.closest('button'); if (!b || b.disabled || b.dataset.v === opt.rule) return; STDG.fx.tap(); ask(function () { opt.rule = keepRule = b.dataset.v; saveOpt(); newGame(); }); };
   $('whoTable').innerHTML = [6, 5, 4, 3, 2, 1].map(function (t) { return art(t) + '<span><b>' + C.NAME[t] + '</b>' + (t < 6 ? ' ' + C.POINT[t] + '점' : '') + ' · ' + HOW[t] + '</span>'; }).join('');
 
   // 두던 판이 남아 있으면 이어서 둔다 (컴퓨터와 둔 판, 한 기기에서 둘이 둔 판을 따로 기억한다). 이었으면 true

@@ -35,7 +35,7 @@ window.STDG_GAMES = [
   { slug: 'one-stroke',   title: '한붓그리기',       kind: 'think', group: '선·그림 논리 퍼즐', min: 3, rule: '모든 선을 한 번씩만 지나도록 손을 떼지 않고 그린다.', first: 2, duel: 1, vs: 'rec' },
   { slug: 'lights-off',   title: '불 끄기',          kind: 'think', group: '선·그림 논리 퍼즐', min: 3, rule: '칸을 누르면 그 칸과 이웃이 뒤집힌다. 불을 모두 끈다.', first: 3, alias: '불 끄기 전등 스위치' },
   { slug: 'pipe-flip',    title: '관 잇기 색 뒤집기',kind: 'think', group: '선·그림 논리 퍼즐', min: 3, rule: '관을 돌려 물을 끝까지 보낸다. 물이 지나간 관은 색이 뒤집힌다.' },
-  { slug: 'light-bend',   title: '빛 꺾기',          kind: 'think', group: '선·그림 논리 퍼즐', min: 3, rule: '빈칸에 거울을 놓아 빛이 별 1, 2, 3을 차례로 지나게 한다.', vs: 'rec' },
+  { slug: 'light-bend',   title: '빛 꺾기',          kind: 'think', group: '선·그림 논리 퍼즐', min: 3, rule: '빈칸에 거울을 놓아 빛이 별을 번호 차례로 지나게 한다.', vs: 'rec' },
   { slug: 'mine-rules',   title: '규칙 바뀌는 지뢰찾기', kind: 'think', group: '지뢰 찾기', min: 5, rule: '판마다 숫자의 뜻이나 지뢰 놓는 법이 하나씩 다르다. 찍지 않고 풀린다.', mix: '지뢰찾기 + 판마다 다른 규칙', daily: 1, alias: '지뢰찾기 지뢰 찾기' },
   { slug: 'mine-path',    title: '지뢰밭 건너기',    kind: 'think', group: '지뢰 찾기', min: 5, rule: '숫자를 보고 지뢰를 피해 출구까지 간다. 지나온 칸은 무너져 돌아갈 수 없다.', mix: '지뢰찾기 × 한붓그리기', daily: 1, alias: '지뢰찾기 지뢰 찾기' },
   { slug: 'mine-trap',    title: '지뢰 가두기',      kind: 'think', group: '지뢰 찾기', min: 3, rule: '지뢰 둘레 칸을 모두 열면 지뢰가 갇혀 사라진다.', alias: '지뢰찾기 지뢰 찾기' },

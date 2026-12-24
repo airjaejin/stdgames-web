@@ -7,6 +7,7 @@
 <meta name="claude:search" content="규칙 더한 숫자 채우기: 생각하는 퍼즐. 규칙: 가로줄, 세로줄, 2×3 칸마다 1~6을 한 번씩 쓴다. 판마다 합 묶음, 부등호, 온도계 같은 규칙이 더해진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="가로줄, 세로줄, 2×3 칸마다 1~6을 한 번씩 쓴다. 판마다 합 묶음, 부등호, 온도계 같은 규칙이 더해진다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/rule-sudoku/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="규칙 더한 숫자 채우기 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"규칙 더한 숫자 채우기","description":"가로줄, 세로줄, 2×3 칸마다 1~6을 한 번씩 쓴다. 판마다 합 묶음, 부등호, 온도계 같은 규칙이 더해진다.","url":"https://airjaejin.github.io/stdgames-web/games/rule-sudoku/index.html","image":"https://airjaejin.github.io/stdgames-web/games/rule-sudoku/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -947,21 +949,36 @@ function place(q, d) {
   push(); G.val[q] = d; G.memo[q] = 0;
   RS.PEER[G.p.diag ? 1 : 0][q].forEach(z => { G.memo[z] &= ~(1 << (d - 1)); });
   G.p.clues.forEach(c => { if (c.t === 'cage' && c.cells.includes(q)) c.cells.forEach(z => { G.memo[z] &= ~(1 << (d - 1)); }); });
-  after(q);
+  after(q); placed(q, d);
+}
+/* 손맛: 넣은 숫자가 튄다. 규칙에 어긋나 빨갛게 되면 흔든다 (답과 견주지 않고, 화면에 빨갛게 보이는 것만 따른다).
+ * 줄·상자를 어긋남 없이 다 채우면 그 여섯 칸이 차례로 튀고, 숫자 하나를 여섯 번 다 쓰면 그 숫자 단추가 튄다 */
+function placed(q, d) {
+  if (G.done) return;
+  const v = G.val, B = bads(), txt = z => bd.querySelector('text[x="' + (X(z) + 30) + '"][y="' + (Y(z) + 42) + '"]');
+  if (v.every(x => x) && (B.cells.size || B.clues.size)) return; /* 다 채웠는데 어긋난 곳이 있다: after() 가 이미 알렸다 */
+  const inClue = c => (c.cells ? Array.from(c.cells) : c.cell !== undefined ? [c.cell] : [c.a, c.b]).includes(q);
+  if (B.cells.has(q) || G.p.clues.some((c, i) => B.clues.has(i) && inClue(c))) { STDG.fx.bad(txt(q)); return; }
+  const full = new Set();
+  for (let u = 0; u < RS.NU(G.p); u++) { const c = Array.from(RS.UNITS[u].cells); if (c.includes(q) && c.every(z => v[z] && !B.cells.has(z)) && new Set(c.map(z => v[z])).size === 6) c.forEach(z => full.add(z)); }
+  if (full.size) { STDG.fx.good(); full.forEach(z => { const t = txt(z); if (t) { t.style.animationDelay = (Math.abs(z % 6 - q % 6) + Math.abs(Math.floor(z / 6) - Math.floor(q / 6))) * 30 + 'ms'; t.classList.add('pop'); } }); }
+  else { STDG.fx.tap(); const t = txt(q); if (t) t.classList.add('pop'); }
+  if (v.filter(x => x === d).length === 6) STDG.fx.anim($('pad').children[d - 1], 'stdg-bump');
 }
 function input(d) {
   if (!G || G.done || busy) return; closeHint();
-  if (sel < 0) { STDG.toast('먼저 칸을 누르세요'); return; }
-  if (G.p.given[sel]) { STDG.toast('처음부터 있던 숫자예요'); return; }
-  if (memo) { if (G.val[sel]) { STDG.toast('숫자를 지우면 메모할 수 있어요'); return; } push(); G.memo[sel] ^= 1 << (d - 1); after(sel); return; }
-  if (G.val[sel] === d) { push(); G.val[sel] = 0; after(sel); return; }
+  const no = t => { STDG.toast(t); STDG.fx.bad($('pad').children[d - 1]); }; /* 안 되는 누름: 누른 숫자 단추를 흔든다 */
+  if (sel < 0) { no('먼저 칸을 누르세요'); return; }
+  if (G.p.given[sel]) { no('처음부터 있던 숫자예요'); return; }
+  if (memo) { if (G.val[sel]) { no('숫자를 지우면 메모할 수 있어요'); return; } push(); G.memo[sel] ^= 1 << (d - 1); STDG.fx.tap(); after(sel); return; }
+  if (G.val[sel] === d) { push(); G.val[sel] = 0; STDG.fx.back(); after(sel); return; }
   place(sel, d);
 }
-function erase() { if (!G || G.done || sel < 0 || G.p.given[sel] || (!G.val[sel] && !G.memo[sel])) return; closeHint(); push(); G.val[sel] = 0; G.memo[sel] = 0; after(sel); }
-function undo() { if (!G || G.done || !hist.length) return; closeHint(); const h = hist.pop(); G.val = h.val; G.memo = h.memo; save(); draw(); sync(); }
+function erase() { if (!G || G.done || sel < 0 || G.p.given[sel] || (!G.val[sel] && !G.memo[sel])) return; closeHint(); push(); G.val[sel] = 0; G.memo[sel] = 0; STDG.fx.back(); after(sel); }
+function undo() { if (!G || G.done || !hist.length) return; closeHint(); const h = hist.pop(); G.val = h.val; G.memo = h.memo; STDG.fx.back(); save(); draw(); sync(); }
 function after(q) {
   save(); draw(); sync();
-  if (G.val.every(x => x)) { const B = bads(); if (!B.cells.size && !B.clues.size) win(q); else STDG.toast('빨갛게 보이는 곳이 어긋났어요'); }
+  if (G.val.every(x => x)) { const B = bads(); if (!B.cells.size && !B.clues.size) win(q); else { STDG.toast('빨갛게 보이는 곳이 어긋났어요'); STDG.fx.bad(bd); } }
 }
 function dayNo(s) { const a = s.split('-').map(Number); return Math.round(Date.UTC(a[0], a[1] - 1, a[2]) / 864e5); }
 function streak() { const d = lsGet('daily', null); return d && dayNo(STDG.todaySeed()) - dayNo(d.date) <= 1 ? d.streak : 0; }
@@ -980,7 +997,7 @@ function win(q) {
 function closeHint() { if (!H) return; H = null; hintEl.hidden = true; if (G) draw(); }
 function hint() {
   if (!G || G.done || busy) return; if (H) { closeHint(); return; }
-  G.hints++; const sol = G.p.sol, bad = G.val.findIndex((x, q) => x && x !== sol[q]);
+  G.hints++; STDG.fx.tap(); const sol = G.p.sol, bad = G.val.findIndex((x, q) => x && x !== sol[q]);
   if (bad >= 0) {
     const ok = G.val.map((x, q) => x === sol[q] ? x : 0), w = RS.whyNot(G.p, ok, bad, G.val[bad]);
     H = { card: { wrong: bad, area: w.area.length ? w.area : [], text: '이 칸의 ' + RS.J(G.val[bad], '은', '는') + ' 맞지 않는다. ' + w.text, erase: bad } }; sel = -1; card(); return;
@@ -1003,9 +1020,9 @@ hintEl.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !H) return;
   if (b.dataset.a === 'close') { closeHint(); return; }
   const c = H.card;
-  if (c.erase >= 0) { const q = c.erase; closeHint(); push(); G.val[q] = 0; sel = q; after(q); return; }
+  if (c.erase >= 0) { const q = c.erase; closeHint(); push(); G.val[q] = 0; sel = q; STDG.fx.back(); after(q); return; }
   if (c.put) { const [q, d] = c.put; closeHint(); sel = q; place(q, d); return; }
-  if (!H.kept) { push(); H.kept = true; }
+  if (!H.kept) { push(); H.kept = true; } STDG.fx.tap();
   c.after.forEach(([q, m]) => { G.known[q] &= m; if (!G.val[q]) G.memo[q] = G.memo[q] ? G.memo[q] & m || m : m; });
   H.i++; H.card = H.cards[H.i]; card(); sync();
 });
@@ -1028,7 +1045,7 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
 });
 $('undoBtn').onclick = undo; $('eraseBtn').onclick = erase; $('hintBtn').onclick = hint;
-$('memoBtn').onclick = () => { memo = !memo; sync(); };
+$('memoBtn').onclick = () => { memo = !memo; STDG.fx.tap(); sync(); };
 function ask(go, key) { // 하던 판이 있으면 묻는다
   const s = key === tab ? G : lsGet('save:' + key, null), used = s && !s.done && s.val.some((x, q) => x && !s.p.given[q]);
   if (used) STDG.overlay('새 판을 할까요?', '하던 판은 사라져요.', [{ label: '계속하기' }, { label: '새 판', primary: true, onClick: go }]); else go();

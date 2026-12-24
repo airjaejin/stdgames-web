@@ -7,6 +7,7 @@
 <meta name="claude:search" content="관 잇기 색 뒤집기: 생각하는 퍼즐. 규칙: 관을 돌려 물을 끝까지 보낸다. 물이 지나간 관은 색이 뒤집힌다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="관을 돌려 물을 끝까지 보낸다. 물이 지나간 관은 색이 뒤집힌다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/pipe-flip/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="관 잇기 색 뒤집기 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"관 잇기 색 뒤집기","description":"관을 돌려 물을 끝까지 보낸다. 물이 지나간 관은 색이 뒤집힌다.","url":"https://airjaejin.github.io/stdgames-web/games/pipe-flip/index.html","image":"https://airjaejin.github.io/stdgames-web/games/pipe-flip/og.jpg","inLanguage":"ko","genre":"선·그림 논리 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -187,6 +189,7 @@ function unlocked() { const d = loadProg().done; return Math.min(PF.LEVELS, Math
 let L = unlocked(), lv, rot, col, left, rots, hist, over, busy = false, preview;
 let spin = {};     // 칸 -> 돌기 시작 시각
 let hintCell = -1, why = '', cur = -1;
+let flowWas = null; /* 손맛: 흘리기 전의 주황 관 수 (물이 다 흐른 뒤 얼마나 줄었는지 띄운다) */
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const flowKey = cells => cells.slice().sort((a, b) => a - b).join(',');
 // 힌트: 만들 때 쓴 물길 가운데 아직 안 흘린 것 하나를 목표로, 다른 관 하나를 고른다
@@ -216,6 +219,7 @@ function showHint() {
   if (over) return;
   const h = findHint(); if (!h) return;
   hintCell = h.cell; why = h.why; hud(); draw();
+  STDG.fx.tap(); STDG.fx.flash($('phase'));
 }
 function endFlip() { if (flip) { flip = null; afterFlip(); } }
 let flip = null;   // {t0, depth, cells}
@@ -223,7 +227,7 @@ let flip = null;   // {t0, depth, cells}
 function startLevel() {
   lv = PF.level(L);
   rot = lv.rot.slice(); col = lv.col.slice(); left = lv.flows; rots = 0; hist = []; over = false; busy = false; spin = {}; flip = null;
-  hintCell = -1; why = '';
+  hintCell = -1; why = ''; flowWas = null;
   STDG.hideOverlay(); STDG.start(); resize(); update();
 }
 function update() { preview = PF.flow(lv, rot); hud(); draw(); }
@@ -250,25 +254,31 @@ function rotate(i) {
   if (flip) endFlip();   // 물 흐르는 모습은 누르면 바로 끝난다 (손이 묶이지 않게)
   if (over || busy || !lv.shape[i]) return;
   if (i === hintCell) { hintCell = -1; } why = '';
+  const was = preview && preview.sink;
   rot[i] = (rot[i] + 1) % 4; rots++; spin[i] = performance.now();
   update(); loop();
+  if (!was && preview.sink) STDG.fx.pop($('flowBtn')); else STDG.fx.tap(); /* 물길이 도착점에 막 닿았으면 흘리기 단추가 튄다 */
 }
 function doFlow() {
   if (flip) endFlip();
   if (over || busy || !left) return;
   const f = PF.flow(lv, rot);
-  if (!f.sink) { STDG.toast('물이 도착점에 닿지 않습니다'); return; }
+  if (!f.sink) { STDG.toast('물이 도착점에 닿지 않습니다'); STDG.fx.bad($('flowBtn')); return; }
   hist.push({ col: col.slice(), left, rot: rot.slice(), flowed: flowKey(f.cells) });
-  hintCell = -1; why = '';
-  left--; busy = false;
+  hintCell = -1; why = ''; flowWas = orangeCount();
+  left--; busy = false; STDG.fx.pop($('flows'));
   flip = { t0: performance.now(), depth: f.depth, cells: f.cells, max: Math.max(...f.cells.map(c => f.depth[c])), old: col.slice() };
   f.cells.forEach(c => col[c] ^= 1);
   hud(); loop();
 }
 function afterFlip() {
   flip = null; busy = false; update();
+  /* 손맛: 물이 다 흐른 뒤 주황 관이 준 만큼(는 만큼) 그 칸 위에 띄운다. 흘리기가 한 번 남으면 그 칸에 테를 두른다 */
+  /* 주황이 느는 흐름은 틀린 수가 아닐 때가 많아 (다음 흐름으로 되돌린다) 틀림 소리를 내지 않고 수만 보인다 */
+  if (flowWas !== null) { const d = orangeCount() - flowWas; flowWas = null; if (d < 0) STDG.fx.good($('orange'), '−' + -d); else if (d > 0) { STDG.fx.anim($('orange'), 'stdg-bump'); STDG.fx.float($('orange'), '+' + d, 'info'); } }
   if (PF.allTarget(lv, col)) return finish(true);
   if (!left) return finish(false);
+  if (left === 1 && lv.flows > 1) STDG.fx.flash($('flows').parentNode);
 }
 function finish(win) {
   over = true; hud();
@@ -286,6 +296,7 @@ function finish(win) {
 function undo() {
   if (flip) { flip = null; busy = false; }
   if (busy || !hist.length) return;
+  flowWas = null; STDG.fx.back();
   const h = hist.pop(); col = h.col; left = h.left; over = false; hintCell = -1; why = ''; STDG.hideOverlay(); update();
 }
 

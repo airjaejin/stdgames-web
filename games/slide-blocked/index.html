@@ -7,6 +7,7 @@
 <meta name="claude:search" content="막힌 칸 숫자 밀기: 생각하는 퍼즐. 규칙: 고정된 벽이 있는 판에서 숫자 조각을 밀어 차례대로 놓는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="고정된 벽이 있는 판에서 숫자 조각을 밀어 차례대로 놓는다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/slide-blocked/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="막힌 칸 숫자 밀기 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"막힌 칸 숫자 밀기","description":"고정된 벽이 있는 판에서 숫자 조각을 밀어 차례대로 놓는다.","url":"https://airjaejin.github.io/stdgames-web/games/slide-blocked/index.html","image":"https://airjaejin.github.io/stdgames-web/games/slide-blocked/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -187,10 +189,14 @@ function saveBest(o) { try { localStorage.setItem(BKEY, JSON.stringify(o)); } ca
 let mode = 'a', W, H, b, start, goal, moves, over, opt, solveId = 0;
 let anim = null; // {t0, from: {tile: cell}}
 let hist = [], hintCell = -1, why = '', hintId = 0, lastGap = -1;
+/* 손맛: glow 는 제자리에 막 들어간 조각의 빛 테두리, nope 는 밀리지 않는 조각의 도리질, bestOk 는 이 판에서 제자리 조각이 가장 많았던 수 */
+let glow = null, nope = null, bestOk = 0, fxRaf = 0;
+const okCount = () => b.reduce((n, v, i) => n + (v > 0 && goal[i] === v ? 1 : 0), 0);
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // 힌트: 작은 판은 한 수씩 밀어 본 뒤 남은 최소 수를 풀이기로 센다 (조금씩 나눠 계산)
 function showHint() {
   if (over || anim) return;
+  STDG.fx.tap();
   const my = ++hintId, g = b.indexOf(0), cand = SB.neighbors(W, H, g).filter(n => b[n] > 0);
   const greedy = () => {
     const dist = SB.distTable(b, W, H);
@@ -230,7 +236,7 @@ function jo(n) { return [1, 1, 0, 1, 0, 0, 1, 1, 1, 0][n % 10] ? '을' : '를'; 
 function undo() {
   if (anim || !hist.length) return;
   const h = hist.pop(); b = h.b; moves = h.moves; lastGap = -1; over = false;
-  hintId++; hintCell = -1; why = ''; STDG.hideOverlay(); hud(); draw();
+  hintId++; hintCell = -1; why = ''; glow = nope = null; STDG.fx.back(); STDG.hideOverlay(); hud(); draw();
 }
 
 let gameNo = 0;
@@ -242,7 +248,7 @@ function newGame(same) {
     runSolver();
   }
   b = start.slice(); goal = SB.solved(W, H, b.map(v => v < 0));
-  moves = 0; over = false; anim = null; hist = []; hintId++; hintCell = -1; why = ''; lastGap = -1;
+  moves = 0; over = false; anim = null; hist = []; hintId++; hintCell = -1; why = ''; lastGap = -1; glow = nope = null; bestOk = okCount();
   STDG.hideOverlay(); STDG.start(); resize(); hud();
 }
 function runSolver() {
@@ -281,17 +287,21 @@ function hud() {
 function tap(i) {
   if (over || anim || i < 0 || i >= b.length) return;
   const run = SB.slideRun(b, W, H, i);
-  if (!run) { if (b[i] > 0) STDG.toast('빈칸과 같은 줄에서 막히지 않은 조각만 밀립니다'); return; }
+  if (!run) { if (b[i] > 0) { STDG.toast('빈칸과 같은 줄에서 막히지 않은 조각만 밀립니다'); STDG.fx.bad(); if (!RM) { nope = { i, t0: performance.now() }; fxLoop(); } } return; }
   const from = {};
   let gap = b.indexOf(0);
   hist.push({ b: b.slice(), moves }); lastGap = gap;
   hintId++; hintCell = -1; why = '';
   for (const c of run) { from[b[c]] = c; b[gap] = b[c]; b[c] = 0; gap = c; moves++; }
-  anim = { t0: performance.now(), from };
+  anim = { t0: performance.now(), from }; nope = null;
+  STDG.fx.tap();
   hud(); loop();
 }
 function afterAnim() {
-  anim = null; draw();
+  /* 제자리 조각 수가 이 판에서 가장 많아졌으면 진전이다: 막 들어간 조각이 빛난다 */
+  const ok = okCount(), moved = anim ? Object.keys(anim.from).map(Number) : [];
+  if (ok > bestOk) { bestOk = ok; STDG.fx.good(); if (!RM) glow = { t0: performance.now(), cells: moved.map(v => b.indexOf(v)).filter(c => goal[c] === b[c]) }; }
+  anim = null; draw(); if (glow || nope) fxLoop();
   if (SB.isSolved(b, W, H)) finish();
 }
 function finish() {
@@ -343,6 +353,7 @@ function draw() {
   for (let i = 0; i < b.length; i++) {
     const v = b[i]; if (v <= 0) continue;
     let x = (i % W) * cell, y = Math.floor(i / W) * cell;
+    if (nope && nope.i === i) { const k = (performance.now() - nope.t0) / 260; if (k >= 1) nope = null; else x += Math.sin(k * Math.PI * 4) * cell * 0.07 * (1 - k); }
     if (anim && anim.from[v] !== undefined && p < 1) { const f = anim.from[v]; const fx = (f % W) * cell, fy = Math.floor(f / W) * cell; x = fx + (x - fx) * e; y = fy + (y - fy) * e; }
     const ok = goal[i] === v;
     ctx.fillStyle = colors['--panel']; rr(x + 3, y + 3, cell - 6, cell - 6, cell * 0.14); ctx.fill();
@@ -350,10 +361,24 @@ function draw() {
     ctx.fillStyle = colors['--ink']; ctx.font = '700 ' + Math.round(cell * 0.4) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(String(v), x + cell / 2, y + cell / 2 + 1);
   }
+  if (glow) {
+    const k = (performance.now() - glow.t0) / 340;
+    if (k >= 1) glow = null;
+    else for (const i of glow.cells) {
+      const x = (i % W) * cell, y = Math.floor(i / W) * cell, g = 5 * k;
+      ctx.globalAlpha = 1 - k; ctx.strokeStyle = colors['--good']; ctx.lineWidth = 3 + 4 * (1 - k); rr(x + 3 - g, y + 3 - g, cell - 6 + 2 * g, cell - 6 + 2 * g, cell * 0.14 + g); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+  }
   if (hintCell >= 0 && !anim) {
     const x = (hintCell % W) * cell, y = Math.floor(hintCell / W) * cell;
     ctx.strokeStyle = colors['--accent']; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); rr(x + 1.5, y + 1.5, cell - 3, cell - 3, cell * 0.16); ctx.stroke(); ctx.setLineDash([]);
   }
+}
+/* 미는 움직임이 끝난 뒤에도 빛 테두리와 도리질이 끝날 때까지만 다시 그린다 */
+function fxLoop() {
+  if (fxRaf) return;
+  const f = () => { fxRaf = 0; if (anim) return; draw(); if (glow || nope) fxRaf = requestAnimationFrame(f); };
+  fxRaf = requestAnimationFrame(f);
 }
 let raf = 0;
 function loop() {

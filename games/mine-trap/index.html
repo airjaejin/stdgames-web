@@ -7,6 +7,7 @@
 <meta name="claude:search" content="지뢰 가두기: 생각하는 퍼즐. 규칙: 지뢰 둘레 칸을 모두 열면 지뢰가 갇혀 사라진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="지뢰 둘레 칸을 모두 열면 지뢰가 갇혀 사라진다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/mine-trap/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="지뢰 가두기 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"지뢰 가두기","description":"지뢰 둘레 칸을 모두 열면 지뢰가 갇혀 사라진다.","url":"https://airjaejin.github.io/stdgames-web/games/mine-trap/index.html","image":"https://airjaejin.github.io/stdgames-web/games/mine-trap/og.jpg","inLanguage":"ko","genre":"지뢰 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -220,7 +222,7 @@ function getBest() { const v = LS.get(bestKey()); return v ? +v : null; }
 function newGame() {
   const [w, h, m] = SIZES[size];
   g = MineCore.create(w, h, m, STDG.rng((Math.random() * 4294967296) >>> 0));
-  timerOn = false; elapsed = 0; fx = [];
+  timerOn = false; elapsed = 0; fx = []; lastLeft = 999;
   STDG.hideOverlay();
   document.querySelectorAll('#sizeSeg button').forEach(b => b.classList.toggle('on', +b.dataset.s === size));
   hintNow = null; tipDefault();
@@ -395,13 +397,17 @@ function computeHint() {
 function hint() {
   if (!g || g.state !== 'play') return;
   const h = computeHint(), t = $('tip');
+  STDG.fx.tap(); STDG.fx.flash(t);
   if (!h) { hintNow = null; t.className = 'tip hint'; t.textContent = '열린 숫자만으로 확실한 칸이 없다. 남은 칸 가운데 하나를 골라 열어야 한다.'; draw(); return; }
   hintNow = Object.assign(h, { key: stateKey() });
   t.className = 'tip hint'; t.textContent = h.text; draw();
 }
+/* 거의 다 됐다: 지뢰 아닌 닫힌 칸이 셋 아래로 남으면 판 아래 줄에 알린다 (칸 수와 지뢰 수로 누구나 셀 수 있는 값) */
+let lastLeft = 999;
+function safeLeft() { let n = 0; for (let i = 0; i < g.n; i++) if (!g.mine[i] && !g.open[i]) n++; return n; }
 function tipDefault() {
-  const t = $('tip'); t.className = 'tip';
-  t.textContent = !g.placed ? '칸을 눌러 연다. 길게 누르면 깃발.' : '';
+  const t = $('tip'), left = g.placed && g.state === 'play' ? safeLeft() : 0, near = left > 0 && left <= 3; t.className = near ? 'tip hint' : 'tip';
+  t.textContent = !g.placed ? '칸을 눌러 연다. 길게 누르면 깃발.' : near ? '안전한 칸 ' + left + '개 남았다.' : '';
 }
 
 let rafOn = false;
@@ -414,19 +420,22 @@ function kick() { if (!rafOn) { rafOn = true; requestAnimationFrame(loop); } }
 
 function absorbEvents(before) {
   const now = performance.now();
-  for (let i = 0; i < g.n; i++) if (g.open[i] && !before[i]) fx.push({ kind: 'open', i, t0: now });
+  let got = 0;
+  for (let i = 0; i < g.n; i++) if (g.open[i] && !before[i]) { fx.push({ kind: 'open', i, t0: now }); got++; }
   let traps = 0;
   for (const e of g.events) { fx.push({ kind: e.type, i: e.i, t0: now }); if (e.type === 'trap') traps++; }
   g.events.length = 0;
-  if (traps) { STDG.toast(traps > 1 ? '지뢰 ' + traps + '개 가둠!' : '지뢰 가둠!'); buzz(15); }
+  /* 손맛: 지뢰를 가두면 '가둠' 칸에서 '+1'이 떠오른다. 여럿이 한꺼번에 열리면 '터짐' 반응, 한두 칸이면 누름 소리 */
+  if (traps) { STDG.toast(traps > 1 ? '지뢰 ' + traps + '개 가둠!' : '지뢰 가둠!'); buzz(15); STDG.fx.good($('trapped').parentNode, '+' + traps, { buzz: false }); }
+  else if (got >= 5) STDG.fx.pop(null); else if (got) STDG.fx.tap();
 }
-function buzz(ms) { if (navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} }
+function buzz(ms) { if (STDG.settings.get().buzz && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} } /* 사이트의 떨림 설정을 따른다 */
 
 function act(i, flagging) {
   if (!g || g.state !== 'play') return;
   const before = g.open.slice();
   let did;
-  if (flagging) { did = MineCore.toggleFlag(g, i); if (did) buzz(10); }
+  if (flagging) { did = MineCore.toggleFlag(g, i); if (did) { buzz(10); if (g.flag[i]) STDG.fx.tap(); else STDG.fx.back(); } }
   else if (g.open[i]) did = MineCore.chord(g, i);
   else did = MineCore.openCell(g, i);
   if (!did) return;
@@ -436,6 +445,7 @@ function act(i, flagging) {
   absorbEvents(before);
   if (hintNow && hintNow.key !== stateKey()) hintNow = null;
   if (!hintNow) tipDefault();
+  const left = safeLeft(); if (g.state === 'play' && !hintNow && left > 0 && left <= 3 && left < lastLeft) STDG.fx.flash($('tip')); lastLeft = left;
   updateHud(); kick();
   if (g.state !== 'play') end();
 }
@@ -454,7 +464,7 @@ function end() {
       `${g.w}×${g.h} · ${t}초 · 가둔 지뢰 ${g.trapCount}개`, [{ label: '다시', primary: true, onClick: newGame }, { label: '닫기' }]), 500);
   } else {
     STDG.finish({ win: false });
-    buzz(120);
+    buzz(120); STDG.fx.bad(cv, null, { buzz: false }); /* 손맛: 틀림 소리와 함께 판이 흔들린다 (떨림은 앞에서 냈다) */
     setTimeout(() => STDG.overlay('펑!', `살아 있는 지뢰를 열었다.\n가둔 지뢰 ${g.trapCount}개 · ${t}초`,
       [{ label: '다시', primary: true, onClick: newGame }, { label: '판 보기' }]), 700);
   }
@@ -506,9 +516,9 @@ STDG.kbGrid(cv, { rows: () => g.h, cols: () => g.w,
 $('flagBtn').onclick = () => {
   flagMode = !flagMode;
   $('flagBtn').textContent = flagMode ? '깃발 모드 켬' : '깃발 모드 끔';
-  $('flagBtn').classList.toggle('flag-on', flagMode);
+  $('flagBtn').classList.toggle('flag-on', flagMode); STDG.fx.tap();
 };
-$('newBtn').onclick = newGame;
+$('newBtn').onclick = () => { STDG.fx.tap(); newGame(); };
 $('sizeSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   size = +b.dataset.s; LS.set('stdg:mine-trap:size', size);

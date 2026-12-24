@@ -7,6 +7,7 @@
 <meta name="claude:search" content="이웃집 추리: 생각하는 퍼즐. 규칙: 단서를 읽고, 집마다 지붕 색·사는 사람·동물·음료 같은 것을 하나씩 맞혀 채운다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="단서를 읽고, 집마다 지붕 색·사는 사람·동물·음료 같은 것을 하나씩 맞혀 채운다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/house-clues/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="이웃집 추리 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"이웃집 추리","description":"단서를 읽고, 집마다 지붕 색·사는 사람·동물·음료 같은 것을 하나씩 맞혀 채운다.","url":"https://airjaejin.github.io/stdgames-web/games/house-clues/index.html","image":"https://airjaejin.github.io/stdgames-web/games/house-clues/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -30,7 +32,7 @@
   .street { display: flex; gap: 5px; justify-content: center; padding: 6px 5px 5px; border-radius: var(--radius); border: 1px solid var(--line); background: linear-gradient(var(--sky1), var(--sky2) 72%, var(--land) 72%); box-shadow: var(--shadow); }
   .house { flex: 1; max-width: 104px; min-width: 0; display: flex; flex-direction: column; }
   .slot { border: 0; background: none; padding: 0; margin: 0; cursor: pointer; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1.15; color: var(--ink); touch-action: manipulation; }
-  .roof { height: 42px; }
+  .roof { height: 44px; }
   .roof svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .roof span { position: relative; padding-top: 13px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
   .roof.r2 span { color: #3b2c00; text-shadow: none; } .roof.none span { color: var(--muted); font-weight: 600; text-shadow: none; }
@@ -59,7 +61,7 @@
   .list li.bad { color: var(--bad); font-weight: 600; border-left-color: var(--bad); } .list li.bad i { color: var(--bad); } .list li.bad span { color: var(--bad); }
   .list li.on { background: var(--mark); border-left-color: var(--warn); }
   /* 고르기 */
-  .pick { min-height: 118px; }
+  .pick { min-height: 122px; }
   .phead { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); line-height: 20px; margin: 0 2px 3px; white-space: nowrap; } .phead b { color: var(--ink); font-size: 14px; }
   .phead span.near { color: var(--ink); font-weight: 700; } /* 남은 칸이 셋 이하 */
   .opts { display: grid; gap: 5px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); max-width: 460px; margin: 0 auto; }
@@ -67,16 +69,16 @@
   .opt button { border: 0; background: none; cursor: pointer; padding: 0; width: 100%; touch-action: manipulation; }
   .opt .go { height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; line-height: 1.2; position: relative; }
   .opt .go svg { width: 28px; height: 28px; } .opt .go small { position: absolute; right: 3px; top: 1px; font-size: 13px; color: var(--muted); font-weight: 600; }
-  .opt .no { height: 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 16px; line-height: 1; background: var(--bg); }
+  .opt .no { height: 44px; border-top: 1px solid var(--line); color: var(--muted); font-size: 16px; line-height: 1; background: var(--bg); }
   .opt.here { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); } .opt.here .go { background: rgba(47,111,222,.17); } .opt.here .go::after { content: '✓'; position: absolute; left: 4px; top: 1px; color: var(--accent-text); font-weight: 800; }
   .opt.x .go { opacity: .35; } .opt.x .no { background: var(--bad); color: #fff; font-weight: 700; } .opt.else .go { opacity: .5; }
-  .say { display: none; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 118px; background: var(--panel); border: 1.5px solid var(--warn); border-radius: var(--radius); padding: 9px 12px; }
+  .say { display: none; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 122px; background: var(--panel); border: 1.5px solid var(--warn); border-radius: var(--radius); padding: 9px 12px; }
   .say p { margin: 0; font-size: 14.5px; line-height: 1.42; word-break: keep-all; } .say .two { display: grid; grid-template-columns: 1fr 1.5fr; gap: 8px; } .say .btn { min-height: 44px; }
   #sayX { display: none; } .walking #sayX { display: block; } .walking .say .two { grid-template-columns: 1.1fr .8fr 1.1fr; } .walking .say { min-height: 130px; } .say .btn { padding: 0 6px; } .say small { font-size: 13px; color: var(--muted); font-weight: 700; margin-right: 6px; font-variant-numeric: tabular-nums; } .say.good { border-color: var(--good); }
   .hinting .pick { display: none; } .hinting .say { display: flex; }
   .acts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; } .acts .btn { padding: 0 4px; }
-  .toast { bottom: 196px; width: max-content; max-width: 92vw; text-align: center; }
-  @media (max-height: 740px) { .topbar { padding: 3px 12px; } .rule { display: none; } .win { height: 42px; } .win svg.ic { width: 23px; height: 23px; } .roof { height: 40px; } .clues { margin: 5px 0; } .acts { margin-top: 6px; } .list li { padding-top: 3px; padding-bottom: 3px; } .street { padding-top: 4px; padding-bottom: 2px; } }
+  .toast { bottom: 200px; width: max-content; max-width: 92vw; text-align: center; }
+  @media (max-height: 740px) { .topbar { padding: 3px 12px; } .rule { display: none; } .win { height: 42px; } .win svg.ic { width: 23px; height: 23px; } .clues { margin: 5px 0; } .acts { margin-top: 6px; } .list li { padding-top: 3px; padding-bottom: 3px; } .street { padding-top: 4px; padding-bottom: 2px; } }
   @media (max-width: 300px) { .bar { flex-wrap: wrap; } .bar .seg { display: flex; flex-wrap: wrap; max-width: 100%; } .bar .seg button { flex: 1 1 auto; } .phead { white-space: normal; flex-wrap: wrap; gap: 0 6px; } .phead span { min-width: 0; word-break: keep-all; } .chead { flex-wrap: wrap; } }
   @media (prefers-reduced-motion: reduce) { .won .house { animation: none; } .win { transition: none; } }
 </style>
@@ -93,7 +95,7 @@
     <div class="seg" id="lvSeg"><button data-l="daily">오늘</button><button data-l="easy">쉬움</button><button data-l="normal">보통</button><button data-l="hard">어려움</button></div>
     <div class="clock"><b id="time">0:00</b><span id="best"></span></div>
   </div>
-  <div class="street" id="street"></div>
+  <div class="street board" id="street"></div><!-- board: 대표 이미지(tools/thumbs.mjs)가 동네를 판으로 찍는다 -->
   <div class="clues"><div class="chead"><span id="chead">단서: 누르면 줄이 그어진다</span><label><input type="checkbox" id="live"><span class="box" aria-hidden="true">✓</span>바로 알려주기</label></div><ol class="list" id="list"></ol></div>
   <div class="pick" id="pick"><div class="phead"><b id="ptitle"></b><span id="pleft">그림은 놓기, ✕는 ‘아니다’ 표시</span></div><div class="opts" id="opts"></div></div>
   <div class="say" id="say" role="status"><p id="sayP"></p><div class="two"><button class="btn" id="sayX">그만 보기</button><button class="btn" id="sayNo">닫기</button><button class="btn primary" id="sayGo"></button></div></div>

@@ -7,6 +7,7 @@
 <meta name="claude:search" content="좁아지는 오목: 컴퓨터와 두는 판 놀이. 규칙: 다섯 줄을 먼저 만든다. 몇 수마다 판 가장자리가 닫힌다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="다섯 줄을 먼저 만든다. 몇 수마다 판 가장자리가 닫힌다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/shrink-omok/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="좁아지는 오목 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"좁아지는 오목","description":"다섯 줄을 먼저 만든다. 몇 수마다 판 가장자리가 닫힌다.","url":"https://airjaejin.github.io/stdgames-web/games/shrink-omok/index.html","image":"https://airjaejin.github.io/stdgames-web/games/shrink-omok/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":["SinglePlayer","MultiPlayer"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -300,6 +302,7 @@ if (typeof module !== 'undefined') module.exports = Omok;
   function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} }
   var opt = lsGet('opt', { mode: 'cpu', side: 1, level: 2, interval: 10 });
   var st, hist, busy = false, gen = 0, sel = -1, hover = -1, fades = [], ended = false;
+  var drop = null; /* 방금 놓인 돌 {i, t0}: 조금 크게 놓였다가 제 크기로 줄어든다 */
   // 링크로 한 수씩: M 은 지금 두는 판 (STDG.mail), mv 는 둔 칸의 차례. 이 방식은 고르기에 저장하지 않는다
   var M = STDG.mail.load(), mv = [], keepMode = opt.mode === 'pvp' ? 'pvp' : 'cpu';
   if (opt.mode !== 'cpu' && opt.mode !== 'pvp') opt.mode = 'cpu';
@@ -322,7 +325,7 @@ if (typeof module !== 'undefined') module.exports = Omok;
   lvSel.addEventListener('change', function () { opt.level = +lvSel.value; saveOpt(); syncOpts(); newGame(); });
   ivSel.addEventListener('change', function () { opt.interval = +ivSel.value; saveOpt(); M = null; syncOpts(); newGame(); });
   syncOpts();
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, FADE_MS = reduce ? 1 : 240;
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, FADE_MS = reduce ? 1 : 240, DROP_MS = reduce ? 1 : 170;
 
   var S = 300, cell = 20, dpr = 1;
   function resize() {
@@ -364,7 +367,7 @@ if (typeof module !== 'undefined') module.exports = Omok;
     var rad = cell * 0.4;
     for (i = 0; i < N * N; i++) {
       var v = st.b[i]; if (v !== 1 && v !== 2) continue;
-      stoneDraw((i % N + 0.5) * cell, (((i / N) | 0) + 0.5) * cell, rad, v, 1);
+      stoneDraw((i % N + 0.5) * cell, (((i / N) | 0) + 0.5) * cell, drop && drop.i === i ? rad * (1 + 0.3 * Math.max(0, 1 - (now - drop.t0) / DROP_MS)) : rad, v, 1);
     }
     // 사라지는 돌
     fades = fades.filter(function (f) { return now - f.t0 < FADE_MS; });
@@ -389,7 +392,8 @@ if (typeof module !== 'undefined') module.exports = Omok;
     }
     var g = sel >= 0 ? sel : hover;
     if (g >= 0 && humanCanPlay() && Omok.legal(st, g)) stoneDraw((g % N + 0.5) * cell, (((g / N) | 0) + 0.5) * cell, rad, st.turn, 0.45);
-    if (fades.length) requestAnimationFrame(draw);
+    if (drop && now - drop.t0 >= DROP_MS) drop = null;
+    if (fades.length || drop) requestAnimationFrame(draw);
   }
 
   function myTurn() { return opt.mode === 'mail' ? !!M && M.me === st.turn : opt.mode === 'pvp' || st.turn === opt.side; }
@@ -424,7 +428,7 @@ if (typeof module !== 'undefined') module.exports = Omok;
   }
 
   function newGame() {
-    gen++; busy = false; sel = -1; ended = false; fades = []; adv = null;
+    gen++; busy = false; sel = -1; ended = false; fades = []; adv = null; drop = null;
     st = Omok.create(opt.interval); hist = []; mv = [];
     STDG.hideOverlay();
     if (opt.mode === 'mail') {
@@ -451,18 +455,29 @@ if (typeof module !== 'undefined') module.exports = Omok;
     var who = st.turn;
     var removed = Omok.play(st, i), now = performance.now();
     sel = -1; adv = null;
+    /* 손맛: 내 돌은 또렷하게, 컴퓨터 돌은 여리게. 놓인 돌은 잠깐 크게 보인다 */
+    drop = reduce ? null : { i: i, t0: now };
+    if (opt.mode !== 'cpu' || who === opt.side) STDG.fx.tap(); else STDG.fx.back();
     if (st.ring > hist[hist.length - 1].ring) {
       removed.forEach(function (f) { fades.push({ i: f.i, p: f.p, t0: now }); });
       STDG.toast('판이 ' + Omok.size(st) + '×' + Omok.size(st) + '로 좁아졌습니다' + (removed.length ? ' · 돌 ' + removed.length + '개 사라짐' : ''));
-    }
+      STDG.fx.pop($('warn')); /* 한 겹이 닫혔다 */
+    } else if (!st.over && Omok.movesToClose(st) === 1) STDG.fx.flash($('warn')); /* 다음 수에 닫힌다 */
     if (opt.mode === 'mail') { // 둔 수를 적고, 차례가 넘어갔으면 '수 보내기' 창을 연다 (끝난 판은 결과 창에서 보낸다)
       mv.push(i);
       STDG.mail.sent(tok(), { turn: st.turn, over: st.over, quiet: st.over, text: name(who) + ' ' + mv.length + '번째 수', undo: undo });
       M = STDG.mail.now();
     }
     updateUI();
-    if (st.over) { finish(); return; }
+    if (st.over) { overFx(); finish(); return; }
     if (opt.mode === 'cpu' && st.turn !== opt.side) aiTurn();
+  }
+  /* 방금 둔 수로 판이 끝났다: 진 쪽이 나면 낮은 소리, 한 기기에서 둘이 두면 이긴 줄을 알린다 (이긴 축하는 공통 끝 화면이 낸다) */
+  function overFx() {
+    if (st.winner === 3) return;
+    var lost = opt.mode === 'cpu' ? st.winner !== opt.side : opt.mode === 'mail' && !!M && !!M.me && st.winner !== M.me;
+    if (lost) { STDG.fx.sfx('bad'); STDG.fx.buzz('bad'); }
+    else if (opt.mode === 'pvp') STDG.fx.good($('status'));
   }
   function aiTurn() {
     busy = true; updateUI();
@@ -488,7 +503,7 @@ if (typeof module !== 'undefined') module.exports = Omok;
     else title = st.winner === 3 ? '비겼습니다' : name(st.winner) + '이 이겼습니다';
     var mail = opt.mode === 'mail';
     if (!mail) STDG.finish({ win: win, score: win ? st.placed : undefined, dir: 'low', unit: '수' });
-    else if (STDG.mail.done()) STDG.finish({ win: win }); // 링크로 둔 판은 이 기기에서 한 번만 센다
+    else if (STDG.mail.done()) STDG.finish({ win: win, draw: st.winner === 3 }); // 링크로 둔 판은 이 기기에서 한 번만 센다
     updateUI();
     setTimeout(function () {
       var btns = [{ label: '판 보기' }];
@@ -503,7 +518,7 @@ if (typeof module !== 'undefined') module.exports = Omok;
     var back = 1;
     if (opt.mode === 'mail') { // 방금 둔 내 수를 바꾼다 (친구가 답하기 전까지)
       if (!M || !M.me || st.over || st.turn === M.me) return;
-      st = hist.pop(); mv.pop(); fades = []; sel = -1; adv = null; STDG.hideOverlay();
+      st = hist.pop(); mv.pop(); fades = []; sel = -1; adv = null; drop = null; STDG.hideOverlay(); STDG.fx.back();
       STDG.mail.sent(tok(), { turn: st.turn, quiet: true }); M = STDG.mail.now(); updateUI(); return;
     }
     if (opt.mode === 'cpu') {
@@ -513,7 +528,7 @@ if (typeof module !== 'undefined') module.exports = Omok;
       if (hist[hist.length - back].turn !== opt.side) return;
     }
     st = hist[hist.length - back]; hist.length = hist.length - back;
-    ended = false; fades = []; sel = -1; adv = null; STDG.hideOverlay(); updateUI();
+    ended = false; fades = []; sel = -1; adv = null; drop = null; STDG.hideOverlay(); STDG.fx.back(); updateUI();
   }
 
   function cellAt(e) {
@@ -525,9 +540,9 @@ if (typeof module !== 'undefined') module.exports = Omok;
   var onDown; cv.addEventListener('pointerdown', onDown = function (e) {
     e.preventDefault();
     if (!humanCanPlay()) return;
-    var i = cellAt(e); if (i < 0 || !Omok.legal(st, i)) { sel = -1; draw(); return; }
+    var i = cellAt(e); if (i < 0 || !Omok.legal(st, i)) { if (i >= 0 && sel < 0) STDG.fx.bad(); /* 돌이 있거나 닫힌 칸 (고른 자리를 무르려고 누른 것은 조용히) */ sel = -1; draw(); return; }
     if (e.pointerType === 'mouse' || sel === i) doMove(i);
-    else { sel = i; draw(); }
+    else { sel = i; STDG.fx.tap(); draw(); }
   });
   cv.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; var i = cellAt(e); if (i !== hover) { hover = i; draw(); } });
   cv.addEventListener('pointerleave', function () { hover = -1; draw(); });
@@ -554,7 +569,7 @@ if (typeof module !== 'undefined') module.exports = Omok;
         why = '보통 수준 컴퓨터가 고른 칸이다. 내 줄을 늘리고 상대 줄을 끊는 값이 가장 크다.' + (ring ? ' 곧 닫힐 겹이라 오래 남지는 않는다.' : '');
       }
     }
-    adv = { st: st, i: i, why: why }; updateUI();
+    adv = { st: st, i: i, why: why }; STDG.fx.tap(); updateUI();
   }
   $('advBtn').onclick = advise;
   $('newBtn').onclick = function () { if (opt.mode === 'mail') M = null; newGame(); }; $('undoBtn').onclick = undo;

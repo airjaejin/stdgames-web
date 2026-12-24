@@ -7,6 +7,7 @@
 <meta name="claude:search" content="구슬 골라 쏘기: 손 빠르기 아케이드. 규칙: 쏠 구슬의 색을 직접 골라 같은 색 셋 이상을 맞춰 터뜨린다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="쏠 구슬의 색을 직접 골라 같은 색 셋 이상을 맞춰 터뜨린다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/bubble-pick/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="구슬 골라 쏘기 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"구슬 골라 쏘기","description":"쏠 구슬의 색을 직접 골라 같은 색 셋 이상을 맞춰 터뜨린다.","url":"https://airjaejin.github.io/stdgames-web/games/bubble-pick/index.html","image":"https://airjaejin.github.io/stdgames-web/games/bubble-pick/og.jpg","inLanguage":"ko","genre":"손 빠르기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -275,12 +277,13 @@ function buildPalette(gain) {
     pal.appendChild(btn);
   });
 }
+const palBtn = k => $('pal').children[BP.present(st).indexOf(k)]; /* 그 색의 단추 */
 function pick(k) {
-  if (st.ammo[k] <= 0) { STDG.toast('이 색은 다 썼습니다. 떨어뜨려 채우세요'); return; }
-  sel = k; buildPalette(); dirty = true;
+  if (st.ammo[k] <= 0) { STDG.toast('이 색은 다 썼습니다. 떨어뜨려 채우세요'); STDG.fx.bad(palBtn(k)); return; }
+  sel = k; buildPalette(); dirty = true; STDG.fx.tap();
 }
 function shoot() {
-  if (flying || dead || !st || !BP.canShoot(st, sel)) { if (st && !dead && !flying && st.ammo[sel] <= 0) STDG.toast('남은 구슬이 없는 색입니다'); return; }
+  if (flying || dead || !st || !BP.canShoot(st, sel)) { if (st && !dead && !flying && st.ammo[sel] <= 0) { STDG.toast('남은 구슬이 없는 색입니다'); STDG.fx.bad(palBtn(sel)); } return; }
   const t = BP.trace(st, aim);
   if (!t.cell) return;
   // 길 전체 길이
@@ -289,7 +292,7 @@ function shoot() {
   const [ex, ey] = BP.xy(st, t.cell[0], t.cell[1]);
   const last = t.pts[t.pts.length - 1]; const extra = Math.hypot(ex - last[0], ey - last[1]);
   t.pts.push([ex, ey]); segs.push(extra); len += extra;
-  flying = { pts: t.pts, segs, len, d: 0, cell: t.cell, color: sel };
+  flying = { pts: t.pts, segs, len, d: 0, cell: t.cell, color: sel }; STDG.fx.tap();
 }
 function posOn(f) {
   let d = f.d;
@@ -323,6 +326,14 @@ function land() {
   ev.vanished.forEach(([k, n]) => { if (n) floatText(GLYPH[k] + ' 남은 ' + n + '개 → +' + n * 15, BP.W / 2, BP.DEAD_Y - 2, 1); });
   const g = ev.gain.slice(); if (ev.trickle >= 0) g[ev.trickle]++;
   autoSelect(); hud(); buildPalette(g);
+  /* 손맛: 터지면 점수 칸이 튀고, 떨어뜨리면 더 또렷한 소리. 단계를 깨면 작은 축하. 천장이 내려오면 '천장까지' 칸이 흔들리고, 한 발 남으면 테두리가 켜진다 */
+  const sEl = $('score').parentNode, dEl = $('drop').parentNode;
+  if (ev.cleared) { STDG.fx.good($('level').parentNode); STDG.fx.party(40); }
+  else if (ev.dropped.length) STDG.fx.good(sEl);
+  else if (ev.popped.length) STDG.fx.pop(sEl);
+  if (ev.lost) STDG.fx.bad(dEl);
+  else if (ev.descended) STDG.fx.anim(dEl, 'stdg-shake');
+  else if (!ev.cleared && st.untilDrop === 1) STDG.fx.flash(dEl);
   if (ev.lost) {
     dead = true; shake = 0.7;
     const nb = STDG.best(st.score, 'high');
@@ -496,7 +507,7 @@ document.addEventListener('keydown', e => {
   else if (/^[1-6]$/.test(e.key) && st) { const p = BP.present(st)[+e.key - 1]; if (p !== undefined) pick(p); keyAim = true; }
 });
 document.addEventListener('keyup', e => { dirty = true; if (e.key === 'ArrowLeft') keys.l = false; if (e.key === 'ArrowRight') keys.r = false; });
-$('newBtn').addEventListener('click', newGame);
+$('newBtn').addEventListener('click', () => { STDG.fx.tap(); newGame(); });
 window.addEventListener('resize', resize);
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { readColors(); dirty = true; });
 readColors(); resize(); newGame();

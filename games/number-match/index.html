@@ -7,6 +7,7 @@
 <meta name="claude:search" content="숫자 짝 + 낙하: 생각하는 퍼즐. 규칙: 같거나 합이 10인 두 수를 지운다. 지우면 위의 수가 떨어진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="같거나 합이 10인 두 수를 지운다. 지우면 위의 수가 떨어진다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/number-match/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="숫자 짝 + 낙하 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"숫자 짝 + 낙하","description":"같거나 합이 10인 두 수를 지운다. 지우면 위의 수가 떨어진다.","url":"https://airjaejin.github.io/stdgames-web/games/number-match/index.html","image":"https://airjaejin.github.io/stdgames-web/games/number-match/og.jpg","inLanguage":"ko","genre":"합치기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -127,6 +129,7 @@ const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
 const W = NM.W, START_ROWS = 4;
 let b, adds, sel, over, t0, tStop, hist, hint, anim = null, busy = false, hintWhy = '', cur = -1;
+let run = 0; /* 손맛: 틀리지 않고 이어 지운 짝 수 (음이 올라간다). 틀림·힌트·더하기·되돌리기에 0으로 */
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // 숫자 뒤 조사: 1 3 6 7 8 은 받침이 있다 (일, 삼, 육, 칠, 팔)
 const BAT = [0, 1, 0, 1, 0, 0, 1, 1, 1, 0];
@@ -147,7 +150,7 @@ function pairWhy(i, j) {
 
 function newGame() {
   b = NM.make(STDG.rng(Date.now() ^ Math.floor(Math.random() * 1e9)), START_ROWS);
-  adds = NM.ADDS; sel = -1; over = false; t0 = 0; tStop = 0; hist = []; hint = null; anim = null; busy = false; hintWhy = '';
+  adds = NM.ADDS; sel = -1; over = false; t0 = 0; tStop = 0; hist = []; hint = null; anim = null; busy = false; hintWhy = ''; run = 0;
   STDG.hideOverlay(); STDG.start(); resize(); hud();
 }
 function fmt(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
@@ -180,22 +183,29 @@ function doRemove(i, j) {
   anim = { t0: performance.now(), pop: [i, j], old, from: r.from, dropped: r.dropped };
   b = r.b; sel = -1; hint = null; busy = true;
   resize(); hud(); loop();
+  // 손맛: 이어 지울수록 음이 오른다. 글은 다섯 짝마다 한 번만. 남은 수가 6개 아래면 그 칸에 테를 두른다
+  const left = NM.left(b), stat = $('left').parentNode; run++;
+  STDG.fx.combo($('left'), run, { float: false });
+  if (run % 5 === 0) STDG.fx.float(stat, '×' + run + ' 연속', { small: true });
+  if (left > 0 && left <= 6) STDG.fx.flash(stat);
 }
 function doAdd() {
   if (over || !adds || busy) return;
   startClock();
   hist.push({ b: b.slice(), adds });
   const oldLen = b.length, old = b, r = NM.add(b);
-  adds--; sel = -1; hint = null;
+  adds--; sel = -1; hint = null; run = 0;
   anim = { t0: performance.now(), pop: [], old, from: r.from, dropped: r.dropped, grow: oldLen };
   b = r.b; busy = true;
   resize(); hud(); loop();
+  STDG.fx.pop($('adds'));
   STDG.toast('남은 수를 아래에 붙였습니다');
 }
 function afterAnim() {
   anim = null; busy = false; draw(); hud();
   if (!NM.left(b)) return finish(true);
   if (!adds && !NM.allPairs(b, 1).length) return finish(false);
+  if (!NM.allPairs(b, 1).length) { STDG.fx.flash($('phase')); STDG.fx.anim($('addBtn'), 'stdg-bump'); } /* 짝이 떨어졌다: 더하기를 가리킨다 */
 }
 function finish(win) {
   over = true; tStop = performance.now(); hud();
@@ -210,17 +220,18 @@ function finish(win) {
 }
 function undo() {
   if (busy || !hist.length) return;
-  const h = hist.pop(); b = h.b; adds = h.adds; sel = -1; hint = null;
+  const h = hist.pop(); b = h.b; adds = h.adds; sel = -1; hint = null; run = 0; STDG.fx.back();
   if (over) { over = false; tStop = 0; }
   resize(); hud();
 }
 function tap(i) {
   if (over || busy || i < 0 || i >= b.length || !b[i]) return;
-  if (sel < 0) { sel = i; hud(); draw(); return; }
-  if (sel === i) { sel = -1; hud(); draw(); return; }
+  if (sel < 0) { sel = i; STDG.fx.tap(); hud(); draw(); return; }
+  if (sel === i) { sel = -1; STDG.fx.tap(); hud(); draw(); return; }
   if (NM.canPair(b, sel, i)) { doRemove(sel, i); return; }
   if (!NM.pairOk(b[sel], b[i])) STDG.toast('같거나 합이 10이어야 합니다');
   else STDG.toast('두 수가 이어져 있지 않습니다');
+  run = 0; STDG.fx.bad(cv);
   sel = i; hud(); draw();
 }
 
@@ -299,8 +310,9 @@ $('undoBtn').onclick = undo;
 $('hintBtn').onclick = () => {
   if (over || busy) return;
   const ps = NM.allPairs(b, 1);
-  if (!ps.length) { STDG.toast(adds ? '짝이 없습니다. 더하기를 누르세요' : '짝이 없습니다'); return; }
-  hint = ps[0]; hintWhy = pairWhy(ps[0][0], ps[0][1]); sel = -1; hud(); draw();
+  if (!ps.length) { STDG.toast(adds ? '짝이 없습니다. 더하기를 누르세요' : '짝이 없습니다'); if (adds) STDG.fx.anim($('addBtn'), 'stdg-bump'); return; }
+  hint = ps[0]; hintWhy = pairWhy(ps[0][0], ps[0][1]); sel = -1; run = 0; hud(); draw();
+  STDG.fx.tap(); STDG.fx.flash($('phase'));
 };
 document.addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('button, summary, a, input')) return;

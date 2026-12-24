@@ -7,6 +7,7 @@
 <meta name="claude:search" content="섬 다리 잇기: 생각하는 퍼즐. 규칙: 섬의 숫자만큼 다리를 놓아 모든 섬을 잇는다. 다리는 겹치지 않는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="섬의 숫자만큼 다리를 놓아 모든 섬을 잇는다. 다리는 겹치지 않는다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/island-bridge/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="섬 다리 잇기 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"섬 다리 잇기","description":"섬의 숫자만큼 다리를 놓아 모든 섬을 잇는다. 다리는 겹치지 않는다.","url":"https://airjaejin.github.io/stdgames-web/games/island-bridge/index.html","image":"https://airjaejin.github.io/stdgames-web/games/island-bridge/og.jpg","inLanguage":"ko","genre":"선·그림 논리 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -222,6 +224,12 @@ STDG.init('island-bridge');
 const BEST_KEY = 'stdg:island-bridge:bestTime', SIZE_KEY = 'stdg:island-bridge:size';
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), area = document.getElementById('area'), msgEl = document.getElementById('msg');
 let G = null, hist = [], drag = null, colors = {}, size = 0, timerId = 0, lastTick = 0, hintE = -1, hintI = -1, genToken = 0;
+/* 손맛: 숫자를 막 채운 섬에서 퍼지는 고리 (0.3초). 동작 줄이기면 그리지 않는다 */
+const lessMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+let rings = [], ringRaf = 0, nearOn = false, lastLeft = 99;
+function ring(i, col) { if (lessMotion() || i < 0) return; rings.push({ i, col, t0: performance.now() }); if (!ringRaf) ringRaf = requestAnimationFrame(ringLoop); }
+function ringLoop() { ringRaf = 0; draw(); if (rings.length) ringRaf = requestAnimationFrame(ringLoop); }
+const leftStat = () => document.getElementById('left').parentNode;
 
 function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
@@ -247,7 +255,7 @@ function newGame(N) {
     if (!p) { msgEl.textContent = '판을 만들지 못했어요. 새 판을 눌러 주세요.'; return; }
     const B = CORE.buildEdges(N, p.islands);
     G = { N, islands: p.islands, B, sol: p.sol, val: new Array(B.edges.length).fill(0), time: 0, done: false, hints: 0 };
-    hist = []; hintE = -1; hintI = -1; msgEl.className = 'msg';
+    hist = []; hintE = -1; hintI = -1; msgEl.className = 'msg'; rings = []; nearOn = false; lastLeft = 99;
     msgEl.textContent = N + '×' + N + ' · 섬 ' + p.islands.length + '개';
     STDG.start();
     syncUI(); startTimer(); resize();
@@ -278,17 +286,32 @@ function cycle(e) {
   const nv = (G.val[e] + 1) % 3;
   if (nv > 0) {
     const bad = G.B.cross[e].some(f => G.val[f] > 0);
-    if (bad) { STDG.toast('다리끼리 엇갈릴 수 없어요'); return; }
+    if (bad) { STDG.toast('다리끼리 엇갈릴 수 없어요'); STDG.fx.bad(cv); return; }
   }
   hist.push(G.val.slice()); if (hist.length > 300) hist.shift();
+  const was = CORE.check(G.islands, G.B, G.val).deg;
   G.val[e] = nv;
   after();
+  moveFx(e, was, nv);
 }
-function undo() { if (!G || G.done || !hist.length) return; G.val = hist.pop(); after(); }
+/* 손맛: 다리를 놓으면 누름 소리, 없애면 여린 소리. 섬의 숫자가 막 채워지면 그 섬에서 초록 고리가 퍼지고 '남은 섬' 칸이 튄다 */
+function moveFx(e, was, nv) {
+  if (G.done) return; /* 다 이었으면 공통 축하에 맡긴다 */
+  const r = CORE.check(G.islands, G.B, G.val), isl = G.islands, ed = G.B.edges[e], off = d => d.filter((x, i) => x !== isl[i].n).length;
+  if (r.sat) { STDG.fx.bad(cv); return; } /* 숫자는 맞았지만 이어지지 않았다 */
+  [ed.a, ed.b].forEach(i => { if (r.deg[i] === isl[i].n && was[i] !== isl[i].n) ring(i, 'good'); });
+  if (off(r.deg) < off(was)) STDG.fx.pop(leftStat()); else if (nv) STDG.fx.tap(); else STDG.fx.back();
+}
+function undo() { if (!G || G.done || !hist.length) return; G.val = hist.pop(); STDG.fx.back(); after(); }
 function after() {
   if (hintE >= 0 || hintI >= 0) { hintE = -1; hintI = -1; msgEl.className = 'msg'; msgEl.textContent = ''; }
   syncUI(); draw();
   const r = CORE.check(G.islands, G.B, G.val);
+  /* 거의 다 됐다: 숫자가 안 맞는 섬이 셋 아래면 판 아래 줄에 알린다 (줄어들 때만 강조) */
+  const left = r.deg.filter((d, i) => d !== G.islands[i].n).length;
+  if (!r.ok && left > 0 && left <= 3) { nearOn = true; msgEl.className = 'msg hint'; msgEl.textContent = '남은 섬 ' + left + '개'; if (left < lastLeft) STDG.fx.flash(msgEl); }
+  else if (nearOn) { nearOn = false; msgEl.className = 'msg'; msgEl.textContent = ''; }
+  lastLeft = left;
   if (r.ok) win();
   else if (r.sat) STDG.toast('숫자는 다 맞았지만 섬이 모두 이어지지 않았어요');
 }
@@ -296,6 +319,7 @@ function after() {
 function showHint(k, i, text) {
   hintE = k; hintI = i; G.hints++;
   msgEl.className = 'msg hint'; msgEl.textContent = text; draw();
+  STDG.fx.tap(); STDG.fx.flash(msgEl);
 }
 function hint() {
   if (!G || G.done || !G.sol) return;
@@ -395,6 +419,15 @@ function draw() {
     ctx.fillStyle = st ? '#fff' : C.ink;
     ctx.fillText(q.n, x, y + 1);
   });
+  if (rings.length) {
+    const now = performance.now();
+    rings = rings.filter(g => now - g.t0 < 300 && g.i < G.islands.length);
+    for (const g of rings) {
+      const k = (now - g.t0) / 300, [x, y] = center(g.i);
+      ctx.globalAlpha = (1 - k) * 0.8; ctx.strokeStyle = C[g.col] || C.accent; ctx.lineWidth = Math.max(2, s * 0.08);
+      ctx.beginPath(); ctx.arc(x, y, R * (1.1 + k * 0.9), 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+  }
 }
 function cellOf(e) {
   const r = cv.getBoundingClientRect(), s = r.width / G.N;
@@ -440,7 +473,7 @@ cv.addEventListener('pointerup', () => {
   const d = drag; drag = null;
   if (d.from >= 0 && d.target >= 0) { cycle(d.target); return; }
   if (d.from < 0 && !d.moved) { const k = edgeAtCell(d.r, d.c); if (k !== undefined) { cycle(k); return; } }
-  if (d.from >= 0 && !d.moved) msgEl.textContent = '섬에서 이웃 섬 쪽으로 끌어 다리를 놓으세요';
+  if (d.from >= 0 && !d.moved) { msgEl.textContent = '섬에서 이웃 섬 쪽으로 끌어 다리를 놓으세요'; STDG.fx.flash(msgEl); }
   draw();
 });
 cv.addEventListener('pointercancel', () => { drag = null; draw(); });
@@ -451,7 +484,7 @@ STDG.kbGrid(cv, { rows: () => G ? G.N : 1, cols: () => G ? G.N : 1,
   move: (r, c, dr, dc) => {
     if (kbIsland < 0 || !G || G.done) return false;
     const k = edgeFrom(kbIsland, dc, dr);
-    if (k === undefined) STDG.toast('그쪽에는 다리를 놓을 섬이 없다'); else cycle(k);
+    if (k === undefined) { STDG.toast('그쪽에는 다리를 놓을 섬이 없다'); STDG.fx.bad(cv); } else cycle(k);
     return true;
   },
   act: (r, c) => {
@@ -467,12 +500,12 @@ cv.addEventListener('blur', () => { kbIsland = -1; });
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { undo(); e.preventDefault(); } else if (!e.ctrlKey && !e.metaKey && (e.key === 'h' || e.key === 'H')) hint(); });
 document.getElementById('hintBtn').onclick = hint;
 document.getElementById('undoBtn').onclick = undo;
-document.getElementById('clearBtn').onclick = () => { if (!G || G.done) return; hist.push(G.val.slice()); G.val = G.val.map(() => 0); after(); };
+document.getElementById('clearBtn').onclick = () => { if (!G || G.done) return; hist.push(G.val.slice()); G.val = G.val.map(() => 0); STDG.fx.back(); after(); };
 function confirmNew(N) {
   if (G && !G.done && hist.length) STDG.overlay('새 판을 시작할까요?', '지금 판은 사라집니다.', [{ label: '새 판', primary: true, onClick: () => newGame(N) }, { label: '계속하기' }]);
   else newGame(N);
 }
-document.getElementById('newBtn').onclick = () => confirmNew();
+document.getElementById('newBtn').onclick = () => { STDG.fx.tap(); confirmNew(); };
 document.querySelectorAll('#sizeSeg button').forEach(b => b.onclick = () => { if (G && +b.dataset.n === G.N && !G.done) return; confirmNew(+b.dataset.n); });
 window.addEventListener('resize', resize);
 if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); draw(); });

@@ -7,6 +7,7 @@
 <meta name="claude:search" content="색줄 잇기: 생각하는 퍼즐. 규칙: 같은 색 점끼리 선으로 이어 판을 다 채운다. 선은 겹치지 않는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="같은 색 점끼리 선으로 이어 판을 다 채운다. 선은 겹치지 않는다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/color-link/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="색줄 잇기 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"색줄 잇기","description":"같은 색 점끼리 선으로 이어 판을 다 채운다. 선은 겹치지 않는다.","url":"https://airjaejin.github.io/stdgames-web/games/color-link/index.html","image":"https://airjaejin.github.io/stdgames-web/games/color-link/og.jpg","inLanguage":"ko","genre":"선·그림 논리 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -198,7 +200,7 @@ function resetBoard() {
   if (done) return;
   history.push(snap());
   paths = puz.pairs.map(() => []);
-  update();
+  STDG.fx.back(); update();
 }
 function snap() { return { paths: paths.map(p => p.slice()), moves, lastColor }; }
 
@@ -215,6 +217,7 @@ function resize() {
   draw();
 }
 
+const linked = () => paths.filter((p, c) => isConnected(c)).length; /* 이은 쌍 수 */
 function isConnected(c) {
   const p = paths[c], [a, b] = puz.pairs[c];
   return p.length >= 2 && p[p.length - 1] === (p[0] === a ? b : a);
@@ -296,7 +299,7 @@ function onDown(e) {
   const v = cellAt(e);
   if (v < 0) return;
   let color = -1;
-  const before = snap();
+  const before = snap(), conn = linked();
   if (dotAt[v] >= 0) {
     color = dotAt[v];
     paths[color] = [v];
@@ -308,8 +311,8 @@ function onDown(e) {
   }
   if (color < 0) return;
   try { cv.setPointerCapture(e.pointerId); } catch (er) {}
-  drag = { color, before, snapshot: paths.map(p => p.slice()) };
-  draw();
+  drag = { color, before, conn, snapshot: paths.map(p => p.slice()) };
+  STDG.fx.tap(); draw();
 }
 
 function stepTo(w) {
@@ -338,7 +341,7 @@ function onMove(e) {
   if (!drag) return;
   const w = cellAt(e);
   if (w >= 0) {
-    const n = puz.n;
+    const n = puz.n, was = isConnected(drag.color);
     // 빠르게 움직여 칸을 건너뛰면 한 칸씩 따라간다
     let guard = 0;
     while (guard++ < 40) {
@@ -352,6 +355,7 @@ function onMove(e) {
       const p2 = paths[drag.color];
       if (p2.length === len && p2[p2.length - 1] === head) break; // 막힘
     }
+    if (!was && isConnected(drag.color)) STDG.fx.combo(null, linked(), { float: false }); /* 짝 점에 닿은 순간. 이은 쌍이 많을수록 음이 높다 */
   }
   draw();
 }
@@ -365,8 +369,9 @@ function onUp() {
     if (d.color !== lastColor) { moves++; lastColor = d.color; }
   }
   const r = update();
+  if (r.connected > d.conn) STDG.fx.anim($('pairs').parentNode, 'stdg-bump'); /* 이은 쌍이 늘었다 */
   if (r.win) win();
-  else if (changed && r.connected === puz.k) setTip('쌍은 다 이었지만 빈 칸이 ' + (r.total - r.filled) + '개 남았다. 판을 다 채워야 풀린다.');
+  else if (changed && r.connected === puz.k) { setTip('쌍은 다 이었지만 빈 칸이 ' + (r.total - r.filled) + '개 남았다. 판을 다 채워야 풀린다.'); STDG.fx.flash($('tip')); }
   else if (changed) setTip('');
 }
 function setTip(t) { $('tip').textContent = t || '점을 누른 채 같은 번호 점까지 끈다.'; }
@@ -388,9 +393,10 @@ function hint() {
   const mine = new Set(t); let cut = false;
   for (let o = 0; o < paths.length; o++) { if (o === c) continue; const p = paths[o]; let j = 0; while (j < p.length && !mine.has(p[j])) j++; if (j < p.length) cut = true; paths[o] = p.slice(0, j); }
   if (c !== lastColor) { moves++; lastColor = c; }
-  const r = update();
+  const r = update(); STDG.fx.tap();
   if (r.win) { win(); return; }
   setTip('힌트: ' + (wrong ? (c + 1) + '번 선이 풀이와 다른 칸을 지나서 풀이대로 고쳐 그었다.' : '한 가지 풀이에서 ' + (c + 1) + '번 선은 이 길로 간다.') + (cut ? ' 겹친 선은 끊었다.' : ''));
+  STDG.fx.flash($('tip'));
 }
 
 function win() {
@@ -428,20 +434,20 @@ const kb = STDG.kbGrid(cv, { rows: () => puz.n, cols: () => puz.n,
   act: (r, c) => { if (drag) onUp(); else { onDown(kbEv(r, c)); pointerPos = null; if (!drag) setTip('번호 점이나 그은 선 위에서 Enter 를 누르면 선을 잡는다.'); else draw(); } },
   keys: { Escape: () => onUp() },
   help: '방향키로 칸을 고르고, 점에서 Enter 를 눌러 선을 잡은 뒤 방향키로 긋고 Enter 로 놓는다.' });
-$('newBtn').onclick = newGame;
+$('newBtn').onclick = () => { STDG.fx.tap(); newGame(); };
 $('resetBtn').onclick = resetBoard;
 $('hintBtn').onclick = hint;
 $('undoBtn').onclick = () => {
   if (done || !history.length) return;
   const h = history.pop();
   paths = h.paths; moves = h.moves; lastColor = h.lastColor;
-  setTip(''); update();
+  STDG.fx.back(); setTip(''); update();
 };
 $('sizeSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   size = +b.dataset.n;
   ls.set('stdg:color-link:size', size);
-  newGame();
+  STDG.fx.tap(); newGame();
 });
 window.addEventListener('resize', () => { if (puz) resize(); });
 if (window.matchMedia) {

@@ -37,6 +37,25 @@
  *   STDG.qr(text, px)            QR 그림 (canvas, 흰 바탕). 바깥 도구 없이 만든다. 너무 길면 null
  *   시험: tools/invite.mjs (초대 창, QR, 같이 시작, 첫 화면), tools/vs.mjs (한 수씩 주고받기). 턴 게임은 window.__vs 를 둔다.
  *
+ * 랭크, 친구, 추천 (서버 없음. 게임은 따로 할 일이 없다. finish 가 셈하고 결과 창이 보여 준다):
+ *   랭크      이 기기에서 모은 점수(stdg:rank)로 정하는 단계. 연→풍선→독수리→구름→무지개→달→해→별, 이름마다 세 걸음. 내려가지 않고 전 세계 순위는 없다.
+ *             점수: 판 5(같은 게임 넷째 판부터 1), 이김 5, 처음 끝낸 게임 20, 새 최고 15(게임마다 하루 두 번), 이번 주 최고 5,
+ *                   오늘의 게임 10, 오늘 세 판 20, 친구와 한 판 10, 방 1위 10, 한 수씩 한 판 10, 같이 시작 5
+ *             STDG.rank.info() {p 모은 점수, wp 이번 주, lw 지난주, label '풍선 2', icon, pct, left, on}, STDG.rank.of(점수), STDG.rank.tiers
+ *             설정 rank: 0 이면 보이지 않는다 (점수는 계속 쌓인다)
+ *   주간      이번 주 점수로 메달: 동 150, 은 400, 금 800 (STDG.rank.medals). 주가 바뀌면 0점에서 다시, 지난 주들은 열두 주까지 남는다.
+ *             주간 과제 셋: 고루 하기 / 꾸준히 / 잘 하기에서 하나씩, 그 주 월요일로 골라 누구나 같다. 하나에 30점, 셋을 다 하면 40점 더.
+ *             STDG.rank.info() 에 week, medal(-1~2), medalLeft, hist [[주, 점수]…], quests [{id, icon, text, n, of, done}] 가 더 있다
+ *   숙련      게임마다 다섯 칸 (●●○○○). 그 게임에서 얻은 랭크 점수(gx, 과제와 세 판 점수는 뺀다)가 25, 80, 200, 450, 900 을 넘을 때 한 칸씩.
+ *             STDG.mastery(slug) {n, gx, left, pct, text}. 결과 줄 끝과 판 위 줄, 첫 화면 카드에 보인다. STDG.myStats() 게임 안 '📊 내 기록' 창
+ *   친구      신청이 없다. 링크로 함께 한 사람(방 기록표의 이름, 한 수씩 둔 상대)이 저절로 적힌다 (stdg:friends).
+ *             보내는 링크에 pf=이름~점수~이번 주 점수~그 주 가 실려 가고, 받은 쪽은 적은 뒤 주소에서 뗀다. QR 에는 싣지 않는다.
+ *             STDG.friends.list() [{name, p, wp 이번 주(그 주 것일 때만), rank, w, l, d, by {slug: {w, l, d}}, g 함께 한 게임, t}], .remove(name), .restore(name), .me()
+ *   추천      STDG.reco.list(games, {open, skip, today}) [{g, why 까닭, k, href, top}] 까닭이 있는 것이 앞에 (top 은 셋까지),
+ *             STDG.reco.open(games, extra) 열린 게임, STDG.reco.next() 결과 창의 '다음 추천' (게임 화면은 games.js 를 뒤늦게 읽는다),
+ *             STDG.reco.pick(games, {open}) 아무거나 한 판: 열린 게임에서 권하는 점수가 높을수록 잘 뽑힌다
+ *   시험: tools/rank.mjs
+ *
  * 화면 도구:
  *   STDG.overlay(title, text, buttons)  buttons: [{label, primary, onClick}]
  *   STDG.hideOverlay()
@@ -263,6 +282,7 @@
     const all = rooms(); all[code] = Object.assign({}, all[code] || {}, o, { t: Date.now() });
     const keys = Object.keys(all).sort((x, y) => all[y].t - all[x].t); for (const k of keys.slice(40)) delete all[k];
     try { localStorage.setItem(PREFIX + 'rooms', JSON.stringify(all)); } catch (e) { /* 막힘 */ }
+    friendSync(code, all[code]);
     return all[code];
   }
   function nickNow() { try { return localStorage.getItem(PREFIX + 'nick') || ''; } catch (e) { return ''; } }
@@ -273,7 +293,7 @@
    *   설정은 'stdg-set' (기록 묶음 밖이라 기록 지우기·옮기기에 섞이지 않는다): 소리 기본 끔, 진동 기본 켬(되는 폰만),
    *   움직임은 기기의 '동작 줄이기'를 따른다. 게임은 STDG.fx.good(el) / bad(el) / pop(el, '+1') / tap() 를 부른다 */
   const SET_KEY = 'stdg-set';
-  function setGet() { let s = null; try { s = JSON.parse(localStorage.getItem(SET_KEY)); } catch (e) { /* 막힘 */ } return Object.assign({ sound: 0, buzz: 1 }, s || {}); }
+  function setGet() { let s = null; try { s = JSON.parse(localStorage.getItem(SET_KEY)); } catch (e) { /* 막힘 */ } return Object.assign({ sound: 0, buzz: 1, rank: 1 }, s || {}); }
   function setPut(k, v) { const s = setGet(); s[k] = v; try { localStorage.setItem(SET_KEY, JSON.stringify(s)); } catch (e) { /* 막힘 */ } if (HAS_DOM) try { window.dispatchEvent(new CustomEvent('stdg-settings', { detail: s })); } catch (e) { /* 옛 브라우저 */ } } // 바뀌면 'stdg-settings' 사건을 알린다
   const lessMotion = () => !HAS_DOM || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   let actx = null;
@@ -305,7 +325,7 @@
   // 누르는 손길 안에서 소리 장치만 깨운다 (소리는 내지 않는다)
   function unlock() { if (!setGet().sound || !HAS_DOM) return; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { /* 막힘 */ } }
   const BUZZ = { ok: 10, bad: [30, 40, 30], win: [20, 40, 40], best: [30, 40, 30, 40, 70], stamp: [15, 30, 15], pop: 8 };
-  function buzz(name) { try { if (setGet().buzz && BUZZ[name] && navigator.vibrate) navigator.vibrate(BUZZ[name]); } catch (e) { /* 진동 없는 기기 */ } }
+  function buzz(name) { try { if (setGet().buzz && BUZZ[name] && navigator.vibrate && !(navigator.userActivation && !navigator.userActivation.hasBeenActive)) navigator.vibrate(BUZZ[name]); } catch (e) { /* 진동 없는 기기 */ } } // 아직 한 번도 누르지 않은 화면에서는 부르지 않는다 (브라우저가 막는다)
   // 잠깐 붙였다 떼는 움직임 꼴 (stdg-bump 튀기, stdg-shake 흔들기, stdg-glow 빛나기)
   // 폭이 화면만 한 요소는 작게 튀기고 작게 흔든다 (옆으로 넘치지 않게). scale·translate 속성을 써서 transform 으로 자리 잡은 요소와 겹치지 않는다
   function anim(el, cls) {
@@ -384,17 +404,23 @@
     requestAnimationFrame(step);
   }
   // 위쪽 알림 (새 도장, 인사): 결과 창을 가리지 않게 화면 위에 잠깐
-  let stampEl = null, stampTimer = 0;
+  let stampEl = null, stampTimer = 0, noteBusy = 0; const noteQ = [];
   function topNote(ic, title, sub, loud, ms) {
     if (!HAS_DOM || !document.body) return;
+    if (Date.now() < noteBusy) { if (noteQ.length < 3) noteQ.push([ic, title, sub, loud, ms]); return; } // 앞의 알림이 떠 있으면 그 뒤에 (셋까지 기다린다)
+    noteBusy = Date.now() + (ms || 3600) + 300;
     if (!stampEl) { stampEl = document.createElement('div'); stampEl.className = 'stdg-stampnote'; stampEl.setAttribute('role', 'status'); stampEl.setAttribute('aria-live', 'polite'); document.body.appendChild(stampEl); }
     stampEl.innerHTML = '<span class="ic" aria-hidden="true"></span><span class="tx"><b></b><small></small></span>';
     stampEl.querySelector('.ic').textContent = ic; stampEl.querySelector('b').textContent = title;
     const sm = stampEl.querySelector('small'); if (sub) sm.textContent = sub; else sm.remove();
     stampEl.classList.toggle('soft', !loud);
+    // 자리: 첫 화면에서는 머리줄 아래. 결과 창이 화면 위쪽까지 차 있으면 제목과 기록을 가리지 않게 아래쪽에
+    { const card = overlayEl && overlayEl.classList.contains('show') && overlayEl.querySelector('.card'), low = !!card && card.getBoundingClientRect().top < 84;
+      const hd = !low && !pathSlug && document.querySelector('body > header'), y = hd ? Math.round(hd.getBoundingClientRect().bottom) + 4 : 0;
+      stampEl.classList.toggle('low', low); stampEl.style.top = y > 8 ? y + 'px' : ''; }
     stampEl.classList.remove('show'); void stampEl.offsetWidth; stampEl.classList.add('show');
     if (loud) { sfx('stamp'); buzz('stamp'); }
-    clearTimeout(stampTimer); stampTimer = setTimeout(() => stampEl.classList.remove('show'), ms || 3600);
+    clearTimeout(stampTimer); stampTimer = setTimeout(() => { stampEl.classList.remove('show'); setTimeout(() => { noteBusy = 0; const n = noteQ.shift(); if (n) topNote.apply(null, n); }, 280); }, ms || 3600);
   }
   // 큰 도장: 오래 해 온 사람에게 한 번뿐인 장면 (첫 화면에서 보인다)
   const BIG = {
@@ -544,6 +570,12 @@
     ['room1', '🥇', '방에서 1위', '두 사람 이상인 대결방에서 1위를 한다'],
     ['sync1', '⏱️', '같이 시작', '친구와 같이 시작한 판을 끝낸다'],
     ['mail1', '📮', '한 수씩 한 판', '링크로 한 수씩 두는 판을 끝까지 둔다'],
+    ['fr3', '👥', '친구 셋', '서로 다른 친구 세 사람과 겨룬다'],
+    ['fw3', '🙌', '친구에게 세 번', '친구와 겨뤄 세 번 이긴다'],
+    ['wk1', '🥉', '주간 메달', '한 주에 150점을 모아 동메달을 딴다'],
+    ['wk3', '🥇', '금메달 주', '한 주에 800점을 모아 금메달을 딴다'],
+    ['q3', '📋', '과제 셋', '한 주의 과제 셋을 모두 끝낸다'],
+    ['ms5', '🎖️', '숙련 다섯', '한 게임에서 숙련 다섯 칸을 채운다'],
     ['owl', '🦉', '올빼미', '자정부터 새벽 4시 사이에 한 판 끝낸다', 1],
     ['dawn', '🌅', '이른 아침', '새벽 5시부터 7시 사이에 한 판 끝낸다', 1],
     ['fan', '🎯', '단골', '한 게임을 열 판 끝낸다', 1],
@@ -561,9 +593,10 @@
   function stampCheck(ev) {
     ev = ev || {};
     const s = stampGet(), T = today(), hr = new Date().getHours(), m = dailyCount(), st = streakInfo(m);
-    let fin = 0, games = 0, fan = false, same5 = false, late = false;
-    eachGame(v => { fin += v.finishes; if (v.finishes > 0) games++; if (v.finishes >= 10) fan = true; if (Object.keys(v.late || {}).length) late = true; const rc = (v.recent || []).filter(x => x.t === T); if (rc.length >= 5) same5 = true; });
-    const full = Object.keys(m).filter(d => m[d] >= 3), rs = Object.values(rooms()).filter(x => x.rows && x.rows.length > 1);
+    let fin = 0, games = 0, fan = false, same5 = false, late = false, ms5 = false;
+    const rkS = rankGet(), wkTop = Math.max(rkS.wp, ...rkS.h.map(x => x[1]));
+    eachGame(v => { if (starOf(gxOf(v)).n >= 5) ms5 = true; fin += v.finishes; if (v.finishes > 0) games++; if (v.finishes >= 10) fan = true; if (Object.keys(v.late || {}).length) late = true; const rc = (v.recent || []).filter(x => x.t === T); if (rc.length >= 5) same5 = true; });
+    const full = Object.keys(m).filter(d => m[d] >= 3), rs = Object.values(rooms()).filter(x => x.rows && x.rows.length > 1), fl = friendList();
     if (ev.best) s.bests++;
     const has = {
       f1: fin >= 1, f10: fin >= 10, f50: fin >= 50, f100: fin >= 100, f300: fin >= 300,
@@ -571,7 +604,8 @@
       d1: Object.keys(m).length > 0, d3: full.length > 0, d3x7: full.length >= 7,
       s3: st.n >= 3, s7: st.n >= 7, s30: st.n >= 30, b1: s.bests >= 1, b10: s.bests >= 10, late,
       room2: rs.length > 0, room1: rs.some(x => x.rows[0] && x.rows[0][0] === x.me),
-      sync1: ev.fin && syncOn, mail1: Object.values(mails()).some(x => x && x.done),
+      sync1: ev.fin && syncOn, mail1: Object.values(mails()).some(x => x && x.done), fr3: fl.length >= 3, fw3: fl.reduce((a, x) => a + x.w, 0) >= 3,
+      wk1: wkTop >= MEDALS[0][2], wk3: wkTop >= MEDALS[2][2], q3: !!(rkS.q && rkS.q.w === rkS.w && rkS.q.all), ms5,
       owl: ev.fin && hr < 4, dawn: ev.fin && hr >= 5 && hr < 7, fan, same5,
       weekend: full.some(d => { const w = new Date(d + 'T12:00:00').getDay(); return w === 0 || w === 6; }),
       luck: ev.fin && fin >= 3 && Math.random() < 1 / 25,
@@ -605,7 +639,7 @@
   function celebrate(r) {
     const fresh = stampCheck({ fin: true, best: !!r.best });
     if (!keepTried && quietPersist() && Object.keys(stampGet().got).length >= 2) { keepTried = true; keepState().then(v => { if (v === false) keepAsk(); }); }
-    const big = r.best, win = r.win || r.best;
+    const big = r.best || (r.rank && (r.rank.up || r.rank.medal >= 0) && setGet().rank !== 0), win = r.win || big;
     setTimeout(() => {
       if (big) { sfx('best'); buzz('best'); party(110); }
       else if (win) { sfx('win'); buzz('win'); party(60); }
@@ -613,6 +647,195 @@
       if (card && win) anim(card, 'stdg-glow');
       if (fresh.length) setTimeout(() => stampNote(fresh), win ? 700 : 150);
     }, 180);
+  }
+
+  // ── 랭크 ── 이 기기에서 한 놀이로 오르는 단계. 한번 오르면 내려가지 않는다. 서버가 없으니 전 세계 순위는 없다: 친구와는 링크에 실려 온 점수로만 견준다
+  // 점수는 많이 하기보다 잘 하고 고루 하면 더 받는다 (같은 게임을 하루에 여러 판 하면 판 점수가 준다). 단계 이름은 하늘로 오르는 것들이다
+  const TIERS = [['🪁', '연', 0], ['🎈', '풍선', 150], ['🦅', '독수리', 450], ['☁️', '구름', 900], ['🌈', '무지개', 1650], ['🌙', '달', 2700], ['☀️', '해', 4200], ['⭐', '별', 6000]];
+  // 주간 메달: 이번 주에 모은 점수로 (남과 견주지 않는다). 주가 바뀌면 다시 0에서
+  const MEDALS = [['🥉', '동메달', 150], ['🥈', '은메달', 400], ['🥇', '금메달', 800]];
+  const medalOf = wp => { let i = -1; MEDALS.forEach((m, k) => { if (wp >= m[2]) i = k; }); return i; };
+  // 게임별 숙련: 그 게임에서 얻은 랭크 점수(gx)로 다섯 칸. 처음 재는 게임은 지난 판 수와 이긴 판 수로 셈한다
+  const STAR_AT = [25, 80, 200, 450, 900];
+  const gxOf = d => !d ? 0 : typeof d.gx === 'number' ? d.gx : (d.finishes || 0) * 5 + (d.wins || 0) * 5 + (d.finishes > 0 ? 20 : 0);
+  const starOf = gx => { gx = Math.max(0, Math.floor(+gx || 0)); let n = 0; while (n < 5 && gx >= STAR_AT[n]) n++; const from = n ? STAR_AT[n - 1] : 0; return { n, gx, from, next: n < 5 ? STAR_AT[n] : null, left: n < 5 ? STAR_AT[n] - gx : 0, pct: n < 5 ? Math.round((gx - from) / (STAR_AT[n] - from) * 100) : 100, text: '●'.repeat(n) + '○'.repeat(5 - n) }; };
+  // 점수 → 단계. lv: 0부터 (이름마다 세 걸음, 맨 위 '별'은 하나), from·to: 이 걸음의 점수 구간, left: 다음 걸음까지 남은 점수
+  function levelOf(p) {
+    p = Math.max(0, Math.floor(+p || 0));
+    let i = TIERS.length - 1; while (i > 0 && p < TIERS[i][2]) i--;
+    const T = TIERS[i];
+    if (i === TIERS.length - 1) return { lv: i * 3, tier: i, step: 0, icon: T[0], name: T[1], label: T[1], from: T[2], to: null, pct: 100, left: 0 };
+    const span = (TIERS[i + 1][2] - T[2]) / 3, step = Math.min(2, Math.floor((p - T[2]) / span)), from = T[2] + step * span;
+    return { lv: i * 3 + step, tier: i, step, icon: T[0], name: T[1], label: T[1] + ' ' + (step + 1), from, to: from + span, pct: Math.round((p - from) / span * 100), left: from + span - p };
+  }
+  const weekOf = t => { const d = t ? new Date(t) : new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayKey(d); }; // 그 주의 월요일
+  // p: 모은 점수, w: 이번 주(월요일 날짜), wp: 이번 주 점수, lw: 지난주 점수, rm: 방마다 받은 친구 점수 (한 번씩만)
+  function rankGet() {
+    let s = null; try { s = JSON.parse(localStorage.getItem(PREFIX + 'rank')); } catch (e) { /* 막힘 */ }
+    if (!s || typeof s !== 'object' || Array.isArray(s)) {
+      // 랭크가 생기기 전에 한 놀이로 첫 점수를 셈한다
+      let p = 0; const m = dailyCount();
+      eachGame(v => { p += (v.finishes || 0) * 5 + (v.wins || 0) * 5 + (v.finishes > 0 ? 20 : 0); });
+      p += Object.keys(m).reduce((a, d) => a + m[d] * 10 + (m[d] >= 3 ? 20 : 0), 0) + stampGet().bests * 15;
+      s = { p };
+    }
+    s.p = Math.max(0, Math.floor(+s.p || 0)); s.wp = Math.max(0, Math.floor(+s.wp || 0)); s.lw = Math.max(0, Math.floor(+s.lw || 0));
+    s.rm = s.rm && typeof s.rm === 'object' && !Array.isArray(s.rm) ? s.rm : {};
+    const wk = weekOf();
+    s.h = Array.isArray(s.h) ? s.h.filter(x => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'number') : []; // 지난 주들 [월요일, 점수] (새것부터 열두 주)
+    if (s.w !== wk) { // 주가 바뀌면 이번 주 점수는 0에서 (지난주 점수는 견주려고 남긴다), 과제도 새로
+      if (s.w && s.wp > 0) s.h = [[s.w, s.wp]].concat(s.h).slice(0, 12);
+      s.lw = s.w === weekOf(Date.now() - 7 * 864e5) ? s.wp : 0; s.wp = 0; s.w = wk; delete s.q;
+    }
+    return s;
+  }
+  function rankPut(s) { try { localStorage.setItem(PREFIX + 'rank', JSON.stringify(s)); } catch (e) { /* 막힘 */ } }
+  // parts: [[까닭, 점수], ...]. 돌려주는 것: { n, parts, was, now, up(걸음이 올랐다), beat(지난주의 나를 막 넘었다) }
+  function rankAdd(parts, room) {
+    parts = parts.filter(x => x[1] > 0);
+    const s = rankGet(), n = parts.reduce((a, x) => a + x[1], 0), was = levelOf(s.p);
+    if (room) { s.rm[room[0]] = room[1]; const ks = Object.keys(s.rm); for (const k of ks.slice(0, Math.max(0, ks.length - 40))) delete s.rm[k]; }
+    if (!n && !room) return null;
+    const beat = s.lw > 0 && s.wp <= s.lw && s.wp + n > s.lw, m0 = medalOf(s.wp);
+    s.p += n; s.wp += n; rankPut(s);
+    const now = levelOf(s.p), m1 = medalOf(s.wp);
+    return { n, parts, was, now, up: now.lv > was.lv, beat, p: s.p, wp: s.wp, medal: m1 > m0 ? m1 : -1 }; // medal: 이 판으로 새로 딴 주간 메달 (없으면 -1)
+  }
+  const rankInfo = () => { const s = rankGet(), m = medalOf(s.wp); return Object.assign(levelOf(s.p), { p: s.p, wp: s.wp, lw: s.lw, on: setGet().rank !== 0, week: s.w, medal: m, medalLeft: m < MEDALS.length - 1 ? MEDALS[m + 1][2] - s.wp : 0, hist: s.h.slice(0, 8), quests: questList(s) }); };
+  // ── 주간 과제 ── 주마다 셋, 누구나 같다 (그 주 월요일로 고른다). 하나에 30점, 셋을 다 하면 40점 더. 혼자서도, 열린 게임만으로도 할 수 있는 것만 둔다
+  const QUESTS = {
+    g3: ['🧩', '서로 다른 게임 셋을 끝낸다', 3, c => Object.keys(c.g).length],
+    g5: ['🗺️', '서로 다른 게임 다섯을 끝낸다', 5, c => Object.keys(c.g).length],
+    p10: ['🔟', '열 판을 끝낸다', 10, c => c.fin],
+    w5: ['✌️', '다섯 판을 이긴다', 5, c => c.win],
+    t3: ['🗓️', '사흘 한다', 3, c => Object.keys(c.d).length],
+    b2: ['📈', '새 최고를 두 번 낸다', 2, c => c.best],
+    d6: ['📅', '오늘의 게임을 여섯 판 끝낸다', 6, c => c.daily],
+  };
+  const QPOOL = [['g3', 'g5'], ['p10', 'w5', 't3'], ['b2', 'd6']]; // 고루 하기 / 많이·꾸준히 / 잘 하기에서 하나씩
+  const questIds = wk => { const r = rng('quest:' + wk); return QPOOL.map(p => p[Math.floor(r() * p.length)]); };
+  function questState(s) {
+    const q = s.q && typeof s.q === 'object' && s.q.w === s.w ? s.q : { w: s.w };
+    const c = q.c = Object.assign({ fin: 0, win: 0, best: 0, daily: 0 }, q.c && typeof q.c === 'object' ? q.c : {});
+    c.g = c.g && typeof c.g === 'object' ? c.g : {}; c.d = c.d && typeof c.d === 'object' ? c.d : {};
+    q.done = q.done && typeof q.done === 'object' ? q.done : {};
+    return q;
+  }
+  function questList(s) { s = s || rankGet(); const q = questState(s); return questIds(s.w).map(id => { const x = QUESTS[id]; return { id, icon: x[0], text: x[1], n: Math.min(x[2], x[3](q.c)), of: x[2], done: !!q.done[id] }; }); }
+  // 판 하나가 끝날 때: 이번 주 셈을 올리고, 막 끝난 과제의 점수 줄을 돌려준다 [[까닭, 점수, 과제 id]]
+  function questTick(f) {
+    const s = rankGet(), q = questState(s), c = q.c, out = [], ids = questIds(s.w);
+    c.fin++; if (f.win) c.win++; if (f.best) c.best++; if (f.daily) c.daily++; if (f.slug) c.g[f.slug] = 1; c.d[today()] = 1;
+    for (const id of ids) if (!q.done[id] && QUESTS[id][3](c) >= QUESTS[id][2]) { q.done[id] = 1; out.push(['주간 과제', 30, id]); }
+    if (!q.all && ids.every(id => q.done[id])) { q.all = 1; out.push(['과제 셋 모두', 40]); }
+    s.q = q; rankPut(s);
+    return out;
+  }
+
+  // ── 친구 ── 친구 맺기도 서버도 없다. 링크로 함께 한 사람이 이 기기에 적힌다: 이름, 링크에 실려 온 랭크 점수(p), 방마다의 승패(r), 한 수씩 둔 판의 승패(m), 마지막에 함께 한 게임(g)
+  const anonPeek = () => { try { return localStorage.getItem(PREFIX + 'anon') || ''; } catch (e) { return ''; } };
+  const meIn = room => (room && room.me && room.me !== '나') ? room.me : nickNow() || anonPeek(); // 그 방에서의 내 이름 (이름을 새로 짓지 않고 읽기만)
+  function friends() { try { const o = JSON.parse(localStorage.getItem(PREFIX + 'friends')); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+  function friendPut(name, fn) {
+    name = cleanName(name); if (!name || name === '나' || name === '친구') return;
+    const all = friends(), o = all[name] = Object.assign({}, all[name]);
+    o.r = o.r && typeof o.r === 'object' ? o.r : {}; o.m = o.m && typeof o.m === 'object' ? o.m : {};
+    fn(o); o.t = Date.now();
+    for (const k of ['r', 'm']) { const ks = Object.keys(o[k]); for (const x of ks.slice(0, Math.max(0, ks.length - 40))) delete o[k][x]; }
+    const names = Object.keys(all).sort((a, b) => (all[b].t || 0) - (all[a].t || 0)); for (const k of names.slice(30)) delete all[k];
+    try { localStorage.setItem(PREFIX + 'friends', JSON.stringify(all)); } catch (e) { /* 막힘 */ }
+  }
+  // 방 기록표에서: 같은 방에 오른 사람마다 그 방의 승패를 적는다 (내 기록이 아직 없으면 사람만 적는다). 같은 값이면 다시 쓰지 않는다
+  function friendSync(code, room) {
+    const rows = (room && room.rows) || []; if (!rows.length || !room.s) return;
+    const me = meIn(room), mine = rows.find(x => x[0] === me), dir = room.d === 'low' ? 'low' : 'high', all = friends();
+    for (const x of rows) {
+      const nm = cleanName(x[0]); if (!nm || nm === me || nm === '나') continue;
+      const res = mine ? (x[1] === mine[1] ? 'd' : better(mine[1], x[1], dir) ? 'w' : 'l') : null, old = all[nm];
+      if (old && old.g === room.s && (old.r || {})[code] === (res || undefined)) continue;
+      friendPut(nm, o => { if (res) o.r[code] = res; o.g = room.s; });
+    }
+  }
+  // 첫 화면용: [{ name, p(받은 점수, 모르면 null), rank(그 점수의 단계), w, l, d, g, t, pt }] 최근에 함께 한 사람부터. 지운 사람(x)은 뺀다
+  function friendList() {
+    const all = friends(), wk = weekOf();
+    return Object.keys(all).filter(k => all[k] && typeof all[k] === 'object' && !all[k].x).map(k => {
+      const o = all[k], rs = Object.values(o.r || {}).concat(Object.values(o.m || {})), p = typeof o.p === 'number' && isFinite(o.p) ? o.p : null;
+      const by = {}, add = (sl, res) => { if (!sl || !'wld'.includes(res)) return; const b = by[sl] = by[sl] || { w: 0, l: 0, d: 0 }; b[res]++; }; // 게임마다의 전적
+      for (const [code, res] of Object.entries(o.r || {})) add((decodeRoom(code) || {}).slug, res);
+      for (const [key, res] of Object.entries(o.m || {})) add(String(key).split(':')[0], res);
+      return { name: k, p, rank: p === null ? null : levelOf(p), wp: o.wk === wk && typeof o.wp === 'number' && isFinite(o.wp) ? o.wp : null, w: rs.filter(x => x === 'w').length, l: rs.filter(x => x === 'l').length, d: rs.filter(x => x === 'd').length, by, g: o.g || '', t: o.t || 0, pt: o.pt || 0 };
+    }).sort((a, b) => b.t - a.t);
+  }
+  const pfOf = n => { n = cleanName(n); if (!n) return null; const s = rankGet(); return n + '~' + s.p + '~' + s.wp + '~' + s.w; }; // 링크에 싣는 내 이름, 랭크 점수, 이번 주 점수와 그 주
+
+  // ── 추천 ── 열린 게임 가운데 지금 권할 것을 까닭 한마디와 함께 고른다. 처음에는 맛보기 차례, 놀수록 취향·오랜만·친구가 든다
+  // 열린 게임: 맛보기 셋, 열쇠로 고른 것, 한 번이라도 해 본 것, 오늘의 게임(extra)
+  function openSlugs(games, extra) {
+    const o = openGet(), set = new Set(o.picked);
+    for (const g of games) { const s = load(g.slug); if (o.all || (g.first && g.first <= 3) || (s && (s.starts > 0 || s.finishes > 0))) set.add(g.slug); }
+    (extra || []).forEach(x => set.add(x));
+    return set;
+  }
+  // opt: { open(Set), today([slug]: 오늘의 게임), skip([slug]) }. 돌려주는 것: [{ g, why, k(까닭 갈래), href(친구 방이면 그 주소) }] 권하는 차례
+  function recommend(games, opt) {
+    opt = opt || {};
+    const open = opt.open || openSlugs(games, opt.today), skip = new Set(opt.skip || []), o = openGet(), like = o.like || {}, now = Date.now();
+    const st = {}, gs = {}, ks = {}, lg = {};
+    for (const g of games) { const s = st[g.slug] = Object.assign(blank(), load(g.slug) || {}); gs[g.group] = (gs[g.group] || 0) + s.finishes; ks[g.kind] = (ks[g.kind] || 0) + s.finishes; }
+    for (const [sl, v] of Object.entries(like)) { const g = games.find(x => x.slug === sl); if (g) lg[g.group] = (lg[g.group] || 0) + v; }
+    // 친구가 만든 방 (날짜 방은 뺀다): 내가 아직 안 했거나, 친구가 앞서 있는 방
+    const fr = {}, all = rooms();
+    for (const code of Object.keys(all)) {
+      const rm = all[code], dec = decodeRoom(code);
+      if (!rm || !rm.s || !rm.rows || !rm.rows.length || !dec || dec.day || now - (rm.t || 0) > 14 * 864e5) continue;
+      const me = meIn(rm), i = rm.rows.findIndex(x => x[0] === me), top = rm.rows[0];
+      if (top[0] === me || top[0] === '나' || (fr[rm.s] && fr[rm.s].t > rm.t)) continue;
+      fr[rm.s] = { code, who: top[0], mine: i >= 0, t: rm.t };
+    }
+    const r = rng('reco:' + today()), out = [];
+    for (const g of games) {
+      const noise = r(); if ((!open.has(g.slug) && !fr[g.slug]) || skip.has(g.slug)) continue; // 친구의 방이 기다리는 게임은 아직 안 열었어도 권한다
+      const s = st[g.slug], days = s.last ? (now - s.last) / 864e5 : null, f = fr[g.slug];
+      let sc = Math.min(6, gs[g.group] || 0) * .5 + Math.min(6, ks[g.kind] || 0) * .2 + (lg[g.group] || 0) * 2 + (like[g.slug] || 0) * 3 + noise, why, k, href = null;
+      if (f) { sc += f.mine ? 6 : 9; why = f.mine ? f.who + '에게 뒤져 있다' : f.who + '의 방이 기다린다'; k = 'friend'; href = 'games/' + g.slug + '/index.html?room=' + f.code; }
+      else if (!s.finishes && o.picked.includes(g.slug) && !s.starts) { sc += 6; why = '새로 연 게임'; k = 'new'; }
+      else if (!s.finishes && s.starts > 0) { sc += 5; why = '하다 만 게임'; k = 'resume'; }
+      else if (!s.finishes) { sc += 3 + (g.first ? (4 - g.first) * 2 : 0); why = o.all ? '아직 안 해 본 게임' : '끝내면 열쇠 하나'; k = 'key'; }
+      else if (like[g.slug] > 0) { sc += days !== null && days >= 2 ? 4 : 1; why = '좋다고 한 게임'; k = 'like'; }
+      else if (days !== null && days >= 7 && s.finishes >= 2) { sc += 3; why = '오랜만이다'; k = 'back'; }
+      else if ((lg[g.group] || 0) > 0) { sc += 2; why = '좋다고 한 묶음'; k = 'taste'; }
+      else if ((gs[g.group] || 0) - s.finishes >= 3) { sc += 1.5; why = '자주 한 묶음'; k = 'taste'; }
+      else { why = days !== null && days < 1 ? '오늘 한 게임' : '해 본 게임'; k = 'played'; }
+      if (like[g.slug] < 0) sc -= 8;
+      if (days !== null && days < .25 && k !== 'friend') sc -= 3; // 방금 한 것은 뒤로
+      out.push({ g, why, k, sc, href });
+    }
+    out.sort((a, b) => b.sc - a.sc);
+    // 앞의 셋은 묶음이 겹치지 않게 (겹치면 뒤로 보낸다)
+    const head = [], rest = [];
+    for (const x of out) (x.k !== 'played' && head.length < 3 && !head.some(y => y.g.group === x.g.group) ? head : rest).push(x);
+    head.forEach(x => { x.top = true; }); // top: 까닭이 있어 앞에 내세울 추천 (셋까지)
+    return head.concat(rest);
+  }
+  // 아무거나 한 판: 권하는 점수가 높을수록 잘 뽑힌다 (방금 한 것, 안 맞다고 한 것은 드물게). 친구 방 주소는 빼고 게임만
+  function recoPick(games, opt) {
+    opt = opt || {}; const open = opt.open || openSlugs(games, opt.today), list = recommend(games, Object.assign({}, opt, { open })).filter(x => open.has(x.g.slug)); if (!list.length) return null; // 열린 게임만 (친구 방이 기다려도 안 연 게임은 뺀다)
+    const min = Math.min(...list.map(x => x.sc)), w = list.map(x => Math.pow(x.sc - min + 1, 1.5)); let t = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < list.length; i++) { t -= w[i]; if (t <= 0) return list[i]; }
+    return list[list.length - 1];
+  }
+  // 게임 화면의 결과 창에서 다음에 권할 게임 하나 (오늘의 게임과 지금 게임은 뺀다). 게임 목록(games.js)이 아직 안 왔으면 null
+  function recoNext() {
+    if (!HAS_DOM || !window.STDG_GAMES) return null;
+    let td = []; try { const t = JSON.parse(localStorage.getItem('stdg-today')); if (t && t.day === today() && Array.isArray(t.g)) td = t.g.map(x => x[0]); } catch (e) { /* 막힘 */ }
+    const x = recommend(window.STDG_GAMES, { today: td, skip: [slugNow()].concat(td) })[0]; return x && x.top ? x : null;
+  }
+  // 게임 화면은 게임 목록을 싣지 않는다. 결과 창의 추천에 쓰려고 판이 열린 뒤 한가할 때 가져온다
+  let gamesAsked = false;
+  function needGames() {
+    if (!HAS_DOM || window.STDG_GAMES || gamesAsked || !pathSlug) return; gamesAsked = true;
+    const s = document.createElement('script'); s.src = '../../games.js'; s.async = true; s.onerror = () => {}; document.head.appendChild(s);
   }
 
   const Q = typeof URLSearchParams !== 'undefined' && HAS_DOM && typeof location !== 'undefined' ? new URLSearchParams(location.search) : { get: () => null };
@@ -634,6 +857,15 @@
     const mode = (Q.get('mode') || '').replace(/[^\w.-]/g, '').slice(0, 20) || null;
     return seed !== null || day ? { seed, target, by, day, mode, unit, dir, room: null, rows: [] } : null;
   })();
+  // 링크에 실려 온 보낸 사람의 이름과 랭크 점수: 친구 칸에 적고 주소에서는 뗀다. 내 링크를 내가 연 것이면 넘어간다
+  if (HAS_DOM && Q.get('pf') !== null) {
+    const v = String(Q.get('pf')).split('~'), n = cleanName(v[0]), p = Math.floor(+v[1]), wp = Math.floor(+v[2]), wk = /^\d{4}-\d\d-\d\d$/.test(v[3] || '') ? v[3] : '';
+    try { const u = new URL(location.href); u.searchParams.delete('pf'); history.replaceState(null, '', u.toString()); } catch (e) { /* 막힘 */ }
+    if (n && n !== '나' && isFinite(p) && p >= 0 && p < 1e7 && n !== nickNow() && n !== anonPeek()) {
+      friendPut(n, o => { o.p = p; o.pt = Date.now(); if (wk && isFinite(wp) && wp >= 0 && wp <= p) { o.wp = wp; o.wk = wk; } delete o.x; if (pathSlug) o.g = pathSlug; });
+      const lv = levelOf(p); setTimeout(() => topNote(lv.icon, '보낸 사람: ' + n, '랭크 ' + lv.label + '. 친구 칸에 적었다.', false, 3200), 900);
+    }
+  }
   let curMode = null, cur = null, firstRound = true, lastFinish = 0, lastResult = null, lastCur = null, lastBestAt = 0, recBestAt = 0, startAt = 0;
   const mdTxt = day => { const [, m, dd] = String(day).split('-').map(Number); return m + '월 ' + dd + '일'; };
   const timeTxt = s => s < 60 ? s + '초' : Math.floor(s / 60) + '분' + (s % 60 ? ' ' + (s % 60) + '초' : '');
@@ -711,13 +943,16 @@
     const bar = document.querySelector('.topbar'), rule = document.querySelector('.rule:not(.stdg-vs)');
     const on = cur && cur.kind !== 'free';
     let r = document.querySelector('.stdg-vs');
-    if (bar) bar.classList.toggle('stdg-hasvs', !!on);
-    if (!on) { if (r) r.remove(); return; }
+    const d0 = !on && slug ? get() : null, mine = d0 && typeof d0.fbest === 'number' && !(d0.fbest === 0 && d0.fdir !== 'low') && d0.unit ? fmt(d0.fbest) + d0.unit : '';
+    const ms = d0 && (d0.finishes > 0 || mine) ? starOf(gxOf(d0)) : null; // 이 게임의 숙련 (끝낸 판이 있을 때)
+    if (bar) bar.classList.toggle('stdg-hasvs', !!(on || mine || ms));
+    if (!on && !mine && !ms) { if (r) r.remove(); return; }
     if (!r) {
       r = document.createElement('p'); r.className = 'rule stdg-vs'; r.setAttribute('aria-live', 'polite');
       if (bar) bar.appendChild(r); else if (rule) rule.before(r); else return;
     }
     const say = (short, full) => { r.textContent = short; r.title = full; r.setAttribute('aria-label', full); };
+    if (!on) { say((mine ? '내 최고 ' + mine + ' · ' : '숙련 ') + ms.text, (mine ? '내 최고 기록 ' + mine + '. ' + (d0.fdir === 'low' ? '낮을수록' : '높을수록') + ' 좋다. ' : '') + '숙련 다섯 가운데 ' + ms.n + '.'); return; }
     const u = lastUnit();
     if (CH.room) {
       const room = roomGet(CH.room), rows = (room && room.rows) || [], top = rows[0], rm = decodeRoom(CH.room);
@@ -772,24 +1007,52 @@
       add('결과 공유', () => STDG.share(el.querySelector('h2').textContent + (p.textContent ? '\n' + p.textContent : '') + (r && r.secs ? '\n⏱ ' + timeTxt(r.secs) : '')));
     }
   }
-  // 결과 화면 공통 줄: 기록, 최고와 그 방향, 새 최고, 끝낸 판 수
+  // 결과 화면 공통 줄: 기록, 최고와 그 방향, 끝낸 판 수. 돌려주는 것: { badge(★ 새 최고 / ★ 첫 기록), text }
+  // 새 최고: 지난 최고를 보인다 (같은 수를 두 번 쓰지 않는다). 그 밖에는 최고와 함께 이번 주 최고, 내 기록 몇 위(다섯 안)
   function recordLine(pText) {
-    const r = lastResult; if (!r) return '';
-    const d = get(), u = r.unit || '', parts = [];
+    const r = lastResult; if (!r) return null;
+    const d = get(), u = r.unit || '', parts = [], hint = (r.dir === 'low' ? '낮을수록' : '높을수록') + ' 좋다';
+    let badge = '';
     if (r.score !== null && r.score !== undefined) {
-      if (!pText.includes(fmt(r.score))) parts.push('이번 ' + fmt(r.score) + u);
-      if (typeof d.fbest === 'number' && d.fdir === r.dir && !(d.fbest === 0 && r.dir !== 'low')) parts.push('최고 ' + fmt(d.fbest) + u + ' (' + (r.dir === 'low' ? '낮을수록' : '높을수록') + ' 좋다)');
-      if (Date.now() - recBestAt < 8000 && !pText.includes('최고')) parts.unshift('새 최고 기록!');
+      const S = fmt(r.score) + u, said = pText.includes(fmt(r.score));
+      if (r.hit && !pText.includes('최고')) {
+        badge = r.best ? '★ 새 최고' : '★ 첫 기록';
+        if (!r.best) parts.push(S + ' (' + hint + ')');
+        else { if (!said) parts.push(S); parts.push(typeof r.prev === 'number' ? '지난 최고 ' + fmt(r.prev) + u + ' (' + hint + ')' : hint); }
+      } else {
+        if (!said) parts.push('이번 ' + S);
+        const has = typeof d.fbest === 'number' && d.fdir === r.dir && !(d.fbest === 0 && r.dir !== 'low'), tie = has && !r.hit && d.fbest === r.score && d.finishes > 1;
+        if (has) parts.push(tie ? '최고와 같다 (' + hint + ')' : '최고 ' + fmt(d.fbest) + u + ' (' + hint + ')');
+        const gap = has && !tie ? Math.round(Math.abs(r.score - d.fbest) * 100) / 100 : 0, near = gap > 0 && gap <= Math.max(1, Math.abs(d.fbest) * .1); // 아깝게 못 미친 판 (최고의 열에 하나 안쪽)
+        if (!r.hit && !tie) { if (r.wbest) parts.push('이번 주 최고'); else if (near) parts.push('최고까지 ' + fmt(gap) + u); else if (r.place >= 2 && r.place <= 5 && r.of >= 3) parts.push('내 기록 ' + r.place + '위'); }
+      }
     }
-    parts.push('끝낸 판 ' + d.finishes + '번');
-    return parts.join(' · ');
+    return { badge, text: parts.join(' · '), ms: r.star || null }; // ms: 이 게임의 숙련 { was, now, s }
   }
   function resultFrame(el, said, noRec) {
     const ex = el.querySelector('.stdg-extra'), foot = el.querySelector('.stdg-foot');
-    const line = noRec ? '' : recordLine(said !== undefined ? said : el.querySelector('h2').textContent + ' ' + el.querySelector('p').textContent);
-    if (line) {
+    const line = noRec ? null : recordLine(said !== undefined ? said : el.querySelector('h2').textContent + ' ' + el.querySelector('p').textContent);
+    // 랭크 줄: 지금 단계, 다음 걸음까지의 막대, 이번 판에 받은 점수 (까닭은 눌러 두면 뜨는 글과 화면 읽기에)
+    const rk = lastResult && lastResult.rank;
+    if (rk && rk.n && setGet().rank !== 0) {
+      const row = document.createElement('div'), why = rk.parts.map(x => x[0] + ' ' + x[1]).join(' · '); row.className = 'stdg-rank' + (rk.up ? ' up' : ''); row.title = why;
+      row.innerHTML = '<span class="rk"></span><span class="bar" aria-hidden="true"><i></i></span><span class="pt"></span><span class="stdg-sr"></span>';
+      row.querySelector('.rk').textContent = (rk.up ? '⬆ ' : '') + rk.now.icon + ' ' + rk.now.label;
+      row.querySelector('.pt').textContent = '+' + rk.n + '점' + (rk.medal >= 0 ? ' ' + MEDALS[rk.medal][0] : '');
+      row.querySelector('.stdg-sr').textContent = ' (' + why + (rk.now.to ? '. 다음 걸음까지 ' + rk.now.left + '점' : '') + (rk.medal >= 0 ? '. 이번 주 ' + MEDALS[rk.medal][1] : '') + ')';
+      const bar = row.querySelector('i'), from = rk.up ? 0 : Math.max(0, Math.round((rk.p - rk.n - rk.now.from) / (rk.now.to ? rk.now.to - rk.now.from : 1) * 100));
+      bar.style.width = (lessMotion() ? rk.now.pct : from) + '%'; if (!lessMotion()) setTimeout(() => { bar.style.width = rk.now.pct + '%'; }, 350);
+      ex.prepend(row);
+    }
+    if (line && (line.text || line.ms)) {
       const div = document.createElement('div'); div.className = 'stdg-rec';
-      if (line.startsWith('새 최고 기록!')) { const b = document.createElement('span'); b.className = 'stdg-newbest'; b.textContent = '★ 새 최고'; div.append(b, line.slice('새 최고 기록!'.length).replace(/^ · /, ' ')); } else div.textContent = line;
+      if (line.badge) { const b = document.createElement('span'); b.className = 'stdg-newbest'; b.textContent = line.badge; div.append(b, ' ' + line.text); } else div.textContent = line.text;
+      if (line.ms) { // 숙련 다섯 칸 (칸이 늘면 ⬆)
+        const up = line.ms.now > line.ms.was, m = document.createElement('span'); m.className = 'stdg-ms' + (up ? ' up' : '');
+        m.innerHTML = '<span aria-hidden="true"></span><span class="stdg-sr"></span>';
+        m.firstChild.textContent = (line.text ? ' · ' : '') + '숙련 ' + line.ms.s.text + (up ? ' ⬆' : ''); m.lastChild.textContent = ' 숙련 다섯 가운데 ' + line.ms.now + (up ? ', 한 칸 늘었다' : '') + '.';
+        div.append(m);
+      }
       ex.prepend(div);
     }
     if (!/\/games\/[^/]+\//.test(location.pathname)) return;
@@ -804,7 +1067,7 @@
         const next = t.g.find(x => { const v = load(x[0]); return !(v && v.daily && v.daily[t.day] !== undefined); });
         const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
         // 한 줄에: 왼쪽 진행, 오른쪽 다음 판 단추 (결과 창이 한 화면에 들도록)
-        h += '<div class="stdg-row"><span class="stdg-today">' + (doneN >= t.g.length ? '오늘의 게임 ' + doneN + '/' + t.g.length + ' 모두 끝냈다. 내일 새 세 판이 나온다.' : '오늘의 게임 ' + doneN + '/' + t.g.length + '판 끝') + '</span>'
+        h += '<div class="stdg-row"><span class="stdg-today">' + (doneN >= t.g.length ? mdTxt(t.day) + ' 오늘의 게임 ' + doneN + '/' + t.g.length + ' 모두 끝냈다. 내일 새 세 판이 나온다.' : mdTxt(t.day) + ' 오늘의 게임 ' + doneN + '/' + t.g.length + '판 끝') + '</span>'
           + (next ? '<a class="btn primary stdg-next" href="../../' + esc(next[2]) + '">다음 판: ' + esc(next[1]) + '</a>' : '') + '</div>';
         if (next) nextToday = true;
       }
@@ -818,7 +1081,8 @@
     const d = load(me) || {};
     if (!o.all && o.like[me] === undefined && (d.finishes || 0) >= 1 && d.finishes <= 3) h += '<div class="stdg-like" role="group" aria-label="이 게임이 취향에 맞는지. 새 게임 후보를 고를 때 쓴다"><p>취향에 맞나?</p><button class="btn" type="button" data-v="1">👍 맞다</button><button class="btn" type="button" data-v="-1">👎 안 맞다</button></div>';
     if (nextToday) { h = h.replace(/btn primary stdg-pick/g, 'btn stdg-pick'); el.querySelectorAll('.controls .btn.primary').forEach(b => b.classList.remove('primary')); } // 주 단추는 하나: 오늘의 다음 판
-    foot.innerHTML = h + '<a class="stdg-back" href="../../index.html">다른 게임 고르기</a>';
+    const rc = nextToday ? null : recoNext(), esc2 = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    foot.innerHTML = h + (rc ? '<div class="stdg-nextrow"><a class="stdg-reco" href="../../' + esc2(rc.href || 'games/' + rc.g.slug + '/index.html') + '"><small>다음 추천 · ' + esc2(rc.why) + '</small><b>' + esc2(rc.g.title) + ' ›</b></a><a class="stdg-back" href="../../index.html">다른 게임 고르기</a></div>' : '<a class="stdg-back" href="../../index.html">다른 게임 고르기</a>');
     foot.querySelectorAll('.stdg-like button').forEach(b => { b.onclick = () => {
       const v = +b.dataset.v, o2 = openGet(); o2.like[me] = v; openPut(o2);
       const box = b.parentNode; box.innerHTML = '<p>' + (v > 0 ? '알았다. 이런 게임을 먼저 권한다.' : '알았다. 다른 갈래 게임을 먼저 권한다.') + '</p>'; box.setAttribute('aria-live', 'polite');
@@ -852,7 +1116,7 @@
   }
   function say(t) { const e = sayLine(); if (!e) return; e.textContent = ''; setTimeout(() => { e.textContent = t; }, 50); }
   // 소리·진동 단추 줄 (게임 '하는 법' 아래와 첫 화면 도장 창에 붙는다)
-  function setRow() {
+  function setRow(opt) {
     const box = document.createElement('div'); box.className = 'stdg-set';
     const mk = (k, on, off) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn';
@@ -862,8 +1126,28 @@
     };
     box.append(mk('sound', '🔊 소리 켬', '🔇 소리 끔'));
     if (HAS_DOM && navigator.vibrate) box.append(mk('buzz', '📳 진동 켬', '📴 진동 끔'));
+    if (opt && opt.rank) box.append(mk('rank', '🪁 랭크 보임', '🪁 랭크 숨김'));
+    if (slug || pathSlug) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '📊 내 기록'; b.onclick = () => myStats(); box.append(b); } // 게임 화면: 이 게임의 내 기록 창
     if ((slug || pathSlug) && ROOM_GAMES.some(g => g[0] === (slug || pathSlug))) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '👥 친구 부르기'; b.onclick = () => invite(); box.append(b); } // 기록 겨루기 게임: 지금 판에 친구를 부른다
     return box;
+  }
+  // 이 게임의 내 기록: 숙련, 최고와 이번 주 최고, 내 기록 다섯, 판 수, 같은 게임을 한 친구의 기록 (도움말의 '📊 내 기록'이 연다)
+  function myStats() {
+    if (!HAS_DOM) return;
+    const d = get(), u = d.unit || '', dir = d.fdir || d.dir || 'high', has = typeof d.fbest === 'number' && !(d.fbest === 0 && dir !== 'low'), ms = starOf(gxOf(d)), wk = weekOf();
+    STDG.overlay('내 기록 · ' + gameName(), !d.finishes ? '아직 끝낸 판이 없다. 한 판 끝내면 여기에 쌓인다.' : has ? '최고 ' + fmt(d.fbest) + u + ' (' + (dir === 'low' ? '낮을수록' : '높을수록') + ' 좋다)' : '이 게임은 견줄 기록 없이 판 수와 이긴 판을 센다.', [{ label: '닫기', primary: true }], { keepResult: true });
+    const ex = overlayEl.querySelector('.stdg-extra'), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    let h = '<div class="stdg-my"><div class="msr"><b>숙련 <span aria-hidden="true">' + ms.text + '</span><span class="stdg-sr">다섯 가운데 ' + ms.n + '</span></b><span class="bar" aria-hidden="true"><i style="width:' + ms.pct + '%"></i></span><small>' + (ms.next ? '다음 칸까지 ' + ms.left + '점' : '다섯 칸을 다 채웠다') + '</small></div>';
+    h += '<div class="grid"><div><b>' + fmt(d.finishes) + '</b><span>끝낸 판</span></div><div><b>' + fmt(d.wins) + '</b><span>이긴 판</span></div><div><b>' + (d.days || []).length + '</b><span>한 날</span></div><div><b>' + (has && Array.isArray(d.wb) && d.wb[0] === wk && d.wb[2] === dir ? fmt(d.wb[1]) + esc(u) : '–') + '</b><span>이번 주 최고</span></div></div>';
+    const top = has && d.tdir === dir && Array.isArray(d.top) ? d.top.filter(x => Array.isArray(x) && typeof x[0] === 'number').slice(0, 5) : [];
+    if (top.length) h += '<p class="hd">내 기록 다섯</p><ol>' + top.map(x => '<li><b>' + fmt(x[0]) + esc(u) + '</b><span>' + (x[1] ? mdTxt(x[1]) : '') + '</span></li>').join('') + '</ol>';
+    // 같은 게임을 한 친구: 방 기록표에서 가장 좋은 기록 하나씩 (셋까지)
+    const me = nickNow() || anonPeek(), fb = {}, all = rooms();
+    for (const code of Object.keys(all)) { const rm = all[code]; if (!rm || rm.s !== slugNow() || !Array.isArray(rm.rows)) continue; const rd = rm.d === 'low' ? 'low' : 'high', mine = meIn(rm);
+      for (const x of rm.rows) { const nm = cleanName(x[0]); if (!nm || nm === mine || nm === me || nm === '나') continue; if (!fb[nm] || better(x[1], fb[nm][0], rd)) fb[nm] = [x[1], rm.u || u]; } }
+    const fl = Object.keys(fb).slice(0, 3);
+    if (fl.length) h += '<p class="hd">같은 방에서 겨룬 친구</p><ol class="fr">' + fl.map(n => '<li><b>' + esc(n) + '</b><span>' + fmt(fb[n][0]) + esc(fb[n][1]) + '</span></li>').join('') + '</ol>';
+    ex.innerHTML = h + '</div>';
   }
   function labelCanvases() {
     if (/\/games\/[^/]+\//.test(location.pathname)) document.querySelectorAll('details.help').forEach(h => { if (!h.querySelector('.stdg-set')) h.appendChild(setRow()); });
@@ -1023,7 +1307,7 @@
       if (r) rows = mergeRows(rows, [[me, r.score]], r.dir);
       const sv = roomPut(code, Object.assign({ s: x.slug, me, rows }, u ? { u } : {}, dir ? { d: dir } : {})), has = sv.rows.length > 0, atq = at ? at.toString(36) : null;
       return {
-        url: linkOf(x.slug, { room: code, r: has ? rowsStr(sv.rows) : null, u: has ? u : null, d: has && dir === 'low' ? 'l' : null, at: atq }),
+        url: linkOf(x.slug, { room: code, r: has ? rowsStr(sv.rows) : null, u: has ? u : null, d: has && dir === 'low' ? 'l' : null, at: atq, pf: pfOf(me) }),
         qr: PUBLIC + '?r=' + code.replace('-', '') + (atq ? '&at=' + atq : ''),
         text: '[' + x.game + ' 대결방 ' + code + ']\n' + (at ? '⏱ ' + clockTxt(at) + '에 같이 시작한다. 그 전에 들어온다.\n' : x.emo ? x.emo + '\n' : '')
           + (has ? tableText(sv, null, u || '', 3).replace(/ ← 나/g, '') + (sv.rows.length > 3 ? '\n외 ' + (sv.rows.length - 3) + '명' : '') + '\n' : '') + '같은 판으로 겨룬다. 링크를 누르거나 첫 화면에서 방 코드를 넣는다 👇',
@@ -1056,7 +1340,7 @@
     }
     sh = inviteSheet({
       title: x.inRoom ? '기록표 보내기' : '친구 부르기', game: x.game, code, emo: x.emo, name: room0.me && room0.me !== '나' ? room0.me : '',
-      text: '친구가 링크를 누르거나 QR을 찍거나 첫 화면에 방 코드를 넣으면 같은 판에서 겨룬다.' + (r ? ' 기록표가 링크에 실려 오가며 쌓인다.' : '') + ' 기록표에 적힐 내 이름을 적는다.',
+      text: '친구가 링크를 누르거나 QR을 찍거나 첫 화면에 방 코드를 넣으면 같은 판에서 겨룬다.' + (r ? ' 기록표가 링크에 실려 오가며 쌓인다.' : '') + ' 기록표에 적힐 내 이름을 적는다. 링크에는 이름, 기록, 랭크 점수만 담긴다.',
       make, back, backLabel: x.backLabel, sent: () => { if (!at && pathSlug) back(); }, // 첫 화면에서는 보낸 뒤에도 창을 둔다 (방에 들어가야 하니까)
       qrSay: () => at ? '⏱ ' + clockTxt(at) + '에 같이 시작한다. 친구가 카메라로 찍는다.' : '',
       more: [{ label: '⏱ 같이 시작', onClick: together }].concat(r ? [{ label: '그림으로 저장', onClick: image }] : !pathSlug ? [{ label: '방에 들어가기', onClick: enter }] : []),
@@ -1076,13 +1360,13 @@
     inviteSheet({
       title: '친구 부르기', text: '친구가 같은 판으로 ' + fmt(r.score) + r.unit + '에 도전한다. 링크에 적힐 내 이름을 적는다.', emo, back, backLabel: saved ? '결과로 돌아가기' : '닫기', sent: back,
       make: n => ({
-        url: link(cur.kind === 'day' ? { day: CH.day, target: r.score, by: n, mode: curMode, unit: r.unit } : { seed: cur.seed, target: r.score, by: n, mode: curMode, unit: r.unit }),
+        url: link(Object.assign(cur.kind === 'day' ? { day: CH.day, target: r.score, by: n, mode: curMode, unit: r.unit } : { seed: cur.seed, target: r.score, by: n, mode: curMode, unit: r.unit }, { pf: pfOf(n) })),
         text: '[' + gameName() + ']\n' + (emo || fmt(r.score) + r.unit) + '\n' + (n ? n + '의 ' : '') + '도전장이다 (같은 판 그대로 대결)\n넘을 수 있으면 눌러 봐 👇',
       }),
     });
   }
   // ── 같이 시작 ── 주소의 at= (초, 36진수) 까지 함께 센 뒤 같은 순간에 판을 연다. 서버 없이 두 기기의 시계로 맞춘다
-  let syncOn = false; // 이 쪽이 같이 시작으로 열렸다 (도장에 쓴다)
+  let syncOn = false, syncPaid = false; // 이 쪽이 같이 시작으로 열렸다 (도장과 랭크 점수에 쓴다)
   function gate() {
     const raw = Q.get('at'), went = Q.get('go');
     const strip = () => { const u = new URL(location.href); u.searchParams.delete('at'); u.searchParams.delete('go'); return u; };
@@ -1159,7 +1443,7 @@
       text: (info.text ? info.text + '\n' : '') + (g.over ? '끝난 판을 친구에게 보낸다.' : '이 링크를 친구에게 보낸다. 친구가 두고 보낸 답 링크를 누르면 판이 이어진다.'),
       make: n => {
         if (n && g.me && g.names[g.me - 1] !== n) { g.names[g.me - 1] = n; mailSave(); }
-        return { url: linkOf(slugNow(), mailQuery(g)), text: '[' + gameName() + ' · 한 수씩 두기]\n' + (info.text ? info.text + '\n' : '') + (g.over ? '판이 끝났다. 눌러서 결과를 본다 👇' : (n || '친구') + '의 수가 왔다. 눌러서 이어 둔다 👇') };
+        return { url: linkOf(slugNow(), Object.assign(mailQuery(g), g.me ? { pf: pfOf(n || g.names[g.me - 1]) } : {})), text: '[' + gameName() + ' · 한 수씩 두기]\n' + (info.text ? info.text + '\n' : '') + (g.over ? '판이 끝났다. 눌러서 결과를 본다 👇' : (n || '친구') + '의 수가 왔다. 눌러서 이어 둔다 👇') };
       },
       more: info.undo && !g.over ? [{ label: '수 바꾸기', onClick: () => { STDG.hideOverlay(); info.undo(); } }] : [],
     });
@@ -1182,6 +1466,7 @@
       }
       if (me) names[me - 1] = nickNow() || names[me - 1] || '';
       mailNow = { key, id: g.id, opts: g.opts, moves, turn: turn || 1, over: turn === 0, me, names, isNew: !old, fresh, counted: !!(old && old.done) };
+      { const other = me ? names[me === 1 ? 1 : 0] : '', known = other && friends()[other]; if (other && !(known && known.g === slugNow())) friendPut(other, o => { o.g = slugNow(); }); } // 이름이 있는 상대는 친구 칸에
       mailSave();
       return mailView();
     },
@@ -1254,6 +1539,20 @@
       party, sfx, buzz, anim, float: floatText,
     },
     settings: { get: setGet, set: setPut },
+    // 랭크: info() → { icon, name, label, lv, tier, step, pct, left, to, p(모은 점수), wp(이번 주), lw(지난주), on(보이기) }, of(점수) → 단계, tiers
+    rank: { info: rankInfo, of: levelOf, tiers: TIERS.map(x => ({ icon: x[0], name: x[1], from: x[2] })), medals: MEDALS.map(x => ({ icon: x[0], name: x[1], at: x[2] })) },
+    // 게임별 숙련: mastery(slug) → { n(0~5), gx, left, pct, text '●●○○○' }. myStats() 는 게임 화면에서 이 게임의 내 기록 창을 연다
+    mastery: sl => starOf(gxOf(load(sl || slugNow()))),
+    myStats,
+    // 친구: list() → [{ name, p, rank, w, l, d, g, t }], remove(이름), me() → 링크에 싣는 내 이름
+    friends: {
+      list: friendList,
+      remove(n) { const all = friends(); if (!all[n]) return; all[n].x = 1; try { localStorage.setItem(PREFIX + 'friends', JSON.stringify(all)); } catch (e) { /* 막힘 */ } },
+      restore(n) { const all = friends(); if (!all[n]) return; delete all[n].x; try { localStorage.setItem(PREFIX + 'friends', JSON.stringify(all)); } catch (e) { /* 막힘 */ } },
+      me: () => nickNow() || anonPeek() || '나',
+    },
+    // 추천: list(games, opt) → [{ g, why, k, href }] 권하는 차례, open(games, 오늘의 게임 slug들) → 열린 게임
+    reco: { list: recommend, open: openSlugs, next: recoNext, pick: recoPick },
     streak: () => streakInfo(),
     funStats,
     // 도장 목록: [{id, icon, name, how, hidden, got(얻은 날 또는 '')}]
@@ -1278,7 +1577,8 @@
       return (1.05 / (Y + 0.05)) >= ((Y + 0.05) / 0.05) ? '#fff' : '#000';
     },
     init(s) {
-      slug = s;
+      slug = s; if (HAS_DOM) setTimeout(needGames, 1200);
+      if (HAS_DOM) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', banner); else banner(); } /* 판 씨앗을 안 쓰는 게임(정해진 단계)도 열자마자 내 최고와 숙련이 보이게 */
       const d = get();
       const t = today();
       if (!d.days.includes(t)) d.days.push(t);
@@ -1289,33 +1589,78 @@
       playing = false; touched = false; wakeOff();
       r = Object.assign({}, r || {});
       const ownSecs = typeof r.secs === 'number' && r.secs > 0; r.secs = ownSecs ? Math.round(r.secs) : startAt && Date.now() - startAt < 3 * 3600e3 ? Math.max(1, Math.round((Date.now() - startAt) / 1000)) : null; startAt = 0; // 걸린 시간: 게임이 자기 시계 값(secs)을 주면 그것, 아니면 판에 처음 손댄 때부터
-      const d = get(); d.finishes++;
+      try { if (localStorage.getItem(PREFIX + 'rank') === null) rankPut(rankGet()); } catch (e) { /* 막힘 */ } // 랭크의 첫 점수는 이 판을 적기 전의 기록으로 셈해 둔다 (이 판을 두 번 세지 않게)
+      const d = get(), gx0 = gxOf(d); d.finishes++;
       if (r.win) d.wins++;
+      // 랭크 점수: 같은 게임은 하루 세 판까지만 온 점수 (많이 하기보다 고루, 잘 하기)
+      const T = today(), tf = Array.isArray(d.tf) && d.tf[0] === T ? d.tf[1] : 0, rk = [['판', tf < 3 ? 5 : 1]]; d.tf = [T, tf + 1];
+      let dayFirst = false, award = null;
+      if (d.finishes === 1) rk.push(['처음 끝낸 게임', 20]);
+      if (r.win) rk.push(['이김', 5]);
       if (typeof r.score === 'number' && isFinite(r.score)) {
         r.dir = r.dir || d.dir || 'high'; r.unit = r.unit || d.unit || '점'; if (r.unit === '초' && !ownSecs && r.score > 0) r.secs = Math.max(1, Math.round(r.score)); // 기록이 초면 화면 시계와 같게 그 값을 쓴다
+        const same = d.dir === r.dir && (!d.unit || d.unit === r.unit); // 지난 판들이 이 판과 같은 잣대(방향, 단위)인가. 잣대를 바꾼 게임의 옛 기록은 최고의 씨앗으로 쓰지 않는다
         d.dir = r.dir; d.unit = r.unit;
         // 결과 줄의 '최고'는 이 판 기록과 같은 잣대(fbest)로만 센다. 처음 재는 사람은 지난 기록 다섯에서 시작한다
         let fb = d.fdir === r.dir ? d.fbest : undefined;
-        if (fb === undefined || fb === null) for (const x of (d.dir === r.dir ? d.recent || [] : [])) if (typeof x.s === 'number' && better(x.s, fb, r.dir)) fb = x.s;
-        if (!(fb === undefined && r.score === 0 && r.dir !== 'low') && better(r.score, fb, r.dir)) { d.fbest = r.score; d.fdir = r.dir; recBestAt = Date.now(); r.best = fb !== undefined && fb !== null; }
+        if (fb === undefined || fb === null) for (const x of (same ? d.recent || [] : [])) if (typeof x.s === 'number' && better(x.s, fb, r.dir)) fb = x.s;
+        if (!(fb === undefined && r.score === 0 && r.dir !== 'low') && better(r.score, fb, r.dir)) { d.fbest = r.score; d.fdir = r.dir; recBestAt = Date.now(); r.best = fb !== undefined && fb !== null; r.hit = true; r.prev = r.best ? fb : null; }
         else if (fb !== undefined) { d.fbest = fb; d.fdir = r.dir; }
+        if (r.best) { const tb = Array.isArray(d.tb) && d.tb[0] === T ? d.tb[1] : 0; d.tb = [T, tb + 1]; if (tb < 2) rk.push(['새 최고', 15]); }
+        // 이번 주 최고: 전체 최고가 멀어도 주마다 넘을 것이 있다. 그 주의 첫 판은 조용히 적는다
+        const wk = weekOf();
+        if (!Array.isArray(d.wb) || d.wb[0] !== wk || d.wb[2] !== r.dir) d.wb = [wk, r.score, r.dir];
+        else if (better(r.score, d.wb[1], r.dir)) { d.wb[1] = r.score; if (!r.hit) { r.wbest = true; rk.push(['이번 주 최고', 5]); } }
+        // 내 기록 다섯 (좋은 차례): 이 판이 몇 위인가. 처음에는 지난 다섯 판과 지난 최고에서 시작한다
+        if (!(r.score === 0 && r.dir !== 'low')) {
+          let top = d.tdir === r.dir && Array.isArray(d.top) ? d.top.filter(x => Array.isArray(x) && typeof x[0] === 'number') : null;
+          if (!top) { top = (d.recent || []).filter(x => typeof x.s === 'number').map(x => [x.s, x.t]); if (typeof fb === 'number' && !top.some(x => x[0] === fb)) top.push([fb, '']); }
+          top.push([r.score, T]); top.sort((a, b) => r.dir === 'low' ? a[0] - b[0] : b[0] - a[0]);
+          r.place = top.findIndex(x => x[0] === r.score) + 1; r.of = Math.min(5, top.length); d.top = top.slice(0, 5); d.tdir = r.dir;
+        }
         d.recent = [{ t: today(), s: r.score }].concat(d.recent || []).slice(0, 5);
         // 오늘의 판은 daily (연속 기록에 든다), 지난 날의 판을 나중에 하면 late (연속 기록에 넣지 않는다). 앞날의 판은 적지 않는다
         if (cur && cur.kind === 'day' && CH.day <= today()) {
-          const k = CH.day === today() ? 'daily' : 'late'; d[k] = d[k] || {};
+          const k = CH.day === today() ? 'daily' : 'late'; d[k] = d[k] || {}; if (k === 'daily' && d[k][CH.day] === undefined) dayFirst = true;
           if (better(r.score, d[k][CH.day], r.dir)) { d[k][CH.day] = r.score; if (r.secs) { d.dtime = trimDays(d.dtime || {}); d.dtime[CH.day] = r.secs; } }
           if (k === 'late') trimDays(d.late);
         }
         const code = cur && cur.kind !== 'free' ? roomCode() : null;
-        if (code) { const room = roomGet(code) || {}, me = myName(room); roomPut(code, { s: slugNow(), me, u: r.unit, d: r.dir, rows: mergeRows(ownRows(room, me), [[me, r.score]], r.dir) }); }
+        if (code) {
+          const room = roomGet(code) || {}, me = myName(room), sv = roomPut(code, { s: slugNow(), me, u: r.unit, d: r.dir, rows: mergeRows(ownRows(room, me), [[me, r.score]], r.dir) });
+          // 친구가 있는 방: 함께 한 점수와 1위 점수를 방마다 한 번씩
+          if (sv.rows.length > 1) { const had = rankGet().rm[code] || 0, mine = sv.rows.find(x => x[0] === me), want = mine && mine[1] === sv.rows[0][1] ? 2 : 1; if (want > had) { if (!had) rk.push(['친구와 한 판', 10]); if (want === 2) rk.push(['방 1위', 10]); award = [code, want]; } }
+        }
       } else r.score = null;
+      if (mailNow && mailNow.me) { // 링크로 한 수씩 둔 판: 그 친구와의 승패를 적는다
+        rk.push(['한 수씩 한 판', 10]);
+        const other = mailNow.names[mailNow.me === 1 ? 1 : 0], key = mailNow.key, res = r.draw ? 'd' : r.win ? 'w' : 'l';
+        if (other) friendPut(other, o => { o.m[key] = res; o.g = slugNow(); });
+      }
+      if (syncOn && !syncPaid) { syncPaid = true; rk.push(['같이 시작', 5]); }
       d.last = Date.now();
       const ok = d.finishes === 1 ? openGet() : null; // 저장 전에 읽어야 처음 상태(열쇠 수)를 이 판 빼고 센다
       save(d);
       if (ok && !ok.all) { if (ok.keys < 3) { ok.keys++; openPut(ok); newKeyAt = Date.now(); } else keyFullAt = Date.now(); }
+      if (dayFirst) { // 오늘의 게임: 판마다 한 번, 세 판을 다 하면 한 번 더 (첫 화면이 적어 둔 오늘의 세 판으로 센다)
+        rk.push(['오늘의 게임', 10]);
+        try { const t = JSON.parse(localStorage.getItem('stdg-today')); if (t && t.day === T && Array.isArray(t.g) && t.g.length > 1 && t.g.every(x => { const v = load(x[0]); return v && v.daily && v.daily[T] !== undefined; })) rk.push(['오늘 세 판', 20]); } catch (e) { /* 막힘 */ }
+      }
+      questTick({ slug: slugNow(), win: !!r.win, best: !!r.best, daily: dayFirst }).forEach(x => rk.push(x)); // 주간 과제: 막 끝난 것이 있으면 점수 줄에 든다
+      r.rank = rankAdd(rk, award);
+      // 이 게임의 숙련: 이 게임에서 얻은 점수만 (과제와 '오늘 세 판'은 뺀다)
+      d.gx = gx0 + rk.filter(x => x[1] > 0 && !/과제|세 판/.test(x[0])).reduce((a, x) => a + x[1], 0); save(d);
+      r.star = { was: starOf(gx0).n, now: starOf(d.gx).n, s: starOf(d.gx) };
+      if (HAS_DOM && r.rank && setGet().rank !== 0) { // 과제, 메달, 지난주 넘기는 위쪽 알림으로 (도장 알림 뒤에 차례로)
+        const qd = rk.filter(x => x[2]).map(x => QUESTS[x[2]][1]), all = rk.some(x => x[0] === '과제 셋 모두'), rr = r.rank, notes = [];
+        if (qd.length) notes.push(['📋', '주간 과제 ' + (all ? '셋을 모두 끝냈다' : '하나를 끝냈다'), qd.join(' · ') + ' · +' + (qd.length * 30 + (all ? 40 : 0)) + '점']);
+        if (rr.medal >= 0) notes.push([MEDALS[rr.medal][0], '이번 주 ' + MEDALS[rr.medal][1], '이번 주에 ' + MEDALS[rr.medal][2] + '점을 넘었다']);
+        else if (rr.beat) notes.push(['📈', '지난주의 나를 넘었다', '이번 주 ' + rr.wp + '점']);
+        if (notes.length) setTimeout(() => notes.forEach(n => topNote(n[0], n[1], n[2], false, 3200)), 1500);
+      }
       lastFinish = Date.now(); lastResult = r; lastCur = cur;
       if (HAS_DOM) celebrate(r);
-      say('판이 끝났다.' + (r.score !== null && r.score !== undefined ? ' 기록 ' + fmt(r.score) + (r.unit || '') + '.' : '') + (Date.now() - recBestAt < 3000 ? ' 새 최고 기록.' : ''));
+      say('판이 끝났다.' + (r.score !== null && r.score !== undefined ? ' 기록 ' + fmt(r.score) + (r.unit || '') + '.' : '') + (r.hit ? (r.best ? ' 새 최고 기록.' : ' 첫 기록.') : '') + (r.rank && setGet().rank !== 0 ? ' 랭크 점수 ' + r.rank.n + '점.' + (r.rank.up ? ' 랭크가 올랐다. ' + r.rank.now.label + '.' : '') : ''));
       banner(); // 대결방 줄도 이 판 기록으로 새로 쓴다;
       if (overlayEl && overlayEl.classList.contains('show') && !overlayEl.querySelector('.stdg-rec')) { const ov = overlayEl; resultSaved = [ov.querySelector('h2').textContent, ov.querySelector('p').textContent, null]; addRoundButtons(ov.querySelector('.controls')); resultFrame(ov); lastFinish = 0; }
     },

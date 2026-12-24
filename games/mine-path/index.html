@@ -7,6 +7,7 @@
 <meta name="claude:search" content="지뢰밭 건너기: 생각하는 퍼즐. 규칙: 숫자를 보고 지뢰를 피해 출구까지 간다. 지나온 칸은 무너져 돌아갈 수 없다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="숫자를 보고 지뢰를 피해 출구까지 간다. 지나온 칸은 무너져 돌아갈 수 없다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/mine-path/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="지뢰밭 건너기 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"지뢰밭 건너기","description":"숫자를 보고 지뢰를 피해 출구까지 간다. 지나온 칸은 무너져 돌아갈 수 없다.","url":"https://airjaejin.github.io/stdgames-web/games/mine-path/index.html","image":"https://airjaejin.github.io/stdgames-web/games/mine-path/og.jpg","inLanguage":"ko","genre":"지뢰 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -583,7 +585,7 @@ function pressable(el, at, tap, hold, hover) {
     if (p) return; const c = at(e); if (c === null) return; e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (err) { /* 이미 떼어진 손가락 */ }
     p = { id: e.pointerId, c, x: e.clientX, y: e.clientY, done: false, t: 0 };
     if (e.button === 2) { p.done = true; hold(c); return; }
-    p.t = setTimeout(() => { if (!p || p.done) return; p.done = true; try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) { /* 떨림이 없는 기기 */ } hold(p.c); if (hover) hover(null, true); }, 380); if (hover) hover(c, true);
+    p.t = setTimeout(() => { if (!p || p.done) return; p.done = true; STDG.fx.buzz('pop'); hold(p.c); if (hover) hover(null, true); }, 380); if (hover) hover(c, true);
   });
   el.addEventListener('pointermove', e => { if (!p || e.pointerId !== p.id || p.done) return; if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 14) { p.done = true; clearTimeout(p.t); if (hover) hover(null, true); } });
   const end = ok => e => { if (!p || e.pointerId !== p.id) return; clearTimeout(p.t); const q = p; p = null; if (hover) hover(null, true); if (ok && !q.done) tap(q.c); };
@@ -622,7 +624,7 @@ function begin(sv) {
 function again() { // 같은 판을 처음 자리에서. 한 번 본 숫자와 지뢰는 남긴다
   closeHint(); const d = G.d; if (!G.done && G.path.length === 1 && G.hp === HP) return STDG.toast('아직 한 걸음도 안 갔다'); if (G.done === 1) { const t = T; if (t.t === 'daily') { T.st = []; T.tm = []; return begin(null); } return; }
   if (!G.done && G.path.length > 3 && !(performance.now() - again.at < 2500)) { again.at = performance.now(); return STDG.toast('한 번 더 누르면 처음 자리로 돌아간다'); } again.at = 0;
-  if (G.done !== 2) G.fails++; G.path.forEach(c => { if (c !== d.s) G.mem[c] = 1; }); G.pos = d.s; G.path = [d.s]; G.gone.fill(0); G.hp = HP; G.done = 0; G.lost = null; look = null; fx = null; saveNow(); sync(); draw(); tips();
+  if (G.done !== 2) G.fails++; G.path.forEach(c => { if (c !== d.s) G.mem[c] = 1; }); G.pos = d.s; G.path = [d.s]; G.gone.fill(0); G.hp = HP; G.done = 0; G.lost = null; look = null; fx = null; saveNow(); sync(); draw(); tips(); STDG.fx.back();
 }
 const elapsed = () => Math.round(G.t + (G.t0 ? performance.now() - G.t0 : 0)), run = on => { if (on && !G.t0 && !G.done) G.t0 = performance.now(); if (!on && G.t0) { G.t = elapsed(); G.t0 = 0; } };
 const isMine = q => G.d.b.mine[q] === 1, sides = () => G.d.g.side[G.pos].filter(q => !G.gone[q] && !G.hit[q]);
@@ -631,13 +633,16 @@ function step(q) {
   if (G.gone[q]) { nudge('무너진 칸이다. 돌아갈 수 없다'); return false; } if (G.hit[q]) { nudge('지뢰가 있는 칸이다'); return false; } if (G.flag[q]) { nudge('깃발을 꽂은 칸이다. 길게 누르면 뽑힌다'); return false; }
   run(true); if (isMine(q)) { boom(q); return false; }
   const from = G.pos; G.gone[from] = 1; G.pos = q; G.path.push(q); fx = { k: 'hop', from }; buzz(8); if (q === G.d.e) { arrive(); return true; }
-  G.vis[q] = 1; if (!MP.reach(G.d, q, G.gone, isMine).ok) { lose('way'); return true; } saveNow(); draw(); tips(); return true;
+  G.vis[q] = 1; if (!MP.reach(G.d, q, G.gone, isMine).ok) { lose('way'); return true; } saveNow(); draw(); tips();
+  /* 손맛: 한 걸음마다 발밑이 무너지는 소리 (떨림은 위에서 이미 냈다). 출구가 바로 옆이면 판 아래 줄에 알린다 */
+  STDG.fx.pop(null, null, { buzz: false }); if (G.d.g.side[q].includes(G.d.e)) { $('tip').textContent = '출구가 바로 옆이다.'; STDG.fx.flash($('tip')); }
+  return true;
 }
-function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 떨림이 없는 기기 */ } }
-function nudge(text) { STDG.toast(text, 1500); draw(); }
+function buzz(p) { try { if (STDG.settings.get().buzz && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 떨림이 없는 기기 */ } } /* 사이트의 떨림 설정을 따른다 */
+function nudge(text) { STDG.toast(text, 1500); draw(); STDG.fx.bad(null, null, { buzz: false }); } /* 못 가는 칸: 소리만 (세 번 떨림은 지뢰를 밟았을 때만) */
 function state() { const x0 = G.vis.map((v, c) => v ? 0 : G.hit[c] ? 1 : -1); x0[G.d.e] = 0; return { cons: MINE.consOf(G.d.b, G.vis), x0, p: MP.odds(G.d, G.vis, G.hit) }; }
 function boom(q) {
-  const s = state(), sure = s.p[q] === 1, e = sure ? MP.why(G.d, s.cons, s.x0, q) : null, other = sides().some(c => s.p[c] === 0); G.hit[q] = 1; G.flag[q] = 0; G.hp--; fx = { k: 'bump', to: q }; buzz([30, 40, 30]);
+  const s = state(), sure = s.p[q] === 1, e = sure ? MP.why(G.d, s.cons, s.x0, q) : null, other = sides().some(c => s.p[c] === 0); G.hit[q] = 1; G.flag[q] = 0; G.hp--; fx = { k: 'bump', to: q }; buzz([30, 40, 30]); STDG.fx.bad($('hearts'), null, { buzz: false }); /* 손맛: 틀림 소리와 함께 하트 줄이 흔들린다 */
   if (G.hp <= 0) return lose('hp'); saveNow(); sync(); H = e ? { at: e.at, mines: e.mines, safes: e.safes, cell: -1 } : null; draw();
   card('지뢰였다. ' + (e ? e.text : sure ? '둘레의 숫자를 모두 맞춰 보면 알 수 있던 칸이다.' : other ? '아직 알 수 없던 칸이다. 확실히 안전한 칸은 따로 있다.' : '아직 알 수 없던 칸이다.'), [['닫기', closeHint]].concat(e ? [] : [['확실한 칸 보기', doHint, true]]), G.hp);
 }
@@ -645,14 +650,15 @@ function lose(kind, quiet) { // way: 출구로 가는 길이 끊겼다, hp: 하�
   run(false); const r = MP.reach(G.d, G.pos, G.gone, isMine); G.done = 2; if (!quiet) G.fails++; G.lost = { kind, cells: r.cells }; closeHint();
   if (kind === 'way') { const s = {}; [G.pos].concat(r.cells).forEach(c => G.d.g.side[c].forEach(q => { if (isMine(q)) s[q] = 1; })); Object.keys(s).forEach(q => { if (!G.hit[q]) G.hit[q] = 2; G.flag[q] = 0; }); }
   saveNow(); sync(); draw(); if (!quiet) buzz(40); $('tip').textContent = kind === 'hp' ? '지뢰를 세 번 밟았다. 본 숫자와 지뢰는 그대로 남는다.' : r.cells.length ? '남은 길은 붉은 ' + r.cells.length + '칸뿐이라 출구에 닿지 않는다.' : '옆 칸이 모두 막혔다.';
+  if (!quiet && kind === 'way') STDG.fx.bad($('tip'), null, { buzz: false }); /* 길이 끊겼다: 까닭을 적은 줄이 흔들린다 (하트가 다 떨어진 때는 지뢰 반응이 이미 났다) */
 }
 function back() { // 하트 하나로 한 걸음 물러선다
-  if (!G.lost || G.lost.kind !== 'way' || G.hp < 2 || G.path.length < 2) return; const q = G.path.pop(); G.hp--; G.mem[q] = 1; G.pos = G.path[G.path.length - 1]; G.gone[G.pos] = 0; G.done = 0; G.lost = null; fx = { k: 'hop', from: q, undo: true }; saveNow(); sync(); draw(); $('tip').textContent = '한 걸음 물러섰다. 이번에는 다른 쪽으로 간다.';
+  if (!G.lost || G.lost.kind !== 'way' || G.hp < 2 || G.path.length < 2) return; const q = G.path.pop(); G.hp--; G.mem[q] = 1; G.pos = G.path[G.path.length - 1]; G.gone[G.pos] = 0; G.done = 0; G.lost = null; fx = { k: 'hop', from: q, undo: true }; saveNow(); sync(); draw(); $('tip').textContent = '한 걸음 물러섰다. 이번에는 다른 쪽으로 간다.'; STDG.fx.back(); STDG.fx.anim($('hearts'), 'stdg-bump');
 }
 function arrive() {
   run(false); G.done = 1; G.end = performance.now(); const t = Math.floor(G.t / 1000), s = 1 + (G.hp === HP && !G.fails ? 1 : 0) + (t <= LIMIT && !G.hints ? 1 : 0); G.star = s; T.st[T.i] = s; T.tm[T.i] = t; G.mem.forEach((_, c) => { if (isMine(c)) G.flag[c] = 0; }); const last = T.i === T.ids.length - 1;
   if (T.t === 'round') { if (last) { lsSet('round', null); lsSet('rounds', lsGet('rounds', 0) + 1); } else lsSet('round', { ids: T.ids, i: T.i + 1, st: T.st, tm: T.tm, cur: null }); } else lsSet('day', { day: T.day, cur: null });
-  sync(); draw(); $('tip').textContent = [s > 0 ? '도착' : '', G.hp === HP && !G.fails ? '한 번에' : '', t <= LIMIT && !G.hints ? '힌트 없이 1분 안에' : ''].filter(Boolean).join(' · '); if (last) finish();
+  sync(); draw(); $('tip').textContent = [s > 0 ? '도착' : '', G.hp === HP && !G.fails ? '한 번에' : '', t <= LIMIT && !G.hints ? '힌트 없이 1분 안에' : ''].filter(Boolean).join(' · '); if (last) finish(); else STDG.fx.good($('laps').querySelector('.lap.now')); /* 손맛: 한 판을 건너면 그 판 칸이 튄다 (마지막 판의 축하는 공통 결과 처리가 한다) */
 }
 function finish() {
   const n = T.st.reduce((a, b) => a + b, 0), t = T.tm.reduce((a, b) => a + b, 0), me = G; let title, text, full = T.ids.length * 3; const lines = [];
@@ -666,7 +672,7 @@ function skip() { T.st[T.i] = 0; T.tm[T.i] = LIMIT * 3; if (T.i < T.ids.length -
 
 /* ---------- 힌트 ---------- */
 function doHint() {
-  if (G.done) return; closeHint(); look = null; const d = G.d, s = state(), l = sides(), cnt = id => { if (G.lastHint !== id) { G.lastHint = id; G.hints++; } };
+  if (G.done) return; closeHint(); look = null; STDG.fx.tap(); const d = G.d, s = state(), l = sides(), cnt = id => { if (G.lastHint !== id) { G.lastHint = id; G.hints++; } };
   const g = G.gone.slice(); g[G.pos] = 1; const open = q => q === d.e || MP.reach(d, q, g, z => s.p[z] === 1).ok, sure = l.filter(q => s.p[q] === 0); let q = -1, tail = '', go = true;
   const r = sure.length ? MP.route(d, G.pos, G.gone, G.vis, G.hit, 260) : null; cnt(G.pos + '.' + G.vis.reduce((a, b) => a + b, 0));
   if (r) { q = r[0]; // 길이 이어지는 칸이 여럿이면 까닭이 쉬운 쪽
@@ -738,11 +744,11 @@ function tips() {
 
 /* ---------- 누르기, 밀기, 글쇠 ---------- */
 function cellAt(e) { const r = bd.getBoundingClientRect(), k = V.W / r.width, x = Math.floor(((e.clientX - r.left) * k - 1) / V.c), y = Math.floor(((e.clientY - r.top) * k - 1) / V.c), w = G.d.b.w; return x < 0 || y < 0 || x >= w || y >= G.d.b.h ? null : y * w + x; }
-function flag(c) { if (G.done || G.gone[c] || G.hit[c] || c === G.pos || c === G.d.e || G.vis[c]) return; if (!hintEl.hidden) closeHint(); G.flag[c] ^= 1; fx = { k: 'flag', c }; look = null; saveNow(); draw(); }
+function flag(c) { if (G.done || G.gone[c] || G.hit[c] || c === G.pos || c === G.d.e || G.vis[c]) return; if (!hintEl.hidden) closeHint(); G.flag[c] ^= 1; fx = { k: 'flag', c }; look = null; saveNow(); draw(); if (G.flag[c]) STDG.fx.tap(); else STDG.fx.back(); }
 function tap(c) {
   if (G.done === 1) { if (performance.now() - G.end > 500) next(); return; } if (G.done) return; if (c === null) { look = null; if (!hintEl.hidden) closeHint(); draw(); return; }
   if (tool === 'flag' && !G.vis[c] && c !== G.d.e) return flag(c); if (G.d.g.side[G.pos].includes(c) && !G.gone[c]) return step(c); if (!hintEl.hidden) closeHint();
-  if (G.vis[c]) { look = look === c ? null : c; draw(); return; } look = null; STDG.toast(G.hit[c] ? '지뢰가 있는 칸이다' : '바로 옆 칸으로만 갈 수 있다', 1400); draw();
+  if (G.vis[c]) { look = look === c ? null : c; draw(); STDG.fx.tap(); return; } look = null; STDG.toast(G.hit[c] ? '지뢰가 있는 칸이다' : '바로 옆 칸으로만 갈 수 있다', 1400); draw(); STDG.fx.bad(null, null, { buzz: false });
 }
 let P = null; const dirCell = (dx, dy) => { const w = G.d.b.w, x = G.pos % w + dx, y = Math.floor(G.pos / w) + dy; return x < 0 || y < 0 || x >= w || y >= G.d.b.h ? -1 : y * w + x; };
 bd.addEventListener('contextmenu', e => e.preventDefault());
@@ -757,7 +763,7 @@ bd.addEventListener('pointermove', e => {
   if (m < Math.max(24, V.c * .5)) return; const q = Math.abs(dx) > Math.abs(dy) ? dirCell(Math.sign(dx), 0) : dirCell(0, Math.sign(dy)); P.done = true; if (q >= 0) step(q); // 다른 곳을 밀면 그쪽으로 한 칸
 });
 const up = ok => e => { if (!P || e.pointerId !== P.id) return; clearTimeout(P.t); const p = P; P = null; if (ok && !p.done && !p.moved) tap(p.c); }; bd.addEventListener('pointerup', up(true)); bd.addEventListener('pointercancel', up(false));
-document.querySelectorAll('#tool button').forEach(b => { b.onclick = () => { tool = b.dataset.k; sync(); }; });
+document.querySelectorAll('#tool button').forEach(b => { b.onclick = () => { tool = b.dataset.k; STDG.fx.tap(); sync(); }; });
 $('hintBtn').onclick = doHint; $('againBtn').onclick = again; $('dayBtn').onclick = () => { if (T.t === 'daily') { saveNow(); backToRound(); } else daily(); };
 $('newBtn').onclick = () => { if (T.t === 'round' && T.i === 0 && G.path.length === 1 && !G.fails) return newRound(); if (T.t === 'round' && G.done === 1 && T.i === FIVE - 1) return newRound(); STDG.overlay('새 다섯 판을 시작할까?', '지금 걷던 판과 모은 별은 사라진다.', [{ label: '그만두기' }, { label: '새로 시작', primary: true, onClick: newRound }]); document.querySelectorAll('.overlay .srow0').forEach(x => x.remove()); };
 addEventListener('keydown', e => {

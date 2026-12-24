@@ -7,6 +7,7 @@
 <meta name="claude:search" content="스위치 벽 탈출: 생각하는 퍼즐. 규칙: 스위치를 밟으면 같은 색 벽이 열리고 닫힌다. 출구로 나간다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="스위치를 밟으면 같은 색 벽이 열리고 닫힌다. 출구로 나간다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/switch-escape/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="스위치 벽 탈출 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"스위치 벽 탈출","description":"스위치를 밟으면 같은 색 벽이 열리고 닫힌다. 출구로 나간다.","url":"https://airjaejin.github.io/stdgames-web/games/switch-escape/index.html","image":"https://airjaejin.github.io/stdgames-web/games/switch-escape/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -60,7 +62,7 @@
     <div class="stat"><b id="opt">?</b><span>최소</span></div>
   </div>
   <div class="lvgrid" id="lvGrid"></div>
-  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <div class="board-area" id="area"><canvas id="cv" role="img" aria-label="스위치 벽 탈출 판. 아래 방향 단추나 방향키로 사람을 움직인다."></canvas></div>
   <div class="msg" id="msg"></div>
   <div class="dpad">
     <button class="txt ub" id="undoBtn">되돌리기</button>
@@ -213,6 +215,9 @@ function message(t, warn) {
   if (!any) { m.className = 'msg warn'; m.textContent = '움직일 수 없다. 되돌리기를 써 본다.'; return; }
   m.textContent = '출구까지 간다.';
 }
+/* 손맛: 막힌 쪽으로 계속 눌러도 떨림은 0.45초에 한 번만 */
+let lastNope = 0;
+const stuck = () => { for (let d = 0; d < 4; d++) if (SW.step(L, S, d).s) return false; return true; };
 function move(d) {
   if (done || !L) return;
   const r = SW.step(L, S, d);
@@ -221,6 +226,7 @@ function move(d) {
     if (r.err === 'gate') message('닫힌 벽이다. 같은 색 스위치를 찾아본다.', true);
     else if (r.err === 'box') message('상자를 그쪽으로 밀 수 없다.', true);
     else message();
+    if (performance.now() - lastNope > 450) { lastNope = performance.now(); if (r.err === 'gate' || r.err === 'box') STDG.fx.bad($('msg')); else STDG.fx.buzz('pop'); } /* 닫힌 벽·상자는 까닭 줄이 흔들리고, 그냥 벽은 살짝 떨리기만 한다 */
     return;
   }
   hist.push(S);
@@ -234,14 +240,19 @@ function move(d) {
   else if (before !== after) message('누름판: ' + [0, 1, 2].filter(c => (before ^ after) >> c & 1).map(c => COLNAME[c]).join('·') + ' 벽이 뒤집혔다.');
   else message();
   hud(); kick();
+  /* 한 걸음은 톡, 벽이 뒤집히면 알림 줄이 튀고, 상자를 밀면 살짝 떨린다. 꼼짝 못 하게 되면 되돌리기 단추가 흔들린다 */
+  if (!r.win) {
+    if (before !== after) STDG.fx.pop($('msg')); else { STDG.fx.tap(); if (r.push) STDG.fx.buzz('pop'); }
+    if (stuck()) STDG.fx.bad($('undoBtn'));
+  }
 }
-function undo() { if (!hist.length) return; S = hist.pop(); moves--; done = false; pAnim = null; flash = null; hintD = null; hud(); message(); draw(); }
+function undo() { if (!hist.length) return; S = hist.pop(); moves--; done = false; pAnim = null; flash = null; hintD = null; STDG.fx.back(); hud(); message(); draw(); }
 // 힌트: 지금 자리에서 가장 짧은 길의 다음 한 걸음
 function hint() {
   if (done || !L) return;
   const r = SW.solve(Object.assign({}, L, { start: S }));
-  if (!r || r.opt < 0) { hintD = null; draw(); message('여기서는 나갈 길이 없다. 되돌리기를 누른다.', true); return; }
-  hintD = r.path[0];
+  if (!r || r.opt < 0) { hintD = null; draw(); message('여기서는 나갈 길이 없다. 되돌리기를 누른다.', true); STDG.fx.bad($('undoBtn')); return; }
+  hintD = r.path[0]; STDG.fx.tap();
   const st = SW.step(L, S, hintD), before = SW.flips(L, S), after = SW.flips(L, st.s), ch = before ^ after;
   const why = st.push ? '(상자를 민다)' : ch ? '(' + [0, 1, 2].filter(c => ch >> c & 1).map(c => COLNAME[c]).join('·') + ' 벽이 뒤집힌다)' : '';
   message(DIRN[hintD] + ' 간다' + why + '. 그러면 남은 ' + r.opt + '수 만에 나간다.', 'hint');
@@ -370,7 +381,7 @@ function legend() {
   const dpr = window.devicePixelRatio || 1;
   items.forEach(([k, t]) => {
     const span = document.createElement('span');
-    const c = document.createElement('canvas'); c.width = c.height = Math.round(18 * dpr);
+    const c = document.createElement('canvas'); c.width = c.height = Math.round(18 * dpr); c.setAttribute('aria-hidden', 'true'); // 옆 글이 뜻을 말하는 꾸밈 그림
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const keep = ctx; ctx = g;
     try { drawFloor(0, 0, 18, 0); if (k === 'sw') drawSwitch(0, 0, 18, 0); if (k === 'gate0') drawGate(0, 0, 18, 0, false); if (k === 'gate1') drawGate(0, 0, 18, 0, true); if (k === 'plate') drawPlate(0, 0, 18, 0, false); if (k === 'box') drawBox(0, 0, 18); } finally { ctx = keep; }

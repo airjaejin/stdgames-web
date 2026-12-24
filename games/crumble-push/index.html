@@ -7,6 +7,7 @@
 <meta name="claude:search" content="무너지는 창고: 생각하는 퍼즐. 규칙: 상자를 밀어 자리에 놓는다. 지나간 바닥은 무너진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="상자를 밀어 자리에 놓는다. 지나간 바닥은 무너진다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/crumble-push/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="무너지는 창고 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"무너지는 창고","description":"상자를 밀어 자리에 놓는다. 지나간 바닥은 무너진다.","url":"https://airjaejin.github.io/stdgames-web/games/crumble-push/index.html","image":"https://airjaejin.github.io/stdgames-web/games/crumble-push/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -234,10 +236,13 @@ function message() {
   else if (st === 'move') { m.className = 'msg warn'; m.textContent = '더 갈 곳이 없어요. 되돌리기를 써 보세요.'; }
   else { const c = CP.counts(L, S); m.textContent = '남은 자리 ' + c.openTargets + ' · 쓸 수 있는 상자 ' + c.freeBoxes; }
 }
+let lastBump = ''; /* 막힌 자리와 방향: 같은 곳을 이어 밀 때는 한 번만 알린다 */
+const scr = i => { const q = cv.getBoundingClientRect(); return { x: q.left + (i % L.W + .5) * tile, y: q.top + (Math.floor(i / L.W) + .5) * tile }; }; /* 칸 가운데의 화면 자리 */
 function move(d) {
   if (done || !L) return;
   const r = CP.step(L, S, d);
-  if (!r) return;
+  if (!r) { const k = S.p + ':' + d; if (k !== lastBump) { lastBump = k; STDG.fx.bad(null); } return; } /* 벽, 구멍, 안 밀리는 상자 */
+  lastBump = ''; const wasStuck = CP.stuck(L, S);
   hist.push(S); stopHint();
   const from = S.p;
   S = r.s; moves++;
@@ -247,13 +252,18 @@ function move(d) {
   pAnim = { from, to: S.p, t: now };
   if (CP.won(L, S)) win();
   hud(); message(); kick();
+  /* 손맛: 걸음은 여린 소리, 상자가 자리에 오르면 그 칸에서 ✓, 구멍을 메우면 다른 소리. 더는 깰 수 없게 되면 되돌리기 단추가 흔들린다 */
+  if (r.ev.boxTo >= 0 && L.target[r.ev.boxTo]) STDG.fx.good(null, '✓', { at: scr(r.ev.boxTo), small: true });
+  else if (r.ev.fill >= 0) STDG.fx.pop(null);
+  else STDG.fx.tap();
+  if (!done && !wasStuck && CP.stuck(L, S)) STDG.fx.bad($('undoBtn'));
 }
 function undo() {
   if (!hist.length) return;
-  S = hist.pop(); moves--; done = false; pAnim = null; anim = {}; stopHint();
+  S = hist.pop(); moves--; done = false; pAnim = null; anim = {}; stopHint(); lastBump = ''; STDG.fx.back();
   hud(); message(); draw();
 }
-function restart() { loadLevel(li); }
+function restart() { STDG.fx.back(); loadLevel(li); }
 function win() {
   done = true;
   const p = prog(), first = !p[li];
@@ -272,7 +282,7 @@ function renderGrid() {
   const g = $('lvGrid'), p = prog();
   if (g.children.length !== LEVELS.length) {
     g.innerHTML = '';
-    LEVELS.forEach((_, i) => { const b = document.createElement('button'); b.onclick = () => loadLevel(i); g.appendChild(b); });
+    LEVELS.forEach((_, i) => { const b = document.createElement('button'); b.onclick = () => { STDG.fx.tap(); loadLevel(i); }; g.appendChild(b); });
   }
   [...g.children].forEach((b, i) => {
     b.innerHTML = (i + 1) + '<small>' + (p[i] ? p[i] + '/' + LEVELS[i].opt + '수' : '') + '</small>';
@@ -394,10 +404,11 @@ function stopHint() { hintJob++; hintShow = null; $('hintBtn').classList.remove(
 function showHint(dir, left) {
   const r = CP.step(L, S, dir), push = r && r.ev.push;
   hintShow = { s: S, dir, text: '힌트 ' + DIRARROW[dir] + ' ' + DIRNAME[dir] + (push ? ' 상자를 민다' : ' 간다') + '. 가장 짧게 깨면 ' + left + '수 남았다.' };
-  message(); draw();
+  message(); draw(); STDG.fx.flash($('msg'));
 }
 function hint() {
   if (done || !L) return;
+  STDG.fx.tap();
   const k0 = CP.key(S);
   if (hintPath.has(k0)) { const h = hintPath.get(k0); showHint(h.dir, h.left); return; }
   const job = ++hintJob, start = S, lv = li;
@@ -426,7 +437,7 @@ function hint() {
     if (head < states.length) { setTimeout(slice, 0); return; }
     $('hintBtn').classList.remove('on');
     m.className = 'msg warn';
-    m.textContent = '여기서는 어떻게 움직여도 깰 수 없다. 되돌리기를 쓴다.';
+    m.textContent = '여기서는 어떻게 움직여도 깰 수 없다. 되돌리기를 쓴다.'; STDG.fx.bad($('undoBtn'));
   }
   setTimeout(slice, 0);
 }
@@ -468,9 +479,9 @@ $('undoBtn').onclick = undo;
 $('restartBtn').onclick = restart;
 $('hintBtn').onclick = hint;
 $('newBtn').onclick = restart;
-$('prevBtn').onclick = () => loadLevel(li - 1);
-$('nextBtn').onclick = () => loadLevel(li + 1);
-$('lvBtn').onclick = () => { $('lvGrid').classList.toggle('show'); renderGrid(); };
+$('prevBtn').onclick = () => { STDG.fx.tap(); loadLevel(li - 1); };
+$('nextBtn').onclick = () => { STDG.fx.tap(); loadLevel(li + 1); };
+$('lvBtn').onclick = () => { STDG.fx.tap(); $('lvGrid').classList.toggle('show'); renderGrid(); };
 window.addEventListener('resize', resize);
 if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); legend(); draw(); });
 

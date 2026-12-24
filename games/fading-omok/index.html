@@ -7,6 +7,7 @@
 <meta name="claude:search" content="사라지는 돌 오목: 컴퓨터와 두는 판 놀이. 규칙: 각자 돌은 일곱 개까지(6·8 선택). 넘치게 두면 가장 오래된 돌이 사라진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="각자 돌은 일곱 개까지(6·8 선택). 넘치게 두면 가장 오래된 돌이 사라진다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/fading-omok/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="사라지는 돌 오목 · STDGames">
@@ -16,6 +17,7 @@
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"사라지는 돌 오목","description":"각자 돌은 일곱 개까지(6·8 선택). 넘치게 두면 가장 오래된 돌이 사라진다.","url":"https://airjaejin.github.io/stdgames-web/games/fading-omok/index.html","image":"https://airjaejin.github.io/stdgames-web/games/fading-omok/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":["SinglePlayer","MultiPlayer"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
@@ -299,6 +301,8 @@ if (typeof module !== 'undefined') module.exports = Fade;
   function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} }
   var opt = Object.assign({ mode: 'cpu', side: 1, level: 2, n: 11, K: 7 }, lsGet('opt', {}) || {});
   var st, hist = [], busy = false, gen = 0, sel = -1, hover = -1, fades = [], ended = false, N = 11, hint = null;
+  /* 손맛: 방금 놓은 돌에서 퍼지는 고리 (0.26초). 동작 줄이기면 그리지 않는다 */
+  var pops = [], lessMotion = function () { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
   // 링크로 한 수씩: M 은 지금 두는 판 (STDG.mail), mv 는 둔 칸의 차례. 이 방식은 고르기에 저장하지 않는다
   var M = STDG.mail.load(), mv = [], keepMode = opt.mode === 'pvp' ? 'pvp' : 'cpu';
   if (opt.mode !== 'cpu' && opt.mode !== 'pvp') opt.mode = 'cpu';
@@ -384,6 +388,12 @@ if (typeof module !== 'undefined') module.exports = Fade;
     });
     fades = fades.filter(function (f) { return now - f.t0 < 250; });
     fades.forEach(function (f) { var a = 1 - (now - f.t0) / 250; stoneDraw(f.i, f.p, 0.45 * a, 0.6 + 0.4 * a); });
+    pops = pops.filter(function (f) { return now - f.t0 < 260 && st.b[f.i]; });
+    pops.forEach(function (f) {
+      var k = (now - f.t0) / 260, pq = cxy(f.i);
+      ctx.globalAlpha = (1 - k) * 0.8; ctx.strokeStyle = C.accent; ctx.lineWidth = Math.max(2, cell * 0.09);
+      ctx.beginPath(); ctx.arc(pq[0], pq[1], cell * (0.44 + 0.5 * k), 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+    });
     if (st.last >= 0 && st.b[st.last]) {
       var lq = cxy(st.last); ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(lq[0], lq[1], cell * 0.1, 0, 7); ctx.fill();
     }
@@ -401,7 +411,7 @@ if (typeof module !== 'undefined') module.exports = Fade;
       ctx.beginPath(); ctx.arc(hq[0], hq[1], cell * 0.44, 0, 7); ctx.stroke();
       ctx.fillStyle = C.good; hint.why.forEach(function (j) { var w = cxy(j); ctx.beginPath(); ctx.arc(w[0], w[1], cell * 0.12, 0, 7); ctx.fill(); });
     }
-    if (fades.length) requestAnimationFrame(draw);
+    if (fades.length || pops.length) requestAnimationFrame(draw);
   }
   function myTurn() { return opt.mode === 'mail' ? !!M && M.me === st.turn : opt.mode === 'pvp' || st.turn === opt.side; }
   function humanCanPlay() { return st && !st.over && !busy && myTurn(); }
@@ -437,7 +447,7 @@ if (typeof module !== 'undefined') module.exports = Fade;
     draw();
   }
   function newGame() {
-    gen++; busy = false; sel = -1; ended = false; fades = []; hint = null;
+    gen++; busy = false; sel = -1; ended = false; fades = []; pops = []; hint = null;
     N = opt.n; st = Fade.create(opt.n, opt.K); hist = []; mv = [];
     STDG.hideOverlay();
     if (opt.mode === 'mail') {
@@ -460,10 +470,15 @@ if (typeof module !== 'undefined') module.exports = Fade;
   }
   function doMove(i) {
     hist.push(Fade.clone(st));
-    var who = st.turn;
+    var who = st.turn, byMe = humanCanPlay(); /* 사람이 둔 수인가 (컴퓨터 수는 여리게) */
     var removed = Fade.play(st, i);
     sel = -1; hint = null;
     if (removed >= 0) fades.push({ i: removed, p: who, t0: performance.now() });
+    /* 손맛: 놓은 자리에 고리. 내 수는 돌 수 칸이 튀고, 오래된 돌이 사라지면 '지움' 반응 */
+    if (!lessMotion()) pops.push({ i: i, t0: performance.now() });
+    var whoStat = $('s' + (who === 1 ? 'B' : 'W'));
+    if (byMe && removed >= 0) STDG.fx.pop(whoStat);
+    else { STDG.fx.tap(); if (byMe) STDG.fx.anim(whoStat, 'stdg-bump'); }
     if (opt.mode === 'mail') { // 둔 수를 적고, 차례가 넘어갔으면 '수 보내기' 창을 연다 (끝난 판은 결과 창에서 보낸다)
       mv.push(i);
       STDG.mail.sent(tok(), { turn: st.turn, over: st.over, quiet: st.over, text: name(who) + ' ' + mv.length + '번째 수', undo: undo });
@@ -495,8 +510,11 @@ if (typeof module !== 'undefined') module.exports = Fade;
     } else if (mail && M && M.me) { title = st.winner === 3 ? '비겼다' : st.winner === M.me ? '이겼다' : '졌다'; win = st.winner === M.me; }
     else title = st.winner === 3 ? '비겼습니다' : name(st.winner) + '이 이겼습니다';
     if (!mail) STDG.finish({ win: win, score: win ? st.ply : undefined, dir: 'low', unit: '수' });
-    else if (STDG.mail.done()) STDG.finish({ win: win }); // 링크로 둔 판은 이 기기에서 한 번만 센다
+    else if (STDG.mail.done()) STDG.finish({ win: win, draw: st.winner === 3 }); // 링크로 둔 판은 이 기기에서 한 번만 센다
     updateUI();
+    /* 손맛: 컴퓨터에게 졌으면 판 아래 글이 흔들리고, 한 기기에서 둘이 두다 끝났으면 튄다 (이긴 판의 축하는 공통 결과 처리가 한다) */
+    if (opt.mode === 'cpu' && st.winner !== 3 && !win) STDG.fx.bad($('status'));
+    else if (opt.mode === 'pvp' && st.winner !== 3) STDG.fx.good($('status'));
     var why = st.winner === 3 ? '200수 안에 다섯이 나오지 않았습니다.' : name(st.winner) + '이 다섯을 이었습니다.';
     setTimeout(function () {
       var btns = [{ label: '판 보기' }];
@@ -510,14 +528,14 @@ if (typeof module !== 'undefined') module.exports = Fade;
     if (opt.mode === 'mail') { // 방금 둔 내 수를 바꾼다 (친구가 답하기 전까지)
       if (!canTakeBack()) return;
       gen++;
-      st = hist.pop(); mv.pop(); fades = []; sel = -1; hint = null; STDG.hideOverlay();
+      st = hist.pop(); mv.pop(); fades = []; pops = []; sel = -1; hint = null; STDG.hideOverlay(); STDG.fx.back();
       STDG.mail.sent(tok(), { turn: st.turn, quiet: true }); M = STDG.mail.now(); updateUI(); return;
     }
     gen++;
     var back = 1;
     if (opt.mode === 'cpu') { back = 0; for (var k = hist.length - 1; k >= 0; k--) { back++; if (hist[k].turn === opt.side) break; } if (hist[hist.length - back].turn !== opt.side) return; }
     st = hist[hist.length - back]; hist.length -= back;
-    ended = false; fades = []; sel = -1; hint = null; STDG.hideOverlay(); updateUI();
+    ended = false; fades = []; pops = []; sel = -1; hint = null; STDG.hideOverlay(); STDG.fx.back(); updateUI();
   }
   function cellAt(e) {
     var rc = cv.getBoundingClientRect();
@@ -529,7 +547,7 @@ if (typeof module !== 'undefined') module.exports = Fade;
     if (!humanCanPlay()) return;
     var i = cellAt(e); if (i < 0 || !Fade.legal(st, i)) { sel = -1; updateUI(); return; }
     if (e.pointerType === 'mouse' || sel === i) doMove(i);
-    else { sel = i; updateUI(); }
+    else { sel = i; STDG.fx.tap(); updateUI(); }
   });
   cv.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; var i = cellAt(e); if (i !== hover) { hover = i; draw(); } });
   cv.addEventListener('pointerleave', function () { hover = -1; draw(); });
@@ -564,9 +582,9 @@ if (typeof module !== 'undefined') module.exports = Fade;
     if (mine.length >= 2) return { i: i, why: mine.filter(function (j) { return j !== i; }), text: '여기 두면 내 돌 ' + mine.length + '개가 한 줄로 이어진다' + (Fade.nextVanish(st, me) >= 0 ? ' (고리 친 돌이 사라진 뒤에도).' : '.') };
     return { i: i, why: [], text: '둘레에 빈 줄이 많은 자리라 다음에 잇기 좋다.' };
   }
-  $('hintBtn').onclick = function () { if (!humanCanPlay()) return; hint = makeHint(); sel = -1; updateUI(); };
+  $('hintBtn').onclick = function () { if (!humanCanPlay()) return; hint = makeHint(); sel = -1; updateUI(); STDG.fx.tap(); STDG.fx.flash($('status')); };
   function freshGame() { if (opt.mode === 'mail') M = null; newGame(); } // 한 수씩: 새 판은 새 링크로 다시 시작한다
-  $('newBtn').onclick = freshGame; $('againBtn').onclick = freshGame; $('undoBtn').onclick = undo;
+  $('newBtn').onclick = $('againBtn').onclick = function () { STDG.fx.tap(); freshGame(); }; $('undoBtn').onclick = undo;
   $('sendBtn').onclick = function () { STDG.mail.open(); };
   window.__fo = { get st() { return st; }, opt: opt };
   // 시험이 본다: 둔 수, 둘 수 있는 수, 사람이 둔 것처럼 한 수 두기
