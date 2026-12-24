@@ -1042,6 +1042,7 @@
       };
       sh.p.textContent = '⏱ ' + clockTxt(at) + '에 같이 시작한다. 친구가 그 전에 이 링크나 QR로 들어오면 같은 순간에 같은 판이 열린다.';
       sh.button(2).textContent = '지금 들어가기';
+      if (!r && !pathSlug) sh.button(3).hidden = true; // 첫 화면의 '방에 들어가기'는 이제 같은 일을 한다. 단추 하나만 둔다
       say(); iv = setInterval(say, 250); sh.refresh();
     }
     async function image(n) {
