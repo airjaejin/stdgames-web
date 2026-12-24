@@ -42,11 +42,13 @@
   .pad button.tool:disabled { opacity: .45; cursor: default; }
   .pad #memoBtn { grid-column: span 2; }
   .pad.memo button { color: var(--accent-text); }
+  .pad.memo button:not(.tool):not(.erase) { border-style: dashed; border-color: var(--accent); font-size: 17px; font-weight: 600; }   /* 메모 켬: 숫자가 작아지고 테두리가 점선이 된다 (색만으로 알리지 않는다) */
   .pad button:active { background: var(--line); }
+  .pad button.used { opacity: .38; box-shadow: none; }   /* 고른 칸의 줄에 이미 있는 수 */
   .controls { margin: 8px 0; }
   .btn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .msg { text-align: center; color: var(--muted); font-size: 13px; height: 40px; overflow: hidden; margin-top: 4px; line-height: 1.45; white-space: pre-line; word-break: keep-all; }
-  .msg.bad { color: var(--bad); font-weight: 600; }
+  .msg.bad { color: var(--bad-text); font-weight: 600; }
   .msg.tip { color: var(--ink); }
 </style>
 </head>
@@ -268,7 +270,11 @@ if (typeof module !== 'undefined') module.exports = CORE;
 <script>
 'use strict';
 STDG.init('sum-cross');
-const BEST_KEY = 'stdg:sum-cross:bestTime', SIZE_KEY = 'stdg:sum-cross:size';
+const BEST_KEY = 'stdg:sum-cross:bestTime', SIZE_KEY = 'stdg:sum-cross:size', MEMO_KEY = 'stdg:sum-cross:memo';
+/* 맞수 (걸린 초, 적을수록 좋다): [거북, 토끼, 여우]. 크기마다 판 30개를 만들어 힌트와 같은 차례로 풀어 본 걸음으로 셈했다
+   (흰 칸 평균 19.7 · 32.9 · 52.7개. 칸마다 넣기 1초, 후보가 하나뿐인 칸 3초, 줄을 따져야 하는 칸 6~12초 → 가운데 값 102 · 168 · 279초).
+   여우가 그 값, 토끼는 두 배, 거북은 네 배 */
+const RIVAL = { 6: [400, 200, 100], 8: [660, 330, 170], 10: [1100, 560, 280] };
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), area = document.getElementById('area'), padEl = document.getElementById('pad');
 let G = null, sel = -1, memo = false, hist = [], colors = {}, size = 0, timerId = 0, lastTick = 0, busy = false;
 
@@ -314,18 +320,19 @@ function newGame(N) {
 function start(p, want) {
   const N = p.N, runH = new Array(N * N).fill(-1), runV = new Array(N * N).fill(-1);
   p.runs.forEach((q, k) => q.cells.forEach(j => { if (q.dir === 0) runH[j] = k; else runV[j] = k; }));
-  G = { N, wh: p.wh, sol: p.val, runs: p.runs, runH, runV, cells: new Array(N * N).fill(0), notes: new Array(N * N).fill(0), time: 0, done: false };
+  G = { N, wh: p.wh, sol: p.val, runs: p.runs, runH, runV, cells: new Array(N * N).fill(0), notes: new Array(N * N).fill(0), time: 0, done: false, hints: 0, total: p.wh.filter(x => x).length };
+  STDG.goal(RIVAL[N], { dir: 'low', unit: '초', key: 'N' + N });
   sel = -1; hist = []; glows = [];
   lsSet(SIZE_KEY, N);
   setMsg((N !== want ? '시간 안에 ' + want + '×' + want + ' 판을 못 만들어 ' + N + '×' + N + '로 냈다.\n' : '') + '흰 칸을 누르고 아래 숫자를 누른다. 막히면 힌트.', 'tip');
-  STDG.start();
+  STDG.start(); STDG.progress(0);
   syncUI(); startTimer(); resize();
 }
 function startTimer() {
   clearInterval(timerId); lastTick = Date.now();
   timerId = setInterval(() => {
     const now = Date.now();
-    if (G && !G.done && !document.hidden) { G.time += (now - lastTick) / 1000; document.getElementById('time').textContent = fmt(G.time); }
+    if (G && !G.done && !document.hidden) { G.time += (now - lastTick) / 1000; document.getElementById('time').textContent = fmt(G.time); STDG.live(Math.floor(G.time)); }
     lastTick = now;
   }, 1000);
 }
@@ -352,20 +359,26 @@ function syncUI() {
   document.getElementById('time').textContent = fmt(G.time);
   let left = 0; for (let i = 0; i < G.N * G.N; i++) if (G.wh[i] && !G.cells[i]) left++;
   document.getElementById('left').textContent = left;
+  if (!G.done) STDG.progress(1 - left / G.total);
+  // 고른 칸의 두 줄에 이미 있는 수는 숫자 단추를 흐리게 한다 (넣으면 같은 수가 겹친다. 눌러는 진다)
+  let used = 0;
+  if (!G.done && sel >= 0 && G.wh[sel]) [G.runH[sel], G.runV[sel]].forEach(k => G.runs[k].cells.forEach(j => { if (j !== sel && G.cells[j]) used |= 1 << G.cells[j]; }));
+  for (let v = 1; v <= 9; v++) { const pb = padEl.children[v - 1], u = !!(used & (1 << v)); pb.classList.toggle('used', u); pb.setAttribute('aria-label', v + (u ? ', 이 줄에 이미 있다' : '')); }
   const b = bests()[G.N];
   document.getElementById('best').textContent = '최고 ' + (b ? fmt(b) : '-');
   document.getElementById('undoBtn').disabled = !hist.length || G.done;
   document.getElementById('hintBtn').disabled = G.done;
   showCombos();
 }
-function comboText(k) {
+function comboText(k, n) {
   const q = G.runs[k], L = q.cells.length, list = CORE.COMBOS[L * 64 + q.sum] || [];
-  const s = list.slice(0, 4).map(m => { const t = []; for (let d = 0; d < 9; d++) if (m & (1 << d)) t.push(d + 1); return t.join('+'); }).join(', ') + (list.length > 4 ? ' 외 ' + (list.length - 4) + '가지' : '');
+  const s = list.slice(0, n).map(m => { const t = []; for (let d = 0; d < 9; d++) if (m & (1 << d)) t.push(d + 1); return t.join('+'); }).join(', ') + (list.length > n ? ' 외 ' + (list.length - n) + '가지' : '');
   return L + '칸 합 ' + q.sum + ': ' + s;
 }
 function showCombos() {
   if (!G || G.done || sel < 0 || !G.wh[sel]) return;
-  setMsg('가로 ' + comboText(G.runH[sel]) + '\n세로 ' + comboText(G.runV[sel]));
+  // 두 줄에 다 들어가게: 조합을 넷부터 보여 보고, 글이 넘치면 하나씩 줄인다 (끝의 '외 n가지'가 잘리지 않게)
+  for (let n = 4; n >= 1; n--) { setMsg('가로 ' + comboText(G.runH[sel], n) + '\n세로 ' + comboText(G.runV[sel], n)); if (msgEl.scrollHeight <= msgEl.clientHeight + 1) break; }
 }
 function pushHist() { hist.push({ cells: G.cells.slice(), notes: G.notes.slice() }); if (hist.length > 300) hist.shift(); }
 function input(v) {
@@ -431,7 +444,7 @@ function hint() {
   for (let i = 0; i < N * N; i++) if (G.wh[i] && G.cells[i] && G.cells[i] !== G.sol[i]) {
     sel = i; syncUI(); draw();
     const why = runWhy(G.runH[i]) || runWhy(G.runV[i]);
-    setMsg('✗ 고른 칸의 ' + J(G.cells[i], '은', '는') + ' 답과 다르다. ' + (dup.has(i) || why ? why : '지우고 다시 본다.'), 'bad');
+    G.hints++; setMsg('✗ 고른 칸의 ' + J(G.cells[i], '은', '는') + ' 답과 다르다. ' + (dup.has(i) || why ? why : '지우고 다시 본다.'), 'bad');
     STDG.fx.bad(msgEl); glow([i], 'bad');
     return;
   }
@@ -451,7 +464,7 @@ function hint() {
     why = '이 칸의 후보는 ' + digits(cand(pick)).join(', ') + (hasJong(digits(cand(pick)).at(-1)) ? '으로' : '로') + ' 가장 적다. 답은 ' + J(G.sol[pick], '이다', '다') + '.';
   }
   const st0 = [G.runH[pick], G.runV[pick]].map(runState);
-  sel = pick; pushHist(); G.cells[pick] = G.sol[pick]; G.notes[pick] = 0;
+  sel = pick; pushHist(); G.hints++; G.cells[pick] = G.sol[pick]; G.notes[pick] = 0;
   [G.runH[pick], G.runV[pick]].forEach(k => G.runs[k].cells.forEach(j => { G.notes[j] &= ~(1 << (G.sol[pick] - 1)); }));
   after();
   if (!G.done) setMsg('힌트: ' + why, 'tip');
@@ -482,7 +495,7 @@ function win() {
   G.done = true;
   const t = Math.max(1, Math.floor(G.time)), b = bests(), prev = b[G.N], isBest = !prev || t < prev;
   if (isBest) { b[G.N] = t; lsSet(BEST_KEY, b); }
-  STDG.finish({ win: true, score: t, dir: 'low', unit: '초' });
+  STDG.progress(1); STDG.finish({ win: true, score: t, dir: 'low', unit: '초', help: G.hints });
   sel = -1; syncUI(); draw();
   setMsg('다 맞췄다! ' + fmt(t), 'tip');
   STDG.overlay(isBest ? '새 최고 기록!' : '다 맞췄다!', G.N + '×' + G.N + ' · ' + fmt(t) + (prev && !isBest ? '\n최고 기록 ' + fmt(prev) : ''),
@@ -577,7 +590,7 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { undo(); e.preventDefault(); return; }
   if (e.key >= '1' && e.key <= '9') { input(+e.key); e.preventDefault(); return; }
   if (e.key === '0' || e.key === 'Backspace' || e.key === 'Delete') { erase(); e.preventDefault(); return; }
-  if (e.key === 'm' || e.key === 'M') { memo = !memo; syncUI(); return; }
+  if (e.key === 'm' || e.key === 'M') { memo = !memo; lsSet(MEMO_KEY, memo); syncUI(); return; }
   if (e.key === 'h' || e.key === 'H') { hint(); return; }
   const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
   if (d) {
@@ -592,7 +605,7 @@ document.addEventListener('keydown', e => {
 });
 document.getElementById('undoBtn').onclick = undo;
 document.getElementById('hintBtn').onclick = hint;
-document.getElementById('memoBtn').onclick = () => { memo = !memo; STDG.fx.tap(); syncUI(); };
+document.getElementById('memoBtn').onclick = () => { memo = !memo; lsSet(MEMO_KEY, memo); STDG.fx.tap(); syncUI(); };
 function confirmNew(N) {
   if (G && !G.done && hist.length) STDG.overlay('새 판을 시작할까?', '지금 판은 사라진다.', [{ label: '새 판', primary: true, onClick: () => newGame(N) }, { label: '계속하기' }]);
   else newGame(N);
@@ -601,6 +614,7 @@ document.getElementById('newBtn').onclick = () => confirmNew();
 document.querySelectorAll('#sizeSeg button').forEach(b => b.onclick = () => { if (G && +b.dataset.n === G.N && !G.done) return; confirmNew(+b.dataset.n); });
 window.addEventListener('resize', resize);
 if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); draw(); });
+memo = lsGet(MEMO_KEY) === true; /* 메모 켬·끔은 기억한다 */
 readColors(); buildPad(); resize(); syncUI(); newGame();
 </script>
 </body>

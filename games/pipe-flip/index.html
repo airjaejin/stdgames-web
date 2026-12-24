@@ -27,7 +27,8 @@
   .lvbar b { min-width: 110px; text-align: center; font-size: 17px; }
   /* 글씨를 크게 키운 좁은 화면: 단계 줄이 폭 안에 들게 */
   @media (max-width: 300px) { .lvbar { gap: 4px; } .lvbar .btn { min-width: 44px; padding: 0 6px; } .lvbar b { min-width: 0; flex: 0 1 auto; font-size: 15px; overflow-wrap: anywhere; } }
-  .phase { text-align: center; font-size: 13px; color: var(--muted); margin: -4px 0 8px; min-height: 1.5em; word-break: keep-all; }
+  /* 두 줄을 늘 비워 둔다: 글이 두 줄이 되어도 판이 아래로 밀리지 않게 */
+  .phase { display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13px; line-height: 1.45; color: var(--muted); margin: -6px 0 4px; min-height: 38px; word-break: keep-all; text-wrap: balance; }
   .phase.why { color: var(--ink); font-weight: 600; }
   .hud .stat b { font-variant-numeric: tabular-nums; }
   .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; }
@@ -64,7 +65,7 @@
       <li>목표: 판의 관을 <b>모두 파랑</b>으로 만든다. 처음에는 몇 개가 주황이다.</li>
       <li>관을 누르면 시계 방향으로 90도 돈다. 돌리는 것은 마음껏 해도 된다.</li>
       <li>왼쪽 ▶ 출발점에서 물이 들어온다. 지금 물이 닿는 관은 안쪽에 물줄기가 보인다(미리 보기). 오른쪽 ◀ 도착점까지 물이 닿으면 <b>흘리기</b>를 누를 수 있다.</li>
-      <li><b>흘리기</b>를 누르면 물이 흐르고, 물이 지나간 관은 <b>모두</b> 색이 뒤집힌다(주황↔파랑). 세 갈래 관에서 갈라진 물줄기도 지나간 것으로 친다. 그래서 파란 관을 지나가면 그 관은 주황이 된다.</li>
+      <li><b>흘리기</b>를 누르면 물이 흐르고, 물이 지나간 관은 <b>모두</b> 색이 뒤집힌다(주황↔파랑). 세 갈래 관에서 갈라진 물줄기도 지나간 것으로 친다. 그래서 파란 관을 지나가면 그 관은 주황이 된다. 방금 뒤집힌 관에는 점선 테두리가 남는다.</li>
       <li>단계마다 흘리기 횟수가 정해져 있다. 그 안에 모두 파랑이 되면 성공. 1번짜리 단계는 물길이 주황 관만 정확히 지나가게 만들면 된다. 2번 이상 단계는 두 번째 흐름으로 첫 흐름의 실수를 되돌리는 식으로 푼다.</li>
       <li>모든 단계는 거꾸로 만들어서(다 파란 판에서 흘려 보기) 반드시 풀린다. 단, 2번 이상 단계는 만들 때 쓴 것보다 한 번 여유를 준다.</li>
       <li>주황 관은 가운데가 비어 있고, 파란 관은 가운데가 차 있다. 힌트는 돌릴 관 하나와 그 까닭을 보여 준다. 되돌리기는 마지막 흘리기를 무른다.</li>
@@ -190,6 +191,7 @@ let L = unlocked(), lv, rot, col, left, rots, hist, over, busy = false, preview;
 let spin = {};     // 칸 -> 돌기 시작 시각
 let hintCell = -1, why = '', cur = -1;
 let flowWas = null; /* 손맛: 흘리기 전의 주황 관 수 (물이 다 흐른 뒤 얼마나 줄었는지 띄운다) */
+let hints = 0, orange0 = 1, lastFlip = null; /* 이 판에서 쓴 힌트 수, 처음 주황 관 수 (진행 띠), 방금 물이 지나가 뒤집힌 관들 (점선 테두리) */
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const flowKey = cells => cells.slice().sort((a, b) => a - b).join(',');
 // 힌트: 만들 때 쓴 물길 가운데 아직 안 흘린 것 하나를 목표로, 다른 관 하나를 고른다
@@ -218,7 +220,7 @@ function showHint() {
   if (flip) endFlip();
   if (over) return;
   const h = findHint(); if (!h) return;
-  hintCell = h.cell; why = h.why; hud(); draw();
+  hintCell = h.cell; why = h.why; hints++; hud(); draw();
   STDG.fx.tap(); STDG.fx.flash($('phase'));
 }
 function endFlip() { if (flip) { flip = null; afterFlip(); } }
@@ -227,8 +229,9 @@ let flip = null;   // {t0, depth, cells}
 function startLevel() {
   lv = PF.level(L);
   rot = lv.rot.slice(); col = lv.col.slice(); left = lv.flows; rots = 0; hist = []; over = false; busy = false; spin = {}; flip = null;
-  hintCell = -1; why = ''; flowWas = null;
-  STDG.hideOverlay(); STDG.start(); resize(); update();
+  hintCell = -1; why = ''; flowWas = null; hints = 0; lastFlip = null; orange0 = Math.max(1, orangeCount());
+  /* 맞수: 이 게임의 기록(남긴 흘리기 수)은 단계마다 값이 하나로 정해져 있어(1번짜리 단계 0, 2번짜리 1) 넘을 기록 셋을 세울 수 없다. 견줄 기록 없음으로 둔다 */
+  STDG.hideOverlay(); STDG.start(); STDG.goal(null); resize(); update();
 }
 function update() { preview = PF.flow(lv, rot); hud(); draw(); }
 function orangeCount() { let n = 0; for (let i = 0; i < col.length; i++) if (lv.shape[i] && col[i]) n++; return n; }
@@ -241,11 +244,18 @@ function hud() {
   $('rots').textContent = rots;
   $('flowBtn').disabled = over || busy || !left || !preview.sink;
   $('undoBtn').disabled = busy || !hist.length;
+  $('hintBtn').disabled = over;
+  const oc = orangeCount();
+  STDG.progress(1 - oc / Math.max(orange0, oc));
   let p = '';
   if (!over) {
-    if (preview.sink) p = '물이 도착점에 닿습니다. 흘리면 물이 닿는 관 ' + preview.cells.length + '개가 뒤집힙니다';
+    if (flip) p = '물이 흐른다.';
+    else if (preview.sink) {
+      const toBlue = preview.cells.filter(c => col[c]).length, toOrange = preview.cells.length - toBlue;
+      p = '물이 도착점에 닿는다. 흘리면 ' + (toBlue && toOrange ? '주황 ' + toBlue + '개는 파랑이, 파랑 ' + toOrange + '개는 주황이 된다.' : toBlue ? '주황 ' + toBlue + '개가 파랑이 된다.' : '파랑 ' + toOrange + '개가 주황이 된다.');
+    }
     else p = '관을 눌러 돌려서 출발점과 도착점을 이으세요';
-  }
+  } else p = oc ? '주황 관이 ' + oc + '개 남았다. 되돌리기로 마지막 흘리기를 무를 수 있다.' : '모든 관이 파랑이 됐다.';
   if (why && !over) p = why;
   $('phase').textContent = p;
   $('phase').classList.toggle('why', !!why && !over);
@@ -265,7 +275,7 @@ function doFlow() {
   const f = PF.flow(lv, rot);
   if (!f.sink) { STDG.toast('물이 도착점에 닿지 않습니다'); STDG.fx.bad($('flowBtn')); return; }
   hist.push({ col: col.slice(), left, rot: rot.slice(), flowed: flowKey(f.cells) });
-  hintCell = -1; why = ''; flowWas = orangeCount();
+  hintCell = -1; why = ''; flowWas = orangeCount(); lastFlip = new Set(f.cells);
   left--; busy = false; STDG.fx.pop($('flows'));
   flip = { t0: performance.now(), depth: f.depth, cells: f.cells, max: Math.max(...f.cells.map(c => f.depth[c])), old: col.slice() };
   f.cells.forEach(c => col[c] ^= 1);
@@ -282,7 +292,7 @@ function afterFlip() {
 }
 function finish(win) {
   over = true; hud();
-  STDG.finish({ win, score: win ? left : 0, dir: 'high', unit: '번' });
+  STDG.finish({ win, score: win ? left : 0, dir: 'high', unit: '번', help: hints });
   if (win) {
     const p = loadProg(); if (!p.done.includes(L)) p.done.push(L); saveProg(p); hud();
     const btns = [{ label: '다시', onClick: startLevel }];
@@ -297,7 +307,9 @@ function undo() {
   if (flip) { flip = null; busy = false; }
   if (busy || !hist.length) return;
   flowWas = null; STDG.fx.back();
-  const h = hist.pop(); col = h.col; left = h.left; over = false; hintCell = -1; why = ''; STDG.hideOverlay(); update();
+  const h = hist.pop(); col = h.col; left = h.left; over = false; hintCell = -1; why = '';
+  lastFlip = hist.length ? new Set(hist[hist.length - 1].flowed.split(',').map(Number)) : null;
+  STDG.hideOverlay(); update();
 }
 
 // ---------- 그리기 ----------
@@ -356,6 +368,12 @@ function draw() {
     ctx.fillStyle = tint; ctx.beginPath(); ctx.arc(0, 0, cell * 0.15, 0, Math.PI * 2); ctx.fill();
     if (c) { ctx.fillStyle = colors['--panel']; ctx.beginPath(); ctx.arc(0, 0, cell * 0.075, 0, Math.PI * 2); ctx.fill(); }   // 주황은 가운데가 빈 고리 (색만으로 가리지 않게)
     if (water) { ctx.strokeStyle = colors.water; ctx.lineWidth = cell * 0.1; pipePath(m); ctx.stroke(); }
+    ctx.restore();
+  }
+  // 방금 물이 지나가 뒤집힌 관: 가는 점선 테두리 (다음 흘리기까지 남는다)
+  if (lastFlip && !flip) {
+    ctx.save(); ctx.strokeStyle = colors['--ink']; ctx.globalAlpha = 0.6; ctx.lineWidth = 1.5; ctx.setLineDash([2, 4]);
+    for (const i of lastFlip) { const x = ox + (i % W) * cell, y = oy + Math.floor(i / W) * cell; rr(x + 4, y + 4, cell - 8, cell - 8, cell * 0.12); ctx.stroke(); }
     ctx.restore();
   }
   for (const [i, st] of [[hintCell, 'hint'], [cur, 'cur']]) {

@@ -83,7 +83,7 @@
       <li>닫힌 벽 칸으로는 들어갈 수 없다. 벽이 내 발밑에서 닫혀도 다치지 않고, 그 칸에서 나올 수는 있다.</li>
       <li>색은 빨강·초록·파랑이고, 칸에 색 이름 첫 글자(빨·초·파)도 적어 두었다.</li>
       <li>조작: 판을 밀기(스와이프), 키보드 화살표·WASD, 아래 방향 단추. 되돌리기는 Z 또는 Backspace, 처음부터는 위의 '다시' 또는 R. 힌트(H)는 다음 한 걸음과 남은 수를 알려 준다.</li>
-      <li>깨면 가장 적은 수를 보여 준다. 모든 단계는 컴퓨터로 모든 경우를 찾아 풀 수 있음을 확인했다.</li>
+      <li>‘최소’는 가장 적게 움직여 나가는 수다. 모든 단계는 컴퓨터로 모든 경우를 찾아 풀 수 있음을 확인했다.</li>
     </ul>
   </details>
 </div>
@@ -192,18 +192,21 @@ function readColors() {
 }
 function loadLevel(i) {
   li = Math.max(0, Math.min(LEVELS.length - 1, i));
-  L = SW.parse(LEVELS[li].map); S = L.start; hist = []; moves = 0; done = false; pAnim = null; bump = null; flash = null; hintD = null;
+  L = SW.parse(LEVELS[li].map); S = L.start; hist = []; moves = 0; done = false; pAnim = null; bump = null; flash = null; hintD = null; hints = 0;
   try { localStorage.setItem('stdg:switch-escape:last', li); } catch (e) { }
   $('lvGrid').classList.remove('show');
   STDG.start();
+  /* 맞수: 여우는 최소 수, 토끼는 최소 + 최소의 절반(올림), 거북은 최소의 두 배 + 2. 단계마다 따로 센다 */
+  const o = LEVELS[li].opt; STDG.goal([o * 2 + 2, o + Math.ceil(o / 2), o], { dir: 'low', unit: '수', key: 'L' + (li + 1) });
   resize(); hud(); message(); legend();
 }
+let hints = 0; // 이 판에서 본 힌트 수
 function hud() {
   const p = prog();
   $('lv').textContent = (li + 1) + '/' + LEVELS.length;
   $('moves').textContent = moves;
-  $('opt').textContent = p[li] ? LEVELS[li].opt : '?';
-  $('undoBtn').disabled = !hist.length;
+  $('opt').textContent = LEVELS[li].opt; /* 최소 수는 늘 보인다 (맞수 여우가 최소 수다) */
+  $('undoBtn').disabled = !hist.length; $('hintBtn').disabled = done;
   $('prevBtn').disabled = li === 0; $('nextBtn').disabled = li === LEVELS.length - 1;
   renderGrid();
 }
@@ -213,7 +216,7 @@ function message(t, warn) {
   if (done) { m.textContent = '탈출!'; return; }
   let any = false; for (let d = 0; d < 4; d++) if (SW.step(L, S, d).s) any = true;
   if (!any) { m.className = 'msg warn'; m.textContent = '움직일 수 없다. 되돌리기를 써 본다.'; return; }
-  m.textContent = '출구까지 간다.';
+  m.textContent = li === 0 && !moves ? '방향 단추를 누르거나 판을 밀어 움직인다. 둥근 스위치를 밟으면 같은 색 벽이 열린다.' : '출구까지 간다.'; /* 첫 단계의 길잡이 */
 }
 /* 손맛: 막힌 쪽으로 계속 눌러도 떨림은 0.45초에 한 번만 */
 let lastNope = 0;
@@ -232,7 +235,7 @@ function move(d) {
   hist.push(S);
   const before = SW.flips(L, S);
   pAnim = RM ? null : { from: S.p, t: performance.now() }; hintD = null;
-  S = r.s; moves++;
+  S = r.s; moves++; STDG.live(moves);
   const after = SW.flips(L, S);
   if (before !== after && !RM) flash = { mask: before ^ after, t: performance.now() };
   if (r.win) win();
@@ -246,10 +249,10 @@ function move(d) {
     if (stuck()) STDG.fx.bad($('undoBtn'));
   }
 }
-function undo() { if (!hist.length) return; S = hist.pop(); moves--; done = false; pAnim = null; flash = null; hintD = null; STDG.fx.back(); hud(); message(); draw(); }
+function undo() { if (!hist.length) return; S = hist.pop(); moves--; done = false; pAnim = null; flash = null; hintD = null; STDG.fx.back(); STDG.live(moves); hud(); message(); draw(); }
 // 힌트: 지금 자리에서 가장 짧은 길의 다음 한 걸음
 function hint() {
-  if (done || !L) return;
+  if (done || !L) return; hints++;
   const r = SW.solve(Object.assign({}, L, { start: S }));
   if (!r || r.opt < 0) { hintD = null; draw(); message('여기서는 나갈 길이 없다. 되돌리기를 누른다.', true); STDG.fx.bad($('undoBtn')); return; }
   hintD = r.path[0]; STDG.fx.tap();
@@ -263,10 +266,10 @@ function win() {
   done = true;
   const p = prog(); if (!p[li] || moves < p[li]) p[li] = moves; setProg(p);
   STDG.best(Object.keys(p).length, 'high');
-  STDG.finish({ win: true, score: moves, dir: 'low', unit: '수' });
+  STDG.finish({ win: true, score: moves, dir: 'low', unit: '수', help: hints });
   const opt = LEVELS[li].opt, last = li === LEVELS.length - 1;
   message();
-  setTimeout(() => STDG.overlay(last ? '마지막 단계까지 깼다!' : (li + 1) + '단계 깸', moves + '수로 탈출했다. 최소 ' + opt + '수' + (moves === opt ? ' — 가장 짧은 길!' : ''), [
+  setTimeout(() => STDG.overlay(last ? '마지막 단계까지 깼다!' : (li + 1) + '단계 깸', moves + '수로 탈출했다. 최소 ' + opt + '수' + (moves === opt ? ' — 가장 짧은 길!' : '') + (hints ? '\n힌트 ' + hints + '번' : ''), [
     { label: '다음', primary: true, onClick: () => loadLevel(last ? 0 : li + 1) },
     { label: '다시', onClick: restart }]), 300);
 }

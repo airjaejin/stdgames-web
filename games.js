@@ -5,10 +5,11 @@
  * mix: 바탕이 된 스테디 게임과 더한 규칙 (있을 때만 카드에 보인다)
  * daily: 날마다 같은 '오늘의 판'이 있다 / quick: 1분 안에 끝난다
  * first: 목록 맨 위 "먼저 해 볼 것"에 나오는 차례
+ * duel: 오늘의 게임 후보 (1 처음부터, 2 2026-12-25 부터. 지난 날의 세 게임이 바뀌지 않게 나눈다)
  * vs: 친구와 겨루는 방식 (없으면 혼자 푸는 게임). 'rec' 기록 겨루기: 같은 판을 하고 기록으로 겨룬다 (대결방, 같이 시작) / 'turn' 턴 겨루기: 한 판에서 번갈아 둔다 (한 기기, 링크로 한 수씩)
  * vsFirst: 겨루기 창에 처음부터 나오는 턴 겨루기 맛보기 */
 window.STDG_PLAYS = { solo: ['🧩', '풀기', '혼자 생각해서 푼다'], rec: ['⏱', '기록 겨루기', '같은 판을 하고 기록으로 겨룬다'], turn: ['♟️', '턴 겨루기', '한 판에서 번갈아 둔다'] };
-window.STDG_GROUPS = [["추리·규칙 찾기", "단서와 예시에서 규칙을 찾아 답을 맞힌다"], ["셈·숫자 칸 퍼즐", "수를 넣고 셈을 맞춰 칸을 채운다"], ["선·그림 논리 퍼즐", "숫자 단서를 읽고 선을 긋거나 칸을 칠한다"], ["지뢰 찾기", "숫자로 지뢰 자리를 짐작한다. 찍지 않고 풀린다"], ["밀기·빠져나가기", "막힌 것을 밀고 옮겨 길을 낸다"], ["타일·카드 맞추기", "놓고 옮기고 짝을 지어 판을 비운다"], ["합치기", "같은 것을 합쳐 더 큰 수와 모양을 만든다"], ["기억·반응·암산", "짧게 기억하고 빨리 셈하고 누른다"], ["손 빠르기", "때맞춰 누르고 피하고 쏜다"], ["판 놀이와 묘수", "컴퓨터와 두거나, 혼자 묘수를 푼다"]];
+window.STDG_GROUPS = [["추리·규칙 찾기", "단서와 예시에서 규칙을 찾아 답을 맞힌다"], ["셈·숫자 칸 퍼즐", "수를 넣고 셈을 맞춰 칸을 채운다"], ["선·그림 논리 퍼즐", "숫자 단서를 읽고 선을 긋거나 칸을 칠한다"], ["지뢰 찾기", "숫자로 지뢰 자리를 짐작한다. 찍지 않고 풀린다"], ["밀기·빠져나가기", "막힌 것을 밀고 옮겨 길을 낸다"], ["타일·카드 맞추기", "놓고 옮기고 짝을 지어 판을 비운다"], ["합치기", "같은 것을 합쳐 더 큰 수와 모양을 만든다"], ["기억·반응·암산", "짧게 기억하고 빨리 셈하고 누른다"], ["손 빠르기", "때맞춰 누르고 피하고 쏜다"], ["판 놀이와 묘수", "컴퓨터와 두거나, 혼자 묘수를 푼다"], ["오래된 놀이", "수백 년을 이어 온 놀이를 작은 판에서 짧게 둔다"]];
 window.STDG_GAMES = [
   { slug: 'think-ladder', title: '생각 사다리',      kind: 'think', group: '추리·규칙 찾기', min: 5, rule: '씨앗에서 숲까지, 다섯 문제 승급 시험에서 넷을 맞히면 한 단계 오른다. 답마다 까닭을 보여 준다.', first: 4, mix: '도형·수·논리·공간 문제 묶음 + 승급 시험', daily: 1 },
   { slug: 'pattern-iq',   title: '도형 규칙 찾기',   kind: 'think', group: '추리·규칙 찾기', min: 3, rule: '3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다.', duel: 1, alias: '도형 패턴 추리', vs: 'rec' },
@@ -19,7 +20,7 @@ window.STDG_GAMES = [
   { slug: 'fake-coin',    title: '가짜 동전 찾기',   kind: 'think', group: '추리·규칙 찾기', min: 3, rule: '무게가 다른 동전 하나를 정해진 횟수만 저울에 달아 찾는다.', mix: '저울 문제 + 운이 안 통하는 상대', daily: 1 },
   { slug: 'trick-quiz',   title: '함정 퀴즈',        kind: 'think', group: '추리·규칙 찾기', min: 3, rule: '문제를 잘 읽어야 풀리는 함정 문제를 푼다.' },
   { slug: 'make-number',  title: '목표 수 만들기',   kind: 'think', group: '셈·숫자 칸 퍼즐', min: 3, rule: '숫자 네 개를 한 번씩 모두 써서 더하고 빼고 곱하고 나눠 목표 수를 만든다.', mix: '24 만들기 + 바뀌는 목표', daily: 1, alias: '사칙연산 수학 계산' },
-  { slug: 'mobile-balance', title: '모빌 달기',      kind: 'think', group: '셈·숫자 칸 퍼즐', min: 3, rule: '추를 모두 걸어 모든 막대를 수평으로 만든다. 양쪽의 무게×팔 길이가 같아야 한다.', vs: 'rec' },
+  { slug: 'mobile-balance', title: '모빌 달기',      kind: 'think', group: '셈·숫자 칸 퍼즐', min: 3, rule: '추를 모두 걸어 모든 막대를 수평으로 만든다. 양쪽의 무게×팔 길이가 같아야 한다.', duel: 2, vs: 'rec' },
   { slug: 'matchsticks',  title: '성냥개비 셈',      kind: 'think', group: '셈·숫자 칸 퍼즐', min: 3, rule: '성냥개비 하나를 옮겨 틀린 식을 맞게 고친다.' },
   { slug: 'cross-math',   title: '식 가로세로',      kind: 'think', group: '셈·숫자 칸 퍼즐', min: 5, rule: '남은 숫자를 빈칸에 놓아 가로 식과 세로 식을 모두 맞춘다.', mix: '십자말풀이 × 셈', daily: 1, alias: '수학 계산' },
   { slug: 'sum-cross',    title: '합 가로세로',      kind: 'think', group: '셈·숫자 칸 퍼즐', min: 5, rule: '칸에 1~9를 넣어 줄마다 주어진 합을 맞춘다. 한 줄에 같은 수는 없다.' },
@@ -35,7 +36,8 @@ window.STDG_GAMES = [
   { slug: 'one-stroke',   title: '한붓그리기',       kind: 'think', group: '선·그림 논리 퍼즐', min: 3, rule: '모든 선을 한 번씩만 지나도록 손을 떼지 않고 그린다.', first: 2, duel: 1, vs: 'rec' },
   { slug: 'lights-off',   title: '불 끄기',          kind: 'think', group: '선·그림 논리 퍼즐', min: 3, rule: '칸을 누르면 그 칸과 이웃이 뒤집힌다. 불을 모두 끈다.', first: 3, alias: '불 끄기 전등 스위치' },
   { slug: 'pipe-flip',    title: '관 잇기 색 뒤집기',kind: 'think', group: '선·그림 논리 퍼즐', min: 3, rule: '관을 돌려 물을 끝까지 보낸다. 물이 지나간 관은 색이 뒤집힌다.' },
-  { slug: 'light-bend',   title: '빛 꺾기',          kind: 'think', group: '선·그림 논리 퍼즐', min: 3, rule: '빈칸에 거울을 놓아 빛이 별을 번호 차례로 지나게 한다.', vs: 'rec' },
+  { slug: 'light-bend',   title: '빛 꺾기',          kind: 'think', group: '선·그림 논리 퍼즐', min: 3, rule: '빈칸에 거울을 놓아 빛이 별을 번호 차례로 지나게 한다.', duel: 2, vs: 'rec' },
+  { slug: 'hidden-ships', title: '숨은 배 찾기',     kind: 'think', group: '선·그림 논리 퍼즐', min: 3, rule: '줄 끝의 수는 그 줄에 있는 배 칸의 수다. 배끼리는 닿지 않는다. 숨은 배를 모두 찾는다.', daily: 1, alias: '배 찾기 해전 논리', duel: 2, vs: 'rec' },
   { slug: 'mine-rules',   title: '규칙 바뀌는 지뢰찾기', kind: 'think', group: '지뢰 찾기', min: 5, rule: '판마다 숫자의 뜻이나 지뢰 놓는 법이 하나씩 다르다. 찍지 않고 풀린다.', mix: '지뢰찾기 + 판마다 다른 규칙', daily: 1, alias: '지뢰찾기 지뢰 찾기' },
   { slug: 'mine-path',    title: '지뢰밭 건너기',    kind: 'think', group: '지뢰 찾기', min: 5, rule: '숫자를 보고 지뢰를 피해 출구까지 간다. 지나온 칸은 무너져 돌아갈 수 없다.', mix: '지뢰찾기 × 한붓그리기', daily: 1, alias: '지뢰찾기 지뢰 찾기' },
   { slug: 'mine-trap',    title: '지뢰 가두기',      kind: 'think', group: '지뢰 찾기', min: 3, rule: '지뢰 둘레 칸을 모두 열면 지뢰가 갇혀 사라진다.', alias: '지뢰찾기 지뢰 찾기' },
@@ -80,4 +82,23 @@ window.STDG_GAMES = [
   { slug: 'bomb-flip',    title: '폭탄 뒤집기',      kind: 'board', group: '판 놀이와 묘수', min: 5, rule: '끼워 뒤집는 놀이. 다섯 번 뒤집힌 돌은 폭탄이 되고, 터진 자리는 벽이 된다.', vs: 'turn' },
   { slug: 'fading-omok',  title: '사라지는 돌 오목', kind: 'board', group: '판 놀이와 묘수', min: 5, rule: '각자 돌은 일곱 개까지(6·8 선택). 넘치게 두면 가장 오래된 돌이 사라진다.', alias: '오목 gomoku', vs: 'turn' },
   { slug: 'rule-dice',    title: '규칙 카드 주사위', kind: 'luck',  group: '판 놀이와 묘수', min: 5, rule: '주사위 다섯 개로 족보를 만들어 목표 점수를 넘긴다. 판마다 규칙을 바꾸는 카드를 하나씩 얻는다.', mix: '주사위 족보 + 규칙 카드', daily: 1, alias: '주사위 dice' },
+  { slug: 'gonu',         title: '고누',             kind: 'board', group: '오래된 놀이', min: 3, rule: '말을 한 칸씩 옮겨 상대의 길을 막는다. 움직일 곳이 없는 쪽이 진다.', mix: '우물고누 · 호박고누', alias: '고누 우물고누 호박고누 전래 놀이', vs: 'turn' },
+  { slug: 'cham-gonu',    title: '참고누',           kind: 'board', group: '오래된 놀이', min: 5, rule: '말 셋을 한 줄로 세우면 상대 말 하나를 뗀다. 말이 둘만 남거나 움직일 곳이 없으면 진다.', mix: '참고누 + 작은 판', alias: '참고누 곤질고누 꼰', vs: 'turn' },
+  { slug: 'seed-sow',     title: '씨앗 옮기기',      kind: 'board', group: '오래된 놀이', min: 5, rule: '구멍 하나의 씨앗을 집어 한 알씩 뿌린다. 내 곳간에 더 많이 모으면 이긴다.', mix: '씨 뿌리기 놀이 + 작은 판', alias: '씨앗 놀이 씨뿌리기', vs: 'turn' },
+  { slug: 'first-capture',title: '먼저 따내기',      kind: 'board', group: '오래된 놀이', min: 3, rule: '돌을 번갈아 놓는다. 상대 돌을 둘러싸 먼저 따내는 쪽이 이긴다.', mix: '바둑의 따냄 + 6×6', alias: '바둑 따내기 돌 따먹기', vs: 'turn' },
+  { slug: 'box-claim',    title: '상자 차지하기',    kind: 'board', group: '오래된 놀이', min: 3, rule: '점과 점 사이에 선을 하나씩 긋는다. 상자의 넷째 변을 그은 쪽이 그 상자를 갖고 한 번 더 긋는다.', mix: '점과 상자 + 상자마다 다른 점수', alias: '점 잇기 상자 땅따먹기', vs: 'turn' },
+  { slug: 'cross-block',  title: '가로세로 막기',    kind: 'board', group: '오래된 놀이', min: 3, rule: '한쪽은 가로로, 한쪽은 세로로 두 칸짜리 막대를 놓는다. 놓을 곳이 없는 쪽이 진다.', mix: '막대 놓기 + 막힌 칸', vs: 'turn' },
+  { slug: 'mini-checkers',title: '작은 체커',        kind: 'board', group: '오래된 놀이', min: 5, rule: '말을 비스듬히 옮기고, 상대 말을 뛰어넘어 잡는다. 끝줄에 먼저 닿으면 이긴다.', mix: '체커 + 6×6, 끝줄 닿기', alias: '체커 checkers', vs: 'turn' },
+  { slug: 'peg-jump',     title: '말 뛰어넘기',      kind: 'think', group: '오래된 놀이', min: 3, rule: '말로 옆 말을 뛰어넘어 없앤다. 말을 하나만 남긴다.', mix: '뛰어넘기 혼자 놀이 + 판마다 다른 모양', daily: 1, duel: 2, vs: 'rec' },
+  { slug: 'disc-move',    title: '원판 옮기기',      kind: 'think', group: '오래된 놀이', min: 3, rule: '원판을 한 번에 하나씩 옮겨 목표 모양을 만든다. 큰 원판은 작은 원판 위에 놓을 수 없다.', mix: '원판 탑 + 판마다 다른 시작', daily: 1, alias: '하노이 탑 원판', duel: 2, vs: 'rec' },
+];
+/* 오늘의 게임의 요일 주제 (일~토): 이름, 한마디, 2·3번째 판을 고를 게임들. 비었으면 모든 후보. 첫 판은 늘 1분짜리 (주제에 있는 것 먼저) */
+window.STDG_THEMES = [
+  { name: '골고루의 날', say: '묶음이 서로 다른 세 판이다', list: [] },
+  { name: '가볍게 여는 날', say: '손이 풀리는 짧은 판으로 한 주를 연다', list: ['memory-cards', 'mix-pour', 'one-stroke', 'tower-stack', 'planet-merge', 'light-bend'] },
+  { name: '수의 날', say: '세고 더하고 맞힌다', list: ['number-hunt', 'quick-math', 'budget-merge', 'mobile-balance', 'liar-baseball', 'planet-merge'] },
+  { name: '손 빠르기의 날', say: '때를 맞춘다', list: ['reaction', 'match3-rush', 'tower-stack', 'gap-flyer', 'ball-bricks', 'planet-merge'] },
+  { name: '눈썰미의 날', say: '보고 기억하고 찾는다', list: ['number-hunt', 'match3-rush', 'memory-cards', 'pattern-iq', 'hidden-ships', 'light-bend'] },
+  { name: '차례를 짜는 날', say: '먼저 할 것을 정하면 풀린다', list: ['mix-pour', 'one-stroke', 'peg-jump', 'disc-move', 'budget-merge'] },
+  { name: '깊게 파는 날', say: '서두르지 않고 생각한다', list: ['liar-baseball', 'pattern-iq', 'hidden-ships', 'mobile-balance', 'peg-jump', 'disc-move'] },
 ];

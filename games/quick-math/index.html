@@ -140,6 +140,7 @@ let st = null; // {t0, score, streak, correct, wrong, cur, input, lock, end}
 let rafId = 0, seed = 0, rngs = [];
 // 문제는 이 판의 씨앗으로 단계마다 따로 뽑는다: 같은 씨앗이면 같은 단계의 k번째 문제가 누구에게나 같다
 function rndFor(lv) { return rngs[lv] || (rngs[lv] = STDG.rng(seed + ':' + lv)); }
+STDG.goal([15, 30, 50], { unit: '점' }); /* 맞수: 거북 15점, 토끼 30점, 여우 50점 (20문제를 내리 맞히면 50점) */
 let pending = STDG.round(); // 열 때 첫 판의 씨앗 (도전장이면 그 씨앗). 시작을 누르면 이 판을 한다
 let lastKey = '';
 
@@ -184,7 +185,7 @@ function start() {
   setLow(false, DUR);
   $('startbox').hidden = true; padEl.classList.remove('off');
   fbEl.textContent = ''; fbEl.className = 'fb';
-  next(); setHud(); tick();
+  next(); setHud(); tick(); STDG.live(0);
 }
 function next() {
   let p;
@@ -202,7 +203,7 @@ function judge(skip) {
   if (ok) {
     st.streak++; st.correct++; st.maxStreak = Math.max(st.maxStreak, st.streak);
     const pts = QM.points(st.streak);
-    st.score += pts;
+    st.score += pts; STDG.live(st.score);
     ansEl.className = 'answer good';
     fbEl.className = 'fb good'; fbEl.textContent = '✓ 맞음 +' + pts + (st.streak >= 3 ? ' · ' + st.streak + '연속' : '');
     setHud();
@@ -235,12 +236,14 @@ function press(k) {
   if (st.input.length >= String(st.cur.ans).length) judge(false);
 }
 let shownTime = '';
+let lastPg = -1;
 function tick() {
   if (!st) return;
   const left = Math.max(0, DUR - (performance.now() - st.t0));
   const tt = (left / 1000).toFixed(1); if (tt !== shownTime) { shownTime = tt; $('time').textContent = tt; }
   $('timefill').style.transform = 'scaleX(' + (left / DUR) + ')';
   setLow(left < 10000, left);
+  { const pg = Math.floor((DUR - left) / 1000); if (pg !== lastPg) { lastPg = pg; STDG.progress(pg / 60); } } // 판 위 진행 띠와 그림자 (지난 최고의 나)
   if (left <= 0) { finish(); return; }
   rafId = requestAnimationFrame(tick);
 }

@@ -24,6 +24,12 @@
   .opts { display: flex; gap: 6px; justify-content: center; margin: 0 0 6px; }
   .opts select { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 15px; padding: 0 6px; cursor: pointer; min-width: 0; }
   .opts select:disabled { opacity: .45; }
+  .opts #lvSel, .opts #ivSel { flex: none; } /* 수준과 닫히는 간격은 글이 잘리지 않게 제 폭을 지킨다. 남는 폭은 상대 고르기가 쓴다 */
+  @media (max-width: 359px) { .opts { gap: 4px; } .opts select { font-size: 13px; padding: 0 2px; } }
+  .rule span { display: inline-block; }
+  /* 돌 빛깔. 어두운 화면에서는 검은 돌이 판에 묻히지 않게 더 검게 칠하고 밝은 테를 두른다 */
+  :root { --st-b: #1d1f22; --st-bl: #5a5f66; --st-bw: 1; }
+  @media (prefers-color-scheme: dark) { :root { --st-b: #08090a; --st-bl: #c9ced6; --st-bw: 1.75; } }
   .opts.duo #lvSel { display: none; } /* 둘이서 둘 때는 컴퓨터 수준 고르기를 접어 상대 고르기 글이 다 보이게 한다 */
   .warnline { text-align: center; font-size: 14px; margin: 0 0 6px; color: var(--muted); min-height: 21px; font-variant-numeric: tabular-nums; }
   .warnline.hot { color: var(--warn); font-weight: 700; }
@@ -31,7 +37,7 @@
   .status.why { font-size: 14px; color: var(--accent-text); }
   .controls { margin: 8px 0; }
   .stone-ic { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; border: 1px solid var(--muted); }
-  .stone-ic.b { background: #1d1f22; } .stone-ic.w { background: #f4f4f2; }
+  .stone-ic.b { background: var(--st-b); border-color: var(--st-bl); } .stone-ic.w { background: #f4f4f2; }
   .rec { text-align: center; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 </style>
 </head>
@@ -42,7 +48,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">다섯 줄을 먼저 만든다. 몇 수마다 판 가장자리가 닫힌다.</p>
+  <p class="rule"><span>다섯 줄을 먼저 만든다.</span> <span>몇 수마다 판 가장자리가 닫힌다.</span></p>
   <div class="opts">
     <select id="modeSel" aria-label="상대와 내 돌"><option value="cpu1">컴퓨터와 · 내가 흑</option><option value="cpu2">컴퓨터와 · 내가 백</option><option value="pvp">둘이서 · 한 기기</option><option value="mail">둘이서 · 링크로 한 수씩</option></select>
     <select id="lvSel" aria-label="컴퓨터 수준"><option value="1">쉬움</option><option value="2">보통</option><option value="3">어려움</option></select>
@@ -314,7 +320,7 @@ if (typeof module !== 'undefined') module.exports = Omok;
   var C = {};
   function readColors() {
     var cs = getComputedStyle(document.documentElement);
-    ['--panel', '--ink', '--line', '--muted', '--warn', '--accent', '--bad', '--good', '--bg'].forEach(function (k) { C[k.slice(2)] = cs.getPropertyValue(k).trim(); });
+    ['--panel', '--ink', '--line', '--muted', '--warn', '--accent', '--bad', '--good', '--bg', '--st-b', '--st-bl', '--st-bw'].forEach(function (k) { C[k.slice(2)] = cs.getPropertyValue(k).trim(); });
   }
   readColors();
   if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); (mq.addEventListener ? mq.addEventListener('change', function () { readColors(); draw(); }) : mq.addListener(function () { readColors(); draw(); })); }
@@ -340,8 +346,8 @@ if (typeof module !== 'undefined') module.exports = Omok;
   function stoneDraw(x, y, rad, p, alpha) {
     ctx.globalAlpha = alpha;
     ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2);
-    ctx.fillStyle = p === 1 ? '#1d1f22' : '#f4f4f2'; ctx.fill();
-    ctx.lineWidth = 1; ctx.strokeStyle = p === 1 ? '#5a5f66' : '#8a8f96'; ctx.stroke();
+    ctx.fillStyle = p === 1 ? C['st-b'] || '#1d1f22' : '#f4f4f2'; ctx.fill();
+    ctx.lineWidth = p === 1 ? +C['st-bw'] || 1 : 1; ctx.strokeStyle = p === 1 ? C['st-bl'] || '#5a5f66' : '#8a8f96'; ctx.stroke();
     ctx.globalAlpha = 1;
   }
   function draw() {
@@ -391,7 +397,11 @@ if (typeof module !== 'undefined') module.exports = Omok;
       ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(ax, ay, cell * 0.12, 0, 7); ctx.fill();
     }
     var g = sel >= 0 ? sel : hover;
-    if (g >= 0 && humanCanPlay() && Omok.legal(st, g)) stoneDraw((g % N + 0.5) * cell, (((g / N) | 0) + 0.5) * cell, rad, st.turn, 0.45);
+    if (g >= 0 && humanCanPlay() && Omok.legal(st, g)) {
+      var gx = (g % N + 0.5) * cell, gy = (((g / N) | 0) + 0.5) * cell;
+      stoneDraw(gx, gy, rad, st.turn, 0.45);
+      if (g === sel) { ctx.strokeStyle = C.accent; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(gx, gy, Math.min(cell * 0.5 - 1.5, rad + 2.5), 0, 7); ctx.stroke(); } /* 손가락으로 고른 자리: 아직 놓이지 않았다 */
+    }
     if (drop && now - drop.t0 >= DROP_MS) drop = null;
     if (fades.length || drop) requestAnimationFrame(draw);
   }
@@ -412,8 +422,10 @@ if (typeof module !== 'undefined') module.exports = Omok;
     else if (opt.mode === 'mail') s = !M || !M.me ? name(st.turn) + ' 차례 (구경)' : st.turn === M.me ? '내 차례 (' + name(st.turn) + ')' : '친구 차례 (' + name(st.turn) + ') · 답 링크를 기다린다';
     else s = name(st.turn) + ' 차례';
     var ic = '<span class="stone-ic ' + (st.turn === 1 ? 'b' : 'w') + '"></span>&nbsp;';
-    var showWhy = adv && adv.st === st;
-    if (showWhy) $('status').textContent = adv.why;
+    var showWhy = adv && adv.st === st, can = humanCanPlay();
+    if (can && note) { $('status').innerHTML = ic + note; showWhy = false; } /* 둘 수 없는 칸을 눌렀다: 까닭 */
+    else if (can && sel >= 0) { $('status').innerHTML = ic + '고른 자리를 한 번 더 누르면 놓인다.'; showWhy = false; }
+    else if (showWhy) $('status').textContent = adv.why;
     else $('status').innerHTML = (st.over ? '' : ic) + s + ' · 놓은 수 ' + st.placed;
     $('status').classList.toggle('why', !!showWhy);
     var mail = opt.mode === 'mail';
@@ -428,9 +440,10 @@ if (typeof module !== 'undefined') module.exports = Omok;
   }
 
   function newGame() {
-    gen++; busy = false; sel = -1; ended = false; fades = []; adv = null; drop = null;
-    st = Omok.create(opt.interval); hist = []; mv = [];
+    gen++; busy = false; sel = -1; ended = false; fades = []; adv = null; drop = null; note = '';
+    st = Omok.create(opt.interval); hist = []; mv = []; advs = 0;
     STDG.hideOverlay();
+    STDG.goal(null, opt.mode === 'cpu' ? { vs: opt.level } : null); /* 맞수: 컴퓨터 쉬움·보통·어려움이 거북·토끼·여우다. 둘이서 두는 판에는 없다 */
     if (opt.mode === 'mail') {
       if (!M) M = STDG.mail.create('i' + opt.interval); // 새 판: 만든 내가 흑
       var bad = false;
@@ -454,7 +467,7 @@ if (typeof module !== 'undefined') module.exports = Omok;
     hist.push(Omok.clone(st));
     var who = st.turn;
     var removed = Omok.play(st, i), now = performance.now();
-    sel = -1; adv = null;
+    sel = -1; adv = null; note = '';
     /* 손맛: 내 돌은 또렷하게, 컴퓨터 돌은 여리게. 놓인 돌은 잠깐 크게 보인다 */
     drop = reduce ? null : { i: i, t0: now };
     if (opt.mode !== 'cpu' || who === opt.side) STDG.fx.tap(); else STDG.fx.back();
@@ -463,8 +476,8 @@ if (typeof module !== 'undefined') module.exports = Omok;
       STDG.toast('판이 ' + Omok.size(st) + '×' + Omok.size(st) + '로 좁아졌습니다' + (removed.length ? ' · 돌 ' + removed.length + '개 사라짐' : ''));
       STDG.fx.pop($('warn')); /* 한 겹이 닫혔다 */
     } else if (!st.over && Omok.movesToClose(st) === 1) STDG.fx.flash($('warn')); /* 다음 수에 닫힌다 */
+    mv.push(i); // 둔 수: 링크 판과 복기에 쓴다
     if (opt.mode === 'mail') { // 둔 수를 적고, 차례가 넘어갔으면 '수 보내기' 창을 연다 (끝난 판은 결과 창에서 보낸다)
-      mv.push(i);
       STDG.mail.sent(tok(), { turn: st.turn, over: st.over, quiet: st.over, text: name(who) + ' ' + mv.length + '번째 수', undo: undo });
       M = STDG.mail.now();
     }
@@ -502,7 +515,7 @@ if (typeof module !== 'undefined') module.exports = Omok;
     } else if (opt.mode === 'mail' && M && M.me) { title = st.winner === 3 ? '비겼다' : st.winner === M.me ? '이겼다' : '졌다'; win = st.winner === M.me; }
     else title = st.winner === 3 ? '비겼습니다' : name(st.winner) + '이 이겼습니다';
     var mail = opt.mode === 'mail';
-    if (!mail) STDG.finish({ win: win, score: win ? st.placed : undefined, dir: 'low', unit: '수' });
+    if (!mail) STDG.finish({ win: win, score: win ? st.placed : undefined, dir: 'low', unit: '수', help: advs });
     else if (STDG.mail.done()) STDG.finish({ win: win, draw: st.winner === 3 }); // 링크로 둔 판은 이 기기에서 한 번만 센다
     updateUI();
     setTimeout(function () {
@@ -514,7 +527,7 @@ if (typeof module !== 'undefined') module.exports = Omok;
   }
   function undo() {
     if (busy || !hist.length) return;
-    gen++;
+    gen++; note = '';
     var back = 1;
     if (opt.mode === 'mail') { // 방금 둔 내 수를 바꾼다 (친구가 답하기 전까지)
       if (!M || !M.me || st.over || st.turn === M.me) return;
@@ -527,7 +540,7 @@ if (typeof module !== 'undefined') module.exports = Omok;
       for (var k = hist.length - 1; k >= 0; k--) { back++; if (hist[k].turn === opt.side) break; }
       if (hist[hist.length - back].turn !== opt.side) return;
     }
-    st = hist[hist.length - back]; hist.length = hist.length - back;
+    st = hist[hist.length - back]; hist.length = hist.length - back; mv.length = hist.length;
     ended = false; fades = []; sel = -1; adv = null; drop = null; STDG.hideOverlay(); STDG.fx.back(); updateUI();
   }
 
@@ -540,9 +553,14 @@ if (typeof module !== 'undefined') module.exports = Omok;
   var onDown; cv.addEventListener('pointerdown', onDown = function (e) {
     e.preventDefault();
     if (!humanCanPlay()) return;
-    var i = cellAt(e); if (i < 0 || !Omok.legal(st, i)) { if (i >= 0 && sel < 0) STDG.fx.bad(); /* 돌이 있거나 닫힌 칸 (고른 자리를 무르려고 누른 것은 조용히) */ sel = -1; draw(); return; }
+    var i = cellAt(e);
+    if (i < 0 || !Omok.legal(st, i)) { // 돌이 있거나 닫힌 칸: 까닭을 상태 줄에 적는다 (고른 자리를 무르려고 누른 것은 조용히)
+      note = i >= 0 && sel < 0 ? (st.b[i] === Omok.X ? '닫힌 칸이다. 굵은 테두리 안쪽 빈칸에 놓는다.' : '이미 돌이 있는 칸이다. 빈칸에 놓는다.') : '';
+      if (note) STDG.fx.bad(); sel = -1; updateUI(); return;
+    }
+    note = '';
     if (e.pointerType === 'mouse' || sel === i) doMove(i);
-    else { sel = i; STDG.fx.tap(); draw(); }
+    else { sel = i; STDG.fx.tap(); updateUI(); }
   });
   cv.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; var i = cellAt(e); if (i !== hover) { hover = i; draw(); } });
   cv.addEventListener('pointerleave', function () { hover = -1; draw(); });
@@ -550,7 +568,7 @@ if (typeof module !== 'undefined') module.exports = Omok;
     rect: function (r, c) { return { x: c * cell, y: r * cell, w: cell, h: cell }; },
     act: function (r, c) { var q = cv.getBoundingClientRect(); onDown({ clientX: q.left + (c + .5) * cell, clientY: q.top + (r + .5) * cell, pointerType: 'mouse', button: 0, pointerId: 1, preventDefault: function () {} }); } });
   // 추천 수: 이기는 자리 > 막을 자리 > 보통 수준 컴퓨터의 수. 까닭을 한 줄로 붙인다.
-  var adv = null;
+  var adv = null, advs = 0, note = ''; /* advs: 이 판에서 쓴 추천 수. note: 둘 수 없는 칸을 눌렀을 때 상태 줄에 적는 까닭 */
   function fivesFor(p) {
     var out = [];
     for (var i = 0; i < N * N; i++) { if (st.b[i] !== Omok.E) continue; var c = Omok.clone(st); c.turn = p; Omok.play(c, i); if (c.over && c.reason === 'five' && c.winner === p) out.push(i); }
@@ -558,6 +576,7 @@ if (typeof module !== 'undefined') module.exports = Omok;
   }
   function advise() {
     if (!humanCanPlay()) return;
+    sel = -1; note = '';
     var me = st.turn, win = fivesFor(me), why, i;
     if (win.length) { i = win[0]; why = '표시한 칸에 두면 다섯이 이어져 바로 이긴다.'; }
     else {
@@ -569,13 +588,13 @@ if (typeof module !== 'undefined') module.exports = Omok;
         why = '보통 수준 컴퓨터가 고른 칸이다. 내 줄을 늘리고 상대 줄을 끊는 값이 가장 크다.' + (ring ? ' 곧 닫힐 겹이라 오래 남지는 않는다.' : '');
       }
     }
-    adv = { st: st, i: i, why: why }; STDG.fx.tap(); updateUI();
+    adv = { st: st, i: i, why: why }; advs++; STDG.fx.tap(); updateUI();
   }
   $('advBtn').onclick = advise;
   $('newBtn').onclick = function () { if (opt.mode === 'mail') M = null; newGame(); }; $('undoBtn').onclick = undo;
   $('sendBtn').onclick = function () { STDG.mail.open(); };
   // 시험이 본다: 둔 수, 둘 수 있는 수, 사람이 둔 것처럼 한 수 두기
-  window.__vs = { moves: tok, turn: function () { return st.turn; }, over: function () { return st.over; }, can: humanCanPlay,
+  window.__vs = { opts: function () { return M ? M.opts : 'i' + opt.interval; }, moves: tok, turn: function () { return st.turn; }, over: function () { return st.over; }, can: humanCanPlay,
     legal: function () { var o = []; for (var i = 0; i < N * N; i++) if (Omok.legal(st, i)) o.push(i.toString(36)); return o; },
     play: function (t) { if (!humanCanPlay()) return false; doMove(parseInt(t, 36)); return true; } };
   newGame(); resize();

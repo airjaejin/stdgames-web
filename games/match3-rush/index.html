@@ -220,6 +220,11 @@ const pos = {};   // id -> {r, c} 그리는 자리 (없으면 판 자리)
 // 자리 객체를 다시 쓴다 (프레임마다 새 객체를 만들지 않게)
 function setPos(id, r, c) { const o = pos[id]; if (o) { o.r = r; o.c = c; } else pos[id] = { r, c }; }
 const scl = {};   // id -> 크기 배율
+/* 맞수 기록: 봇으로 잰 값 (판 60개씩, 화면 움직임 시간을 넣어 60초). 아무 수나 3초에 하나 두면 중앙 1,320점, 1.2~1.5초에 하나면 2,250~2,690점,
+   가장 많이 지우는 수를 0.7초에 하나 두면 중앙 3,960점 · 위쪽 25%가 4,460점 */
+const RIVALS = [1200, 2500, 4500];
+let firstTime = false; // 아직 한 판도 끝내지 않은 사람: 둘 곳을 바로 깜박여 알려 준다
+const START_TIP = () => firstTime ? '깜박이는 둘을 맞바꾼다 · 첫 수부터 60초' : '첫 수를 두면 60초가 흐른다';
 
 function newGame() {
   gameId++;
@@ -227,8 +232,9 @@ function newGame() {
   g = M3.makeBoard(rng); score = 0; busy = false; over = false; started = false; tEnd = 0;
   lastInput = performance.now(); hint = null; sel = -1; combo = 0; maxCombo = 0; pausedLeft = -1;
   for (const k in pos) delete pos[k]; for (const k in scl) delete scl[k];
-  STDG.hideOverlay(); STDG.start();
-  $('phase').textContent = '첫 수를 두면 60초가 흐릅니다'; $('phase').classList.remove('combo', 'bad');
+  firstTime = !(STDG.stats().finishes > 0);
+  STDG.hideOverlay(); STDG.goal(RIVALS, { dir: 'high', unit: '점' }); STDG.start();
+  $('phase').textContent = START_TIP(); $('phase').classList.remove('combo', 'bad');
   hud();
 }
 let bestCache = null;
@@ -253,6 +259,8 @@ function hud() {
   }
   const sec = hot ? Math.ceil(tl / 1000) : 0;
   if (hudLast.sec !== sec) { hudLast.sec = sec; if (sec) { STDG.fx.anim($('time'), 'stdg-bump'); if (sec <= 5) STDG.fx.sfx('tap'); } }
+  const pg = started ? Math.round((1 - tl / TIME) * 60) : 0; // 진행 띠: 흐른 시간 (1초마다)
+  if (hudLast.pg !== pg) { hudLast.pg = pg; STDG.progress(pg / 60); }
 }
 // 판 칸 자리(여럿이면 가운데)를 화면 자리로: 떠오르는 글을 그 자리에 띄운다
 function cellXY(cells) {
@@ -289,7 +297,8 @@ async function doSwap(a, b) {
   if (!valid) {
     // 손맛: 틀림 소리·진동, 두 칸 사이에 ✗, 까닭은 아래 줄에 (첫 수 전에는 시작 안내를 그대로 둔다)
     STDG.fx.bad(null); STDG.fx.float(cellXY([a, b]), '✗', true);
-    if (started) { const ph = $('phase'); ph.textContent = '셋이 이어지지 않아 되돌렸다'; ph.classList.remove('combo'); ph.classList.add('bad'); }
+    { const ph = $('phase'); ph.textContent = started ? '셋이 이어지지 않아 되돌렸다' : '셋이 이어지지 않아 되돌렸다 · 깜박이는 둘을 바꿔 본다'; ph.classList.remove('combo'); ph.classList.add('bad'); }
+    if (!started) hint = M3.findMove(g); /* 첫 수 전에 틀리면 둘 곳을 바로 알려 준다 (시간은 아직 흐르지 않는다) */
     await animate(140, p => { const e = ease(p);
       setPos(A.id, rb[0] + (ra[0] - rb[0]) * e, rb[1] + (ra[1] - rb[1]) * e);
       setPos(B.id, ra[0] + (rb[0] - ra[0]) * e, ra[1] + (rb[1] - ra[1]) * e); });
@@ -310,7 +319,7 @@ async function resolve(sw) {
     if (!res.kill.length) break;
     combo++; maxCombo = Math.max(maxCombo, combo);
     const gain = M3.points(res.kill.length, combo);
-    score += gain;
+    score += gain; STDG.live(score);
     const ph = $('phase');
     const made = res.created.map(c => c.sp === 'bomb' ? '무지개 조각' : '줄 조각');
     ph.textContent = (combo > 1 ? '연쇄 ×' + combo + '  +' + gain : '+' + gain) + (made.length ? ' · ' + [...new Set(made)].join(', ') : '');
@@ -350,7 +359,7 @@ function end() {
   STDG.finish({ win: true, score, dir: 'high', unit: '점' });
   const old = STDG.stats().best;
   const isNew = STDG.best(score, 'high'); bestCache = null;
-  hud(); $('phase').textContent = '시간 끝'; $('phase').classList.remove('combo');
+  hud(); $('phase').textContent = '시간 끝 · ' + score.toLocaleString('ko-KR') + '점' + (maxCombo >= 2 ? ' · 가장 긴 연쇄 ×' + maxCombo : ''); $('phase').classList.remove('combo', 'bad'); /* 끝난 뒤에도 결과가 판 위에 남는다 */
   setTimeout(() => STDG.overlay('시간 끝', '점수 ' + score + (maxCombo >= 2 ? ' · 가장 긴 연쇄 ×' + maxCombo : '') + (isNew ? '\n새 최고 기록입니다.' : '\n최고 ' + old), [
     { label: '판 보기' }, { label: '다시', primary: true, onClick: newGame },
   ]), 300);
@@ -420,11 +429,12 @@ function draw() {
     drawTile(tl, c * cell, r * cell, cell, scl[tl.id] !== undefined ? scl[tl.id] : 1);
   }
   ctx.restore();
+  if (over) { ctx.fillStyle = colors['--bg']; ctx.globalAlpha = 0.5; ctx.fillRect(0, 0, S, S); ctx.globalAlpha = 1; }
 }
 function tickLoop() {
   if (g) {
     if (started && !over && timeLeft() <= 0 && !busy) end();
-    if (!busy && !over && !hint && performance.now() - lastInput > 5000) hint = M3.findMove(g);
+    if (!busy && !over && !hint && performance.now() - lastInput > (firstTime && !started ? 900 : 5000)) hint = M3.findMove(g);
     hud(); draw();
   }
   requestAnimationFrame(tickLoop);

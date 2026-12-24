@@ -454,6 +454,7 @@ if (typeof module !== 'undefined') module.exports = Pop;
   function save() { if (!mail) lsSet('game', { v: 1, rule: opt.rule, lv: opt.lv, first: opt.first, m: moves, undos: undos, hints: hints, counted: counted }); } // 한 수씩 판은 STDG.mail 이 적어 둔다
   function begin(keep) {
     gen++; busy = hinting = false; hint = null; moves = []; undos = hints = 0; counted = false; over = peek = -1; if (opt.lv) opt.cpu = opt.lv;
+    STDG.goal(null, !mail && opt.lv ? { vs: opt.lv } : null); /* 맞수: 컴퓨터 쉬움·보통·어려움이 거북·토끼·여우다 */
     if (mail) { // 한 수씩: 주소에 담겨 온 수를 차례대로 다시 놓는다. 판이 없으면 새로 만든다 (만든 내가 파랑이고 먼저 둔다)
       STDG.hideOverlay(); if (!M) M = STDG.mail.create(opt.rule);
       opt.rule = M.opts === 'old' ? 'old' : 'new'; opt.first = 0; s = P.create(opt.rule, 0); var bad = false;
@@ -520,7 +521,7 @@ if (typeof module !== 'undefined') module.exports = Pop;
     }
     if (!counted) { // 되돌려 다시 끝내도 한 판은 한 번만 센다
       counted = true; if (!lv) STDG.finish({}); else {
-        STDG.finish({ win: w, score: lv, dir: 'high', unit: '단계' }); var rc = lsGet('rec', {}), q = rc[opt.rule] = rc[opt.rule] || {}, x = q[lv] = q[lv] || [0, 0, 0]; x[s.winner]++; lsSet('rec', rc); if (w && opt.rule === 'new') STDG.best(lv, 'high');
+        STDG.finish({ win: w, score: lv, dir: 'high', unit: '단계', help: hints }); var rc = lsGet('rec', {}), q = rc[opt.rule] = rc[opt.rule] || {}, x = q[lv] = q[lv] || [0, 0, 0]; x[s.winner]++; lsSet('rec', rc); if (w && opt.rule === 'new') STDG.best(lv, 'high');
       }
     }
     lsDel('game'); line = (lv ? LN[lv] + ' · ' : '') + n + '수 만에 끝났다.' + (lv && (undos || hints) ? '\n' + [undos ? '되돌리기 ' + undos + '번' : '', hints ? '힌트 ' + hints + '번' : ''].filter(Boolean).join(' · ') : '');
@@ -571,7 +572,7 @@ if (typeof module !== 'undefined') module.exports = Pop;
     else if (lv !== opt.lv) ask(function () { opt.lv = lv; fresh(); });
   };
   // 시험이 본다: 둔 수, 다음에 둘 쪽, 둘 수 있는 수, 사람이 둔 것처럼 한 수 두기
-  window.__vs = { moves: toks, turn: function () { return s.turn + 1; }, over: function () { return s.over; }, can: mine, legal: function () { return P.legal(s).map(tk); },
+  window.__vs = { opts: function () { return M ? M.opts : opt.rule; }, moves: toks, turn: function () { return s.turn + 1; }, over: function () { return s.over; }, can: mine, legal: function () { return P.legal(s).map(tk); },
     play: function (t) { var m = untk(t); if (!mine() || P.legal(s).indexOf(m) < 0) return false; go(m); return true; } };
 
   // 두던 판이 남아 있으면 이어서 둔다 (이었으면 true). 한 수씩은 주소의 판을 연다

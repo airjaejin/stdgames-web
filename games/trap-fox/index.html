@@ -234,7 +234,9 @@ if (typeof module !== 'undefined') module.exports = Fox;
   var LS = 'stdg:trap-fox:';
   function lsGet(k, d) { try { var v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} }
-  var level = lsGet('level', 1), st, busy = false, gen = 0, hover = -1, foxAnim = null, ended = false, lastBlock = -1, hintCell = -1, hintMsg = '', hints = 0;
+  var level = lsGet('level', 1), st, busy = false, gen = 0, hover = -1, foxAnim = null, ended = false, lastBlock = -1, hintCell = -1, hintMsg = '', hints = 0, foxFrom = -1;
+  /* 맞수: 가둘 때까지 막은 칸 수. 게임의 막는 봇이 150판씩 둔 값에서 정했다 (쉬움 중앙 12칸, 보통 14칸, 어려움 16칸). 여우는 봇의 잘 둔 판(아래 1/4), 토끼는 봇의 보통 판보다 조금 느슨하게, 거북은 봇의 못 둔 판(위 1/10)쯤 */
+  var RIVAL = { 1: [20, 14, 10], 2: [24, 17, 11], 3: [32, 21, 13] };
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* 손맛: sealed 는 여우가 나갈 길이 다 막혔는가, atEdge 는 여우가 가장자리 칸에 닿았는가 (알림 줄에 쓴다). popT 는 방금 막은 칸이 자라나기 시작한 때 */
   var sealed = false, atEdge = false, popT = 0, POP_MS = 150;
@@ -304,6 +306,17 @@ if (typeof module !== 'undefined') module.exports = Fox;
         ctx.fillStyle = C.warn; ctx.beginPath(); ctx.arc(p[0], p[1], R * 0.22, 0, 7); ctx.fill();
       }
     }
+    // 여우가 방금 떠난 칸: 작은 점 둘 (어느 쪽으로 가는지 읽힌다)
+    if (foxFrom >= 0 && !st.wall[foxFrom] && foxFrom !== st.fox && !st.over) {
+      var q0 = center(foxFrom); ctx.fillStyle = C.muted; ctx.globalAlpha = 0.7;
+      ctx.beginPath(); ctx.arc(q0[0] - R * 0.2, q0[1] + R * 0.08, R * 0.13, 0, 7); ctx.arc(q0[0] + R * 0.2, q0[1] - R * 0.08, R * 0.13, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    }
+    // 끝난 판: 가뒀으면 여우 칸에 굵은 테, 놓쳤으면 달아난 가장자리 칸에 점선 테 (색만으로 가르지 않는다)
+    if (st.over && !foxAnim) {
+      var e0 = center(st.fox), won = st.result === 'win';
+      ctx.save(); ctx.strokeStyle = won ? C.good : C.bad; ctx.lineWidth = 3; if (!won) ctx.setLineDash([R * 0.34, R * 0.26]);
+      hexPath(e0[0], e0[1], R * 0.9); ctx.stroke(); ctx.restore();
+    }
     // 여우
     var fp = center(st.fox), alpha = 1;
     if (foxAnim) {
@@ -321,20 +334,21 @@ if (typeof module !== 'undefined') module.exports = Fox;
     var r = rec()[level] || { w: 0, l: 0, best: null };
     $('hWin').textContent = r.w; $('hLose').textContent = r.l; $('hBest').textContent = r.best == null ? '-' : r.best;
     var el = $('status');
-    el.textContent = !st.wall ? '판을 고르는 중…' : st.over ? (st.result === 'win' ? '여우를 가뒀다.' : '여우가 달아났다.') : hintMsg ? hintMsg : atEdge ? '여우가 가장자리에 닿았다. 다음 걸음에 달아난다.' : sealed ? '나갈 길을 다 막았다. 남은 칸을 채워 가둔다.' : st.blocks ? '막을 칸을 누른다.' : '빈 칸을 눌러 막는다. 여우가 가장자리 밖으로 나가기 전에 가둔다.';
+    el.textContent = !st.wall ? '판을 고르는 중…' : st.over ? (st.result === 'win' ? '여우를 가뒀다.' : '여우가 달아났다.') : hintMsg ? hintMsg : atEdge ? '여우가 가장자리에 닿았다. 다음 걸음에 달아난다.' : sealed ? '나갈 길을 다 막았다. 남은 칸을 채워 가둔다.' : st.blocks ? '막을 칸을 누른다. 여우는 판 밖까지 ' + Fox.distMap(st.wall).dist[st.fox] + '걸음.' : '빈 칸을 눌러 막는다. 여우가 가장자리 밖으로 나가기 전에 가둔다.';
     el.classList.toggle('tip', !st.over && !hintMsg);
+    $('hintBtn').disabled = !st.wall || !!st.over;
     draw();
   }
   // 판 고르기를 나눠 돌린다: 한 번에 판 하나를 깔고 봇으로 가둬 본다 (Fox.create 와 같은 셈)
   function newGame() {
-    var my = ++gen; busy = true; foxAnim = null; ended = false; lastBlock = -1; hintCell = -1; hintMsg = ''; hints = 0; sealed = false; atEdge = false; popT = 0;
+    var my = ++gen; busy = true; foxAnim = null; ended = false; lastBlock = -1; hintCell = -1; hintMsg = ''; hints = 0; sealed = false; atEdge = false; popT = 0; foxFrom = -1;
     STDG.hideOverlay();
     var t = 0;
     (function step() {
       if (my !== gen) return;
       var s = Fox.deal(level, Math.random);
       if (level < 3 && t++ < 20 && !Fox.botWins(s, 2)) { setTimeout(step, 0); return; }
-      st = s; busy = false; STDG.start(); updateUI();
+      st = s; busy = false; STDG.start(); STDG.goal(RIVAL[level], { dir: 'low', unit: '칸', key: 'L' + level }); updateUI();
     })();
     if (busy) { if (!st) st = { wall: null, fox: Fox.CENTER, blocks: 0 }; updateUI(); }
   }
@@ -357,9 +371,10 @@ if (typeof module !== 'undefined') module.exports = Fox;
     if (i < 0) return;
     if (st.wall[i] || i === st.fox) { STDG.fx.bad(); return; } /* 이미 막힌 칸, 여우가 선 칸 */
     hintCell = -1; hintMsg = '';
-    var from = center(st.fox);
+    var from = center(st.fox), was0 = st.fox;
     var res = Fox.block(st, i); lastBlock = i;
     if (!res) return;
+    foxFrom = res === 'move' ? was0 : -1; STDG.live(st.blocks);
     popT = reduce ? 0 : performance.now();
     STDG.fx.tap(); STDG.fx.anim($('hBlocks'), 'stdg-bump');
     if (res === 'move') {
@@ -381,7 +396,7 @@ if (typeof module !== 'undefined') module.exports = Fox;
     var all = rec(), r = all[level] || { w: 0, l: 0, best: null }, win = st.result === 'win', nb = false;
     if (win) { r.w++; if (r.best == null || st.blocks < r.best) { r.best = st.blocks; nb = true; } STDG.best(st.blocks, 'low'); } else r.l++;
     all[level] = r; lsSet('rec', all);
-    STDG.finish({ win: win, score: win ? st.blocks : undefined, dir: 'low', unit: '칸' });
+    STDG.finish({ win: win, score: win ? st.blocks : undefined, dir: 'low', unit: '칸', help: hints });
     updateUI();
     var lvName = ['쉬움', '보통', '어려움'][level - 1];
     setTimeout(function () {

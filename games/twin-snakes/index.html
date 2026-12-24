@@ -134,6 +134,10 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let C = {}, CS = 18, CW = 300, CH = 340, st = null, phase = 'ready', acc = 0, last = 0, shake = 0, parts = [], texts = [], time = 0, rings = [];
 const DT = 1 / 120;
 const SC = ['#ef8a2b', '#3b7fd9'], SCD = ['#c06714', '#2a5fa8'];
+let deadMarks = []; // 부딪힌 자리 (끝난 뒤 판에 ✕ 로 남긴다)
+/* 맞수: 거북 5점, 토끼 15점, 여우 30점. 봇으로 잰 값 (판마다 200판; 한 걸음마다 손을 못 쓸 확률과 한쪽 뱀만 보는 확률로 사람을 흉내 냈다):
+   10%·25%(처음 하는 사람) 가운데 11점·넷에 셋이 6점 이상, 3.5%·5%(익숙한 사람) 가운데 16점, 0.8%·0.8%(잘하는 사람) 가운데 21점·넷에 한 판이 29점·열에 한 판이 40점 */
+const GOAL = [5, 15, 30];
 function readColors() {
   const cs = getComputedStyle(document.documentElement);
   ['--panel', '--ink', '--muted', '--line', '--bad', '--bg'].forEach(k => C[k.slice(2)] = cs.getPropertyValue(k).trim());
@@ -151,7 +155,8 @@ function resize() {
 }
 function newGame() {
   st = TS.create(STDG.rng((Date.now() ^ (Math.random() * 1e9)) >>> 0));
-  st.events = []; phase = 'ready'; acc = 0; parts = []; texts = []; rings = []; shake = 0;
+  st.events = []; phase = 'ready'; acc = 0; parts = []; texts = []; rings = []; shake = 0; deadMarks = [];
+  STDG.goal(GOAL, { dir: 'high', unit: '점' });
   STDG.hideOverlay(); hud();
 }
 function hud() {
@@ -162,7 +167,7 @@ function hud() {
 }
 function turn(d) {
   if (phase === 'over') return;
-  if (phase === 'ready') { phase = 'play'; STDG.start(); acc = 0; }
+  if (phase === 'ready') { phase = 'play'; STDG.start(); STDG.live(0); acc = 0; }
   else if (phase === 'paused') { phase = 'play'; last = 0; }
   if (TS.turn(st, d)) STDG.fx.tap(); /* 받아들인 방향만 톡 */
 }
@@ -175,7 +180,7 @@ function handleEvents() {
     else if (e.t === 'food') rings.push({ x: ox(e.i) + e.x + 0.5, y: e.y + 0.5, t: 0, col: SC[e.i] });
     else if (e.t === 'die') {
       shake = 0.8; phase = 'over';
-      e.who.forEach((w, i) => { if (w) { const h = st.snakes[i].body[0]; burst(ox(i) + h[0] + 0.5, h[1] + 0.5, SC[i], 24, 9); } });
+      e.who.forEach((w, i) => { if (w) { const h = st.snakes[i].body[0], d = TS.step(i, st.dir); burst(ox(i) + h[0] + 0.5, h[1] + 0.5, SC[i], 24, 9); deadMarks.push({ x: ox(i) + h[0] + 0.5 + d[0] * 0.5, y: h[1] + 0.5 + d[1] * 0.5, lo: ox(i) + 0.25, hi: ox(i) + TS.HW - 0.25 }); } });
       const nb = STDG.best(st.score, 'high');
       if (!nb) { STDG.fx.sfx('bad'); STDG.fx.buzz('bad'); } /* 새 최고면 축하 소리와 진동이 따로 난다 */
       STDG.finish({ win: false, score: st.score, dir: 'high', unit: '점' });
@@ -188,6 +193,7 @@ function handleEvents() {
   hud();
   /* 먹으면 점수 칸이 튄다. 짝 보너스(+4)는 더 크게 알린다 */
   if (ate > 1) STDG.fx.good($('score').parentNode); else if (ate) STDG.fx.pop($('score').parentNode);
+  if (ate && phase === 'play') STDG.live(st.score);
 }
 function step(dt) {
   time += dt;
@@ -228,6 +234,9 @@ function draw() {
   ctx.fillStyle = C.line; ctx.fillRect(TS.HW + 0.08, 0, GAP - 0.16, TS.H);
   ctx.strokeStyle = C.line; ctx.lineWidth = 0.08;
   ctx.strokeRect(0.04, 0.04, TS.HW - 0.08, TS.H - 0.08); ctx.strokeRect(TS.HW + GAP + 0.04, 0.04, TS.HW - 0.08, TS.H - 0.08);
+  // 반쪽마다 움직이는 법을 늘 적어 둔다 (왼쪽은 누른 대로, 오른쪽은 좌우만 거꾸로)
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '600 0.74px system-ui, sans-serif'; ctx.fillStyle = C.muted;
+  ctx.fillText('누른 대로', TS.HW / 2, 0.72); ctx.fillText('좌우 거꾸로', TS.HW + GAP + TS.HW / 2, 0.72);
   const a = phase === 'play' || phase === 'paused' ? Math.min(1, acc / TS.interval(st)) : (phase === 'over' ? 1 : 0);
   const nd = st.queue.length ? st.queue[0] : st.dir;
   for (let i = 0; i < 2; i++) {
@@ -249,11 +258,23 @@ function draw() {
     const h0 = px(0), h1 = py(0), d = TS.step(i, st.dir);
     const warn = phase === 'play' && Math.floor(time * 10) % 2 === 0 && TS.deadly(st, i, nd);
     ctx.fillStyle = warn ? C.bad : SCD[i]; ctx.beginPath(); ctx.arc(h0, h1, 0.44, 0, 7); ctx.fill();
+    if (phase === 'play' && TS.deadly(st, i, nd)) { // 다음 칸이 위험: 머리 색과 함께 느낌표로도 알린다 (색만으로 알리지 않는다)
+      const dn = TS.step(i, nd); // 느낌표는 가는 길을 가리지 않게 머리 옆(위·아래로 갈 때)이나 위(좌우로 갈 때)에 둔다
+      const wx = dn[1] ? (h0 + 0.95 > X + TS.HW - 0.4 ? h0 - 0.95 : h0 + 0.95) : h0, wy = dn[1] ? h1 : (h1 - 0.95 < 0.5 ? h1 + 0.95 : h1 - 0.95);
+      ctx.fillStyle = C.bad; ctx.beginPath(); ctx.arc(wx, wy, 0.42, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '800 0.66px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', wx, wy + 0.03);
+    }
     for (let sgn = -1; sgn <= 1; sgn += 2) {
       const x = h0 + d[0] * 0.14 - d[1] * sgn * 0.2, y = h1 + d[1] * 0.14 + d[0] * sgn * 0.2;
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 0.12, 0, 7); ctx.fill();
       ctx.fillStyle = '#1b1f24'; ctx.beginPath(); ctx.arc(x + d[0] * 0.04, y + d[1] * 0.04, 0.06, 0, 7); ctx.fill();
     }
+  }
+  // 부딪힌 자리: 끝난 뒤에도 ✕ 로 남는다
+  for (const m of deadMarks) {
+    const mx = Math.max(m.lo, Math.min(m.hi, m.x)), my = Math.max(0.25, Math.min(TS.H - 0.25, m.y));
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.3; ctx.lineCap = 'round';
+    for (let pass = 0; pass < 2; pass++) { ctx.beginPath(); ctx.moveTo(mx - 0.3, my - 0.3); ctx.lineTo(mx + 0.3, my + 0.3); ctx.moveTo(mx + 0.3, my - 0.3); ctx.lineTo(mx - 0.3, my + 0.3); ctx.stroke(); ctx.strokeStyle = C.bad; ctx.lineWidth = 0.16; }
   }
   for (const r of rings) { ctx.globalAlpha = 1 - r.t / 0.5; ctx.strokeStyle = r.col; ctx.lineWidth = 0.1; ctx.beginPath(); ctx.arc(r.x, r.y, 0.3 + r.t * 2.5, 0, 7); ctx.stroke(); }
   for (const p of parts) { ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, 0.12, 0, 7); ctx.fill(); }

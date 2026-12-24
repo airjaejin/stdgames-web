@@ -164,6 +164,8 @@ function loadLevel(L) {
   lsSet(CUR_KEY, L);
   board = LV.board.slice(); moves = 0; hist = []; hints = 0; flash = -1; time = 0; done = false; started = false; flips = {}; wave = null; lastLeft = LV.min;
   msgEl.textContent = LV.N + '×' + LV.N + ' · 최소 ' + LV.min + '번이면 다 끌 수 있다';
+  STDG.goal([LV.min * 2 + 2, LV.min + Math.ceil(LV.min / 2), LV.min], { dir: 'low', unit: '번', key: 'L' + L }); /* 맞수: 여우는 최소 수, 토끼는 별 둘 기준, 거북은 그 두 배 남짓 */
+  STDG.progress(0);
   syncUI(); resize();
 }
 function startTimer() {
@@ -232,6 +234,7 @@ function undo() {
 }
 function after() {
   syncUI(); draw();
+  if (started) { STDG.live(moves); const on0 = LV.board.filter(x => x).length || 1; STDG.progress(1 - board.filter(x => x).length / Math.max(on0, board.filter(x => x).length)); }
   if (board.every(x => !x)) { win(); return; }
   // 거의 다: 남은 최소가 1번이 되면 한 번 튀긴다
   const left = CORE.solveMin(LV.N, board).count;
@@ -244,7 +247,7 @@ function win() {
   const L = LV.L, b = bests(), prev = b[L], isBest = !prev || moves < prev;
   if (isBest) { b[L] = moves; lsSet(BEST_KEY, b); }
   if (L > cleared()) lsSet(PROG_KEY, L);
-  STDG.finish({ win: true, score: moves, dir: 'low', unit: '번' });
+  STDG.progress(1); STDG.finish({ win: true, score: moves, dir: 'low', unit: '번', help: hints });
   STDG.best(cleared(), 'high');
   syncUI(); draw();
   const st = stars(), last = L >= CORE.LEVELS;

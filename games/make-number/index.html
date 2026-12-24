@@ -28,6 +28,9 @@
   .tiles button.long { font-size: 24px; } .tiles button.gone { visibility: hidden; } .tiles button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); } .tiles button.tip { box-shadow: 0 0 0 3px var(--warn); border-color: var(--warn); } .tiles button.win { background: var(--good); border-color: var(--good); color: #fff; } .tiles button.new { animation: pop .18s ease-out; } .tiles.shake { animation: shake .24s; }
   .tiles.end .gone { display: none; } .tiles.end button { grid-column: 2 / 4; }
   .fr { display: inline-flex; flex-direction: column; align-items: center; font-size: 24px; line-height: 1.12; } .fr i { font-style: normal; border-bottom: 2.5px solid currentColor; padding: 0 5px; } .fr u { text-decoration: none; } .fr.s { font-size: 13px; vertical-align: middle; line-height: 1.15; } .fr.s i { border-bottom-width: 1.4px; padding: 0 2px; }
+  .ops button:disabled { opacity: .45; cursor: default; box-shadow: none; } /* 문제를 다 풀었으면 셈 단추는 쉰다 */
+  .log span.wait { border-style: dashed; color: var(--muted); } /* 고르는 중인 식: 7 − ? */
+  .hud .stat.off { border-style: dashed; } .hud .stat.off b { color: var(--muted); } /* 힌트나 풀이를 본 판: 시간을 기록하지 않는다 */
   .ops { margin-top: 10px; } .ops button { height: 56px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--panel); font-size: 28px; font-weight: 700; cursor: pointer; box-shadow: var(--shadow); line-height: 1; } .ops button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); } .ops button.tip { box-shadow: 0 0 0 3px var(--warn); border-color: var(--warn); }
   .log { min-height: 30px; margin: 12px auto 0; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; font-size: 14px; font-variant-numeric: tabular-nums; } .log span { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; }
   .say { min-height: 44px; text-align: center; font-size: 15px; margin: 8px auto 0; max-width: 400px; word-break: keep-all; } .say b.g { color: var(--good); } .say b.b { color: var(--bad); }
@@ -36,6 +39,8 @@
   @keyframes pop { from { transform: scale(.8); } to { transform: none; } } @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
   @media (prefers-reduced-motion: reduce) { .tiles button.new, .tiles.shake { animation: none; } }
   @media (max-height: 700px) { .goal b { font-size: 46px; } .goal { margin-bottom: 8px; } .hud { margin-bottom: 6px; } .tiles button { height: 78px; } .ops button { height: 50px; } }
+  /* 키가 작은 폰(320×568): 되돌리기·힌트 단추까지 한 화면에 들게 더 줄인다 */
+  @media (max-height: 600px) { .modes { margin-bottom: 6px; } .goal b { font-size: 36px; } .goal { margin: 0 0 6px; } .tiles button { height: 62px; font-size: 30px; } .ops { margin-top: 8px; } .ops button { height: 44px; font-size: 24px; } .log { margin-top: 6px; } .say { margin-top: 4px; } }
   [hidden] { display: none !important; }
   /* 글씨를 크게 키운 좁은 화면: 가로로 넘치지 않게 줄을 바꾸고 줄인다 */
   @media (max-width: 300px) { .modes .seg button { padding: 6px 8px; word-break: keep-all; } .btnrow { flex-wrap: wrap; } .btnrow .btn { flex: 1 1 auto; padding: 0 10px; } .tiles, .ops { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; } .tiles button { font-size: 26px; } .tiles button.long { font-size: 18px; } }
@@ -52,7 +57,7 @@
   <div class="modes"><div class="seg" id="lvSeg"><button data-l="0">쉬움</button><button data-l="1">보통</button><button data-l="2">어려움</button><button data-l="3">오늘</button></div></div>
   <div class="hud">
     <div class="stat"><b id="no">1/5</b><span>문제</span></div>
-    <div class="stat"><b id="time">0:00</b><span>시간</span></div>
+    <div class="stat" id="timeStat"><b id="time">0:00</b><span id="timeLbl">시간</span></div>
     <div class="stat"><b id="best">-</b><span>최고</span></div>
   </div>
   <div class="goal"><span id="cnt"></span><b id="goal" aria-label="목표 수"></b></div>
@@ -182,6 +187,9 @@ if (typeof module !== 'undefined') module.exports = MN;
   let D = { level: 0, rule: 0, best: {}, day: null }; try { D = Object.assign(D, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* 저장이 막힌 브라우저 */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { /* 저장이 막힌 브라우저 */ } };
   let G = null, sel = null, op = null, tick = 0;
+  /* 맞수 (다섯 문제를 힌트 없이 푼 초, 적을수록 좋다) [제안값]: 한 문제에 걸리는 초 × 5 (한 문제는 누름 아홉 번에 생각하는 시간).
+     쉬움 30초씩 150 · 16초씩 80 · 9초씩 45, 보통 60초씩 300 · 30초씩 150 · 16초씩 80, 어려움 120초씩 600 · 60초씩 300 · 30초씩 150, 오늘(쉬움 둘, 보통 둘, 어려움 하나) 300 · 150 · 80. 원래 규칙(늘 24)도 같은 값을 쓰고 기록은 따로 센다 */
+  const RIVAL = [[150, 80, 45], [300, 150, 80], [600, 300, 150], [300, 150, 80]];
   // 손맛: draw() 가 수 칸을 새로 그리므로 움직임은 그린 뒤의 칸에 건다
   const tileEl = i => $('tiles').querySelector('[data-t="' + i + '"]');
   const num = (v, small) => v[1] === 1 ? MN.show(v) : '<span class="fr' + (small ? ' s' : '') + '"><i>' + String(v[0]).replace('-', '−') + '</i><u>' + v[1] + '</u></span>';
@@ -189,9 +197,13 @@ if (typeof module !== 'undefined') module.exports = MN;
   const lvOf = i => D.level === 3 ? [0, 0, 1, 1, 2][i] : D.level;
   function newGame() {
     clearInterval(tick); const seed = D.level === 3 ? 'mn' + STDG.todaySeed() : 'mn' + Math.random();
-    G = { rnd: STDG.rng(seed), i: 0, probs: [], sec: 0, help: 0, solved: 0, run: false, over: false, streak: 0 }; STDG.start(); load();
-    let prev = performance.now(); tick = setInterval(() => { const t = performance.now(), d = (t - prev) / 1000; prev = t; if (G.run && !document.hidden) { G.sec += Math.min(d, 1.5); $('time').textContent = mmss(G.sec); } }, 250);
+    G = { rnd: STDG.rng(seed), i: 0, probs: [], sec: 0, help: 0, solved: 0, run: false, over: false, streak: 0, shown: -1 };
+    STDG.goal(RIVAL[D.level], { dir: 'low', unit: '초', key: 'L' + key() }); STDG.start(); load();
+    let prev = performance.now(); tick = setInterval(() => { const t = performance.now(), d = (t - prev) / 1000; prev = t; if (G.run && !document.hidden) { G.sec += Math.min(d, 1.5); $('time').textContent = mmss(G.sec); liveSec(); } }, 250);
   }
+  // 맞수 줄: 화면 시계의 초가 바뀔 때마다. 힌트나 풀이를 본 판은 시간을 기록하지 않으므로 값을 비운다
+  function liveSec() { if (G.help) return; const s = Math.floor(G.sec); if (s !== G.shown) { G.shown = s; STDG.live(s); } }
+  function helped() { G.help++; G.helped = true; if (G.help === 1) { STDG.live(null); STDG.toast('힌트나 풀이를 본 판은 시간을 기록하지 않는다'); } }
   const prob = i => G.probs[i] || (G.probs[i] = MN.make(lvOf(i), G.rnd, D.level < 3 && D.rule === 1));
   function load() {
     const p = prob(G.i); G.p = p; G.t = p.nums.map(n => [n, 1]); G.hist = []; G.steps = []; G.done = false; G.tip = null; G.run = true; sel = op = null; G.fresh = -1; G.helped = false;
@@ -204,8 +216,10 @@ if (typeof module !== 'undefined') module.exports = MN;
     $('lvSeg').querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', i === D.level)); $('ruleSeg').querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', i === D.rule));
     const left = G.t.filter(Boolean).length;
     $('tiles').classList.toggle('end', G.done && left === 1); $('tiles').innerHTML = G.t.map((v, i) => '<button data-t="' + i + '" class="' + (!v ? 'gone' : (sel === i ? 'on' : '') + (G.tip && G.tip.t.includes(i) ? ' tip' : '') + (G.fresh === i ? ' new' : '') + (left === 1 && MN.same(v, G.p.target) ? ' win' : '') + (MN.show(v).length > 3 ? ' long' : '')) + '"' + (v ? ' aria-label="' + MN.show(v) + '"' : ' tabindex="-1" aria-hidden="true"') + '>' + (v ? num(v) : '') + '</button>').join(''); G.fresh = -1;
-    $('ops').querySelectorAll('button').forEach(x => { x.className = (op === x.dataset.o ? 'on' : '') + (G.tip && G.tip.o === x.dataset.o ? ' tip' : ''); });
-    $('log').innerHTML = G.steps.map(s => '<span>' + stepText(s) + '</span>').join('');
+    $('ops').querySelectorAll('button').forEach(x => { x.className = (op === x.dataset.o ? 'on' : '') + (G.tip && G.tip.o === x.dataset.o ? ' tip' : ''); x.disabled = G.done; });
+    $('log').innerHTML = G.steps.map(s => '<span>' + stepText(s) + '</span>').join('') + (!G.done && sel !== null && op && G.t[sel] ? '<span class="wait">' + num(G.t[sel], 1) + ' ' + MN.SIGN[op] + ' ?</span>' : ''); // 고른 수와 셈을 식으로 미리 보여 준다
+    $('timeStat').classList.toggle('off', G.help > 0); $('timeLbl').textContent = G.help ? '연습 시간' : '시간'; $('timeStat').title = G.help ? '힌트나 풀이를 본 판은 시간을 기록하지 않는다' : '';
+    STDG.progress((G.i + (G.done ? 1 : G.steps.length / 4)) / N);
     $('btns').innerHTML = G.done ? '<button class="btn primary" data-b="next">' + (G.i + 1 < N ? '다음 문제' : '결과 보기') + '</button>' : '<button class="btn" data-b="undo"' + (G.hist.length ? '' : ' disabled') + '>되돌리기</button><button class="btn" data-b="hint">힌트</button><button class="btn" data-b="give">풀이 보기</button>';
   }
   function tile(i) {
@@ -228,14 +242,14 @@ if (typeof module !== 'undefined') module.exports = MN;
       STDG.fx.tap(); G.t.forEach((v, i) => { if (v !== before[i]) STDG.fx.anim(tileEl(i), 'stdg-bump'); }); // 되돌아온 두 수만 살짝 튄다
     },
     hint() {
-      G.helped = true; STDG.fx.tap();
-      const on = G.t.map((v, i) => v ? i : -1).filter(i => i >= 0), s = on.length > 1 && MN.solve(on.map(i => G.t[i]), G.p.target); G.help++;
+      helped(); STDG.fx.tap();
+      const on = G.t.map((v, i) => v ? i : -1).filter(i => i >= 0), s = on.length > 1 && MN.solve(on.map(i => G.t[i]), G.p.target);
       if (!s) { note('지금 남은 수로는 목표 수가 나오지 않아요. 되돌려 보세요.'); G.tip = null; draw(); return; }
       const [a, o, b] = s[0], ia = on.find(i => MN.show(G.t[i]) === MN.show(a)), ib = on.find(i => i !== ia && MN.show(G.t[i]) === MN.show(b)); G.tip = { t: [ia, ib], o }; sel = op = null;
       const r = s[0][3], rest = on.filter(i => i !== ia && i !== ib).map(i => num(G.t[i], 1)).concat(num(r, 1));
       note('먼저 ' + num(a, 1) + ' ' + MN.SIGN[o] + ' ' + num(b, 1) + ' = ' + num(r, 1) + (s.length === 1 ? '. 이것이 목표 수다.' : '. 그러면 남은 ' + rest.join(', ') + '에서 목표 수 ' + G.p.target + '까지 갈 수 있다.')); draw();
     },
-    give() { G.help++; G.helped = true; finish(false); },
+    give() { helped(); finish(false); },
     next() { STDG.fx.tap(); if (G.i + 1 < N) { G.i++; load(); } else end(); },
   };
   function finish(ok) {
@@ -249,10 +263,12 @@ if (typeof module !== 'undefined') module.exports = MN;
     if (ok) { if (G.streak >= 3) { STDG.fx.combo(null, G.streak); STDG.fx.float($('goal'), '×' + G.streak + ' 연속'); } else { STDG.fx.good(null); STDG.fx.float($('goal'), '맞았다'); } }
   }
   function end() {
+    if (G.over) { STDG.overlay.apply(STDG, G.over); return; } // 결과 창을 닫고 '결과 보기'를 다시 눌렀다: 판을 두 번 세지 않고 창만 다시 연다
     clearInterval(tick); const clean = G.solved === N && !G.help, sec = Math.round(G.sec), k = key(), rec = clean && (!D.best[k] || sec < D.best[k]); if (rec) D.best[k] = sec;
-    const first = D.level === 3 && (!D.day || D.day.d !== STDG.todaySeed()); if (first) D.day = { d: STDG.todaySeed(), ok: G.solved, s: sec }; save(); STDG.finish({ win: G.solved === N, score: clean ? sec : undefined, dir: 'low', unit: '초', secs: sec }); // 기록은 걸린 시간 하나: 힌트·풀이 없이 다 푼 판만 넘긴다 (D.best 와 같은 조건)
+    const first = D.level === 3 && (!D.day || D.day.d !== STDG.todaySeed()); if (first) D.day = { d: STDG.todaySeed(), ok: G.solved, s: sec }; save(); STDG.finish({ win: G.solved === N, score: clean ? sec : undefined, dir: 'low', unit: '초', secs: sec, help: G.help }); // 기록은 걸린 시간 하나: 힌트·풀이 없이 다 푼 판만 넘긴다 (D.best 와 같은 조건)
     const lv = ['쉬움', '보통', '어려움', '오늘 문제'][D.level] + (D.level < 3 && D.rule ? '(원래 규칙)' : ''); // 기록은 난이도마다 따로 둔다
-    STDG.overlay(G.solved + '문제를 풀었다', '걸린 시간 ' + say2(sec) + (clean ? (rec ? '\n' + lv + '에서 가장 빠른 기록이다.' : '\n' + lv + '에서 가장 빠른 기록은 ' + say2(D.best[k]) + '다.') : '\n힌트와 풀이를 ' + G.help + '번 보아 시간은 기록에 남지 않는다.') + (D.level === 3 ? '\n오늘 문제는 내일 바뀐다.' : ''), [{ label: '다시', primary: true, onClick: newGame }].concat(D.level < 2 ? [{ label: '더 어렵게', onClick: () => { D.level++; save(); newGame(); } }] : []));
+    G.over = [G.solved + '문제를 풀었다', '걸린 시간 ' + say2(sec) + (clean ? (rec ? '\n' + lv + '에서 가장 빠른 기록이다.' : '\n' + lv + '에서 가장 빠른 기록은 ' + say2(D.best[k]) + '다.') : '\n힌트와 풀이를 ' + G.help + '번 보아 시간은 기록에 남지 않는다.') + (D.level === 3 ? '\n오늘 문제는 내일 바뀐다.' : ''), [{ label: '다시', primary: true, onClick: newGame }].concat(D.level < 2 ? [{ label: '더 어렵게', onClick: () => { D.level++; save(); newGame(); } }] : [])];
+    STDG.overlay.apply(STDG, G.over);
   }
   $('tiles').onclick = e => { const b = e.target.closest('button'); if (b) tile(+b.dataset.t); }; $('ops').onclick = e => { const b = e.target.closest('button'); if (b) opClick(b.dataset.o); };
   $('btns').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) acts[b.dataset.b](); }; $('newBtn').onclick = newGame;

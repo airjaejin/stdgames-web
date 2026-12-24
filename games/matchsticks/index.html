@@ -30,7 +30,8 @@
   .lvgrid button.solved { background: var(--good); color: #fff; border-color: var(--good); }
   .lvgrid button.cur { outline: 2px solid var(--accent); outline-offset: 1px; }
   .board-area { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 4px; box-shadow: var(--shadow); }
-  .msg { text-align: center; min-height: 24px; font-size: 15px; color: var(--muted); margin: 8px 0 0; word-break: keep-all; }
+  #cv { width: 100%; height: 120px; } /* 스크립트가 크기를 정하기 전의 자리: 캔버스 기본 너비(300px)가 좁은 화면을 밀어내지 않게 한다. 그 뒤에는 resize() 가 넣는 크기가 이긴다 */
+  .msg { text-align: center; min-height: 46px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--muted); margin: 6px 0 0; word-break: keep-all; } /* 두 줄 높이를 잡아 둔다: 힌트 글이 길어도 단추가 밀리지 않는다 */
   .msg.hint { color: var(--ink); }
   .msg.ok { color: var(--good); font-weight: 700; }
   .msg.warn { color: var(--bad); font-weight: 600; }
@@ -192,6 +193,15 @@ const $ = id => document.getElementById(id);
 const cv = $('cv'), area = $('area'), ctx = cv.getContext('2d');
 let li = 0, randomMode = false, puzzle = '', base = null, cur = null, tries = 0, done = false, hint = 0, sol = null;
 let sel = null, drag = null, colors = {}, layout = null, lastWrongKey = '';
+const TIP = '성냥 하나를 끌어 점선 자리로 옮긴다.', TIP_SEL = '고른 성냥을 놓을 점선 자리를 누른다.';
+// 맞수 (틀린 시도 수, 적을수록 좋다): 이 식에서 성냥 하나를 옮겨 '읽을 수는 있지만 틀린 식'이 되는 길의 수 V 를 풀이 프로그램으로 세어 정한다 (40단계에서 3~39, 평균 16).
+// 여우 = 0번(한 번에 맞힘), 토끼 = V 의 10분의 1(적어도 1번), 거북 = V 의 4분의 1(읽히는 식을 아무거나 해 보는 봇의 아래 4분의 1 값, 적어도 토끼 + 1번)
+function rivalMarks() {
+  const seen = new Set(); let v = 0;
+  for (const m of MS.moves(base)) { const k = m.eq.map(x => x.m).join(','); if (seen.has(k)) continue; seen.add(k); if (MS.check(m.eq) === false) v++; }
+  const rabbit = Math.max(1, Math.round(v / 10));
+  return [Math.max(rabbit + 1, Math.round(v / 4)), rabbit, 0];
+}
 function prog() { try { return JSON.parse(localStorage.getItem(PROG_KEY)) || {}; } catch (e) { return {}; } }
 function setProg(p) { try { localStorage.setItem(PROG_KEY, JSON.stringify(p)); } catch (e) { } }
 function readColors() {
@@ -204,8 +214,9 @@ function load(p) {
   tries = 0; done = false; hint = 0; sel = null; drag = null; lastWrongKey = '';
   sol = MS.solutions(base)[0] || null;
   STDG.start();
+  STDG.goal(rivalMarks(), { dir: 'low', unit: '번', key: randomMode ? 'R' : 'L' + (li + 1) });
   $('lvGrid').classList.remove('show');
-  resize(); hud(); msg('성냥 하나를 옮겨 본다.');
+  resize(); hud(); msg(TIP);
 }
 function loadLevel(i) {
   randomMode = false; li = Math.max(0, Math.min(LEVELS.length - 1, i));
@@ -225,6 +236,8 @@ function hud() {
   $('cleared').textContent = Object.keys(p).length;
   $('prevBtn').disabled = !randomMode && li === 0; $('nextBtn').disabled = !randomMode && li === LEVELS.length - 1;
   $('undoBtn').disabled = done || diffCount(cur) === 0;
+  $('hintBtn').disabled = done; // 다 푼 판에서는 힌트가 쉰다
+  $('nextBtn').classList.toggle('primary', done && !$('nextBtn').disabled); // 다 풀면 다음 단계 단추가 도드라진다
   renderGrid();
 }
 function msg(t, cls) { const m = $('msg'); m.textContent = t; m.className = 'msg' + (cls ? ' ' + cls : ''); }
@@ -264,28 +277,36 @@ function place(src, dst) {
   sel = null;
   evaluate();
 }
+// 지금 모양이 왜 틀렸는지 한 문장: 읽을 수 없는 모양인지, 두 쪽 값이 어떻게 다른지
+function why() {
+  if (MS.check(cur) === null) return '숫자나 기호가 안 되는 모양이다.';
+  const sv = sides(cur), neg = x => String(x).replace('-', '−');
+  return '식이 아직 틀렸다. ' + MS.toString(cur).replace(/-/g, '−') + (sv ? ' (왼쪽 ' + neg(sv[0]) + ', 오른쪽 ' + neg(sv[1]) + ')' : '');
+}
+// 성냥을 고르거나 놓았을 때의 안내 줄: 고른 동안은 놓을 곳을, 아니면 지금 식의 상태를
+function selMsg() { if (done) return; if (sel) msg(TIP_SEL, 'hint'); else if (diffCount(cur) === 0) msg(TIP); else msg(why(), 'warn'); }
 function evaluate() {
   const n = diffCount(cur);
-  if (n === 0) { msg('성냥 하나를 옮겨 본다.'); hud(); draw(); STDG.fx.back(); return; } /* 제자리에 도로 놓았다 */
+  if (n === 0) { msg(TIP); hud(); draw(); STDG.fx.back(); return; } /* 제자리에 도로 놓았다 */
   const ok = MS.check(cur);
   if (ok === true) { win(); return; }
   const key = cur.map(k => k.m).join(',');
-  if (key !== lastWrongKey) { tries++; lastWrongKey = key; }
-  msg(ok === null ? '숫자나 기호가 안 되는 모양이다.' : '식이 아직 틀렸다. (' + MS.toString(cur).replace(/-/g, '−') + ')', 'warn');
+  if (key !== lastWrongKey) { tries++; lastWrongKey = key; STDG.live(tries); }
+  msg(why(), 'warn');
   hud(); draw();
   STDG.fx.bad($('tries').parentNode); /* 손맛: 틀린 식이면 '틀린 시도' 칸이 흔들린다 (까닭은 판 아래 줄) */
 }
 function win() {
   done = true; sel = null;
   msg('맞았다! ' + MS.toString(cur).replace(/-/g, '−'), 'ok');
-  STDG.finish({ win: true, score: tries, dir: 'low', unit: '번' });
+  STDG.finish({ win: true, score: tries, dir: 'low', unit: '번', help: hint });
   const had = Object.keys(prog()).length;
   if (!randomMode) { const p = prog(); p[li] = 1; setProg(p); STDG.best(Object.keys(p).length, 'high'); }
   hud(); draw();
   if (Object.keys(prog()).length > had) STDG.fx.anim($('cleared').parentNode, 'stdg-bump'); /* 깬 단계 수가 늘었다 (소리와 축하는 공통 결과 처리가 한다) */
   const last = !randomMode && li === LEVELS.length - 1;
   setTimeout(() => STDG.overlay(randomMode ? '풀었다!' : last ? '마지막 단계까지 깼다!' : (li + 1) + '단계 깸',
-    MS.toString(base).replace(/-/g, '−') + '  →  ' + MS.toString(cur).replace(/-/g, '−') + '\n틀린 시도 ' + tries + '번' + (hint ? ' · 힌트 씀' : ''), [
+    MS.toString(base).replace(/-/g, '−') + '  →  ' + MS.toString(cur).replace(/-/g, '−') + '\n' + (tries ? '틀린 시도 ' + tries + '번' : '틀린 시도 없이 한 번에 맞혔다') + (hint ? ' · 힌트 씀' : ''), [
       { label: '다음', primary: true, onClick: () => randomMode ? loadRandom() : loadLevel(last ? 0 : li + 1) },
       { label: '다시', onClick: () => load(puzzle) }]), 300);
 }
@@ -338,10 +359,11 @@ function drawStick(x0, y0, x1, y1, opt) {
   rr(0, -th / 2, len, th, th / 2); ctx.fill();
   ctx.strokeStyle = colors.dark ? '#9c7442' : '#b0803c'; ctx.lineWidth = 1; rr(0, -th / 2, len, th, th / 2); ctx.stroke();
   if (!opt.fixed) { ctx.fillStyle = '#c8412f'; ctx.beginPath(); ctx.ellipse(len - th * 0.35, 0, th * 0.75, th * 0.62, 0, 0, 7); ctx.fill(); }
+  if (opt.moved) { ctx.strokeStyle = opt.moved === 'ok' ? colors.good : colors.accent; ctx.lineWidth = 2; rr(-th * 0.7, -th * 1.05, len + th * 1.4, th * 2.1, th); ctx.stroke(); } // 옮겨 놓은 성냥: 테두리를 두른다
   ctx.restore();
 }
-function drawSlot(x0, y0, x1, y1, hot) {
-  ctx.save(); ctx.strokeStyle = hot ? colors.accent : colors.line; ctx.lineWidth = hot ? 3 : 2; ctx.setLineDash([4, 4]); ctx.lineCap = 'round';
+function drawSlot(x0, y0, x1, y1, hot, was) {
+  ctx.save(); ctx.strokeStyle = hot ? colors.accent : was ? colors.muted : colors.line; ctx.lineWidth = hot || was ? 3 : 2; ctx.setLineDash(was && !hot ? [2, 5] : [4, 4]); ctx.lineCap = 'round'; // was: 성냥을 빼낸 자리 (굵은 점 줄)
   ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore();
 }
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
@@ -360,8 +382,9 @@ function draw() {
     for (const b of slotsOf(i)) {
       const on = bitOn(cur, i, b), isDragSrc = drag && drag.moved && drag.src[0] === i && drag.src[1] === b;
       const hintHere = hint >= 3 && sol && !done;
-      if (!on || isDragSrc) { if (!done) drawSlot(...segPos(i, b), (hot && hot[0] === i && hot[1] === b) || (hintHere && sol.to[0] === i && sol.to[1] === b)); continue; }
-      drawStick(...segPos(i, b), { glow: (sel && sel[0] === i && sel[1] === b) || (hintHere && sol.from[0] === i && sol.from[1] === b) });
+      const was = !on && bitOn(base, i, b); // 성냥을 빼낸 자리: 다 푼 뒤에도 어디서 옮겼는지 남긴다
+      if (!on || isDragSrc) { if (!done || was) drawSlot(...segPos(i, b), !done && ((hot && hot[0] === i && hot[1] === b) || (hintHere && sol.to[0] === i && sol.to[1] === b)), was); continue; }
+      drawStick(...segPos(i, b), { glow: (sel && sel[0] === i && sel[1] === b) || (hintHere && sol.from[0] === i && sol.from[1] === b), moved: !bitOn(base, i, b) ? (done ? 'ok' : 'on') : null });
     }
   }
   if (drag && drag.moved) {
@@ -416,7 +439,7 @@ function endDrag(e) {
   if (!drag) return;
   const d = drag; drag = null;
   if (!d.moved) { // 누르기: 고르기
-    sel = sel && sel[0] === d.src[0] && sel[1] === d.src[1] ? null : d.src; if (sel) STDG.fx.tap(); else STDG.fx.back(); draw(); return;
+    sel = sel && sel[0] === d.src[0] && sel[1] === d.src[1] ? null : d.src; if (sel) STDG.fx.tap(); else STDG.fx.back(); selMsg(); draw(); return;
   }
   const t = nearestSlot(d.x, d.y, d.src);
   if (t) place(d.src, t); else draw();
@@ -431,13 +454,13 @@ const kb2 = STDG.kbGrid(cv, { rows: () => 1, cols: () => Math.max(1, kbSlots().l
   act: (r, c) => {
     if (done || !layout) return; const t = kbSlots()[c]; if (!t) return;
     const on = bitOn(cur, t[0], t[1]);
-    if (on) { sel = sel && sel[0] === t[0] && sel[1] === t[1] ? null : t; if (sel) STDG.fx.tap(); else STDG.fx.back(); draw(); }
+    if (on) { sel = sel && sel[0] === t[0] && sel[1] === t[1] ? null : t; if (sel) STDG.fx.tap(); else STDG.fx.back(); selMsg(); draw(); }
     else if (sel) place(sel, t);
     else { STDG.toast('먼저 성냥이 있는 자리에서 Enter 로 집는다'); STDG.fx.bad(area); }
   },
   say: (r, c) => { const t = kbSlots()[c]; return t ? (c + 1) + '번째 자리, ' + (bitOn(cur, t[0], t[1]) ? '성냥 있음' : '빈 자리') : ''; },
   help: '방향키로 성냥 자리를 고른다. 성냥에서 Enter 로 집고, 빈 자리에서 Enter 로 놓는다.' });
-$('undoBtn').onclick = () => { if (done) return; cur = base.map(k => ({ t: k.t, m: k.m })); sel = null; msg('성냥 하나를 옮겨 본다.'); hud(); draw(); STDG.fx.back(); };
+$('undoBtn').onclick = () => { if (done) return; cur = base.map(k => ({ t: k.t, m: k.m })); sel = null; msg(TIP); hud(); draw(); STDG.fx.back(); };
 // 식의 두 쪽 값 (숫자·기호로 읽을 수 있을 때)
 function sides(eq) {
   const t = MS.toString(eq); if (t.includes('?')) return null;

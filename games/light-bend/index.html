@@ -316,6 +316,9 @@ const placed = () => { let k = 0; for (let v = 0; v < M.length; v++) if (M[v]) k
 const elapsed = () => (run.acc + (run.since ? performance.now() - run.since : 0)) / 1000;
 
 // 판 둘레(빛 구멍 줄 밖)의 밤하늘 점: 판 씨앗과 상관없이 고정 (꾸밈)
+/* 맞수: 크기마다 넘을 시간 [거북, 토끼, 여우]. 답대로 놓는 누름 수(판 80개의 가운데 값 5×5 4번 · 6×6 7번)에 한 번의 시간을 곱했다
+   (거북 15~17초, 토끼 5~6초, 여우 2초. 시계는 판에 처음 손댄 때부터 가므로 여우는 미리 길을 다 본 사람이다). 오늘의 판은 6×6 이다 */
+const RIVAL = { 5: [60, 20, 8], 6: [120, 45, 15] };
 const sky = (() => { const r = STDG.rng('light-bend-sky'), out = []; for (let i = 0; i < 18; i++) { const side = i % 4, t = 0.06 + r() * 0.88, o = 0.012 + r() * 0.022; out.push([side === 0 ? t : side === 1 ? 1 - o : side === 2 ? t : o, side === 0 ? o : side === 1 ? t : side === 2 ? 1 - o : t, 0.25 + r() * 0.35]); } return out; })();
 function newGame(sz) {
   if (sz) size = sz;
@@ -326,6 +329,7 @@ function newGame(sz) {
   M = new Int8Array(P.N * P.N); hist = []; done = false; finished = false; hints = 0;
   run = { acc: 0, since: 0, on: false }; TR = null; grow = null; bursts = []; mirA = {}; hintRing = null; errRing = null; flow = null; lastErrKey = '';
   STDG.start();
+  STDG.goal(RIVAL[size], { dir: 'low', unit: '초' }); STDG.progress(0); /* 고르기 이름은 STDG.setMode 의 크기다 */
   syncSeg(); showBest();
   retrace(true);
   resize();
@@ -586,8 +590,10 @@ function draw(now) {
       ctx.fillStyle = '#161a26';
     } else {
       starPath(cx, cy, R, R * 0.46); ctx.fillStyle = colors.board; ctx.fill();
-      ctx.lineWidth = bad ? 2.5 : 2; ctx.strokeStyle = bad ? colors.err : colors.staroff;
+      const aim = !done && !G.err && k === TR.lit + 1; /* 다음에 켤 별: 지금 빛 색의 굵은 테와 바깥 점선 고리 */
+      ctx.lineWidth = bad ? 2.5 : aim ? 3 : 2; ctx.strokeStyle = bad ? colors.err : aim ? beamCol(TR.lit) : colors.staroff;
       if (bad) ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+      if (aim) { ctx.lineWidth = 1.5; ctx.globalAlpha = 0.8; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.arc(cx, cy, c * 0.46, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
       ctx.fillStyle = colors.startext;
     }
     ctx.font = '800 ' + font + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -650,6 +656,7 @@ function frame(now) {
 function syncHud() {
   $('mir').textContent = placed() + '/' + P.n; $('mirLab').textContent = '거울 ' + P.n + '개';
   $('stars').textContent = TR.lit + '/' + P.K;
+  STDG.progress(TR.lit / P.K);
   $('time').textContent = fmt(elapsed());
   $('undoBtn').disabled = done || !hist.length;
   $('resetBtn').disabled = done || !placed();
@@ -678,7 +685,7 @@ document.addEventListener('visibilitychange', () => {
   if (!run.on || done) return;
   if (document.hidden) stopClock(); else run.since = performance.now();
 });
-tick = setInterval(() => { if (P && run.on && !done) $('time').textContent = fmt(elapsed()); }, 1000);
+tick = setInterval(() => { if (P && run.on && !done) { $('time').textContent = fmt(elapsed()); STDG.live(Math.floor(elapsed())); } }, 1000);
 
 // ── 누르기
 function setMirror(v, m) {
@@ -740,7 +747,7 @@ function finish() {
   if (finished) return;
   finished = true; flow = null;
   const secs = Math.max(1, Math.round(elapsed()));
-  STDG.finish({ win: true, score: secs, dir: 'low', unit: '초' });
+  STDG.finish({ win: true, score: secs, dir: 'low', unit: '초', help: hints });
   const prev = ls.get('best:' + size), rec = prev === null || secs < +prev;
   if (rec) ls.set('best:' + size, secs);
   showBest(); syncHud(); setStatus(); draw(performance.now());

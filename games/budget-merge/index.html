@@ -31,6 +31,7 @@
   .hud .stat b { font-size: 17px; }
   .controls { margin: 8px 0; }
   .daynote.hint { color: var(--ink); font-weight: 600; }
+  #targetSeg[hidden] { display: none; } /* 목표 고르기는 연습에서만 보인다 (.seg 의 display 가 hidden 을 이기지 않게) */
 </style>
 </head>
 <body>
@@ -74,7 +75,7 @@
       <li>「연습」은 판이 매번 바뀐다. 목표 64(50수), 128(90수), 256(170수) 가운데 고른다.</li>
       <li>기록은 목표를 만든 가장 적은 수다. 되돌리기는 없다.</li>
       <li>수는 빠듯하다. 컴퓨터로 해 보면 한 수 앞만 보고 밀면 절반쯤 닿고, 두 수 앞까지 따지면 거의 닿는다. 큰 수를 한 귀퉁이에 모아 두면 좋다.</li>
-      <li>힌트는 두 수 앞까지 따져 본 쪽을 까닭과 함께 알려 준다. 수를 쓰지 않는다.</li>
+      <li>힌트는 두 수 앞까지 따져 본 쪽을 까닭과 함께 알려 주고, 판 위에 화살표로도 보인다. 수를 쓰지 않는다.</li>
     </ul>
   </details>
 </div>
@@ -147,6 +148,10 @@ let dayRound = false;
 const dayKey = () => DAY || STDG.todaySeed();
 let today = dayKey();
 let seed, rng, board, target, budget, used, score, over, anim = null;
+let hints = 0, hintD = -1; // 이 판에서 쓴 힌트 수, 판 위에 화살표로 보일 힌트 방향 (없으면 -1)
+/* 맞수 기록 (목표마다, 목표를 만든 수 · 적을수록 좋다): 봇으로 잰 값, 판 60개씩. 거북은 한도 안에 만들기만 하면 된다 (아래·왼쪽으로만 모는 봇이 절반쯤 닿는다).
+   토끼는 한 수 앞을 보는 봇의 중앙 (64: 38~40수, 128: 75수, 256: 144수), 여우는 두 수 앞을 보는 힌트 봇의 좋은 쪽 10~25% (34수, 64~65수, 122~125수) */
+const RIVALS = { 64: [50, 40, 34], 128: [90, 76, 65], 256: [170, 146, 125] };
 
 function newGame(fresh) {
   today = dayKey();
@@ -162,8 +167,10 @@ function newGame(fresh) {
   rng = STDG.rng(seed);
   board = new Array(16).fill(0);
   const a = spawnTile(board, rng), b = spawnTile(board, rng);
-  used = 0; score = 0; over = false; glows.length = 0;
+  used = 0; score = 0; over = false; glows.length = 0; hints = 0; hintD = -1;
   anim = { t0: performance.now(), moves: [], merged: [], spawned: [a, b], prev: null };
+  // 맞수: 끝낼 때 기록(쓴 수)을 넘기는 판에만 건다. 연습을 하다가 연 오늘의 판은 기록을 넘기지 않는다 (end 의 send 와 같은 조건)
+  STDG.goal(mode === 'practice' || DAY || !STDG.roundInfo() ? RIVALS[target] : null, { dir: 'low', unit: '수', key: String(target) });
   STDG.start(); hud(); loop();
 }
 
@@ -175,6 +182,9 @@ function hud() {
   $('score').textContent = score;
   const r = loadRec()[recKey()];
   $('best').textContent = r ? r + '수' : '-';
+  $('retryBtn').disabled = !used && !over; /* 아직 밀지 않았으면 다시 할 것이 없다 */
+  $('hintBtn').disabled = !!over;
+  STDG.progress(used / budget);
 }
 
 let noteText = '';
@@ -211,6 +221,7 @@ function hint() {
   if (over) return;
   const d = hintDir(board); if (d < 0) return;
   const s = E.slide(board, d), pairs = s.merged.length;
+  hints++; hintD = d; if (!anim) draw(); /* 판 위에도 화살표로 보인다 */
   setNote('힌트: ' + DNAME[d] + '으로 민다. ' + (pairs ? '같은 수 ' + pairs + '쌍이 합쳐지고, ' : '') + '두 수 앞을 봐도 빈 칸이 가장 넉넉하다.', true);
 }
 function move(d) {
@@ -218,9 +229,9 @@ function move(d) {
   setNote('');
   if (anim) anim = null; // 이전 움직임은 바로 끝냄
   const res = E.slide(board, d);
-  if (!res.changed) return;
+  if (!res.changed) { setNote(DNAME[d] + (d < 2 ? '으로는' : '로는') + ' 움직이는 수가 없다. 수는 쓰지 않았다.', true); STDG.fx.bad(cv, null, { buzz: false }); return; }
   const prev = board, prevMax = Math.max(...prev);
-  board = res.b; used++; score += res.score;
+  board = res.b; used++; score += res.score; hintD = -1; STDG.live(used);
   let spawned = [];
   const reached = board.some(v => v >= target);
   if (!reached) { const s = spawnTile(board, rng); if (s >= 0) spawned = [s]; }
@@ -236,7 +247,7 @@ function end(win, why) {
   // 견줄 수는 목표를 만든 수(적을수록 좋음). 못 만들면 견줄 수가 없다.
   // 그냥 연 오늘의 판은 씨앗이 없으니, 앞서 둔 연습 판의 씨앗으로 도전장이 나가지 않게 수를 넘기지 않는다
   const send = win && (mode === 'practice' || DAY || !STDG.roundInfo());
-  STDG.finish(send ? { win, score: used, dir: 'low', unit: '수' } : { win });
+  STDG.finish(send ? { win, score: used, dir: 'low', unit: '수', help: hints } : { win, help: hints });
   const linkBtns = send && STDG.roundInfo(); // 끝 알림에 '도전장 보내기', '같은 판 다시' 가 붙는다
   let title, text;
   if (win) {
@@ -252,6 +263,7 @@ function end(win, why) {
     text = why + '\n가장 큰 수 ' + mx + ' · 목표 ' + target;
   }
   hud();
+  setNote(win ? '성공 · ' + used + '수 만에 ' + target + ' (' + (budget - used) + '수 남김)' : '실패 · ' + why + ' 가장 큰 수 ' + Math.max(...board), true); /* 끝난 뒤에도 결과가 판 위에 남는다 */
   setTimeout(() => STDG.overlay(title, text, [
     ...(linkBtns ? [] : [{ label: '같은 판 다시', primary: !win, onClick: () => newGame(false) }]),
     { label: mode === 'daily' ? '연습하기' : '다음 판', primary: win, onClick: () => { if (mode === 'daily') setMode('practice'); else newGame(true); } },
@@ -350,6 +362,14 @@ function draw() {
     const [x, y] = cellXY(g.i), m = cell * 0.18 * a;
     ctx.strokeStyle = 'rgba(255,196,40,' + (1 - a) + ')'; ctx.lineWidth = 4 * (1 - a) + 1;
     rr(x - m, y - m, cell + 2 * m, cell + 2 * m, cell * 0.16); ctx.stroke();
+  }
+  // 힌트 화살표: 밀 쪽을 판 한가운데에 (다음 수를 두면 사라진다)
+  if (hintD >= 0 && !over) {
+    const v = [[-1, 0], [1, 0], [0, -1], [0, 1]][hintD], L = S * 0.16, w = S * 0.055; /* 타일의 숫자를 가리지 않을 만큼만 */
+    ctx.save(); ctx.translate(S / 2, S / 2); ctx.rotate(Math.atan2(v[1], v[0])); ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(-L, -w / 2); ctx.lineTo(L * 0.3, -w / 2); ctx.lineTo(L * 0.3, -w * 1.4); ctx.lineTo(L, 0); ctx.lineTo(L * 0.3, w * 1.4); ctx.lineTo(L * 0.3, w / 2); ctx.lineTo(-L, w / 2); ctx.closePath();
+    ctx.globalAlpha = 0.9; ctx.strokeStyle = colors['--panel']; ctx.lineWidth = 4; ctx.stroke();
+    ctx.globalAlpha = 0.85; ctx.fillStyle = colors['--accent']; ctx.fill(); ctx.restore(); ctx.globalAlpha = 1;
   }
 }
 let raf = 0;

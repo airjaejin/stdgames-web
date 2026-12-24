@@ -40,6 +40,7 @@
   .str, .hs { stroke: var(--strc); stroke-width: 1.4; }
   .bar { stroke: var(--rodc); stroke-width: 5; stroke-linecap: round; }
   .bar.hl { stroke: var(--accent); }
+  .bar.talk { stroke: var(--bad); stroke-width: 7; }   /* 아래 글이 까닭을 말하는 기운 막대: 굵고 붉게 */
   .tick { fill: var(--panel); stroke: var(--rodc); stroke-width: 1.4; }
   .piv { fill: var(--panel); stroke: var(--rodc); stroke-width: 2.2; }
   .arm { font-size: 14px; font-weight: 700; fill: var(--muted); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; pointer-events: none; }
@@ -373,6 +374,10 @@ const SPIN = 1400;   // 다 맞춘 뒤 한 바퀴 도는 시간 (결과 창은 �
 let sky0 = null, raf = 0, lastT = 0, spin0 = 0, t0 = 0, born = 0, clockT = 0, finTimer = 0, down = null, drag = null, eatClick = 0;
 let solvedN = store.get('solved', 0);
 const INK = {};
+let talk = -1;   // 아래 글이 말하고 있는 막대 (기운 까닭): 그 막대를 진하게 그린다
+/* 맞수 (걸린 초, 적을수록 좋다): [거북, 토끼, 여우]. 제안값이다: 추 n개를 거는 누름 2n번(1번에 0.8초쯤)에 막대마다 셈하는 시간을 더해 여우를 잡고,
+   토끼는 그 두 배 남짓, 거북은 네 배 남짓. 추 3개 · 4개 · 5개 · 6개 · 어려움(5~6개) */
+const RIVAL = { 1: [45, 20, 10], 2: [90, 45, 20], 3: [150, 75, 35], 4: [240, 110, 50], m: [210, 100, 45] };
 
 // ---------- 말 ----------
 function say(t, cls) { msgEl.textContent = t || ''; msgEl.className = cls || ''; }
@@ -389,8 +394,9 @@ function newBoard(first) {
   const seed = STDG.round(), ch = first ? STDG.challenge() : null;
   lv = ch ? (MB.LEVELS[ch.mode] ? String(ch.mode) : 'm') : MB.levelOf(solvedN);
   STDG.setMode(lv);
+  STDG.goal(RIVAL[lv], { dir: 'low', unit: '초' });
   B = MB.make(STDG.rng(seed), lv);
-  place = B.hooks.map(() => 0); hist = []; sel = 0; won = false; hintMark = null; hints = 0; spin0 = 0; t0 = 0; born = performance.now();
+  place = B.hooks.map(() => 0); hist = []; sel = 0; won = false; hintMark = null; talk = -1; hints = 0; spin0 = 0; t0 = 0; born = performance.now();
   theta = B.rods.map(() => 0); omega = B.rods.map(() => 0); rs = B.rods.map(() => 0);
   $('lvl').textContent = MB.LEVEL_NAME[lv]; $('cnt').textContent = '추 ' + B.hooks.length + '개'; $('clock').textContent = '0:00'; showBest();
   build(); refresh();
@@ -399,7 +405,7 @@ function newBoard(first) {
     : solvedN === 1 ? '막대는 무거운 쪽으로 기운다. 팔이 길수록 같은 추도 더 세게 당긴다.'
     : solvedN < 5 ? '막히면 추를 모두 더해 맨 위 막대의 팔 길이대로 나눠 본다.'
     : '추 ' + n + '개를 모두 걸어 막대마다 수평을 맞춘다.', 'say');
-  STDG.start();
+  STDG.start(); STDG.progress(0);
 }
 function showBest() { const v = B && store.get('best:' + B.hooks.length, 0); $('best').textContent = v ? clock(v) : '-'; }
 
@@ -525,8 +531,10 @@ function refresh() {
     e.bdg.classList.toggle('on', on); e.bdg.classList.toggle('warn', s.full && !s.level);
     e.btx.textContent = s.level ? '✓ 수평' : '! 기움';
     e.bar.classList.toggle('hl', !!hintMark && hintMark.rod === i);
+    e.bar.classList.toggle('talk', talk === i && s.full && !s.level && !won);
   });
   drawTray(left);
+  STDG.progress(place.filter(Boolean).length / place.length);
   $('undoBtn').disabled = !hist.length || won; $('againBtn').disabled = won || !place.some(Boolean); $('hintBtn').disabled = won;
   kick();
 }
@@ -544,7 +552,8 @@ function drawTray(left) {
 function startClock() {
   if (t0 || won) return;
   t0 = performance.now();
-  clockT = setInterval(() => { if (!won) $('clock').textContent = clock(Math.floor((performance.now() - t0) / 1000)); }, 250);
+  STDG.live(0);
+  clockT = setInterval(() => { if (!won) { const s = Math.floor((performance.now() - t0) / 1000); $('clock').textContent = clock(s); STDG.live(s); } }, 250);
 }
 function stopClock() { clearInterval(clockT); clockT = 0; }
 function pushHist() { hist.push(place.slice()); if (hist.length > 300) hist.shift(); }
@@ -552,7 +561,7 @@ function pick(w) {
   if (won || !MB.remaining(B, place).includes(w)) return;
   startClock(); sel = sel === w ? 0 : w;
   if (hintMark && (hintMark.kind !== 'place' || hintMark.w !== sel)) hintMark = null;
-  STDG.fx.tap(); refresh();
+  talk = -1; STDG.fx.tap(); refresh();
   if (!hintMark) say(sel ? J(w, '을', '를') + ' 골랐다. 빈 고리를 누르면 건다.' : '고른 추를 내려놓았다.', 'say');
 }
 function hang(j, w, from) {   // from: 고리 번호(끌어 옮김) 또는 -1
@@ -577,7 +586,7 @@ function tapHook(j) {
 }
 // 두고 나서: 새로 수평이 된 막대는 축하, 새로 다 찼는데 기운 막대는 까닭
 function after(note) {
-  hintMark = null;
+  hintMark = null; talk = -1;
   const st = MB.rodStates(B, place), lvNew = [], tiltNew = [];
   st.forEach((s, i) => { const k = s.full ? (s.level ? 1 : 2) : 0; if (k !== rs[i]) { if (k === 1) lvNew.push(i); if (k === 2) tiltNew.push(i); } rs[i] = k; });
   refresh();
@@ -586,11 +595,16 @@ function after(note) {
     const e = els.rods[i].bdg; e.classList.remove('pop'); void e.getBoundingClientRect(); e.classList.add('pop');
     setTimeout(() => { STDG.fx.pop(null); STDG.fx.float(screenAt(B.rods[i]), '✓ 수평', { small: true }); }, n * 140);
   });
-  if (tiltNew.length) { const i = tiltNew[tiltNew.length - 1]; STDG.fx.bad(null); return say(MB.tiltText(st[i]), 'bad'); }
+  if (tiltNew.length) { STDG.fx.bad(null); return sayTilt(st, tiltNew[tiltNew.length - 1]); }
   const left = MB.remaining(B, place).length;
-  if (!left) return say('다 걸었지만 기운 막대가 있다. 기운 쪽이 무겁다.', 'bad');
+  if (!left) { const t = st.map((s, i) => s.full && !s.level ? i : -1).filter(i => i >= 0); if (t.length) return sayTilt(st, t[t.length - 1]); return say('다 걸었지만 기운 막대가 있다. 기운 쪽이 무겁다.', 'bad'); }
   if (lvNew.length) return say((note ? note + ' ' : '') + (lvNew.length > 1 ? '막대 ' + lvNew.length + '개가 수평이 됐다.' : rodName(lvNew[0]) + '가 수평이 됐다.') + ' 남은 추 ' + left + '개.', 'good');
   say(note || '남은 추 ' + left + '개.', note ? 'say' : '');
+}
+// 기운 까닭: 어느 막대인지 이름을 붙이고 그 막대를 진하게 그린다 (기운 막대가 여럿이어도 헷갈리지 않게)
+function sayTilt(st, i) {
+  talk = i; els.rods.forEach((e, k) => e.bar.classList.toggle('talk', k === i));
+  say(MB.tiltText(st[i]).replace(/^이 막대는/, B.rods.length > 1 ? rodName(i) + '는' : '이 막대는'), 'bad');
 }
 function screenAt(r) {   // 막대 받침점의 화면 자리 (떠오르는 글)
   const i = B.rods.indexOf(r), bb = svg.getBoundingClientRect(); let fx = OX, fy = MB.ROOT_Y;
@@ -602,11 +616,11 @@ function undo() {
   const prev = place; place = hist.pop(); sel = 0;
   place.forEach((w, j) => { if (w !== prev[j]) nudge(j, w - prev[j]); });
   rs = MB.rodStates(B, place).map(s => s.full ? (s.level ? 1 : 2) : 0);
-  hintMark = null; STDG.fx.back(); refresh(); say('되돌렸다. 남은 추 ' + MB.remaining(B, place).length + '개.');
+  hintMark = null; talk = -1; STDG.fx.back(); refresh(); say('되돌렸다. 남은 추 ' + MB.remaining(B, place).length + '개.');
 }
 function again() {
   if (won || !place.some(Boolean)) return;
-  pushHist(); place.forEach((w, j) => { if (w) nudge(j, -w); }); place = place.map(() => 0); sel = 0; hintMark = null; rs = rs.map(() => 0);
+  pushHist(); place.forEach((w, j) => { if (w) nudge(j, -w); }); place = place.map(() => 0); sel = 0; hintMark = null; talk = -1; rs = rs.map(() => 0);
   STDG.fx.back(); refresh(); say('모두 내렸다. 처음부터 다시 건다.', 'say');
 }
 function hint() {
@@ -614,14 +628,14 @@ function hint() {
   startClock();
   const h = MB.hint(B, place); if (h.kind === 'done') return;
   hints++;
-  hintMark = { hook: h.hook, kind: h.kind, w: h.weight, rod: h.rod };
+  hintMark = { hook: h.hook, kind: h.kind, w: h.weight, rod: h.rod }; talk = -1;
   sel = h.kind === 'place' ? h.weight : 0;
   STDG.fx.tap(); refresh(); say(h.text, h.kind === 'remove' ? 'bad' : 'say'); STDG.fx.flash(msgEl);
 }
 
 // ---------- 끝 ----------
 function win() {
-  won = true; sel = 0; hintMark = null; stopClock();
+  won = true; sel = 0; hintMark = null; talk = -1; stopClock(); STDG.progress(1);
   const secs = Math.max(1, Math.round((performance.now() - (t0 || born)) / 1000)), n = B.hooks.length, me = B;
   $('clock').textContent = clock(secs);
   refresh(); chime();
@@ -631,7 +645,7 @@ function win() {
     if (B !== me) return;
     solvedN++; store.set('solved', solvedN);
     const bk = 'best:' + n, old = store.get(bk, 0); if (!old || secs < old) store.set(bk, secs);
-    STDG.finish({ win: true, score: secs, dir: 'low', unit: '초' });
+    STDG.finish({ win: true, score: secs, dir: 'low', unit: '초', help: hints });
     showBest();
     const nx = MB.levelOf(solvedN), nn = MB.LEVELS[nx].map(x => x + 1), more = nx !== lv && Math.min(...nn) > n;
     const up = more ? '\n다음 판부터 추가 ' + (nn.length > 1 && Math.max(...nn) > Math.min(...nn) ? Math.min(...nn) + '~' + Math.max(...nn) : nn[0]) + '개다.' : '';

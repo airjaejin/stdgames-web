@@ -42,6 +42,7 @@
   .win.none { border-style: dashed; color: var(--muted); }
   .win .mini { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1px; } .win .mini svg.ic { width: 17px; height: 17px; }
   .sel::after { content: ''; position: absolute; inset: -2px; border: 3px solid var(--accent); border-radius: 9px; pointer-events: none; } .roof.sel::after { inset: 1px 0 -1px; }
+  .win.sel { border-style: solid; border-color: var(--accent); } .win.sel::after { inset: 0; border-width: 2px; border-radius: 5px; } /* 창 칸은 넘친 것을 자르므로 테두리를 안쪽에 그린다 */
   .tip { background: var(--mark) !important; } .roof.tip svg path.rf { stroke: var(--warn); stroke-width: 5; }
   .num { text-align: center; font-size: 13px; font-weight: 700; line-height: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }
   .won .win { background: var(--lit); } .won .house { animation: hop .25s ease-out both; }
@@ -49,7 +50,8 @@
   /* 단서 */
   .clues { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin: 7px 0; overflow: hidden; display: flex; flex-direction: column; }
   .chead { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); padding: 0 4px 0 10px; min-height: 30px; border-bottom: 1px solid var(--line); }
-  .chead label { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; min-height: 44px; cursor: pointer; }
+  #chead { flex: 1; min-width: 0; line-height: 1.3; word-break: keep-all; } #chead.bad { color: var(--bad); font-weight: 700; } #chead.good { color: var(--good); font-weight: 700; }
+  .chead label { flex: none; position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; min-height: 44px; cursor: pointer; }
   .chead input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   .chead .box { width: 18px; height: 18px; border: 2px solid var(--muted); border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; line-height: 1; color: transparent; }
   .chead input:checked + .box { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
@@ -78,7 +80,7 @@
   .hinting .pick { display: none; } .hinting .say { display: flex; }
   .acts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; } .acts .btn { padding: 0 4px; }
   .toast { bottom: 200px; width: max-content; max-width: 92vw; text-align: center; }
-  @media (max-height: 740px) { .topbar { padding: 3px 12px; } .rule { display: none; } .win { height: 42px; } .win svg.ic { width: 23px; height: 23px; } .clues { margin: 5px 0; } .acts { margin-top: 6px; } .list li { padding-top: 3px; padding-bottom: 3px; } .street { padding-top: 4px; padding-bottom: 2px; } }
+  @media (max-height: 740px) { .topbar { padding: 3px 12px; } .wrap > .rule { display: none; } .win { height: 42px; } .win svg.ic { width: 23px; height: 23px; } .clues { margin: 5px 0; } .acts { margin-top: 6px; } .list li { padding-top: 3px; padding-bottom: 3px; } .street { padding-top: 4px; padding-bottom: 2px; } }
   @media (max-width: 300px) { .bar { flex-wrap: wrap; } .bar .seg { display: flex; flex-wrap: wrap; max-width: 100%; } .bar .seg button { flex: 1 1 auto; } .phead { white-space: normal; flex-wrap: wrap; gap: 0 6px; } .phead span { min-width: 0; word-break: keep-all; } .chead { flex-wrap: wrap; } }
   @media (prefers-reduced-motion: reduce) { .won .house { animation: none; } .win { transition: none; } }
 </style>
@@ -96,7 +98,7 @@
     <div class="clock"><b id="time">0:00</b><span id="best"></span></div>
   </div>
   <div class="street board" id="street"></div><!-- board: 대표 이미지(tools/thumbs.mjs)가 동네를 판으로 찍는다 -->
-  <div class="clues"><div class="chead"><span id="chead">단서: 누르면 줄이 그어진다</span><label><input type="checkbox" id="live"><span class="box" aria-hidden="true">✓</span>바로 알려주기</label></div><ol class="list" id="list"></ol></div>
+  <div class="clues"><div class="chead"><span id="chead" role="status">단서: 누르면 줄이 그어진다</span><label><input type="checkbox" id="live"><span class="box" aria-hidden="true">✓</span>바로 알려주기</label></div><ol class="list" id="list"></ol></div>
   <div class="pick" id="pick"><div class="phead"><b id="ptitle"></b><span id="pleft">그림은 놓기, ✕는 ‘아니다’ 표시</span></div><div class="opts" id="opts"></div></div>
   <div class="say" id="say" role="status"><p id="sayP"></p><div class="two"><button class="btn" id="sayX">그만 보기</button><button class="btn" id="sayNo">닫기</button><button class="btn primary" id="sayGo"></button></div></div>
   <div class="acts" id="acts"><button class="btn" id="undoBtn">되돌리기</button><button class="btn" id="checkBtn">검사</button><button class="btn" id="hintBtn">힌트</button></div>
@@ -502,10 +504,14 @@ function ahead() {
 }
 function start(saved) {
   if (saved) { P = HC.make(lvOf(mode), saved.seed, null, 400); put = saved.put; no = saved.no; used = new Set(saved.used); hints = saved.hints; sec = saved.sec; }
-  else { P = (mode !== 'daily' && ready[mode]) || build(mode); ready[mode] = null; put = new Array(N()).fill(-1); no = new Array(N()).fill(0); used = new Set(); hints = 0; sec = 0; STDG.start(); }
-  undo = []; bad = new Set(); won = false; walk = null; sel = firstEmpty(); hideHint(); $('street').classList.remove('won');
+  else { P = (mode !== 'daily' && ready[mode]) || build(mode); ready[mode] = null; put = new Array(N()).fill(-1); no = new Array(N()).fill(0); used = new Set(); hints = 0; sec = 0; }
+  rival(); if (saved) STDG.live(sec); else STDG.start();
+  undo = []; bad = new Set(); note = null; won = false; walk = null; sel = firstEmpty(); hideHint(); $('street').classList.remove('won');
   store.set('mode', mode); bar(); draw(); drawList(); fit(); $('list').scrollTop = 0; save(); ahead();
 }
+// 맞수 [제안값]: 풀이 걸음 수(30판씩 재어 쉬움 평균 11, 보통 23, 어려움 36걸음)에 걸음당 초를 곱했다 (여우 6~10초, 토끼 11~20초, 거북 27~40초)
+const RIVAL = { easy: [300, 120, 60], normal: [720, 330, 160], hard: [1440, 720, 360] };
+function rival() { const k = lvOf(mode); STDG.goal(RIVAL[k], { dir: 'low', unit: '초', key: k }); }
 const firstEmpty = () => { const w = P.cats.indexOf('who') * P.n; for (let h = 0; h < P.n; h++) if (put[w + h] < 0) return w + h; const k = put.indexOf(-1); return k < 0 ? w : k; };
 function save() { store.set('cur', won ? null : { m: mode, day: today(), seed: P.seed, put, no, used: [...used], hints, sec }); }
 const clock = s => `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`;
@@ -536,14 +542,22 @@ function draw() {
     return `<div class="opt${here ? ' here' : ''}${x && !here ? ' x' : ''}${at >= 0 && !here ? ' else' : ''}"><button class="go" data-i="${i}" aria-label="${word(it)} 놓기">${icon(it)}${word(it)}${at >= 0 && !here ? `<small>${at + 1}번</small>` : ''}</button><button class="no" data-x="${i}" aria-label="${word(it)} 아니다 표시" aria-pressed="${!!x}">✕</button></div>`;
   }).join('');
   $('undoBtn').disabled = !undo.length || won; $('checkBtn').disabled = won; $('hintBtn').disabled = won;
+  STDG.progress(won ? 1 : 1 - empty / put.length);
 }
-function drawList() { const on = curHint ? curHint.clue : []; $('list').innerHTML = P.clues.map((c, i) => `<li data-c="${i}" class="${bad.has(i) ? 'bad' : ''}${used.has(i) ? ' used' : ''}${on.includes(i) ? ' on' : ''}"><i>${i + 1}</i><span>${c.s}</span></li>`).join(''); if (on.length) { const e = $('list').children[on[0]]; $('list').scrollTop = Math.max(0, e.offsetTop - $('list').offsetTop - 40); } }
+function drawList() { const on = curHint ? curHint.clue : []; $('list').innerHTML = P.clues.map((c, i) => `<li data-c="${i}" class="${bad.has(i) ? 'bad' : ''}${used.has(i) ? ' used' : ''}${on.includes(i) ? ' on' : ''}"><i>${i + 1}</i><span>${c.s}</span></li>`).join(''); if (on.length) { const e = $('list').children[on[0]]; $('list').scrollTop = Math.max(0, e.offsetTop - $('list').offsetTop - 40); } head(); }
+// 단서 머리줄: 어긋난 단서가 있으면 그 번호를, 검사에서 걸린 것이 없으면 그 말을, 아니면 안내를 보인다 (알림 글이 단서를 가리지 않게)
+let note = null, scrolls = false;
+function head() {
+  const h = $('chead'), b = won ? [] : [...bad].sort((x, y) => x - y);
+  h.className = b.length ? 'bad' : note ? 'good' : '';
+  h.textContent = b.length ? `✗ ${put.includes(-1) ? '' : '다 채웠지만 '}어긋난 단서: ${b.map(i => i + 1).join(', ')}번` : note || (scrolls ? `단서 ${P.clues.length}개: 밀어서 더 보기` : '단서: 누르면 줄이 그어진다');
+}
 // 단서 칸은 남는 높이를 쓴다
 function fit() {
   const l = $('list'); l.style.maxHeight = 'none'; const all = l.scrollHeight, box = document.body.classList.contains('hinting') ? $('say') : $('pick');
   const room = innerHeight - l.getBoundingClientRect().top - scrollY - box.offsetHeight - $('acts').offsetHeight - (innerHeight <= 740 ? 18 : 26);
-  l.style.maxHeight = Math.max(120, Math.min(all, room)) + 'px';
-  $('chead').textContent = all > room + 4 ? `단서 ${P.clues.length}개: 밀어서 더 보기` : '단서: 누르면 줄이 그어진다';
+  l.style.maxHeight = Math.max(96, Math.min(all, room)) + 'px';
+  scrolls = all > room + 4; head();
 }
 
 /* ---------- 손맛 ---------- */
@@ -574,17 +588,17 @@ function place(s, i) {
 }
 function cross(s, i) { keep(); no[s] ^= 1 << i; if (no[s] >> i & 1 && put[s] === i) put[s] = -1; changed(); }
 function changed() {
-  const before = undo.length ? undo[undo.length - 1][0] : put, beforeBad = bad;
+  const before = undo.length ? undo[undo.length - 1][0] : put, beforeBad = bad; note = null;
   bad = new Set(live ? HC.broken(P, put) : []); hideHint(); draw(); drawList(); save();
   if (put.includes(-1)) return moveFx(before, beforeBad); const b = HC.broken(P, put);
-  if (!b.length) return win(); bad = new Set(b); drawList(); showBad(); STDG.toast('다 채웠지만 맞지 않는 단서가 있다');
+  if (!b.length) return win(); bad = new Set(b); drawList(); showBad();
   // 다 채웠는데 어긋난다: 빨간 단서를 흔든다 (단서 칸은 넘친 것을 자르므로 흔들어도 옆으로 밀리지 않는다)
   STDG.fx.bad(null); b.forEach(i => STDG.fx.anim($('list').children[i], 'stdg-shake'));
 }
 function showBad() { const e = $('list').querySelector('.bad'); if (e) $('list').scrollTop = Math.max(0, e.offsetTop - $('list').offsetTop - 30); }
 function check() {
   if (won) return; if (put.every(v => v < 0)) return STDG.toast('먼저 칸을 골라 놓아 보자');
-  bad = new Set(HC.broken(P, put)); drawList(); showBad(); STDG.toast(bad.size ? `빨간 단서 ${bad.size}개가 지금 놓은 것과 어긋난다` : '지금까지 어긋나는 단서는 없다');
+  bad = new Set(HC.broken(P, put)); note = bad.size ? null : '✓ 지금까지 어긋나는 단서는 없다'; drawList(); showBad();
   if (bad.size) { STDG.fx.bad($('checkBtn')); bad.forEach(i => STDG.fx.anim($('list').children[i], 'stdg-shake')); } else STDG.fx.good($('checkBtn'));
 }
 function hint() {
@@ -620,7 +634,7 @@ function showWalk() {
   $('sayNo').textContent = w ? '이전' : '풀이 보기'; $('sayNo').disabled = !!w && !walk.k; $('sayGo').textContent = w ? '다음' : mode === 'daily' ? '보통 하러 가기' : '다음 문제'; fit(); draw(); drawList();
 }
 function win() {
-  won = true; const b = store.get('best', {}), k = lvOf(mode); let rec = false; STDG.finish({ win: true, score: sec, dir: 'low', unit: '초' });
+  won = true; const b = store.get('best', {}), k = lvOf(mode); let rec = false; STDG.finish({ win: true, score: sec, dir: 'low', unit: '초', help: hints });
   if (!hints && (!b[k] || sec < b[k])) { b[k] = sec; rec = true; store.set('best', b); } if (mode === 'daily') store.set('daily', today());
   save(); draw(); bar(); $('street').classList.add('won');
   const line = P.items.filter(it => it.c === 'who').map(it => [P.sol[P.cats.indexOf('who') * P.n + it.i], it]).sort((x, y) => x[0] - y[0]).map(([h, it]) => `${h + 1}번 ${it.w}`).join(', ');
@@ -632,7 +646,7 @@ $('street').addEventListener('click', e => { const b = e.target.closest('.slot')
 $('opts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || won) return; if (b.dataset.i !== undefined) place(sel, +b.dataset.i); else cross(sel, +b.dataset.x); });
 $('list').addEventListener('click', e => { const l = e.target.closest('li'); if (!l) return; const i = +l.dataset.c; if (used.has(i)) used.delete(i); else used.add(i); l.classList.toggle('used', used.has(i)); save(); STDG.fx.tap(); });
 $('undoBtn').onclick = () => {
-  if (!undo.length || won) return; const before = put; [put, no] = undo.pop(); bad = new Set(live ? HC.broken(P, put) : []); hideHint(); draw(); drawList(); save();
+  if (!undo.length || won) return; const before = put; [put, no] = undo.pop(); note = null; bad = new Set(live ? HC.broken(P, put) : []); hideHint(); draw(); drawList(); save();
   // 되돌리기: 누름 소리와 되돌아간 칸만 살짝 튄다
   STDG.fx.tap(); put.forEach((v, s) => { if (v !== before[s]) STDG.fx.anim(slotEl(s), 'stdg-bump'); });
 };
@@ -641,7 +655,7 @@ $('sayGo').onclick = () => { if (!won) return applyHint(); if (walk.k < walk.s.l
 $('sayX').onclick = () => { walk.k = walk.s.length; showWalk(); };
 $('live').checked = live; $('live').onchange = e => { live = e.target.checked; store.set('live', live); bad = new Set(live ? HC.broken(P, put) : []); drawList(); };
 $('lvSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.l === mode) return; mode = b.dataset.l; start(); });
-$('newBtn').onclick = () => { if (mode === 'daily') { put.fill(-1); no.fill(0); used.clear(); undo = []; bad.clear(); won = false; walk = null; sec = 0; hints = 0; sel = firstEmpty(); $('street').classList.remove('won'); hideHint(); STDG.start(); draw(); drawList(); bar(); STDG.toast('오늘 문제를 처음부터 다시 푼다'); } else start(); };
+$('newBtn').onclick = () => { if (mode === 'daily') { put.fill(-1); no.fill(0); used.clear(); undo = []; bad.clear(); note = null; won = false; walk = null; sec = 0; hints = 0; sel = firstEmpty(); $('street').classList.remove('won'); hideHint(); rival(); STDG.start(); draw(); drawList(); bar(); STDG.toast('오늘 문제를 처음부터 다시 푼다'); } else start(); };
 document.addEventListener('keydown', e => {
   if (document.querySelector('.overlay.show') || e.target.tagName === 'INPUT') return;
   if (won) { if (walk && walk.k < walk.s.length) { if (e.key === 'ArrowRight') $('sayGo').click(); else if (e.key === 'ArrowLeft' && walk.k) $('sayNo').click(); } return; }
@@ -654,7 +668,7 @@ document.addEventListener('keydown', e => {
   if (k === 'h') hint(); else if (k === 'enter' && e.target.tagName !== 'BUTTON') { if (curHint) applyHint(); else check(); }
 });
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail) b.blur(); });
-setInterval(() => { if (won || document.hidden || document.querySelector('.overlay.show')) return; sec++; $('time').textContent = clock(sec); if (++tick % 5 === 0) save(); }, 1000);
+setInterval(() => { if (won || document.hidden || document.querySelector('.overlay.show')) return; sec++; $('time').textContent = clock(sec); STDG.live(sec); if (++tick % 5 === 0) save(); }, 1000);
 let wait; addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(fit, 60); });
 const cur = store.get('cur', null); if (cur && cur.m === mode && (mode !== 'daily' || cur.day === today())) start(cur); else start();
 </script>

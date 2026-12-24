@@ -26,7 +26,7 @@
   .toprow .seg button { padding: 6px 12px; }
   .mini { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0 6px; min-width: 58px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
-  .mini b { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .mini b { font-size: 17px; font-variant-numeric: tabular-nums; }
   .mini span { font-size: 13px; color: var(--muted); }
   .tray { display: flex; justify-content: center; gap: 4px; margin: 6px 0 0; }
   .chip {
@@ -50,6 +50,7 @@
   .clues li.fail { color: var(--bad); font-weight: 600; }
   .clues li.fail::before { content: '✗ '; }
   .clues li.hint { background: color-mix(in srgb, var(--warn) 22%, transparent); }
+  .clues li b.who { font-weight: 700; padding: 0 3px; border-radius: 5px; box-shadow: 0 0 0 1.5px var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
   .clues .fixed { margin: 4px 0 4px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 6px; }
   .controls { margin: 6px 0 8px; gap: 6px; }
   .controls .btn { padding: 0 12px; }
@@ -430,13 +431,16 @@ function start(p) {
   pz = p;
   pl = new Array(pz.n).fill(-1); xs = new Set(); sel = 0; xMode = false; history = []; done = false;
   usedClues = new Set(); failMarks = null; hintClue = -1; hints = 0;
-  STDG.start(); setHead('');
+  // 맞수 [제안값]: 단서 수(5×5 평균 5.9개, 6×6 평균 7.3개) × 단서 하나를 읽고 따지는 초 + 사람 수 × 놓는 초
+  STDG.goal(pz.n === 6 ? [720, 360, 160] : [480, 240, 100], { dir: 'low', unit: '초', key: 'S' + pz.n });
+  STDG.start(); STDG.progress(0);
+  setHead(STDG.stats().finishes ? '' : '이름표를 고르고 판의 칸을 누르면 그 사람이 놓인다.', true); // 첫 판에만 길잡이 한 줄
   showBest();
   t0 = Date.now(); clearInterval(timerId); timerId = setInterval(tick, 500); tick();
   resize(); renderAll();
 }
 function elapsed() { return Math.floor((Date.now() - t0) / 1000); }
-function tick() { if (!done) $('time').textContent = fmt(elapsed()); }
+function tick() { if (!done) { const s = elapsed(); $('time').textContent = fmt(s); STDG.live(s); } }
 
 function resize() {
   // 판 크기: 폭, 그리고 판·이름표·단서·단추가 한 화면에 들도록 남은 높이에서 단서 줄 자리를 뺀 값
@@ -541,18 +545,27 @@ function draw() {
     ctx.beginPath(); ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d); ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d); ctx.stroke();
   }
   // 사람
-  const bad = conflicts();
+  const bad = conflicts(), mark = [];
   pl.forEach((v, i) => {
     if (v < 0) return;
     const x = (v % n + 0.5) * s, y = (((v / n) | 0) + 0.5) * s;
     ctx.fillStyle = personColor(i);
     ctx.beginPath(); ctx.arc(x, y, s * 0.3, 0, Math.PI * 2); ctx.fill();
-    if (bad.has(i)) { ctx.strokeStyle = colors.bad; ctx.lineWidth = 4; ctx.stroke(); }
+    if (bad.has(i)) { ctx.strokeStyle = colors.bad; ctx.lineWidth = 4; ctx.stroke(); mark.push([x + s * 0.24, y - s * 0.24, '!']); }
     if (i === sel) { ctx.strokeStyle = colors.accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, s * 0.38, 0, Math.PI * 2); ctx.stroke(); }
-    if (done && i === pz.killer) { ctx.strokeStyle = colors.bad; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, s * 0.42, 0, Math.PI * 2); ctx.stroke(); }
+    if (done && i === pz.killer) { ctx.strokeStyle = colors.bad; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, s * 0.42, 0, Math.PI * 2); ctx.stroke(); mark.push([x, y - s * 0.4, '범인']); }
     ctx.fillStyle = personInk(i);
     ctx.font = '700 ' + Math.round(s * 0.24) + 'px system-ui, sans-serif';
     ctx.fillText(pz.names[i].slice(0, i === pz.n - 1 ? 1 : 2), x, y + 1);
+  });
+  // 글 딱지: 겹친 사람의 '!' 와 끝난 뒤의 '범인' (테두리 색만으로 가르지 않는다)
+  ctx.font = '700 13px system-ui, sans-serif';
+  mark.forEach(([x, y, t]) => {
+    const w = Math.max(16, ctx.measureText(t).width + 10), h = 16;
+    y = Math.max(h / 2 - 4, y); x = Math.min(s * n + 4 - w / 2, Math.max(w / 2 - 4, x));
+    ctx.fillStyle = colors.bad; ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x - w / 2, y - h / 2, w, h, 8); else ctx.rect(x - w / 2, y - h / 2, w, h);
+    ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(t, x, y + 1);
   });
 }
 
@@ -577,6 +590,9 @@ function renderClues() {
   pz.clues.forEach((cl, i) => {
     const li = document.createElement('li');
     li.textContent = cl.text;
+    // 고른 사람을 말하는 단서는 그 이름에 테두리를 친다 (다 쓴 단서는 빼고)
+    const who = sel >= 0 && !done ? pz.names[sel] : '';
+    if (who && !usedClues.has(i) && cl.text.includes(who)) li.innerHTML = cl.text.split(who).join('<b class="who">' + who + '</b>');
     if (usedClues.has(i)) li.className = 'used';
     if (failMarks && failMarks[i]) li.className = 'fail';
     if (i === hintClue || (Array.isArray(hintClue) && hintClue.includes(i))) li.classList.add('hint');
@@ -585,7 +601,10 @@ function renderClues() {
   });
 }
 function renderAll() {
-  $('placedN').textContent = pl.filter(v => v >= 0).length + '/' + pz.n;
+  const nPl = pl.filter(v => v >= 0).length;
+  $('placedN').textContent = nPl + '/' + pz.n; STDG.progress(done ? 1 : nPl / pz.n);
+  // 쓸 수 없는 단추는 흐리게
+  $('undoBtn').disabled = done || !history.length; $('clearBtn').disabled = done || (!nPl && !xs.size); $('hintBtn').disabled = $('giveBtn').disabled = done;
   renderTray(); renderClues(); draw();
 }
 
@@ -658,7 +677,7 @@ function checkDone(said) { /* said: 방금 놓은 사람이 겹쳐서 이미 틀
 function finish(win) {
   done = true; clearInterval(timerId); sel = -1;
   const secs = elapsed(); $('time').textContent = fmt(secs);
-  STDG.finish({ win, score: win ? secs : undefined, dir: 'low', unit: '초' });
+  STDG.finish({ win, score: win ? secs : undefined, dir: 'low', unit: '초', help: hints });
   let rec = false;
   if (win) {
     const prev = ls.get(bestKey());
@@ -674,7 +693,7 @@ function finish(win) {
     `범인은 ${killer}. ${room}에서 피해자와 단둘이 있었다.` + (win ? `\n${fmt(secs)} · 힌트 ${hints}번` : '') + (rec ? '\n새 기록!' : ''),
     [{ label: '판 보기' }, { label: '다음 판', primary: true, onClick: newGame }]);
 }
-function setHead(t, strong) { const h = $('clueHead'); h.textContent = t || '단서 (누르면 다 쓴 단서로 흐리게)'; h.classList.toggle('hint', !!strong); }
+function setHead(t, strong) { const h = $('clueHead'); h.textContent = t || '단서 ' + (pz ? pz.clues.length + '개 ' : '') + '(누르면 다 쓴 단서로 흐리게)'; h.classList.toggle('hint', !!t && !!strong); }
 // 힌트. 맞게 놓인 사람은 그대로 두고 남은 자리를 모두 늘어놓은 것(pz.E)에서 따진다
 function hint() {
   if (done || !pz) return;

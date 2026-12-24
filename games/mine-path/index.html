@@ -113,8 +113,12 @@
   .lap.ok { color: var(--ink); }
   .lap.day { width: auto; padding: 0 12px; font-size: 14px; }
   @media (max-width: 300px) { .bar { flex-wrap: wrap; justify-content: center; } .laps { flex-wrap: wrap; justify-content: center; min-width: 0; max-width: 100%; } .lap { width: 32px; } .lap.day { width: auto; } #dayBtn { max-width: 100%; } }
-  #clock { min-width: 64px; }
+  #clock { min-width: 64px; white-space: nowrap; }
+  #clock b { font-size: 17px; font-weight: 700; } #clock small { font-size: 13px; color: var(--muted); }
   #clock.late { color: var(--muted); }
+  .status .over { color: var(--bad); font-weight: 700; }
+  /* 깃발 고르기가 켜져 있으면 판 둘레에 깃발 빛 점선 */
+  .board-area svg.flagging { outline: 2px dashed var(--flag); outline-offset: 2px; border-radius: 8px; }
   .pt { fill: var(--pit); stroke: var(--pitline); stroke-width: 1; } .pt2 { fill: var(--pit2); }
   .ck { stroke: var(--crack); stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .tr { stroke: var(--trail); stroke-opacity: .2; stroke-width: 7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -601,17 +605,23 @@ function newRound() {
   const r = lsGet('rounds', 0), used = lsGet('used', []) || [], ids = MP_DATA.map((l, z) => { // 바퀴를 거듭할수록 어려운 쪽에서 고른다
     const w = Math.min(l.length, 40 + Math.min(r * 5, 70)), lo = Math.min(r * 8, l.length - w); // 처음에는 쉬운 쪽 40판, 차츰 어려운 쪽 절반에서 고른다
     let i = 0; for (let t = 0; t < 30; t++) { i = Math.min(l.length - 1, lo + Math.floor(Math.random() * w)); if (!used.includes(z + '.' + i)) break; } return z + '.' + i + '.' + (Math.random() < .5 ? 0 : 1); });
-  lsSet('used', ids.map(s => s.split('.').slice(0, 2).join('.')).concat(used).slice(0, 400)); T = { t: 'round', ids, i: 0, st: [], tm: [] }; STDG.start(); begin(null);
+  lsSet('used', ids.map(s => s.split('.').slice(0, 2).join('.')).concat(used).slice(0, 400)); T = { t: 'round', ids, i: 0, st: [], tm: [], hn: [] }; STDG.start(); rivals(); begin(null);
 }
+/* 맞수: 다섯 판 한 바퀴는 별 15개 가운데 6 → 10 → 13, 오늘의 길은 한 판이라 별 1 → 2 → 3. 한 바퀴는 판을 건널 때마다 모은 별을 알린다 */
+function rivals() {
+  if (T.t === 'daily') { STDG.goal([1, 2, 3], { dir: 'high', unit: '개', key: 'D' }); STDG.progress(null); return; }
+  STDG.goal([6, 10, 13], { dir: 'high', unit: '개', key: 'R' }); tally();
+}
+function tally() { if (T.t !== 'round') return; const n = T.st.length; if (n) STDG.live(T.st.reduce((a, b) => a + (b || 0), 0)); STDG.progress(n / T.ids.length); }
 function daily() {
-  const day = STDG.todaySeed(), sv = lsGet('day', null); if (T && T.t === 'round') saveNow(); const R = STDG.rng('mine-path ' + day), z = FIVE - 1; T = { t: 'daily', day, ids: [z + '.' + Math.floor(R() * MP_DATA[z].length) + '.' + (R() < .5 ? 0 : 1)], i: 0, st: [], tm: [] };
-  STDG.start(); begin(sv && sv.day === day && sv.cur && sv.cur.id === T.ids[0] ? sv.cur : null); if (dayDone()) STDG.toast('오늘의 길은 이미 건넜다. 다시 걸어도 된다');
+  const day = STDG.todaySeed(), sv = lsGet('day', null); if (T && T.t === 'round') saveNow(); const R = STDG.rng('mine-path ' + day), z = FIVE - 1; T = { t: 'daily', day, ids: [z + '.' + Math.floor(R() * MP_DATA[z].length) + '.' + (R() < .5 ? 0 : 1)], i: 0, st: [], tm: [], hn: [] };
+  STDG.start(); rivals(); begin(sv && sv.day === day && sv.cur && sv.cur.id === T.ids[0] ? sv.cur : null); if (dayDone()) STDG.toast('오늘의 길은 이미 건넜다. 다시 걸어도 된다');
 }
 const dayDone = () => { const d = lsGet('daily', null); return !!d && d.date === STDG.todaySeed(); };
-function backToRound() { const sv = lsGet('round', null); if (sv && sv.ids && sv.ids.length === FIVE && sv.i < FIVE) { T = { t: 'round', ids: sv.ids, i: sv.i, st: sv.st || [], tm: sv.tm || [] }; begin(sv.cur && sv.cur.id === T.ids[T.i] ? sv.cur : null); } else newRound(); }
+function backToRound() { const sv = lsGet('round', null); if (sv && sv.ids && sv.ids.length === FIVE && sv.i < FIVE) { T = { t: 'round', ids: sv.ids, i: sv.i, st: sv.st || [], tm: sv.tm || [], hn: sv.hn || [] }; rivals(); begin(sv.cur && sv.cur.id === T.ids[T.i] ? sv.cur : null); } else newRound(); }
 function saveNow() {
   if (!G) return; const cur = G.done === 1 ? null : { id: G.id, path: G.path, hit: G.hit.join(''), mem: G.mem.join(''), flag: G.flag.join(''), hp: G.hp, fails: G.fails, hints: G.hints, t: elapsed(), lost: G.done === 2 ? G.lost.kind : '' };
-  if (T.t === 'daily') lsSet('day', { day: T.day, cur }); else lsSet('round', { ids: T.ids, i: T.i, st: T.st, tm: T.tm, cur });
+  if (T.t === 'daily') lsSet('day', { day: T.day, cur }); else lsSet('round', { ids: T.ids, i: T.i, st: T.st, tm: T.tm, hn: T.hn, cur });
 }
 
 /* ---------- 한 판 ---------- */
@@ -622,7 +632,7 @@ function begin(sv) {
   saveNow(); sync(); draw(); tips();
 }
 function again() { // 같은 판을 처음 자리에서. 한 번 본 숫자와 지뢰는 남긴다
-  closeHint(); const d = G.d; if (!G.done && G.path.length === 1 && G.hp === HP) return STDG.toast('아직 한 걸음도 안 갔다'); if (G.done === 1) { const t = T; if (t.t === 'daily') { T.st = []; T.tm = []; return begin(null); } return; }
+  closeHint(); const d = G.d; if (!G.done && G.path.length === 1 && G.hp === HP) return STDG.toast('아직 한 걸음도 안 갔다'); if (G.done === 1) { const t = T; if (t.t === 'daily') { T.st = []; T.tm = []; T.hn = []; return begin(null); } return; }
   if (!G.done && G.path.length > 3 && !(performance.now() - again.at < 2500)) { again.at = performance.now(); return STDG.toast('한 번 더 누르면 처음 자리로 돌아간다'); } again.at = 0;
   if (G.done !== 2) G.fails++; G.path.forEach(c => { if (c !== d.s) G.mem[c] = 1; }); G.pos = d.s; G.path = [d.s]; G.gone.fill(0); G.hp = HP; G.done = 0; G.lost = null; look = null; fx = null; saveNow(); sync(); draw(); tips(); STDG.fx.back();
 }
@@ -632,47 +642,46 @@ function step(q) {
   if (G.done || !G.d.g.side[G.pos].includes(q)) return false; if (!hintEl.hidden) closeHint(); look = null;
   if (G.gone[q]) { nudge('무너진 칸이다. 돌아갈 수 없다'); return false; } if (G.hit[q]) { nudge('지뢰가 있는 칸이다'); return false; } if (G.flag[q]) { nudge('깃발을 꽂은 칸이다. 길게 누르면 뽑힌다'); return false; }
   run(true); if (isMine(q)) { boom(q); return false; }
-  const from = G.pos; G.gone[from] = 1; G.pos = q; G.path.push(q); fx = { k: 'hop', from }; buzz(8); if (q === G.d.e) { arrive(); return true; }
+  const from = G.pos; G.gone[from] = 1; G.pos = q; G.path.push(q); fx = { k: 'hop', from }; STDG.fx.buzz('pop'); if (q === G.d.e) { arrive(); return true; }
   G.vis[q] = 1; if (!MP.reach(G.d, q, G.gone, isMine).ok) { lose('way'); return true; } saveNow(); draw(); tips();
   /* 손맛: 한 걸음마다 발밑이 무너지는 소리 (떨림은 위에서 이미 냈다). 출구가 바로 옆이면 판 아래 줄에 알린다 */
   STDG.fx.pop(null, null, { buzz: false }); if (G.d.g.side[q].includes(G.d.e)) { $('tip').textContent = '출구가 바로 옆이다.'; STDG.fx.flash($('tip')); }
   return true;
 }
-function buzz(p) { try { if (STDG.settings.get().buzz && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 떨림이 없는 기기 */ } } /* 사이트의 떨림 설정을 따른다 */
 function nudge(text) { STDG.toast(text, 1500); draw(); STDG.fx.bad(null, null, { buzz: false }); } /* 못 가는 칸: 소리만 (세 번 떨림은 지뢰를 밟았을 때만) */
 function state() { const x0 = G.vis.map((v, c) => v ? 0 : G.hit[c] ? 1 : -1); x0[G.d.e] = 0; return { cons: MINE.consOf(G.d.b, G.vis), x0, p: MP.odds(G.d, G.vis, G.hit) }; }
 function boom(q) {
-  const s = state(), sure = s.p[q] === 1, e = sure ? MP.why(G.d, s.cons, s.x0, q) : null, other = sides().some(c => s.p[c] === 0); G.hit[q] = 1; G.flag[q] = 0; G.hp--; fx = { k: 'bump', to: q }; buzz([30, 40, 30]); STDG.fx.bad($('hearts'), null, { buzz: false }); /* 손맛: 틀림 소리와 함께 하트 줄이 흔들린다 */
+  const s = state(), sure = s.p[q] === 1, e = sure ? MP.why(G.d, s.cons, s.x0, q) : null, other = sides().some(c => s.p[c] === 0); G.hit[q] = 1; G.flag[q] = 0; G.hp--; fx = { k: 'bump', to: q }; STDG.fx.bad($('hearts')); /* 손맛: 틀림 소리와 세 번 떨림, 하트 줄이 흔들린다 */
   if (G.hp <= 0) return lose('hp'); saveNow(); sync(); H = e ? { at: e.at, mines: e.mines, safes: e.safes, cell: -1 } : null; draw();
   card('지뢰였다. ' + (e ? e.text : sure ? '둘레의 숫자를 모두 맞춰 보면 알 수 있던 칸이다.' : other ? '아직 알 수 없던 칸이다. 확실히 안전한 칸은 따로 있다.' : '아직 알 수 없던 칸이다.'), [['닫기', closeHint]].concat(e ? [] : [['확실한 칸 보기', doHint, true]]), G.hp);
 }
 function lose(kind, quiet) { // way: 출구로 가는 길이 끊겼다, hp: 하트가 없다
   run(false); const r = MP.reach(G.d, G.pos, G.gone, isMine); G.done = 2; if (!quiet) G.fails++; G.lost = { kind, cells: r.cells }; closeHint();
   if (kind === 'way') { const s = {}; [G.pos].concat(r.cells).forEach(c => G.d.g.side[c].forEach(q => { if (isMine(q)) s[q] = 1; })); Object.keys(s).forEach(q => { if (!G.hit[q]) G.hit[q] = 2; G.flag[q] = 0; }); }
-  saveNow(); sync(); draw(); if (!quiet) buzz(40); $('tip').textContent = kind === 'hp' ? '지뢰를 세 번 밟았다. 본 숫자와 지뢰는 그대로 남는다.' : r.cells.length ? '남은 길은 붉은 ' + r.cells.length + '칸뿐이라 출구에 닿지 않는다.' : '옆 칸이 모두 막혔다.';
-  if (!quiet && kind === 'way') STDG.fx.bad($('tip'), null, { buzz: false }); /* 길이 끊겼다: 까닭을 적은 줄이 흔들린다 (하트가 다 떨어진 때는 지뢰 반응이 이미 났다) */
+  saveNow(); sync(); draw(); $('tip').textContent = kind === 'hp' ? '지뢰를 세 번 밟았다. 본 숫자와 지뢰는 그대로 남는다.' : r.cells.length ? '남은 길은 붉은 ' + r.cells.length + '칸뿐이라 출구에 닿지 않는다.' : '옆 칸이 모두 막혔다.';
+  if (!quiet && kind === 'way') STDG.fx.bad($('tip')); /* 길이 끊겼다: 까닭을 적은 줄이 흔들린다 (하트가 다 떨어진 때는 지뢰 반응이 이미 났다) */
 }
 function back() { // 하트 하나로 한 걸음 물러선다
   if (!G.lost || G.lost.kind !== 'way' || G.hp < 2 || G.path.length < 2) return; const q = G.path.pop(); G.hp--; G.mem[q] = 1; G.pos = G.path[G.path.length - 1]; G.gone[G.pos] = 0; G.done = 0; G.lost = null; fx = { k: 'hop', from: q, undo: true }; saveNow(); sync(); draw(); $('tip').textContent = '한 걸음 물러섰다. 이번에는 다른 쪽으로 간다.'; STDG.fx.back(); STDG.fx.anim($('hearts'), 'stdg-bump');
 }
 function arrive() {
-  run(false); G.done = 1; G.end = performance.now(); const t = Math.floor(G.t / 1000), s = 1 + (G.hp === HP && !G.fails ? 1 : 0) + (t <= LIMIT && !G.hints ? 1 : 0); G.star = s; T.st[T.i] = s; T.tm[T.i] = t; G.mem.forEach((_, c) => { if (isMine(c)) G.flag[c] = 0; }); const last = T.i === T.ids.length - 1;
-  if (T.t === 'round') { if (last) { lsSet('round', null); lsSet('rounds', lsGet('rounds', 0) + 1); } else lsSet('round', { ids: T.ids, i: T.i + 1, st: T.st, tm: T.tm, cur: null }); } else lsSet('day', { day: T.day, cur: null });
-  sync(); draw(); $('tip').textContent = [s > 0 ? '도착' : '', G.hp === HP && !G.fails ? '한 번에' : '', t <= LIMIT && !G.hints ? '힌트 없이 1분 안에' : ''].filter(Boolean).join(' · '); if (last) finish(); else STDG.fx.good($('laps').querySelector('.lap.now')); /* 손맛: 한 판을 건너면 그 판 칸이 튄다 (마지막 판의 축하는 공통 결과 처리가 한다) */
+  run(false); G.done = 1; G.end = performance.now(); const t = Math.floor(G.t / 1000), s = 1 + (G.hp === HP && !G.fails ? 1 : 0) + (t <= LIMIT && !G.hints ? 1 : 0); G.star = s; T.st[T.i] = s; T.tm[T.i] = t; T.hn[T.i] = G.hints; G.mem.forEach((_, c) => { if (isMine(c)) G.flag[c] = 0; }); const last = T.i === T.ids.length - 1;
+  if (T.t === 'round') { if (last) { lsSet('round', null); lsSet('rounds', lsGet('rounds', 0) + 1); } else lsSet('round', { ids: T.ids, i: T.i + 1, st: T.st, tm: T.tm, hn: T.hn, cur: null }); } else lsSet('day', { day: T.day, cur: null });
+  sync(); draw(); tally(); $('tip').textContent = [s > 0 ? '도착' : '', G.hp === HP && !G.fails ? '한 번에' : '', t <= LIMIT && !G.hints ? '힌트 없이 1분 안에' : ''].filter(Boolean).join(' · '); if (last) finish(); else STDG.fx.good($('laps').querySelector('.lap.now')); /* 손맛: 한 판을 건너면 그 판 칸이 튄다 (마지막 판의 축하는 공통 결과 처리가 한다) */
 }
 function finish() {
-  const n = T.st.reduce((a, b) => a + b, 0), t = T.tm.reduce((a, b) => a + b, 0), me = G; let title, text, full = T.ids.length * 3; const lines = [];
+  const n = T.st.reduce((a, b) => a + b, 0), t = T.tm.reduce((a, b) => a + b, 0), me = G, help = T.ids.every((_, i) => typeof T.hn[i] === 'number') ? T.hn.reduce((a, b) => a + b, 0) : undefined; let title, text, full = T.ids.length * 3; const lines = [];
   if (T.t === 'daily') {
-    if (!dayDone()) { const d = lsGet('daily', null) || { date: '', streak: 0 }, y = new Date(Date.now() - 864e5), p = v => String(v).padStart(2, '0'), ys = y.getFullYear() + '-' + p(y.getMonth() + 1) + '-' + p(y.getDate()), k = d.date === ys ? d.streak + 1 : 1; lsSet('daily', { date: T.day, streak: k }); if (k > 1) lines.push(k + '일째 이어 건넜다'); } title = '오늘의 길을 건넜다'; lines.unshift(fmt(t) + (G.fails ? ' · ' + (G.fails + 1) + '번째에 건넘' : ' · 한 번에 건넘')); STDG.finish({ win: true, score: n, dir: 'high', unit: '개' }); sync();
-  } else { const b = lsGet('best', null), nb = !b || n > b.n || (n === b.n && t < b.t); if (nb) lsSet('best', { n, t }); STDG.best(n, 'high'); STDG.finish({ win: true, score: n, dir: 'high', unit: '개' }); title = '다섯 곳을 모두 건넜다'; lines.push('별 ' + n + '/' + full + ' · ' + fmt(t)); lines.push(b ? nb ? '새 기록이다. 전 기록은 별 ' + b.n + ', ' + fmt(b.t) : '가장 좋은 기록은 별 ' + b.n + ', ' + fmt(b.t) : '첫 기록이다'); }
+    if (!dayDone()) { const d = lsGet('daily', null) || { date: '', streak: 0 }, y = new Date(Date.now() - 864e5), p = v => String(v).padStart(2, '0'), ys = y.getFullYear() + '-' + p(y.getMonth() + 1) + '-' + p(y.getDate()), k = d.date === ys ? d.streak + 1 : 1; lsSet('daily', { date: T.day, streak: k }); if (k > 1) lines.push(k + '일째 이어 건넜다'); } title = '오늘의 길을 건넜다'; lines.unshift(fmt(t) + (G.fails ? ' · ' + (G.fails + 1) + '번째에 건넘' : ' · 한 번에 건넘')); STDG.finish({ win: true, score: n, dir: 'high', unit: '개', help }); sync();
+  } else { const b = lsGet('best', null), nb = !b || n > b.n || (n === b.n && t < b.t); if (nb) lsSet('best', { n, t }); STDG.best(n, 'high'); STDG.finish({ win: true, score: n, dir: 'high', unit: '개', help }); title = '다섯 곳을 모두 건넜다'; lines.push('별 ' + n + '/' + full + ' · ' + fmt(t)); lines.push(b ? nb ? '새 기록이다. 전 기록은 별 ' + b.n + ', ' + fmt(b.t) : '가장 좋은 기록은 별 ' + b.n + ', ' + fmt(b.t) : '첫 기록이다'); }
   text = lines.join('\n'); setTimeout(() => { if (G !== me) return; STDG.overlay(title, text, T.t === 'daily' ? [{ label: '판 보기' }, { label: '다섯 판 걷기', primary: true, onClick: backToRound }] : [{ label: '판 보기' }, { label: '새 판', primary: true, onClick: newRound }]); const c = document.querySelector('.overlay .card'); c.querySelectorAll('.srow0').forEach(x => x.remove()); c.querySelector('h2').insertAdjacentHTML('beforebegin', `<div class="srow0">${T.t === 'daily' ? starsHtml(n) : lapsHtml()}</div>`); }, calm() ? 200 : 800);
 }
 function next() { if (!G || G.done !== 1) return; if (T.i < T.ids.length - 1) { T.i++; begin(null); } else if (T.t === 'daily') backToRound(); else newRound(); }
-function skip() { T.st[T.i] = 0; T.tm[T.i] = LIMIT * 3; if (T.i < T.ids.length - 1) { T.i++; begin(null); } else { G.done = 1; G.star = 0; lsSet('round', null); lsSet('rounds', lsGet('rounds', 0) + 1); sync(); draw(); finish(); } }
+function skip() { T.st[T.i] = 0; T.tm[T.i] = LIMIT * 3; T.hn[T.i] = G.hints; tally(); if (T.i < T.ids.length - 1) { T.i++; begin(null); } else { G.done = 1; G.star = 0; lsSet('round', null); lsSet('rounds', lsGet('rounds', 0) + 1); sync(); draw(); finish(); } }
 
 /* ---------- 힌트 ---------- */
 function doHint() {
-  if (G.done) return; closeHint(); look = null; STDG.fx.tap(); const d = G.d, s = state(), l = sides(), cnt = id => { if (G.lastHint !== id) { G.lastHint = id; G.hints++; } };
+  if (G.done) return; closeHint(); look = null; STDG.fx.tap(); const d = G.d, s = state(), l = sides(), cnt = id => { if (G.lastHint !== id) { G.lastHint = id; G.hints++; clock(); } };
   const g = G.gone.slice(); g[G.pos] = 1; const open = q => q === d.e || MP.reach(d, q, g, z => s.p[z] === 1).ok, sure = l.filter(q => s.p[q] === 0); let q = -1, tail = '', go = true;
   const r = sure.length ? MP.route(d, G.pos, G.gone, G.vis, G.hit, 260) : null; cnt(G.pos + '.' + G.vis.reduce((a, b) => a + b, 0));
   if (r) { q = r[0]; // 길이 이어지는 칸이 여럿이면 까닭이 쉬운 쪽
@@ -694,11 +703,19 @@ function closeHint() { const had = H || !hintEl.hidden; hintEl.hidden = true; H 
 /* ---------- 화면 ---------- */
 function lapsHtml() { return '<div class="laps" style="justify-content:center">' + T.ids.map((_, i) => `<span class="lap ok">${i + 1}${starsHtml(T.st[i] || 0)}</span>`).join('') + '</div>'; }
 function sync() {
-  $('hearts').innerHTML = heartsHtml(G.hp, HP); $('hearts').setAttribute('aria-label', '하트 ' + G.hp + '개'); $('mines').textContent = '지뢰 ' + G.d.b.M + '개'; const day = T.t === 'daily';
+  $('hearts').innerHTML = heartsHtml(G.hp, HP); $('hearts').setAttribute('aria-label', '하트 ' + G.hp + '개'); const day = T.t === 'daily';
   $('laps').innerHTML = day ? `<span class="lap day now">${T.day.slice(5).replace('-', '월 ').replace(/^0/, '').replace(' 0', ' ')}일</span>` : T.ids.map((_, i) => `<span class="lap${i === T.i ? ' now' : ''}${T.st[i] !== undefined ? ' ok' : ''}">${i + 1}${T.st[i] !== undefined ? starsHtml(T.st[i]) : ''}</span>`).join(''); $('laps').setAttribute('aria-label', day ? '오늘의 길' : '다섯 판 가운데 ' + (T.i + 1) + '번째');
   $('dayBtn').textContent = day ? '다섯 판 걷기' : dayDone() ? '오늘의 길 ✓' : '오늘의 길'; document.querySelectorAll('#tool button').forEach(b => { b.classList.toggle('on', b.dataset.k === tool); b.setAttribute('aria-pressed', b.dataset.k === tool); }); clock(); doneUI();
 }
-function clock() { if (!G) return; const s = elapsed() / 1000; $('clock').textContent = fmt(s); $('clock').classList.toggle('late', Math.floor(s) > LIMIT); }
+function clock() { // 힌트 없이 1분 안에 가면 별 하나: 그 별이 살아 있는 동안 목표 시간을 함께 보인다
+  if (!G) return; const s = elapsed() / 1000, over = Math.floor(s) > LIMIT, goal = !G.done && !G.hints && !over, el = $('clock'), t = fmt(s) + (goal ? '/' + fmt(LIMIT) : ''); if (el.dataset.t === t) return; el.dataset.t = t;
+  el.innerHTML = '<b>' + fmt(s) + '</b>' + (goal ? '<small> / ' + fmt(LIMIT) + '</small>' : ''); el.classList.toggle('late', over); el.title = goal ? '힌트 없이 1분 안에 가면 별 하나' : '';
+}
+function mini() { // 판 위 줄의 남은 지뢰, '다시' 단추, 깃발 고르기 표시. 판을 그릴 때마다 맞춘다
+  const M = G.d.b.M, known = G.hit.reduce((a, h, c) => a + (h || G.flag[c] ? 1 : 0), 0), lm = M - known, el = $('mines');
+  el.textContent = G.done === 1 ? '지뢰 ' + M + '개' : lm >= 0 ? '남은 지뢰 ' + lm + '개' : '깃발이 ' + -lm + '개 많다'; el.classList.toggle('over', lm < 0 && G.done !== 1); el.title = '지뢰 ' + M + '개, 찾은 것 ' + known + '개';
+  $('againBtn').disabled = !G.done && G.path.length === 1 && G.hp === HP; bd.classList.toggle('flagging', tool === 'flag' && !G.done);
+}
 function doneUI() {
   const el = $('doneCard'); $('tools').style.display = G.done ? 'none' : ''; el.hidden = !G.done; if (!G.done) return; const btn = (t, fn, main) => { const b = document.createElement('button'); b.className = 'btn' + (main ? ' primary' : ''); b.innerHTML = t; b.onclick = fn; el.appendChild(b); };
   if (G.done === 1) { el.innerHTML = `<div><b>${G.star ? '건넜다' : '넘겼다'}</b><span>${starsHtml(G.star)}</span></div>`; if (T.t === 'daily') btn('다시 걷기', again); btn(T.i < T.ids.length - 1 ? '다음 판' : T.t === 'daily' ? '다섯 판 걷기' : '새 판', next, true); return; }
@@ -708,7 +725,7 @@ const numCol = (v, pit) => `fill:var(--${v ? (pit ? 'p' : 'n') + Math.min(v, 8) 
 function draw() {
   const d = G.d, w = d.b.w, h = d.b.h, room = Math.min(bd.parentElement.clientWidth, 460), top = bd.parentElement.offsetTop, tall = innerHeight - top - (lsGet('steps', 0) < 2 ? 110 : 92), c = Math.max(42, Math.min(70, Math.floor((room - 2) / w), Math.max(44, Math.floor(tall / h)))), W = c * w + 2, Hh = c * h + 2; V = { c, W, Hh };
   bd.setAttribute('viewBox', `-1 -1 ${W} ${Hh}`); bd.setAttribute('width', W); bd.setAttribute('height', Hh); const X = a => (a % w) * c, Y = a => Math.floor(a / w) * c, sc = {}; let s = '', o = ''; if (look !== null && !H) d.g.near[look].forEach(q => { sc[q] = 1; });
-  const can = {}; if (!G.done) sides().forEach(q => { if (!G.flag[q]) can[q] = 1; }); const num = (v, x, y, f, st, cl) => `<text class="nn ${cl || ''}" x="${x}" y="${y + f * .36}" font-size="${f}" style="${st}">${v}</text>`;
+  const can = {}; if (!G.done) sides().forEach(q => { if (!G.flag[q] && (tool !== 'flag' || G.vis[q] || q === d.e)) can[q] = 1; }); mini(); const num = (v, x, y, f, st, cl) => `<text class="nn ${cl || ''}" x="${x}" y="${y + f * .36}" font-size="${f}" style="${st}">${v}</text>`;
   const pts = G.path.map(a => (X(a) + c / 2) + ' ' + (Y(a) + c / 2)).join('L'), region = {}; if (G.done === 2 && G.lost.kind === 'way') G.lost.cells.forEach(q => { region[q] = 1; });
   for (let a = 0; a < G.N; a++) {
     const x = X(a), y = Y(a), cx = x + c / 2, cy = y + c / 2, rc = `x="${x + 1.5}" y="${y + 1.5}" width="${c - 3}" height="${c - 3}"`, me = a === G.pos, gone = G.gone[a], mine = d.b.mine[a], seen = d.sign[a] || G.mem[a];
@@ -754,7 +771,7 @@ let P = null; const dirCell = (dx, dy) => { const w = G.d.b.w, x = G.pos % w + d
 bd.addEventListener('contextmenu', e => e.preventDefault());
 bd.addEventListener('pointerdown', e => {
   if (P) return; e.preventDefault(); try { bd.setPointerCapture(e.pointerId); } catch (err) { /* 이미 떼어진 손가락 */ } const c = cellAt(e); P = { id: e.pointerId, c, x: e.clientX, y: e.clientY, done: false, drag: c === G.pos, t: 0 }; if (e.button === 2) { P.done = true; if (c !== null) flag(c); return; }
-  P.t = setTimeout(() => { if (P && !P.done && !P.moved && P.c !== null && !G.vis[P.c]) { P.done = true; buzz(12); flag(P.c); } }, 380);
+  P.t = setTimeout(() => { if (P && !P.done && !P.moved && P.c !== null && !G.vis[P.c]) { P.done = true; STDG.fx.buzz('pop'); flag(P.c); } }, 380);
 });
 bd.addEventListener('pointermove', e => {
   if (!P || e.pointerId !== P.id || P.done) return; const dx = e.clientX - P.x, dy = e.clientY - P.y, m = Math.max(Math.abs(dx), Math.abs(dy)); if (m > 12 && !P.moved) { P.moved = true; clearTimeout(P.t); } if (tool === 'flag' && !P.drag) return;
@@ -763,7 +780,7 @@ bd.addEventListener('pointermove', e => {
   if (m < Math.max(24, V.c * .5)) return; const q = Math.abs(dx) > Math.abs(dy) ? dirCell(Math.sign(dx), 0) : dirCell(0, Math.sign(dy)); P.done = true; if (q >= 0) step(q); // 다른 곳을 밀면 그쪽으로 한 칸
 });
 const up = ok => e => { if (!P || e.pointerId !== P.id) return; clearTimeout(P.t); const p = P; P = null; if (ok && !p.done && !p.moved) tap(p.c); }; bd.addEventListener('pointerup', up(true)); bd.addEventListener('pointercancel', up(false));
-document.querySelectorAll('#tool button').forEach(b => { b.onclick = () => { tool = b.dataset.k; STDG.fx.tap(); sync(); }; });
+document.querySelectorAll('#tool button').forEach(b => { b.onclick = () => { tool = b.dataset.k; STDG.fx.tap(); sync(); draw(); }; });
 $('hintBtn').onclick = doHint; $('againBtn').onclick = again; $('dayBtn').onclick = () => { if (T.t === 'daily') { saveNow(); backToRound(); } else daily(); };
 $('newBtn').onclick = () => { if (T.t === 'round' && T.i === 0 && G.path.length === 1 && !G.fails) return newRound(); if (T.t === 'round' && G.done === 1 && T.i === FIVE - 1) return newRound(); STDG.overlay('새 다섯 판을 시작할까?', '지금 걷던 판과 모은 별은 사라진다.', [{ label: '그만두기' }, { label: '새로 시작', primary: true, onClick: newRound }]); document.querySelectorAll('.overlay .srow0').forEach(x => x.remove()); };
 addEventListener('keydown', e => {

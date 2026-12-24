@@ -27,6 +27,10 @@
   .hud .stat.next canvas { width: 34px; height: 34px; }
   #cv { border-radius: 16px; box-shadow: var(--shadow); cursor: crosshair; }
   #strip { display: block; margin: 8px auto 0; }
+  #area { position: relative; }
+  /* 화면을 떠났다 돌아오면 멈춘 채로 기다린다. 이어 하기를 눌러야 다시 움직인다 */
+  .resume { position: absolute; inset: 0; margin: auto; width: max-content; min-width: 140px; height: 52px; font-size: 18px; white-space: nowrap; } /* 가운데 두기에 transform 을 쓰지 않는다 (누를 때 .btn:active 의 transform 과 겹친다) */
+  .resume[hidden] { display: none; }
   .hud .snd { min-width: 44px; min-height: 44px; align-self: center; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow); cursor: pointer; font-size: 18px; padding: 0 8px; }
 </style>
 </head>
@@ -44,7 +48,7 @@
     <div class="stat next"><canvas id="nextCv" width="68" height="68" aria-hidden="true"></canvas><span>다음</span></div>
     <button class="snd" id="soundBtn" aria-label="소리 끔">🔇</button>
   </div>
-  <div class="board-area" id="area"><canvas id="cv" role="img" aria-label="행성 합치기 통. 좌우로 겨누고, 손을 떼거나 스페이스를 누르면 떨어진다."></canvas></div>
+  <div class="board-area" id="area"><canvas id="cv" role="img" aria-label="행성 합치기 통. 좌우로 겨누고, 손을 떼거나 스페이스를 누르면 떨어진다."></canvas><button class="btn primary resume" id="resumeBtn" hidden>이어 하기</button></div>
   <canvas id="strip" aria-hidden="true"></canvas>
   <details class="help">
     <summary>하는 법</summary>
@@ -55,6 +59,7 @@
       <li>통 위쪽 점선 위로 천체가 2초 넘게 머물면 끝납니다. 위험하면 선이 빨갛게 깜박입니다.</li>
       <li>점수: 합쳐서 생긴 단계가 높을수록 많이 받습니다.</li>
       <li>키보드: ← → 로 겨누고 스페이스로 떨어뜨립니다.</li>
+      <li>다른 화면으로 갔다 오면 멈춰 있다. '이어 하기'를 누르면 다시 움직인다. 아래 줄에는 이 판에서 만든 천체까지 또렷하게 보인다.</li>
     </ul>
   </details>
 </div>
@@ -405,6 +410,11 @@ function makeStars() {
 /* ---------- 상태 ---------- */
 let world, aimX = PC.W / 2, cur = 0, next = 0, cooldown = 0, over = false, best = null;
 let acc = 0, last = 0, shake = 0, dangerT = 0, started = false, dropRng = Math.random;
+let paused = false;  // 화면을 떠나면 멈춘다 (이어 하기를 눌러야 풀린다)
+let topMade = -1;    // 이 판에서 나온 가장 큰 천체 단계 (아래 단계 줄에 보인다)
+/* 맞수 기록: 물리를 그대로 돌려 봇으로 잰 값 (판 30개씩, 1초에 하나). 아무 데나 떨어뜨리면 중앙 923점 · 아래쪽 25%가 805점,
+   같은 것 위로 떨어뜨리면 중앙 1,501점, 그 봇들의 위쪽 10%가 2,140~2,190점 */
+const RIVALS = [800, 1500, 2200];
 const COOLDOWN = 0.5;
 const fx = []; // 효과 (조각, 고리, 글). 장면마다 새 배열을 만들지 않고 살아 있는 것만 남긴다
 function prune(a, alive) { let k = 0; for (let i = 0; i < a.length; i++) if (alive(a[i])) a[k++] = a[i]; a.length = k; }
@@ -419,9 +429,10 @@ function newGame() {
   world = PC.World();
   dropRng = STDG.rng(STDG.round()); // 떨어뜨릴 천체 차례는 이 판의 씨앗으로 정한다 (같은 씨앗 = 같은 차례)
   cur = randTier(); next = randTier(); cooldown = 0; over = false; fx.length = 0; shake = 0; dangerT = 0; chain = 0; lastMergeT = -9; dangerPeak = 0; dangerTick = -1;
-  started = false; aimX = PC.W / 2;
+  started = false; aimX = PC.W / 2; topMade = -1; setPaused(false);
   best = STDG.stats().best;
-  hud(); drawNext();
+  STDG.goal(RIVALS, { dir: 'high', unit: '점' });
+  hud(); drawNext(); drawStrip();
 }
 function hud() {
   $('score').textContent = world.score;
@@ -436,10 +447,13 @@ function drawStrip() {
   const W = cv.clientWidth, h = 30, d = window.devicePixelRatio || 1;
   strip.style.width = W + 'px'; strip.style.height = h + 'px'; strip.width = W * d; strip.height = h * d;
   sctx.setTransform(d, 0, 0, d, 0, 0); sctx.clearRect(0, 0, W, h);
-  const n = T.length, step = W / n;
+  const n = T.length, step = W / n, ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#888';
+  // 떨어뜨리는 다섯 단계와 이 판에서 만든 단계까지는 또렷하게, 아직 못 만든 단계는 흐리게. 가장 큰 것에는 테를 두른다
   for (let i = 0; i < n; i++) {
-    const r = 4 + i * 1.05;
-    sctx.save(); sctx.translate(step * i + step / 2, h / 2); drawBody(sctx, i, r, 0); sctx.restore();
+    const r = 3.5 + i;
+    sctx.save(); sctx.translate(step * i + step / 2, h / 2); sctx.globalAlpha = i <= Math.max(4, topMade) ? 1 : 0.3; drawBody(sctx, i, r, 0);
+    if (i === topMade) { sctx.globalAlpha = 0.85; sctx.strokeStyle = ink; sctx.lineWidth = 1.5; sctx.beginPath(); sctx.arc(0, 0, r + 2, 0, Math.PI * 2); sctx.stroke(); }
+    sctx.restore();
   }
 }
 
@@ -491,9 +505,14 @@ function toggleSound() {
 
 /* ---------- 떨어뜨리기 ---------- */
 function clampAim(x) { const r = T[cur].r; return Math.max(r + 1, Math.min(PC.W - r - 1, x)); }
+function setPaused(on) {
+  paused = !!on; last = 0; $('resumeBtn').hidden = !paused;
+  if (paused) try { $('resumeBtn').focus({ preventScroll: true }); } catch (e) {}
+}
 function drop() {
-  if (over || cooldown > 0) return;
+  if (over || paused || cooldown > 0) return;
   if (!started) { started = true; STDG.start(); }
+  if (cur > topMade) { topMade = cur; drawStrip(); }
   const x = clampAim(aimX);
   PC.addBody(world, cur, x, PC.DROP_Y, 0, 60, { a: Math.random() * 6.28 });
   unlockAudio(); STDG.fx.tap(); // 누르는 손길 안에서 두 소리 장치(이 게임, 사이트 공통)를 함께 깨운다
@@ -528,8 +547,9 @@ function onEvents() {
     if (e.type === 'vanish') { if (!calm) shake = 8; STDG.toast('블랙홀 둘이 사라졌다! +100'); }
     if (e.type === 'merge' && e.tier >= 7) STDG.toast(T[e.tier].name + ' 탄생!');
     if (big) { STDG.fx.sfx('ok'); STDG.fx.buzz('ok'); } else if (e.tier >= 4) STDG.fx.buzz('pop');
+    if (e.type === 'merge' && e.tier > topMade) { topMade = e.tier; drawStrip(); }
   }
-  if (world.events.length) { hud(); STDG.fx.anim($('score').parentNode, 'stdg-bump'); }
+  if (world.events.length) { hud(); STDG.live(world.score); STDG.fx.anim($('score').parentNode, 'stdg-bump'); }
   world.events.length = 0;
 }
 // 아슬아슬: 넘치기 1초 넘게 위험하다가 살아나면 짧게 알린다. 위험한 동안 0.5초마다 똑딱 소리
@@ -622,6 +642,23 @@ function render(now) {
     }
   }
   ctx.globalAlpha = 1;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // 처음 온 사람: 첫 천체를 떨어뜨리기 전에 하는 법 두 줄
+  if (!started && !over) {
+    ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.font = '600 14px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('좌우로 겨누고', Wp / 2, Hp * .46, Wp - 16); ctx.fillText('손을 떼면 떨어진다', Wp / 2, Hp * .46 + 22, Wp - 16);
+  }
+  // 끝난 판: 위쪽에 결과가 남는다
+  if (over) {
+    ctx.fillStyle = 'rgba(10,12,30,.6)'; ctx.fillRect(0, 0, Wp, dl);
+    ctx.fillStyle = '#fff'; ctx.font = '700 15px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('통이 넘쳤다 · ' + world.score + '점', Wp / 2, dl / 2 + 5, Wp - 16);
+  }
+  if (paused) {
+    ctx.fillStyle = 'rgba(10,12,30,.62)'; ctx.fillRect(0, 0, Wp, Hp);
+    ctx.fillStyle = '#fff'; ctx.font = '700 17px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('잠시 멈췄다', Wp / 2, Hp / 2 - 44, Wp - 16);
+  }
 }
 
 /* ---------- 고리 ---------- */
@@ -631,7 +668,7 @@ function frame(t) {
   if (!last) last = t;
   let el = (t - last) / 1000; last = t;
   if (el > .1) el = .1;
-  if (!over) {
+  if (!over && !paused) {
     acc += el;
     let n = 0;
     while (acc >= DT && n < 5) {
@@ -674,7 +711,7 @@ cv.addEventListener('pointercancel', () => { down = false; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 const keys = {};
 window.addEventListener('keydown', e => {
-  if (e.code === 'Space') { e.preventDefault(); drop(); }
+  if (e.code === 'Space') { e.preventDefault(); if (paused) setPaused(false); else drop(); }
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); keys[e.key] = true; }
 });
 window.addEventListener('keyup', e => { keys[e.key] = false; });
@@ -685,7 +722,10 @@ $('soundBtn').onclick = toggleSound;
 document.querySelector('details.help').addEventListener('click', e => { if (e.target.closest && e.target.closest('.stdg-set')) soundLabel(); });
 window.addEventListener('storage', soundLabel); window.addEventListener('pageshow', soundLabel);
 let rsz; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(layout, 120); });
-document.addEventListener('visibilitychange', () => { last = 0; });
+// 화면을 떠나면 저절로 멈춘다 (떨어뜨린 것이 있고 아직 안 끝난 판만). 돌아오면 '이어 하기'를 눌러야 다시 움직인다
+document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden && started && !over) setPaused(true); });
+$('resumeBtn').onclick = () => { setPaused(false); STDG.fx.tap(); };
+if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'), f = () => drawStrip(); mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }
 
 soundLabel(); makeStars(); layout(); newGame();
 requestAnimationFrame(frame);

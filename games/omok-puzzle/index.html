@@ -456,7 +456,7 @@ if (typeof module !== 'undefined') module.exports = OP;
     $('undoBtn').disabled = !moves.length || busy; $('resetBtn').disabled = !moves.length || busy; $('hintBtn').disabled = !!won || busy;
     $('hintBtn').textContent = hintStep === 1 ? '힌트 더' : '힌트'; $('putBtn').disabled = !(sel >= 0 && canPlay());
     $('undoBtn').classList.toggle('call', !!failed);
-    $('tip').innerHTML = msg; list(); draw();
+    $('tip').innerHTML = msg; list(); draw(); STDG.progress(won ? 1 : node / pz.n);
   }
   function list() {
     var box = $('list'); box.textContent = '';
@@ -473,8 +473,11 @@ if (typeof module !== 'undefined') module.exports = OP;
   function load() {
     gen++;
     if (opt.lv === DAY) pz = OP.daily(STDG.todaySeed()).pz; else pz = OP.parse(OP.LEVELS[opt.lv][opt.i[opt.lv]]);
-    base = OP.board(pz); lsSet('opt', opt); mistakes = 0; hintsUsed = 0; counted = false; STDG.hideOverlay(); STDG.start(); reset(true);
+    base = OP.board(pz); lsSet('opt', opt); mistakes = 0; hintsUsed = 0; counted = false; STDG.hideOverlay(); rival(); STDG.start(); reset(true);
   }
+  /* 맞수: 기록은 모은 별 수다 (110문제 × 별 셋 = 330개). 거북 6개(1단계 두 문제를 별 셋으로), 토끼 90개(1·2단계 서른 문제를 모두 별 셋으로), 여우 300개(거의 모든 문제를 별 셋으로).
+   * 별은 문제를 풀 때만 바뀌므로 판 도중 값(STDG.live)은 알리지 않는다. 진행 띠는 둔 흑 수 / 정해진 수 */
+  function rival() { STDG.goal([6, 90, 300], { dir: 'high', unit: '개' }); }
   function reset(first) {
     gen++; b = base.slice(); node = 0; moves = []; failed = null; won = null; sel = -1; hover = -1; hintStep = 0; hintInfo = null; busy = false;
     var white4 = OP.winCells(b, 2).length;
@@ -508,7 +511,7 @@ if (typeof module !== 'undefined') module.exports = OP;
     if (opt.lv === DAY) { days[STDG.todaySeed()] = (days[STDG.todaySeed()] | 0) | bits; lsSet('daily', days); }
     else { stars[key] = (stars[key] | 0) | bits; lsSet('stars', stars); }
     msg = '<span class="good">풀었다.</span> 흑 ' + pz.n + '수로 다섯을 만들었다.';
-    if (!counted) { counted = true; var tot = 0; for (var k in stars) tot += starText(stars[k]).split('★').length - 1; STDG.finish({ win: true, score: tot, dir: 'high', unit: '개' }); STDG.best(tot, 'high'); }
+    if (!counted) { counted = true; var tot = 0; for (var k in stars) tot += starText(stars[k]).split('★').length - 1; STDG.finish({ win: true, score: tot, dir: 'high', unit: '개', help: hintsUsed }); STDG.best(tot, 'high'); }
     var txt = starText(bits) + '\n' + (mistakes ? '틀린 수 ' + mistakes + '번' : '틀리지 않았다') + ' · ' + (hintsUsed ? '힌트 ' + hintsUsed + '번' : '힌트 없이');
     var btn = [{ label: '다시', onClick: again }];
     if (opt.lv === DAY) { txt += '\n내일 새 문제가 나온다.'; btn.push({ label: '6단계로', primary: true, onClick: function () { opt.lv = L - 1; load(); } }); }
@@ -517,7 +520,7 @@ if (typeof module !== 'undefined') module.exports = OP;
     else btn.push({ label: '오늘의 문제', primary: true, onClick: function () { opt.lv = DAY; load(); } });
     var g = gen; setTimeout(function () { if (g === gen && won) STDG.overlay('풀었다', txt, btn); }, 450);
   }
-  function again() { mistakes = 0; hintsUsed = 0; counted = false; STDG.start(); reset(true); }
+  function again() { mistakes = 0; hintsUsed = 0; counted = false; rival(); STDG.start(); reset(true); }
   function undo() {
     if (!moves.length || busy) return; gen++; STDG.fx.back();
     var last = moves[moves.length - 1];

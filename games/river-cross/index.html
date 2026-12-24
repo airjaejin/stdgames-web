@@ -53,6 +53,8 @@
   .chip.dim { opacity: .55; }
   .msg { text-align: center; min-height: 21px; font-size: 14px; line-height: 1.5; color: var(--muted); margin: 6px 0 0; word-break: keep-all; }
   .msg.hint { color: var(--ink); }
+  .msg.warn { color: var(--bad); font-weight: 600; }
+  .btn.off { opacity: .5; } /* 지금은 건널 수 없다 (눌러도 까닭을 알려 준다) */
   .controls { margin: 8px 0; }
   @media (prefers-reduced-motion: reduce) { .boat { transition: none; } }
   @media (prefers-color-scheme: dark) {
@@ -102,7 +104,7 @@
       <li>건넌 뒤에 어느 기슭에서 탈이 나는 건넘은 막고, 왜 안 되는지 알려 줍니다. 되돌리기는 몇 번이든 됩니다.</li>
       <li>등불 다리 문제는 배 대신 등불을 들고 다리를 건넙니다. 둘이 함께 가면 느린 사람 걸음에 맞추고, 정한 시간을 넘기면 안 됩니다.</li>
       <li>힌트는 지금 상태에서 다음에 누구를 태워 건널지 점선으로 보여 주고, 그러면 몇 번 만에 끝나는지 알려 준다.</li>
-      <li>다 건너면 가장 적은 건넘 수(컴퓨터가 모든 경우를 찾아 구한 값)를 보여 줍니다. 모든 문제는 풀 수 있음을 확인했습니다.</li>
+      <li>‘최소’는 가장 적은 건넘 수다 (컴퓨터가 모든 경우를 찾아 구한 값). 태운 대로는 건널 수 없으면 건너기 단추가 흐려지고 까닭이 아래에 나온다. 모든 문제는 풀 수 있음을 확인했다.</li>
     </ul>
   </details>
 </div>
@@ -266,7 +268,7 @@ function prog() { try { return JSON.parse(localStorage.getItem(PROG_KEY)) || {};
 function setProg(p) { try { localStorage.setItem(PROG_KEY, JSON.stringify(p)); } catch (e) { } }
 function load(i) {
   pi = Math.max(0, Math.min(RC.PUZ.length - 1, i)); P = RC.PUZ[pi];
-  S = RC.start(P); aboard = []; hist = []; done = false; hintSet = null;
+  S = RC.start(P); aboard = []; hist = []; done = false; hintSet = null; hintText = ''; hints = 0;
   sol = RC.solve(P);
   try { localStorage.setItem('stdg:river-cross:last', pi); } catch (e) { }
   $('lvGrid').classList.remove('show');
@@ -279,8 +281,11 @@ function load(i) {
   $('crossBtn').textContent = P.bridge ? '다리 건너기' : '건너기';
   $('timeStat').style.display = P.timeLimit ? '' : 'none';
   STDG.start();
+  /* 맞수: 여우는 가장 적은 건넘 수, 토끼는 최소 + 최소의 절반(올림), 거북은 최소의 두 배 + 2. 문제마다 따로 센다 */
+  const o = sol.crossings; STDG.goal([o * 2 + 2, o + Math.ceil(o / 2), o], { dir: 'low', unit: '번', key: 'L' + (pi + 1) });
   render(); msg(P.bridge ? '사람을 눌러 등불 쪽에 모으고, 다리 건너기를 누른다.' : '사람을 눌러 배에 태우고, 배를 눌러 건넌다.');
 }
+let hints = 0; // 이 판에서 본 힌트 수
 function msg(t, cls) { $('msg').textContent = t; $('msg').className = 'msg' + (cls ? ' ' + cls : ''); }
 function chip(i, where) {
   const c = P.chars[i], el = document.createElement('button');
@@ -308,11 +313,26 @@ function render() {
   $('lv').textContent = (pi + 1) + '/' + RC.PUZ.length;
   $('moves').textContent = hist.length;
   $('time').textContent = P.timeLimit ? S.time + '/' + P.timeLimit : '';
-  $('opt').textContent = p[pi] && sol ? (P.timeLimit ? sol.crossings + '번·' + sol.time + '분' : sol.crossings) : '?';
+  $('opt').textContent = sol ? (P.timeLimit ? sol.crossings + '번·' + sol.time + '분' : sol.crossings) : '?'; /* 가장 적은 건넘 수는 늘 보인다 (맞수 여우가 이 수다) */
+  const here = S.at.filter(v => v === 1).length, all = P.chars.length;
+  $('lab1').textContent = (P.bridge ? '다리 저쪽' : '저쪽 기슭') + (here ? ' · ' + here + '/' + all + ' 도착' : ' (모두 여기로)');
+  STDG.progress(here / all);
+  const tr = trouble(), cb = $('crossBtn'); /* 지금 태운 대로는 못 건너면 건너기 단추가 흐려진다 (눌러도 까닭을 알려 준다) */
+  cb.classList.toggle('off', tr !== null); cb.setAttribute('aria-disabled', tr !== null ? 'true' : 'false'); cb.disabled = done;
   $('undoBtn').disabled = !hist.length;
   $('hintBtn').disabled = done;
   $('prevBtn').disabled = pi === 0; $('nextBtn').disabled = pi === RC.PUZ.length - 1;
   renderGrid();
+}
+// 지금 태운 대로 건널 수 있는가: 되면 null, 아무도 안 탔으면 '', 안 되면 까닭
+function trouble() { if (done) return null; if (!aboard.length) return ''; return RC.cross(P, S, aboard).err || null; }
+// 타고 내릴 때마다 미리 알린다. 힌트를 따라 태우는 중이면 힌트 글을 그대로 둔다
+let hintText = '';
+function preview() {
+  const tr = trouble();
+  if (tr) msg('이대로는 못 건넌다. ' + tr, 'hint');
+  else if (hintSet && hintText) msg(hintText, 'hint');
+  else msg(tr === null && !hist.length ? (P.bridge ? '다리 건너기를 누르면 건넌다.' : '배나 건너기를 누르면 건넌다.') : '');
 }
 function renderGrid() {
   const g = $('lvGrid'), p = prog();
@@ -325,19 +345,20 @@ function renderGrid() {
 /* 손맛: 타고 내릴 때 누름 소리와 함께 탄 사람이 튄다. 못 타면 누른 사람을(배가 꽉 찼으면 배를) 흔든다 */
 function tapChar(i, where, el) {
   if (done) return;
-  if (hintSet && !hintSet.has(i)) { hintSet = null; msg(''); }
-  if (where === 'boat') { aboard = aboard.filter(x => x !== i); STDG.fx.tap(); render(); return; }
+  if (hintSet && !hintSet.has(i)) { hintSet = null; hintText = ''; msg(''); }
+  if (where === 'boat') { aboard = aboard.filter(x => x !== i); STDG.fx.tap(); render(); preview(); return; }
   if (S.at[i] !== S.side) { STDG.toast(P.bridge ? '등불이 반대쪽에 있어요.' : '배가 반대쪽에 있어요.'); STDG.fx.bad(el); return; }
   if (aboard.length >= P.cap) { STDG.toast((P.bridge ? '한 번에 ' : '배에는 ') + P.cap + (P.bridge ? '명까지만 건너요.' : '자리뿐이에요.')); STDG.fx.bad($('boat')); return; }
-  aboard.push(i); render();
+  aboard.push(i); render(); preview();
   STDG.fx.tap(); STDG.fx.anim($('boat').children[aboard.length - 1], 'stdg-bump');
 }
 function cross() {
   if (done) return;
   const r = RC.cross(P, S, aboard);
-  if (r.err) { STDG.toast(r.err); msg(r.err); STDG.fx.bad($('boat')); return; }
+  if (r.err) { STDG.toast(r.err); msg(r.err, 'warn'); STDG.fx.bad($('boat')); return; }
   hist.push({ S, aboard: aboard.slice() });
-  S = r.s; msg(''); hintSet = null;
+  S = r.s; msg(''); hintSet = null; hintText = '';
+  STDG.live(hist.length);
   render();
   STDG.fx.pop($('moves'));
   if (RC.won(P, S)) return win();
@@ -349,10 +370,10 @@ function win() {
   done = true;
   const p = prog(); const first = !p[pi]; p[pi] = Math.min(p[pi] || 999, hist.length); setProg(p);
   STDG.best(Object.keys(p).length, 'high');
-  STDG.finish({ win: true, score: hist.length, dir: 'low', unit: '번' });
+  STDG.finish({ win: true, score: hist.length, dir: 'low', unit: '번', help: hints });
   render();
   const n = hist.length, best = sol.crossings;
-  let t = n + '번 건너서 모두 도착했어요.' + (P.timeLimit ? ' (' + S.time + '분)' : '') + '\n최소 ' + best + '번' + (P.timeLimit ? ', ' + sol.time + '분' : '') + (n === best ? ' — 가장 짧은 길!' : '');
+  let t = n + '번 건너서 모두 도착했어요.' + (P.timeLimit ? ' (' + S.time + '분)' : '') + '\n최소 ' + best + '번' + (P.timeLimit ? ', ' + sol.time + '분' : '') + (n === best ? ' — 가장 짧은 길!' : '') + (hints ? '\n힌트 ' + hints + '번' : '');
   const last = pi === RC.PUZ.length - 1;
   setTimeout(() => STDG.overlay(last ? '모든 문제를 풀었어요!' : '건넜어요!', t, [
     { label: '다음', primary: true, onClick: () => load(last ? 0 : pi + 1) },
@@ -360,15 +381,15 @@ function win() {
 }
 function undo() {
   if (!hist.length) return;
-  const h = hist.pop(); S = h.S; aboard = h.aboard; done = false; hintSet = null; msg(''); render(); STDG.fx.back();
+  const h = hist.pop(); S = h.S; aboard = h.aboard; done = false; hintSet = null; hintText = ''; msg(''); STDG.live(hist.length); render(); STDG.fx.back();
 }
 // 힌트: 지금 상태에서 가장 짧은 풀이의 다음 건넘을 보여 준다
 function nameList(ids) { return ids.map(i => P.chars[i].n).join(', '); }
 function hint() {
-  if (done) return;
+  if (done) return; hints++;
   const r = RC.solve(P, { side: S.side, at: S.at.slice(), time: S.time });
   if (!r || !r.path.length) {
-    hintSet = null; render();
+    hintSet = null; hintText = ''; render();
     msg(P.timeLimit ? '지금부터는 ' + P.timeLimit + '분 안에 끝낼 수 없다. 되돌리기로 돌아간다.' : '여기서는 끝낼 길이 없다. 되돌리기로 돌아간다.', 'hint');
     STDG.fx.bad($('msg')); STDG.fx.anim($('undoBtn'), 'stdg-bump');
     return;
@@ -376,7 +397,7 @@ function hint() {
   const next = r.path[0], off = aboard.filter(i => !next.includes(i));
   hintSet = new Set(next); render();
   const rest = P.timeLimit ? '모두 ' + r.time + '분에 건넌다' : '남은 ' + r.crossings + '번 만에 모두 건넌다';
-  msg((off.length ? nameList(off) + ' 내리고 ' : '') + nameList(next) + ' 태워 건너면 ' + rest + '.', 'hint');
+  hintText = (off.length ? nameList(off) + ' 내리고 ' : '') + nameList(next) + ' 태워 건너면 ' + rest + '.'; msg(hintText, 'hint');
   STDG.fx.tap(); STDG.fx.flash($('msg'));
 }
 $('boat').onclick = cross;

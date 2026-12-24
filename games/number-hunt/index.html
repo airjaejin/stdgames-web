@@ -35,8 +35,9 @@
   .ng.hide button { color: transparent; }
   .cover { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
   .cover[hidden] { display: none; }
-  .next { text-align: center; margin: 0 0 8px; font-size: 15px; color: var(--muted); min-height: 24px; }
-  .next b { color: var(--accent-text); font-size: 18px; display: inline-block; }
+  .next { text-align: center; margin: 0 0 8px; font-size: 15px; color: var(--muted); min-height: 27px; line-height: 27px; } /* 줄 높이를 굳힌다: 글이 바뀌어도 판이 움직이지 않는다 */
+  .next b { color: var(--accent-text); font-size: 18px; display: inline-block; line-height: 1; }
+  .next .of { font-variant-numeric: tabular-nums; }
   /* 손맛: 잘못 누르지 않고 이어 찾은 수. 3부터 '연속 n' 이 다음 숫자 옆에 붙는다 */
   .next .combo { display: inline-block; margin-left: 8px; padding: 0 8px; border: 2px solid var(--accent); border-radius: 999px; color: var(--accent-text); font-weight: 800; font-size: 14px; line-height: 18px; vertical-align: 1px; font-variant-numeric: tabular-nums; }
   @media (max-width: 300px) { .ng { gap: 3px !important; } .ng button { min-width: 0; font-size: 14px !important; border-radius: 6px; } .modes .seg button { padding: 8px 8px; } }
@@ -62,7 +63,7 @@
     <div class="stat"><b id="miss">0</b><span>잘못 누름</span></div>
     <div class="stat"><b id="best">-</b><span>최고(초)</span></div>
   </div>
-  <p class="next" id="next">다음: <b>1</b></p>
+  <p class="next" id="next">시작을 누르면 숫자가 보인다</p>
   <div class="board-area"><div class="boardbox"><div class="ng hide" id="ng"></div><div class="cover" id="cover"><button class="btn primary" id="startBtn">시작</button></div></div></div>
   <details class="help">
     <summary>하는 법</summary>
@@ -103,7 +104,11 @@ const lsGet = k => { try { return localStorage.getItem('stdg:number-hunt:' + k);
 const lsSet = (k, v) => { try { localStorage.setItem('stdg:number-hunt:' + k, v); } catch (e) {} };
 let n = Number(lsGet('size')) || 5; if (![4, 5, 6].includes(n)) n = 5;
 { const cm = Number((STDG.challenge() || {}).mode); if ([4, 5, 6].includes(cm)) n = cm; } // 도전장의 크기가 앞선다 (저장은 하지 않는다)
-let s = null, els = {}, t0 = 0, raf = 0;
+let s = null, els = {}, t0 = 0, raf = 0, shownSec = -1;
+/* 맞수 (초, 적을수록 좋다) [제안값]: 숫자 하나를 찾아 누르는 데 걸리는 초 × 숫자 수.
+   4×4(16개) 거북 1.4초씩 22초 · 토끼 0.95초씩 15초 · 여우 0.6초씩 10초, 5×5(25개) 1.8초씩 45초 · 1.2초씩 30초 · 0.8초씩 20초, 6×6(36개) 2.5초씩 90초 · 1.7초씩 60초 · 1.1초씩 40초 */
+const RIVAL = { 4: [22, 15, 10], 5: [45, 30, 20], 6: [90, 60, 40] };
+const nextHtml = () => '다음: <b>' + s.next + '</b><span class="of"> / ' + s.total + '</span>';
 { const b = STDG.stats().best; if (typeof b === 'number' && b > 300) STDG.best(Math.round(b / 10) / 100, 'low'); } // 예전에 ms로 적은 최고 기록을 초로 바꾼다
 
 function bestOf() { const v = lsGet('best:' + n); return v === null || isNaN(Number(v)) ? null : Number(v); }
@@ -112,6 +117,7 @@ function build(show) {
   cancelAnimationFrame(raf); STDG.hideOverlay();
   // 판(숫자 배치)은 이 판의 씨앗으로 만든다: 같은 씨앗·같은 크기면 같은 판
   const seed = STDG.round(); STDG.setMode(String(n));
+  STDG.goal(RIVAL[n], { dir: 'low', unit: '초' }); STDG.progress(0);
   const arr = NH.layout(n, STDG.rng(seed));
   s = { next: 1, total: n * n, miss: 0, running: false, used: false, streak: 0, maxStreak: 0 };
   ng.style.gridTemplateColumns = 'repeat(' + n + ', minmax(0, 1fr))';
@@ -128,25 +134,27 @@ function build(show) {
   ng.classList.toggle('hide', !show);
   $('cover').hidden = show;
   $('time').textContent = '0.00'; $('miss').textContent = '0';
-  $('next').innerHTML = '다음: <b>1</b>';
+  if (show) $('next').innerHTML = nextHtml(); else $('next').textContent = '시작을 누르면 숫자가 보인다'; // 덮인 판: 무엇을 누를지 한 줄
   showBest();
 }
 function start() {
   // 아직 시작하지 않은 판(덮여 있는 판)이 있으면 그 판을 연다. 이미 한 판이면 새 판
   if (!s || s.used) build(true);
-  else { STDG.hideOverlay(); ng.classList.remove('hide'); $('cover').hidden = true; }
+  else { STDG.hideOverlay(); ng.classList.remove('hide'); $('cover').hidden = true; $('next').innerHTML = nextHtml(); }
   s.used = true;
   STDG.start();
-  s.running = true; t0 = performance.now(); tick();
+  s.running = true; t0 = performance.now(); shownSec = -1; tick();
 }
 function tick() {
   if (!s.running) return;
-  $('time').textContent = ((performance.now() - t0) / 1000).toFixed(2);
+  const el = (performance.now() - t0) / 1000, sec = Math.floor(el);
+  $('time').textContent = el.toFixed(2);
+  if (sec !== shownSec) { shownSec = sec; STDG.live(sec); } // 맞수 줄: 초가 바뀔 때마다
   raf = requestAnimationFrame(tick);
 }
 // 다음 숫자 줄: 다음 숫자가 튀고, 3연속부터 '연속 n' 이 붙는다
 function showNext() {
-  $('next').innerHTML = '다음: <b>' + s.next + '</b>' + (s.streak >= 3 ? '<span class="combo">연속 ' + s.streak + '</span>' : '');
+  $('next').innerHTML = nextHtml() + (s.streak >= 3 ? '<span class="combo">연속 ' + s.streak + '</span>' : '');
   STDG.fx.anim($('next').querySelector('b'), 'stdg-bump');
 }
 function onTap(v) {
@@ -157,6 +165,7 @@ function onTap(v) {
     els[v].classList.add('done');
     // 손맛: 이어 찾을수록 음이 높아진다 (판 위에 글을 띄우면 숫자를 가리므로 소리·진동만, 다섯 개마다 판 위 줄에서 한 번 떠오른다)
     STDG.fx.combo(null, s.streak);
+    STDG.progress((s.next - 1) / s.total);
     if (r === 'finish') finish();
     else {
       showNext();
@@ -167,14 +176,15 @@ function onTap(v) {
     const b = els[v]; b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 220);
     STDG.fx.bad(b);
     $('miss').textContent = s.miss;
-    $('next').innerHTML = '<span style="color:var(--bad)">✗ ' + v + '</span> 아니고, 다음: <b>' + s.next + '</b>';
+    $('next').innerHTML = '<span style="color:var(--bad)">✗ ' + v + '</span> 아니고, ' + nextHtml();
   }
 }
 function finish() {
   s.running = false;
   const ms = Math.round(performance.now() - t0);
   $('time').textContent = (ms / 1000).toFixed(2);
-  $('next').textContent = '끝!';
+  $('next').textContent = '끝 · ' + (ms / 1000).toFixed(2) + '초 · 잘못 누름 ' + s.miss + '번'; // 창을 닫아도 판 위에 결과가 남는다
+  $('cover').hidden = false; // 끝난 판 위에 시작 단추를 다시 둔다 (창을 닫은 뒤 바로 새 판을 열 수 있게)
   const old = bestOf();
   const isBest = old === null || ms < old;
   if (isBest) lsSet('best:' + n, String(ms));

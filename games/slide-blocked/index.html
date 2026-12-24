@@ -192,11 +192,25 @@ let hist = [], hintCell = -1, why = '', hintId = 0, lastGap = -1;
 /* 손맛: glow 는 제자리에 막 들어간 조각의 빛 테두리, nope 는 밀리지 않는 조각의 도리질, bestOk 는 이 판에서 제자리 조각이 가장 많았던 수 */
 let glow = null, nope = null, bestOk = 0, fxRaf = 0;
 const okCount = () => b.reduce((n, v, i) => n + (v > 0 && goal[i] === v ? 1 : 0), 0);
+const tileCount = () => goal.reduce((n, v) => n + (v > 0 ? 1 : 0), 0);
+let hints = 0, firstTime = false; /* 이 판에서 쓴 힌트 수, 아직 한 판도 못 끝낸 사람인가 (첫 수 전에 밀 수 있는 조각을 짚어 준다) */
+/* 맞수 [거북, 토끼, 여우]: 판마다 풀이기가 센 최소 수에서 정한다. 거북 최소×5, 토끼 최소×2, 여우 최소 + 최소의 1/5(올림).
+   숫자 밀기는 처음 하는 사람이 최소의 네댓 배를 쓴다. 최소 수를 아직 세는 중이면 잠깐 비워 두고, 풀이기가 못 센 깊은 판은 섞은 걸음 수(최소가 이보다 클 수 없다)를 대신 쓴다.
+   5×5 는 최소를 세지 않으므로 제자리까지 거리의 합 h(판 40개의 가운데 값 54)로 어림한다: 거북 h×8, 토끼 h×5, 여우 h×3 */
+function rival() {
+  let m;
+  if (opt === 'busy') { STDG.goal(null); return; }
+  if (typeof opt === 'number') m = [opt * 5, opt * 2, opt + Math.ceil(opt / 5)];
+  else if (!SB.MODES[mode].solve) { const h = SB.heur(start, SB.distTable(start, W, H)); m = [h * 8, h * 5, h * 3]; }
+  else { const w = SB.MODES[mode].walk; m = [w * 5, w * 2, w + Math.ceil(w / 5)]; }
+  STDG.goal(m, { dir: 'low', unit: '수', key: mode });
+  if (moves) STDG.live(moves);
+}
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // 힌트: 작은 판은 한 수씩 밀어 본 뒤 남은 최소 수를 풀이기로 센다 (조금씩 나눠 계산)
 function showHint() {
   if (over || anim) return;
-  STDG.fx.tap();
+  STDG.fx.tap(); hints++;
   const my = ++hintId, g = b.indexOf(0), cand = SB.neighbors(W, H, g).filter(n => b[n] > 0);
   const greedy = () => {
     const dist = SB.distTable(b, W, H);
@@ -236,7 +250,7 @@ function jo(n) { return [1, 1, 0, 1, 0, 0, 1, 1, 1, 0][n % 10] ? '을' : '를'; 
 function undo() {
   if (anim || !hist.length) return;
   const h = hist.pop(); b = h.b; moves = h.moves; lastGap = -1; over = false;
-  hintId++; hintCell = -1; why = ''; glow = nope = null; STDG.fx.back(); STDG.hideOverlay(); hud(); draw();
+  hintId++; hintCell = -1; why = ''; glow = nope = null; STDG.fx.back(); STDG.hideOverlay(); STDG.live(moves); hud(); draw();
 }
 
 let gameNo = 0;
@@ -249,7 +263,8 @@ function newGame(same) {
   }
   b = start.slice(); goal = SB.solved(W, H, b.map(v => v < 0));
   moves = 0; over = false; anim = null; hist = []; hintId++; hintCell = -1; why = ''; lastGap = -1; glow = nope = null; bestOk = okCount();
-  STDG.hideOverlay(); STDG.start(); resize(); hud();
+  hints = 0; firstTime = !STDG.stats().finishes;
+  STDG.hideOverlay(); STDG.start(); rival(); resize(); hud();
 }
 function runSolver() {
   const my = ++solveId;
@@ -261,8 +276,8 @@ function runSolver() {
     const ts = performance.now();
     let r = null;
     while (!r && performance.now() - ts < 12) r = s.step(4000);
-    if (r) { opt = r.len !== undefined ? r.len : 'fail'; hud(); return; }
-    if (performance.now() - t0 > 6000) { opt = 'fail'; hud(); return; }
+    if (r) { opt = r.len !== undefined ? r.len : 'fail'; hud(); rival(); return; }
+    if (performance.now() - t0 > 6000) { opt = 'fail'; hud(); rival(); return; }
     setTimeout(slice, 0);
   };
   setTimeout(slice, 0);
@@ -272,29 +287,34 @@ function hud() {
   $('opt').textContent = opt === 'busy' ? '…' : typeof opt === 'number' ? opt + '수' : '-';
   const bb = loadBest()[mode]; $('best').textContent = bb != null ? bb + '수' : '-';
   let p = '';
+  const okN = okCount(), allN = tileCount();
+  STDG.progress(okN / allN);
   if (!over) {
-    if (opt === 'busy') p = '최소 수 계산 중…';
-    else if (typeof opt === 'number') p = '최소 ' + opt + '수로 풀 수 있습니다';
-    else if (opt === 'skip') p = '큰 판은 최소 수를 계산하지 않습니다';
-    else p = '최소 수는 계산하지 못했습니다(너무 깊음)';
-  }
+    p = '제자리 ' + okN + '/' + allN + ' · ';
+    if (firstTime && !moves) p = '빈칸 옆 조각(세모 표시)을 누르면 빈칸으로 밀린다.';
+    else if (opt === 'busy') p += '최소 수를 세는 중…';
+    else if (typeof opt === 'number') p += '최소 ' + opt + '수로 풀 수 있다';
+    else if (opt === 'skip') p += '큰 판은 최소 수를 세지 않는다';
+    else p += '최소 수는 세지 못했다 (너무 깊다)';
+  } else p = '다 맞췄다 · ' + moves + '수' + (typeof opt === 'number' ? ' (최소 ' + opt + '수)' : '');
   if (why && !over) p = why;
   $('phase').textContent = p;
   $('phase').classList.toggle('why', !!why && !over);
   $('undoBtn').disabled = !hist.length;
   $('hintBtn').disabled = over;
+  $('restartBtn').disabled = !moves && !over;
 }
 function tap(i) {
   if (over || anim || i < 0 || i >= b.length) return;
   const run = SB.slideRun(b, W, H, i);
-  if (!run) { if (b[i] > 0) { STDG.toast('빈칸과 같은 줄에서 막히지 않은 조각만 밀립니다'); STDG.fx.bad(); if (!RM) { nope = { i, t0: performance.now() }; fxLoop(); } } return; }
+  if (!run) { if (b[i] > 0) { hintId++; hintCell = -1; why = '빈칸과 같은 줄에서 막히지 않은 조각만 밀린다.'; hud(); draw(); STDG.fx.bad(); if (!RM) { nope = { i, t0: performance.now() }; fxLoop(); } } return; }
   const from = {};
   let gap = b.indexOf(0);
   hist.push({ b: b.slice(), moves }); lastGap = gap;
   hintId++; hintCell = -1; why = '';
   for (const c of run) { from[b[c]] = c; b[gap] = b[c]; b[c] = 0; gap = c; moves++; }
   anim = { t0: performance.now(), from }; nope = null;
-  STDG.fx.tap();
+  STDG.fx.tap(); STDG.live(moves);
   hud(); loop();
 }
 function afterAnim() {
@@ -306,7 +326,7 @@ function afterAnim() {
 }
 function finish() {
   over = true;
-  STDG.finish({ win: true, score: moves, dir: 'low', unit: '수' });
+  STDG.finish({ win: true, score: moves, dir: 'low', unit: '수', help: hints });
   STDG.best(moves, 'low');
   const bb = loadBest(), old = bb[mode], isNew = old == null || moves < old;
   if (isNew) { bb[mode] = moves; saveBest(bb); }
@@ -360,6 +380,18 @@ function draw() {
     ctx.lineWidth = ok ? 3 : 1.5; ctx.strokeStyle = ok ? colors['--good'] : colors['--line']; ctx.stroke();
     ctx.fillStyle = colors['--ink']; ctx.font = '700 ' + Math.round(cell * 0.4) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(String(v), x + cell / 2, y + cell / 2 + 1);
+    /* 제자리에 놓인 조각은 초록 테두리 말고도 모서리의 ✓ 로 알아본다 */
+    if (ok) { ctx.fillStyle = colors['--good']; ctx.font = '700 ' + Math.max(12, Math.round(cell * 0.2)) + 'px system-ui, sans-serif'; ctx.fillText('✓', x + cell * 0.84, y + cell * 0.19); }
+  }
+  // 처음 온 사람의 첫 수 전: 지금 밀 수 있는 조각(빈칸 옆)에 빈칸 쪽을 가리키는 세모
+  if (firstTime && !moves && !over && !anim) {
+    const g = b.indexOf(0), gx = g % W, gy = Math.floor(g / W), q = cell * 0.09;
+    ctx.fillStyle = colors['--accent'];
+    for (const n of SB.neighbors(W, H, g)) {
+      if (b[n] <= 0) continue;
+      const nx = n % W, ny = Math.floor(n / W), dx = gx - nx, dy = gy - ny, cx = (nx + 0.5 + dx * 0.36) * cell, cy = (ny + 0.5 + dy * 0.36) * cell;
+      ctx.beginPath(); ctx.moveTo(cx + dx * q, cy + dy * q); ctx.lineTo(cx - dx * q * 0.6 - dy * q, cy - dy * q * 0.6 + dx * q); ctx.lineTo(cx - dx * q * 0.6 + dy * q, cy - dy * q * 0.6 - dx * q); ctx.closePath(); ctx.fill();
+    }
   }
   if (glow) {
     const k = (performance.now() - glow.t0) / 340;

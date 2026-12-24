@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>고누 · STDGames</title>
+<meta name="claude:search" content="고누: 컴퓨터나 친구와 두는 전래 판 놀이. 규칙: 말을 한 칸씩 옮겨 상대의 길을 막는다. 움직일 곳이 없는 쪽이 진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<!-- og -->
+<meta name="description" content="말을 한 칸씩 옮겨 상대의 길을 막는다. 움직일 곳이 없는 쪽이 진다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/gonu/index.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STDGames">
+<meta property="og:title" content="고누 · STDGames">
+<meta property="og:description" content="말을 한 칸씩 옮겨 상대의 길을 막는다. 움직일 곳이 없는 쪽이 진다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/gonu/index.html">
+<meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/gonu/og.jpg">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="540">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"고누","description":"말을 한 칸씩 옮겨 상대의 길을 막는다. 움직일 곳이 없는 쪽이 진다.","url":"https://airjaejin.github.io/stdgames-web/games/gonu/index.html","image":"https://airjaejin.github.io/stdgames-web/games/gonu/og.jpg","inLanguage":"ko","genre":"오래된 놀이","playMode":["SinglePlayer","MultiPlayer"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<!-- /og -->
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  :root { --fa: #2b67b1; --fa2: #d9e8fa; --fb: #f0983c; --fb2: #6d3a04; --path: #8d9299; --go: #1f8a4c; --risk: #cf3b26; --ring: #1f2328; --water: #d3e6f8; --water-ink: #1f4f8a; }
+  @media (prefers-color-scheme: dark) { :root { --fa: #4f8fd8; --fa2: #eaf3fd; --fb: #f3a85c; --fb2: #4a2703; --path: #7a818b; --go: #5fd08d; --risk: #ff8068; --ring: #ffffff; --water: #1f3550; --water-ink: #a9cdf5; } }
+  .rule span { display: inline-block; }
+  .toast { width: max-content; max-width: calc(100vw - 32px); text-align: center; }
+  .opts { display: flex; justify-content: center; gap: 8px; margin: 0 0 6px; flex-wrap: wrap; }
+  .opts .seg button { padding: 6px 8px; font-size: 13px; white-space: nowrap; min-width: 44px; }
+  .opts .seg button:disabled { cursor: default; } .opts .seg button:disabled:not(.on) { opacity: .45; }
+  .vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 34px; font-size: 14px; max-width: 440px; margin: 0 auto; }
+  .side { display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 2px 10px 2px 4px; border-radius: 99px; border: 1.5px solid transparent; font-weight: 600; white-space: nowrap; }
+  .side:last-child { justify-self: end; padding: 2px 4px 2px 10px; }
+  .side.on { border-color: var(--ink); background: var(--panel); }
+  .side svg { width: 22px; height: 22px; display: block; }
+  #state { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; } #state b { font-size: 18px; } #state.low b { color: var(--risk); }
+
+  .play { --ar: .96; width: min(100%, 440px, max(224px, calc((100vh - 306px) * var(--ar)))); margin: 2px auto 0; }
+  @supports (height: 100dvh) { .play { width: min(100%, 440px, max(224px, calc((100dvh - 306px) * var(--ar)))); } }
+  .bd { position: relative; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; --ss: 14%; --ps: 20%; }
+  .bd.pumpkin { --ss: 16%; --ps: 17.8%; }
+  .lines, .marks { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .marks { pointer-events: none; z-index: 4; }
+  .ln { fill: none; stroke: var(--path); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+  .ln.off { stroke-dasharray: 1.2 2.6; opacity: .55; }
+  .nd { fill: var(--panel); stroke: var(--path); stroke-width: 1.2; }
+  .wl { fill: var(--water); stroke: var(--path); stroke-width: 1; } .wt { fill: var(--water-ink); font-size: 5.8px; font-weight: 700; }
+  .hm { stroke: var(--path); stroke-width: .8; stroke-dasharray: 1.5 1.8; } .hm.a { fill: color-mix(in srgb, var(--fa) 14%, transparent); } .hm.b { fill: color-mix(in srgb, var(--fb) 18%, transparent); }
+  .pt { position: absolute; width: max(44px, var(--ps)); aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; padding: 0; background: transparent; border-radius: 50%; cursor: pointer; z-index: 2; touch-action: manipulation; }
+  .pt::after { content: ''; position: absolute; inset: 1px; border-radius: 50%; border: 0 solid transparent; pointer-events: none; }
+  .pt.can::after { border: 2px dashed var(--ink); opacity: .6; }
+  .pt.last::after { border: 2px solid var(--ring); opacity: .75; }
+  .pt.sel::after { border: 3.5px solid var(--ring); opacity: 1; }
+  .pt.dst::after { border: 3px dashed var(--go); inset: 14%; opacity: 1; }
+  .pt.dst::before { content: ''; position: absolute; inset: 36%; border-radius: 50%; background: var(--go); pointer-events: none; }
+  .pt.hf::after, .pt.ht::after { border: 4px solid var(--go); opacity: 1; inset: 0; }
+  .pt.risk::before { content: '!'; inset: auto; right: 4%; top: 4%; width: 18px; height: 18px; background: var(--risk); color: var(--panel); font: 800 13px/18px system-ui, sans-serif; text-align: center; }
+  .st { position: absolute; width: var(--ss); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; z-index: 3; transition: left .2s ease, top .2s ease, opacity .2s; }
+  .st svg, .side svg { overflow: visible; } .st svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.28)); }
+  .a .body { fill: var(--fa); } .a .in { fill: none; stroke: var(--fa2); stroke-width: 2.6; } .b .body { fill: var(--fb); } .b .in { fill: var(--fb2); opacity: .78; }
+  .st.stuck::after, .st.trap::after { content: '×'; position: absolute; right: -14%; top: -14%; width: 18px; height: 18px; border-radius: 50%; background: var(--muted); color: var(--panel); font: 800 14px/17px system-ui, sans-serif; text-align: center; }
+  .st.trap::after { background: var(--risk); }
+  .lm { stroke: var(--ring); stroke-width: 1.3; stroke-dasharray: 1 2.4; stroke-linecap: round; opacity: .55; }
+  .ha { stroke: var(--go); stroke-width: 2.4; stroke-linecap: round; } .hh { fill: var(--go); }
+
+  .tip { margin: 4px auto 0; min-height: 46px; font-size: 14px; line-height: 1.5; text-align: center; max-width: 420px; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+  .tip .sub { color: var(--muted); font-size: 13px; } .tip .hot { color: var(--risk); font-weight: 700; } .tip .good { color: var(--go); font-weight: 700; }
+  .controls { margin: 6px 0 8px; } .controls .btn { padding: 0 14px; }
+  .rec { text-align: center; font-size: 13px; color: var(--muted); margin: 0; font-variant-numeric: tabular-nums; }
+  @media (max-height: 720px) { .topbar { padding: 4px 12px; } .rule { margin-bottom: 6px; line-height: 1.4; } }
+  /* 고르기가 두 줄이 되는 좁은 폰: 판을 그만큼 줄여 단추가 화면에 남게 한다 */
+  @media (max-width: 359px) { .play { width: min(100%, max(200px, calc((100vh - 358px) * var(--ar)))); } }
+  @supports (height: 100dvh) { @media (max-width: 359px) { .play { width: min(100%, max(200px, calc((100dvh - 358px) * var(--ar)))); } } }
+  @media (prefers-reduced-motion: reduce) { .st { transition: none; } }
+  /* 글씨를 크게 키운 좁은 화면: 가로로 넘치지 않게 줄을 바꾼다 */
+  @media (max-width: 300px) { .opts .seg { flex-wrap: wrap; max-width: 100%; } .vs { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 4px; } .side { max-width: 100%; white-space: normal; word-break: keep-all; } .side:last-child { margin-left: auto; } #state { order: 3; flex: 1 0 100%; text-align: center; white-space: normal; word-break: keep-all; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>고누</h1>
+  <button class="icon-btn" id="newBtn" data-ask="own">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule"><span>말을 한 칸씩 옮겨 상대의 길을 막는다.</span> <span>움직일 곳이 없는 쪽이 진다.</span></p>
+  <div class="opts">
+    <div class="seg" id="kindSeg"><button data-v="well">우물고누</button><button data-v="pumpkin">호박고누</button></div>
+    <div class="seg" id="lvSeg"><button data-v="1">쉬움</button><button data-v="2">보통</button><button data-v="3">어려움</button><button data-v="0">둘이서</button></div>
+  </div>
+  <div class="vs"><span class="side" id="sideA"></span><span id="state"></span><span class="side" id="sideB"></span></div>
+  <div class="play" id="play">
+    <div class="bd" id="bd" role="group" aria-label="고누판">
+      <svg class="lines" id="lines" aria-hidden="true"></svg>
+      <div id="pts"></div>
+      <div id="stones" aria-hidden="true"></div>
+      <svg class="marks" id="marks" aria-hidden="true"></svg>
+    </div>
+  </div>
+  <p class="tip" id="tip" aria-live="polite"></p>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="hintBtn">힌트</button>
+    <button class="btn" id="firstBtn">먼저: 나</button>
+    <button class="btn" id="sendBtn" hidden>수 보내기</button>
+  </div>
+  <p class="rec" id="rec"></p>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>내 말을 누르고, 초록 점이 뜬 곳을 누른다. 말은 선을 따라 이웃한 빈 점으로 한 칸 간다. 갈 곳이 하나뿐인 말은 한 번 더 눌러도 간다.</li>
+      <li>상대 말이 하나도 움직일 수 없게 가두면 이긴다. × 표가 붙은 말은 지금 갈 곳이 없는 말이다.</li>
+      <li><b>우물고누</b>: 말 둘씩. 아래 두 점 사이는 우물이라 지나갈 수 없다. 첫 수에 상대를 바로 가두는 수(우물 옆 말을 가운데로)는 둘 수 없다.</li>
+      <li><b>호박고누</b>: 말 셋씩 집에서 시작한다. 집의 말은 앞의 점으로만 나오고, 한번 나온 말은 내 집에도 상대 집에도 들어갈 수 없다. 원에서는 어느 쪽으로나 간다. 지방마다 규칙이 조금씩 다른데, 여기서는 널리 알려진 이 규칙을 쓴다.</li>
+      <li><b>우리식</b>: 같은 모양이 세 번 나오면 비긴다. 우물고누는 30수, 호박고누는 40수 안에 가두지 못해도 비긴다. 남은 수는 판 위에 보인다. 원래 놀이는 한쪽이 갇힐 때까지 둔다.</li>
+      <li>힌트는 다음 한 수와 까닭을 알려 준다. 쉬움에서는 가면 바로 갇히는 자리에 ! 표가 뜬다. 어려움은 지지 않게 둔다. 비기면 잘 둔 것이다.</li>
+      <li><b>둘이서</b>를 누르면 <b>한 기기</b>(번갈아 잡고 둔다)와 <b>링크로</b>(멀리 있는 친구와 한 수씩)를 고른다. 링크로는 내가 두면 판이 담긴 링크가 만들어진다. 그 링크를 친구에게 보내고, 친구가 두고 보낸 답 링크를 누르면 판이 이어진다. 판을 만든 사람이 파랑이고 먼저 둔다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 고누: 규칙, 판 풀이(거꾸로 풀기), 컴퓨터, 까닭 말. 화면과 떨어져 있어 Node에서도 시험할 수 있다.
+ * 판은 점과 이웃으로 적는다. b[i] = 0 빈 점, 1 첫째 편(파랑), 2 둘째 편(주황). 수는 떠난 점 * 16 + 닿은 점.
+ * 우물고누: 점 다섯 (0 왼쪽 위, 1 오른쪽 위, 2 가운데, 3 왼쪽 아래, 4 오른쪽 아래). 아래 두 점 사이가 우물이라 그 길은 없다.
+ * 호박고누: 0~2 위 집(둘째 편), 3 원 위, 4 원 왼쪽, 5 원 가운데, 6 원 오른쪽, 7 원 아래, 8~10 아래 집(첫째 편).
+ *           집의 말은 앞의 점으로만 나오고, 어느 말도 집으로는 들어가지 못한다.
+ * 우리식 손보기: 같은 모양이 세 번 나오면 비김, limit 수 안에 못 가두면 비김 (봇끼리 두어 가둔 판의 95%가 그 안에 끝나는 수로 정했다).
+ * lv: 컴퓨터 단계 (쉬움, 보통, 어려움). 값의 뜻은 think 위에 적었다. 봇으로 재서 정했다 (tools/tests/gonu.test.mjs) */
+var Gonu = (function () {
+  var WIN = 1000;
+  var BOARDS = {
+    well: { id: 'well', name: '우물고누', h: 104, limit: 30, noFirstTrap: true,
+      lv: [null, { slip1: 0.8, slipFar: 0, win1: 0.7, winFar: 0, press: 0 }, { slip1: 0.2, slipFar: 0, win1: 1, winFar: 0, press: 0 }, { slip1: 0, slipFar: 0, win1: 1, winFar: 1, press: 1 }],
+      pts: [[22, 24], [78, 24], [50, 52], [22, 80], [78, 80]],
+      adj: [[1, 2, 3], [0, 2, 4], [0, 1, 3, 4], [0, 2], [1, 2]],
+      home: [0, 0, 0, 0, 0], start: [1, 2, 0, 1, 2],
+      names: ['왼쪽 위', '오른쪽 위', '가운데', '왼쪽 아래', '오른쪽 아래'] },
+    pumpkin: { id: 'pumpkin', name: '호박고누', h: 130, limit: 40, noFirstTrap: false,
+      lv: [null, { slip1: 0.3, slipFar: 0.5, win1: 0.75, winFar: 0, press: 0 }, { slip1: 0.03, slipFar: 0.3, win1: 1, winFar: 0.5, press: 0 }, { slip1: 0, slipFar: 0, win1: 1, winFar: 1, press: 1 }],
+      pts: [[26, 9], [50, 9], [74, 9], [50, 27], [12, 65], [50, 65], [88, 65], [50, 103], [26, 121], [50, 121], [74, 121]],
+      adj: [[4], [3], [6], [1, 4, 5, 6], [0, 3, 5, 7, 8], [3, 4, 6, 7], [2, 3, 5, 7, 10], [4, 5, 6, 9], [4], [7], [6]],
+      home: [2, 2, 2, 0, 0, 0, 0, 0, 1, 1, 1], start: [2, 2, 2, 0, 0, 0, 0, 0, 1, 1, 1],
+      names: ['위 집 왼쪽', '위 집 가운데', '위 집 오른쪽', '원 위', '원 왼쪽', '원 가운데', '원 오른쪽', '원 아래', '아래 집 왼쪽', '아래 집 가운데', '아래 집 오른쪽'] }
+  };
+  function board(kind) { return BOARDS[kind] || BOARDS.well; }
+  function create(kind, first) { var B = board(kind); return { kind: B.id, b: B.start.slice(), turn: first === 2 ? 2 : 1, n: 0, keys: [], over: false, winner: 0, why: '', last: -1 }; }
+  function clone(s) { return { kind: s.kind, b: s.b.slice(), turn: s.turn, n: s.n, keys: s.keys.slice(), over: s.over, winner: s.winner, why: s.why, last: s.last }; }
+  function keyOf(b, t) { var k = 0; for (var i = b.length - 1; i >= 0; i--) k = k * 3 + b[i]; return k * 2 + t - 1; }
+  /* 규칙만 본 수 (첫 수 제한은 빼고). 집으로 들어가는 길은 없다 */
+  function rawMoves(B, b, t) {
+    var out = [];
+    for (var i = 0; i < b.length; i++) if (b[i] === t) for (var a = B.adj[i], j = 0; j < a.length; j++) if (!b[a[j]] && !B.home[a[j]]) out.push(i * 16 + a[j]);
+    return out;
+  }
+  function stuck(B, b, t) { return !rawMoves(B, b, t).length; }
+  function legal(s) {
+    if (s.over) return [];
+    var B = board(s.kind), L = rawMoves(B, s.b, s.turn);
+    if (B.noFirstTrap && s.n === 0) { // 첫 수에 상대를 바로 가두는 수는 둘 수 없다
+      var ok = L.filter(function (m) { var b = s.b.slice(); b[m & 15] = s.turn; b[m >> 4] = 0; return !stuck(B, b, 3 - s.turn); });
+      if (ok.length) L = ok;
+    }
+    return L;
+  }
+  /* 첫 수 제한에 걸려 둘 수 없는 수들 (화면에서 까닭을 말해 주려고) */
+  function barred(s) { if (s.over) return []; var L = legal(s); return rawMoves(board(s.kind), s.b, s.turn).filter(function (m) { return L.indexOf(m) < 0; }); }
+  function seen(s) { var k = keyOf(s.b, s.turn), n = 1; for (var i = 0; i < s.keys.length; i++) if (s.keys[i] === k) n++; return n; } // 지금 모양이 몇 번째인가
+  function play(s, m) {
+    var B = board(s.kind), me = s.turn;
+    s.keys.push(keyOf(s.b, me)); s.b[m & 15] = me; s.b[m >> 4] = 0; s.n++; s.turn = 3 - me; s.last = m;
+    if (stuck(B, s.b, s.turn)) { s.over = true; s.winner = me; s.why = 'trap'; }
+    else if (seen(s) >= 3) { s.over = true; s.winner = 3; s.why = 'repeat'; }
+    else if (s.n >= B.limit) { s.over = true; s.winner = 3; s.why = 'limit'; }
+    return s;
+  }
+  function left(s) { return Math.max(0, board(s.kind).limit - s.n); }
+
+  /* ---------- 판 풀이 ----------
+   * 닿을 수 있는 모든 모양을 거꾸로 푼다. val[key] > 0: 둘 차례인 쪽이 WIN - val 수 안에 가둔다, < 0: 그만큼 뒤에 갇힌다, 0: 서로 잘 두면 끝나지 않는다.
+   * press[편][key] (pressOf): 그 편이 지지 않게 두면서, 아무 수나 두는 상대를 가둘 가망 (0~1). 어려움 컴퓨터가 비기는 수 가운데 하나를 고를 때 쓴다 */
+  var SOLVED = {};
+  function solve(kind) {
+    var B = board(kind); if (SOLVED[B.id]) return SOLVED[B.id];
+    var n = B.start.length, size = Math.pow(3, n) * 2, val = new Int16Array(size), idx = new Int32Array(size).fill(-1), st = [], q = [], i, k;
+    function add(b, t) { var key = keyOf(b, t); if (idx[key] >= 0) return; idx[key] = st.length; st.push({ k: key, b: b, t: t, ch: null }); q.push(idx[key]); }
+    add(B.start.slice(), 1); add(B.start.slice(), 2);
+    while (q.length) {
+      var S = st[q.pop()], L = rawMoves(B, S.b, S.t); S.ch = [];
+      for (i = 0; i < L.length; i++) { var c = S.b.slice(); c[L[i] & 15] = S.t; c[L[i] >> 4] = 0; add(c, 3 - S.t); S.ch.push(keyOf(c, 3 - S.t)); }
+    }
+    var done = new Uint8Array(st.length), any = true, d;
+    for (i = 0; i < st.length; i++) if (!st[i].ch.length) { val[st[i].k] = -WIN; done[i] = 1; }
+    for (d = 1; any; d++) { // d 수 뒤에 끝나는 모양을 한 겹씩
+      any = false; var set = [];
+      for (i = 0; i < st.length; i++) if (!done[i]) {
+        var ch = st[i].ch, win = false, allWin = true, far = 0;
+        for (k = 0; k < ch.length; k++) { var v = val[ch[k]]; if (v === -(WIN - (d - 1))) win = true; if (!(v > 0)) allWin = false; else if (WIN - v > far) far = WIN - v; }
+        if (win) set.push([i, WIN - d]); else if (allWin && far === d - 1) set.push([i, -(WIN - d)]);
+      }
+      for (i = 0; i < set.length; i++) { val[st[set[i][0]].k] = set[i][1]; done[set[i][0]] = 1; any = true; }
+    }
+    return (SOLVED[B.id] = { val: val, st: st, size: size, press: [null, null, null], states: st.length, idx: idx });
+  }
+  /* 그 편이 지지 않게 두면서 아무 수나 두는 상대를 가둘 가망. 어려움과 힌트가 처음 쓸 때 한 번 셈한다 (한 수 물릴 때마다 0.93 을 곱해 가까운 가둠을 좋게 본다) */
+  function pressOf(T, me) {
+    if (T.press[me]) return T.press[me];
+    var P = new Float32Array(T.size), st = T.st, val = T.val, G = 0.93, i, k;
+    for (i = 0; i < st.length; i++) { var Y = st[i], vy = val[Y.k]; if (vy) P[Y.k] = (Y.t === me) === (vy > 0) ? 1 : 0; }
+    for (var it = 0, moved = 1; it < 24 && moved > 1e-3; it++) for (moved = 0, i = 0; i < st.length; i++) {
+      var X = st[i], p = 0, o = 0; if (val[X.k]) continue; // 끝이 정해진 모양은 위에서 적었다
+      if (X.t === me) { for (k = 0; k < X.ch.length; k++) if (val[X.ch[k]] <= 0) { o = G * P[X.ch[k]]; if (o > p) p = o; } }
+      else { for (k = 0; k < X.ch.length; k++) p += G * P[X.ch[k]]; p /= X.ch.length; }
+      o = p - P[X.k]; if (o < 0) o = -o; if (o > moved) moved = o; P[X.k] = p;
+    }
+    return (T.press[me] = P);
+  }
+  /* 둘 수 있는 수마다: 둔 뒤의 값 (내 쪽에서 본 값. v > 0 이면 내가 가둔다, v = WIN 이면 이 수로 가둔다), p 상대가 틀릴 가망 (withP 일 때만), b 둔 뒤의 판 */
+  function rate(s, withP) {
+    var T = solve(s.kind), L = legal(s), me = s.turn, P = withP ? pressOf(T, me) : null;
+    return L.map(function (m) { var b = s.b.slice(); b[m & 15] = me; b[m >> 4] = 0; var k = keyOf(b, 3 - me); return { m: m, v: -T.val[k], p: P ? P[k] : 0, b: b }; });
+  }
+  /* 컴퓨터 단계 (판마다 BOARDS 의 lv): slip1 다음 수에 갇히는 수가 있을 때 그 수를 두는 확률 (일부러 하는 실수), slipFar 몇 수 뒤에 갇히는 길로 들어가는 확률,
+   * win1 바로 가두는 수를 두는 확률, winFar 몇 수 뒤의 가둠을 좇는 확률, press 비기는 수 가운데 상대가 틀리기 쉬운 쪽을 고른다 (판이 비기며 끝나는 수는 맨 뒤로).
+   * 어려움(3)은 판을 다 풀어 두므로 지는 길로 들어가지 않는다 */
+  function think(s, level, rand) {
+    var B = board(s.kind), o = B.lv[level] || B.lv[3], R = o.press ? rateNow(s, true) : rate(s); rand = rand || Math.random; if (!R.length) return null;
+    function any(L) { return L[Math.floor(rand() * L.length)]; }
+    function top(L, f) { var b = null, bv = -1e9; for (var i = 0; i < L.length; i++) { var v = f(L[i]) + rand() * 0.01; if (v > bv) { bv = v; b = L[i]; } } return b; }
+    var w1 = R.filter(function (x) { return x.v === WIN; }), wf = R.filter(function (x) { return x.v > 0 && x.v < WIN; }), l1 = R.filter(function (x) { return x.v === -(WIN - 1); }), lf = R.filter(function (x) { return x.v < 0 && x.v > -(WIN - 1); });
+    var safe = R.filter(function (x) { return x.v >= 0; }), x;
+    if (w1.length && rand() < o.win1) x = any(w1);
+    else if (wf.length && rand() < o.winFar) x = top(wf, function (y) { return y.v; });
+    else if (l1.length && rand() < o.slip1) x = any(l1);
+    else if (lf.length && rand() < o.slipFar) x = any(lf);
+    else if (safe.length) x = o.press ? top(safe, function (y) { return y.v > 0 ? 2 + y.v / WIN : y.p; }) : any(safe);
+    else x = top(R, function (y) { return y.v; }); // 어디로 가도 갇힌다: 가장 오래 버티는 수
+    return { move: x.m, v: x.v };
+  }
+  /* ---------- 까닭 한 문장 ----------
+   * 판 풀이는 되풀이와 수 제한을 모른다. '몇 번 안에 가둔다'고 말하기 전에 지금 판에서 (지난 모양과 남은 수까지 넣어) 참말인지 끝까지 따져 본다 */
+  function canTrap(s, me, plies) { // me 가 둘 차례: plies 수 안에 가둘 수 있는가
+    var R = rate(s), i;
+    for (i = 0; i < R.length; i++) if (R[i].v > 0 && WIN - R[i].v <= plies - 1) {
+      var t = play(clone(s), R[i].m);
+      if (t.over ? t.winner === me : plies >= 3 && noEscape(t, me, plies - 1)) return true;
+    }
+    return false;
+  }
+  function noEscape(t, me, plies) { // 상대가 둘 차례: 어떻게 두어도 me 가 plies 수 안에 가두는가
+    for (var L = legal(t), i = 0; i < L.length; i++) { var u = play(clone(t), L[i]); if (u.over || !canTrap(u, me, plies - 1)) return false; }
+    return true;
+  }
+  /* 지금 판에서 본 수들: 이 수로 판이 비기며 끝나면 (같은 모양 세 번, 수 제한) 값은 0 이고 end 에 까닭이 담긴다 */
+  function rateNow(s, withP) {
+    return rate(s, withP).map(function (y) { var t = play(clone(s), y.m); y.end = t.over && t.winner === 3 ? t.why : ''; if (y.end) { y.v = 0; y.p = -1; } return y; });
+  }
+  function explain(s, m) {
+    var B = board(s.kind), R = rateNow(s), me = s.turn, x = null, i;
+    for (i = 0; i < R.length; i++) if (R[i].m === m) x = R[i];
+    if (!x) return '';
+    var rep = rawMoves(B, x.b, 3 - me), tail = ' 상대가 둘 수 있는 수는 ' + rep.length + '가지다.';
+    if (x.v === WIN) return '이 수를 두면 상대 말이 모두 갇힌다.';
+    if (R.length === 1) return '둘 수 있는 수가 이것뿐이다.';
+    if (x.end) return x.end === 'repeat' ? '이 수를 두면 같은 모양이 세 번째라 비긴다.' : '이 수로 수 제한이 차서 비긴다.';
+    var t = play(clone(s), m);
+    if (x.v > 0) return noEscape(t, me, WIN - x.v) ? '상대가 어떻게 두어도 이 수부터 내 수 ' + ((WIN - x.v) / 2 + 1) + '번 안에 가둘 수 있다.' : '갇힐 걱정이 없는 수다.' + tail;
+    var bad = R.filter(function (y) { return y.v < 0; });
+    if (x.v < 0) return bad.length < R.length ? '이 수를 두면 갇히는 길로 들어간다.' : bad.every(function (y) { return y.v <= x.v; }) ? '어디로 가도 갇히는 길이라, 가장 오래 버티는 수를 둔다.' : '어디로 가도 갇히는 길이다.';
+    if (bad.length === R.length - 1) return bad.every(function (y) { return y.v === -(WIN - 1); }) ? '다른 수를 두면 상대가 바로 다음 수에 나를 가둘 수 있다.' : '다른 수는 모두 갇히는 길로 들어간다.';
+    var T = solve(s.kind), slip = 0;
+    for (i = 0; i < rep.length; i++) { var u = play(clone(t), rep[i]); if (!u.over && T.val[keyOf(u.b, me)] > 0) slip++; }
+    if (slip) return '상대가 둘 수 있는 ' + rep.length + '가지 가운데 ' + slip + '가지는 두면 갇히는 길로 들어가는 수라, 상대가 틀리기 쉽다.';
+    if (rep.length === 1) return '이 수를 두면 상대가 둘 수 있는 수가 하나만 남는다.';
+    var now = rawMoves(B, s.b, 3 - me).length, one = 0;
+    for (i = 0; i < x.b.length; i++) if (x.b[i] === 3 - me) { var k = 0; for (var j = 0; j < rep.length; j++) if (rep[j] >> 4 === i) k++; if (k === 1) one++; }
+    if (rep.length < now) return '이 수를 두면 상대가 둘 수 있는 수가 ' + now + '가지에서 ' + rep.length + '가지로 줄어든다.';
+    if (one) return '이 수를 두면 상대 말 ' + (one > 1 ? one + '개가 저마다' : '하나가') + ' 갈 곳이 한 곳만 남는다.';
+    return (bad.length ? '갇히는 길을 피하는 수다.' : '갇힐 걱정이 없는 수다.') + tail;
+  }
+  return { WIN: WIN, BOARDS: BOARDS, board: board, create: create, clone: clone, keyOf: keyOf, rawMoves: rawMoves, legal: legal, barred: barred, seen: seen, play: play, left: left, solve: solve, rate: rate, rateNow: rateNow, think: think, explain: explain };
+})();
+if (typeof module !== 'undefined') module.exports = Gonu;
+</script>
+<script>
+'use strict';
+(function () {
+  STDG.init('gonu');
+  var G = Gonu, $ = function (id) { return document.getElementById(id); }, LS = 'stdg:gonu:';
+  function lsGet(k, d) { try { var v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } }
+  function obj(o) { return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
+  var LN = ['둘이서', '쉬움', '보통', '어려움'], CN = ['', '파랑', '주황'], CL = ['', 'a', 'b'];
+  var opt = obj(lsGet('opt', null)); opt.kind = opt.kind === 'pumpkin' ? 'pumpkin' : 'well'; opt.lv = [0, 1, 2, 3].indexOf(opt.lv) >= 0 ? opt.lv : 1; opt.first = opt.first === 2 ? 2 : 1; opt.cpu = [1, 2, 3].indexOf(opt.cpu) >= 0 ? opt.cpu : opt.lv || 1; // cpu: 마지막에 고른 컴퓨터 수준
+  // 링크로 한 수씩: mail 이면 그 방식이고 M 은 지금 두는 판 (STDG.mail). 이 방식과 그 판의 고르기는 저장하지 않는다 (kept 가 저장해 둘 값)
+  var M = STDG.mail.load(), vs0 = M ? null : STDG.vsMode(), mail = !!M || vs0 === 'mail', kept = { kind: opt.kind, lv: opt.lv, first: opt.first };
+  if (mail || vs0 === 'two') opt.lv = 0;
+  if (vs0 === 'two') try { var u0 = new URL(location.href); u0.searchParams.delete('vs'); history.replaceState(null, '', u0.toString()); } catch (e) { /* 막힘 */ } // 다시 열어도 그 뒤에 고른 상대가 남게
+  function saveOpt() { var o = {}; for (var k in opt) o[k] = mail && k in kept ? kept[k] : opt[k]; lsSet('opt', o); }
+  // 1번 편은 나(파랑, 둥근 말), 2번 편은 컴퓨터(주황, 네모 말). 둘이서 할 때도 같은 색을 쓴다
+  var s, B = null, built = '', moves = [], busy = false, hint = null, sel = -1, gen = 0, undos = 0, hints = 0, counted = false, stones = [], pts = [];
+  var segTwo = false, SEG1 = $('lvSeg').innerHTML, SEG2 = '<button data-v="c" aria-label="컴퓨터와 두기">컴퓨터</button><button data-v="0" aria-label="둘이서 · 한 기기">한 기기</button><button data-v="m" aria-label="둘이서 · 링크로 한 수씩">링크로</button>';
+  function my() { return mail && M && M.me ? M.me : 0; } // 한 수씩 판에서 내 편 (구경이면 0). 판을 만든 쪽이 1번(파랑)
+  function cpu() { return !mail && opt.lv > 0; }
+  function mine() { return !s.over && !busy && (mail ? s.turn === my() : opt.lv === 0 || s.turn === 1); }
+  function name(i) { return my() ? (i === my() ? '나' : '친구') : cpu() ? (i === 1 ? '나' : '컴퓨터') : CN[i]; }
+  // 수 글자: 떠난 점과 닿은 점 (0~9, a)
+  function tk(m) { return (m >> 4).toString(36) + (m & 15).toString(36); }
+  function untk(t) { return /^[0-9a-z]{2}$/.test(t) ? parseInt(t[0], 36) * 16 + parseInt(t[1], 36) : -1; }
+  function toks() { return moves.map(tk); }
+
+  /* ---------- 그리기 ---------- */
+  function stone(i) { return '<svg class="' + CL[i] + '" viewBox="0 0 40 40" aria-hidden="true">' + (i === 1 ? '<circle class="body" cx="20" cy="20" r="18"/><circle class="in" cx="20" cy="20" r="9"/>' : '<rect class="body" x="3" y="3" width="34" height="34" rx="8"/><path class="in" d="M20 10.5 29.5 20 20 29.5 10.5 20z"/>') + '</svg>'; }
+  function top(i) { return (B.pts[i][1] / B.h * 100).toFixed(2) + '%'; }
+  function build() { // 판의 선과 점 (고누가 바뀔 때만)
+    B = G.board(opt.kind); if (built === B.id) return; built = B.id;
+    var h, i;
+    $('play').style.setProperty('--ar', (100 / B.h).toFixed(3)); $('bd').className = 'bd ' + B.id; $('bd').style.aspectRatio = '100 / ' + B.h;
+    $('lines').setAttribute('viewBox', '0 0 100 ' + B.h); $('marks').setAttribute('viewBox', '0 0 100 ' + B.h);
+    if (B.id === 'well') h = '<path class="ln off" d="M22 80A39.6 39.6 0 0 0 78 80"/><path class="ln" d="M22 80A39.6 39.6 0 0 1 22 24A39.6 39.6 0 0 1 78 24A39.6 39.6 0 0 1 78 80M22 24 78 80M78 24 22 80"/><rect class="wl" x="37" y="85" width="26" height="13" rx="6.5"/><text class="wt" x="50" y="93.6" text-anchor="middle">우물</text>';
+    else h = '<rect class="hm b" x="13" y="1" width="74" height="16" rx="8"/><rect class="hm a" x="13" y="113" width="74" height="16" rx="8"/><circle class="ln" cx="50" cy="65" r="38"/><path class="ln" d="M50 9V121M12 65H88M26 9Q12 30 12 65Q12 100 26 121M74 9Q88 30 88 65Q88 100 74 121"/>';
+    for (i = 0; i < B.pts.length; i++) h += '<circle class="nd" cx="' + B.pts[i][0] + '" cy="' + B.pts[i][1] + '" r="2.4"/>';
+    $('lines').innerHTML = h;
+    for (h = '', i = 0; i < B.pts.length; i++) h += '<button class="pt" data-i="' + i + '" style="left:' + B.pts[i][0] + '%;top:' + top(i) + '"></button>';
+    $('pts').innerHTML = h; pts = Array.prototype.slice.call($('pts').children);
+  }
+  function drawAll() {
+    build(); $('stones').textContent = ''; stones = [];
+    for (var i = 0; i < s.b.length; i++) { stones[i] = null; if (!s.b[i]) continue; var el = document.createElement('div'); el.className = 'st ' + CL[s.b[i]]; el.innerHTML = stone(s.b[i]); el.style.left = B.pts[i][0] + '%'; el.style.top = top(i); $('stones').appendChild(el); stones[i] = el; }
+  }
+  // a 에서 b 로 가는 선. head 면 화살촉을 단다 (힌트). 말에 가리지 않게 양 끝을 줄인다
+  function arrow(a, b, cls, head) {
+    var p = B.pts[a], q = B.pts[b], dx = q[0] - p[0], dy = q[1] - p[1], d = Math.sqrt(dx * dx + dy * dy), ux = dx / d, uy = dy / d, rs = B.id === 'well' ? 8 : 9;
+    var t0 = head ? rs : 3.6, t1 = head ? d - 4 : d - rs; if (t1 - t0 < (head ? 4 : 2)) return '';
+    var x1 = p[0] + ux * t0, y1 = p[1] + uy * t0, x2 = p[0] + ux * t1, y2 = p[1] + uy * t1, n = function (v) { return v.toFixed(1); };
+    if (!head) return '<line class="' + cls + '" x1="' + n(x1) + '" y1="' + n(y1) + '" x2="' + n(x2) + '" y2="' + n(y2) + '"/>';
+    var bx = x2 - ux * 4.4, by = y2 - uy * 4.4;
+    return '<line class="' + cls + '" x1="' + n(x1) + '" y1="' + n(y1) + '" x2="' + n(bx) + '" y2="' + n(by) + '"/><path class="hh" d="M' + n(x2) + ' ' + n(y2) + 'L' + n(bx - uy * 3) + ' ' + n(by + ux * 3) + 'L' + n(bx + uy * 3) + ' ' + n(by - ux * 3) + 'z"/>';
+  }
+  function setSeg(seg, on) { Array.prototype.forEach.call(seg.children, function (b) { var v = on(b); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); }); }
+  function ui() {
+    var m = mine(), L = G.legal(s), R = m && cpu() && opt.lv === 1 ? G.rateNow(s) : null, from = {}, dst = {}, risk = {}, nrisk = 0, i, last = s.last, lf = G.left(s);
+    L.forEach(function (x) { from[x >> 4] = 1; if (sel === x >> 4) dst[x & 15] = 1; });
+    if (R) R.forEach(function (x) { if (x.v === -(G.WIN - 1) && sel === x.m >> 4) { risk[x.m & 15] = 1; nrisk++; } }); // 쉬움에서만: 가면 다음 수에 갇히는 자리
+    setSeg($('kindSeg'), function (b) { return b.dataset.v === opt.kind; });
+    // 상대 고르기: 컴퓨터와 둘 때는 수준과 '둘이서', 둘이 둘 때는 '컴퓨터 · 한 기기 · 링크로' (한 줄에 다 넣으면 폰에서 넘친다)
+    var two = mail || opt.lv === 0, seg = $('lvSeg'), lock = mail && !!M && (moves.length > 0 || M.me !== 1), had = segTwo !== two && seg.contains(document.activeElement);
+    if (segTwo !== two) { segTwo = two; seg.innerHTML = two ? SEG2 : SEG1; }
+    setSeg(seg, function (b) { return two ? b.dataset.v === (mail ? 'm' : '0') : +b.dataset.v === opt.lv; });
+    if (had && seg.querySelector('.on')) seg.querySelector('.on').focus();
+    Array.prototype.forEach.call($('kindSeg').children, function (b) { b.disabled = lock; }); // 친구와 두는 판의 고누는 첫 수 전에 만든 쪽만 바꾼다
+    $('sideA').innerHTML = stone(1) + name(1); $('sideB').innerHTML = name(2) + stone(2); $('sideA').classList.toggle('on', !s.over && s.turn === 1); $('sideB').classList.toggle('on', !s.over && s.turn === 2);
+    $('state').className = !s.over && lf <= 6 ? 'low' : ''; $('state').innerHTML = s.over ? endTitle() : '남은 수 <b>' + lf + '</b>';
+    for (i = 0; i < pts.length; i++) {
+      var c = 'pt', v = s.b[i];
+      if (m && v === s.turn && from[i] && sel !== i) c += ' can';
+      if (last >= 0 && (last & 15) === i) c += ' last';
+      if (sel === i) c += ' sel';
+      if (dst[i]) c += ' dst' + (risk[i] ? ' risk' : '');
+      if (hint && hint.move >> 4 === i) c += ' hf'; if (hint && (hint.move & 15) === i) c += ' ht';
+      pts[i].className = c;
+      pts[i].setAttribute('aria-label', B.names[i] + ': ' + (v ? (name(v) === '나' ? '내 말' : name(v) + ' 말') : '빈 점') + (sel === i ? ', 고른 말' : dst[i] ? (risk[i] ? ', 가면 갇히는 점' : ', 갈 수 있는 점') : ''));
+    }
+    // 갈 곳이 없는 말에는 × 표. 끝난 판에서는 갇힌 쪽의 말이 빨간 × 로 남는다
+    var loser = s.over && s.why === 'trap' ? 3 - s.winner : 0;
+    for (i = 0; i < stones.length; i++) if (stones[i]) {
+      var free = false; for (var a = B.adj[i], j = 0; j < a.length; j++) if (!s.b[a[j]] && !B.home[a[j]]) free = true;
+      stones[i].className = 'st ' + CL[s.b[i]] + (loser === s.b[i] ? ' trap' : !free && !s.over ? ' stuck' : '');
+    }
+    $('marks').innerHTML = (last >= 0 ? arrow(last >> 4, last & 15, 'lm', false) : '') + (hint ? arrow(hint.move >> 4, hint.move & 15, 'ha', true) : '');
+    $('undoBtn').disabled = !canUndo(); $('hintBtn').disabled = !m; $('firstBtn').textContent = '먼저: ' + name(opt.first);
+    $('hintBtn').hidden = $('firstBtn').hidden = mail; // 친구와 둘 때는 힌트를 쓰지 않고, 판을 만든 쪽이 먼저 둔다
+    $('sendBtn').hidden = !(my() && moves.length && (s.over || s.turn !== my())); $('sendBtn').textContent = s.over ? '결과 보내기' : '수 보내기';
+    var x = (obj(obj(lsGet('rec', {}))[opt.kind]))[opt.lv];
+    $('rec').textContent = mail ? '링크로 한 수씩 둔다. 판을 만든 쪽이 먼저 둔다.' : opt.lv === 0 ? '둘이 번갈아 둔다. 판이 끝나면 먼저 두는 쪽이 바뀐다.' : B.name + ' ' + LN[opt.lv] + ': ' + (Array.isArray(x) ? x[0] + '승 ' + x[1] + '패' + (x[2] ? ' ' + x[2] + '무' : '') : '아직 둔 판이 없다');
+    var T, who = cpu() || my() ? '내 차례.' : name(s.turn) + ' 차례.';
+    if (s.over) T = '<b>' + endWhy() + '</b>';
+    else if (hint) T = '<span class="good">힌트</span> ' + hint.text;
+    else if (busy) T = '<span class="sub">컴퓨터가 생각한다.</span>';
+    else if (mail && !my()) T = '<span class="sub">구경하는 판이다. 둘 수 없다.</span>';
+    else if (mail && s.turn !== my()) T = '친구 차례다.<br><span class="sub">수 보내기로 링크를 보내고, 친구의 답 링크를 기다린다.</span>';
+    else if (sel >= 0) T = nrisk ? '<span class="hot">조심!</span> ! 자리로 가면 다음 수에 갇힌다.' : '초록 점을 누르면 그리로 간다.';
+    else if (!moves.length) T = '점선 고리가 뜬 말을 누르고, 갈 점을 누른다.<br><span class="sub">상대 말이 모두 못 움직이게 가두면 이긴다.</span>';
+    else if (G.seen(s) >= 2) T = '<span class="hot">같은 모양이 두 번째다.</span> 한 번 더 나오면 비긴다.';
+    else if (lf <= 6) T = '<span class="hot">남은 수 ' + lf + '.</span> 그 안에 가두지 못하면 비긴다.';
+    else T = '<span class="sub">' + who + ' 옮길 말을 누른다.</span>';
+    $('tip').innerHTML = T;
+    STDG.progress(s.over ? 1 : s.n / B.limit);
+  }
+
+  /* ---------- 흐름 ---------- */
+  function begin() {
+    gen++; busy = false; hint = null; sel = -1; moves = []; undos = hints = 0; counted = false; if (opt.lv) opt.cpu = opt.lv;
+    if (mail) { // 한 수씩: 주소에 담겨 온 수를 차례대로 다시 놓는다. 판이 없으면 새로 만든다 (만든 내가 파랑이고 먼저 둔다)
+      STDG.hideOverlay(); if (!M) M = STDG.mail.create(opt.kind);
+      opt.kind = M.opts === 'pumpkin' ? 'pumpkin' : 'well'; STDG.setMode(opt.kind); STDG.goal(null);
+      s = G.create(opt.kind, 1); var bad = false;
+      M.moves.forEach(function (t) { var m = untk(t); if (bad || G.legal(s).indexOf(m) < 0) bad = true; else go(m, true); });
+      if (M.isNew) STDG.start(); drawAll(); ui();
+      if (bad) STDG.toast('링크의 수가 맞지 않는다. 맞는 데까지만 놓았다.'); else if (!s.over && M.fresh && s.turn === my() && moves.length) STDG.toast('친구의 수가 왔다. 내 차례다.');
+      if (s.over) finish(); return;
+    }
+    STDG.setMode(opt.kind); STDG.goal(null, opt.lv ? { vs: opt.lv } : null); /* 맞수: 컴퓨터 쉬움·보통·어려움이 거북·토끼·여우다 */
+    s = G.create(opt.kind, opt.first); STDG.start(); STDG.hideOverlay(); saveOpt(); drawAll(); ui(); next();
+  }
+  function ask(fn, title, yes) {
+    if (s.over || moves.length < (mail ? 1 : 2)) { fn(); return; }
+    STDG.overlay(title || '새 판을 시작할까?', mail ? '친구와 두던 판은 링크를 다시 열면 이어진다.' : '두던 판은 사라진다.', [{ label: '계속 두기' }, { label: yes || '새 판', primary: true, onClick: fn }]);
+  }
+  function tally() { if (STDG.mail.done()) STDG.finish({ win: s.winner === my(), draw: s.winner === 3 }); } // 링크로 둔 판은 이 기기에서 한 번만 센다
+  function go(m, quiet) {
+    var who = s.turn, f = m >> 4, t = m & 15; hint = null; sel = -1;
+    G.play(s, m); moves.push(m); if (quiet) return;
+    var el = stones[f]; stones[t] = el; stones[f] = null; if (el) { el.style.left = B.pts[t][0] + '%'; el.style.top = top(t); }
+    /* 손맛: 내 말은 또렷하게, 컴퓨터 말은 여리게 */
+    if (!cpu() || who === 1) STDG.fx.tap(); else STDG.fx.back();
+    if (mail) { // 둔 수를 적는다. 차례가 넘어갔으면 '수 보내기' 창이 뜬다 (끝난 판은 결과 창에서 보낸다)
+      STDG.mail.sent(toks(), { turn: s.turn, over: s.over, quiet: s.over, text: CN[who] + ' ' + moves.length + '번째 수 · ' + B.names[f] + ' → ' + B.names[t], undo: undo });
+      M = STDG.mail.now(); if (s.over) tally();
+    }
+    ui(); if (s.over) { endFx(); finish(); } else next();
+  }
+  /* 갇힌 말이 흔들린다. 내가 갇혔으면 낮은 소리도 난다 (이긴 축하는 공통 끝 화면이 낸다) */
+  function endFx() {
+    if (s.why !== 'trap') return; var lose = 3 - s.winner, lost = my() ? lose === my() : cpu() && lose === 1, first = true;
+    for (var i = 0; i < stones.length; i++) if (stones[i] && s.b[i] === lose) { if (lost && first) STDG.fx.bad(stones[i]); else STDG.fx.anim(stones[i], 'stdg-shake'); first = false; }
+  }
+  function next() {
+    if (s.over || !cpu() || s.turn !== 2) return;
+    busy = true; ui(); var g = gen;
+    setTimeout(function () { if (g !== gen) return; busy = false; var r = G.think(s, opt.lv); if (r) go(r.move); }, 480);
+  }
+  function askHint() {
+    if (!mine() || mail) return; var r = G.think(s, 3); if (!r) return;
+    hints++; sel = -1; hint = { move: r.move, text: G.explain(s, r.move) }; STDG.fx.tap(); ui(); STDG.fx.flash($('tip'));
+  }
+  function canUndo() { return mail ? my() > 0 && !s.over && moves.length > 0 && s.turn !== my() : opt.lv === 0 ? moves.length > 0 : moves.length > (opt.first === 2 ? 1 : 0); } // 한 수씩: 방금 둔 내 수만 (친구가 답하기 전까지)
+  function replay(K) { s = G.create(opt.kind, mail ? 1 : opt.first); moves = []; K.forEach(function (m) { go(m, true); }); }
+  function undo() {
+    if (!canUndo()) return; STDG.fx.back(); gen++; busy = false; hint = null; sel = -1; var K = moves.slice(0, -1);
+    if (mail) { replay(K); STDG.hideOverlay(); drawAll(); STDG.mail.sent(toks(), { turn: s.turn, quiet: true }); M = STDG.mail.now(); ui(); return; }
+    undos++; while (opt.lv && K.length && (K.length % 2 ? 3 - opt.first : opt.first) !== 1) K.pop(); // 컴퓨터와 둘 때는 내 차례였던 데까지
+    replay(K); STDG.hideOverlay(); drawAll(); ui(); next();
+  }
+  function endTitle() { return s.winner === 3 ? '비겼다' : my() ? (s.winner === my() ? '이겼다' : '졌다') : cpu() ? (s.winner === 1 ? '이겼다' : '졌다') : CN[s.winner] + ' 승리'; }
+  function endWhy() {
+    if (s.why === 'repeat') return '같은 모양이 세 번 나왔다.'; if (s.why === 'limit') return B.limit + '수 안에 가두지 못했다.';
+    var lose = 3 - s.winner, me = my() || (cpu() ? 1 : 0);
+    return !me ? CN[lose] + ' 말이 모두 갇혔다.' : lose === me ? '내 말이 모두 갇혔다.' : '상대 말이 모두 갇혔다.';
+  }
+  function finish() {
+    var w = s.winner === 1, d = s.winner === 3, lv = opt.lv, n = moves.length, btn, line, g = gen;
+    if (mail) { // 한 수씩 판: 결과를 친구에게 보내거나 새 판을 만든다
+      tally(); btn = [{ label: '판 보기' }]; if (my()) btn.push({ label: '결과 보내기', onClick: function () { STDG.mail.open(); } });
+      btn.push({ label: '새 판 두기', primary: true, onClick: function () { M = null; begin(); } });
+      setTimeout(function () { if (g === gen) STDG.overlay(endTitle(), endWhy() + '\n' + n + '수 만에 끝났다.', btn); }, 650); return;
+    }
+    if (!counted) { // 되돌려 다시 끝내도 한 판은 한 번만 센다
+      counted = true; if (!lv) STDG.finish({}); else {
+        STDG.finish({ win: w, draw: d, score: lv, dir: 'high', unit: '단계', help: hints });
+        var rc = obj(lsGet('rec', {})), q = rc[opt.kind] = obj(rc[opt.kind]), x = q[lv] = Array.isArray(q[lv]) ? q[lv] : [0, 0, 0]; x[w ? 0 : d ? 2 : 1]++; lsSet('rec', rc); if (w) STDG.best(lv, 'high');
+      }
+    }
+    line = (lv ? LN[lv] + ' · ' : '') + n + '수 만에 끝났다.' + (lv && (undos || hints) ? '\n' + [undos ? '되돌리기 ' + undos + '번' : '', hints ? '힌트 ' + hints + '번' : ''].filter(Boolean).join(' · ') : '') + (lv === 3 && d ? '\n어려움은 지지 않게 둔다. 비기면 잘 둔 것이다.' : '');
+    var again = { label: '한 판 더', primary: true, onClick: function () { if (!lv) opt.first = 3 - opt.first; begin(); } };
+    if (lv && w && lv < 3) { again.primary = false; btn = [{ label: '판 보기' }, again, { label: LN[lv + 1] + '으로', primary: true, onClick: function () { opt.lv = lv + 1; begin(); } }]; }
+    else if (lv && w) btn = [{ label: '판 보기' }, again];
+    else btn = [{ label: '판 보기' }, { label: '되돌리기', onClick: undo }, again];
+    ui(); setTimeout(function () { if (g === gen) STDG.overlay(endTitle(), endWhy() + '\n' + line, btn); }, 650);
+  }
+
+  /* ---------- 손대기 ---------- */
+  function tapPt(i) {
+    if (!mine()) { if (busy && !s.over) STDG.toast('컴퓨터 차례다.'); else if (my() && !s.over) STDG.toast('친구 차례다. 답 링크를 기다린다.'); return; }
+    var L = G.legal(s), me = s.turn, v = s.b[i], had = !!hint; hint = null;
+    if (v === me) { // 내 말: 고른다. 갈 곳이 하나뿐인 말은 한 번 더 누르면 간다
+      var ds = L.filter(function (m) { return m >> 4 === i; });
+      if (!ds.length) {
+        var bar = G.barred(s).some(function (m) { return m >> 4 === i; });
+        STDG.fx.bad(stones[i]); STDG.toast(bar ? '첫 수에는 상대를 바로 가두는 수를 둘 수 없다.' : '이 말은 지금 갈 곳이 없다.'); sel = -1; ui(); return;
+      }
+      if (sel === i) { if (ds.length === 1) { go(ds[0]); return; } sel = -1; } else { sel = i; STDG.fx.tap(); }
+      ui(); return;
+    }
+    if (!v) { // 빈 점: 고른 말을 옮긴다. 고른 말이 없어도 올 수 있는 말이 하나뿐이면 그 말이 온다
+      var cand = L.filter(function (m) { return (m & 15) === i; }), mineTo = cand.filter(function (m) { return m >> 4 === sel; });
+      if (mineTo.length) { go(mineTo[0]); return; }
+      if (cand.length === 1) { go(cand[0]); return; }
+      if (cand.length > 1) { STDG.toast('어느 말을 옮길지 먼저 누른다.'); cand.forEach(function (m) { STDG.fx.anim(stones[m >> 4], 'stdg-bump'); }); sel = -1; ui(); return; }
+      var bar2 = G.barred(s).some(function (m) { return (m & 15) === i; });
+      STDG.fx.bad(pts[i]); STDG.toast(bar2 ? '첫 수에는 상대를 바로 가두는 수를 둘 수 없다.' : B.home[i] ? '집으로는 들어갈 수 없다.' : sel >= 0 ? '한 칸 떨어진 이웃 점으로만 간다.' : '이 점으로 올 수 있는 내 말이 없다.');
+      if (had) ui(); return;
+    }
+    STDG.toast('상대 말이다. 내 말을 누른다.'); if (sel >= 0 || had) { sel = -1; ui(); }
+  }
+  $('pts').addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('.pt') : null; if (b) tapPt(+b.dataset.i); });
+  $('newBtn').onclick = function () { ask(function () { M = null; begin(); }); }; $('undoBtn').onclick = undo; $('hintBtn').onclick = askHint; // 한 수씩이면 새 판을 만든다
+  $('sendBtn').onclick = function () { STDG.mail.open(); };
+  $('firstBtn').onclick = function () { ask(function () { opt.first = 3 - opt.first; begin(); }); };
+  $('kindSeg').onclick = function (e) { var b = e.target.closest('button'); if (b && !b.disabled && b.dataset.v !== opt.kind) ask(function () { opt.kind = b.dataset.v; M = null; begin(); }); };
+  $('lvSeg').onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return; var v = b.dataset.v, lv = v === 'c' ? opt.cpu : +v;
+    if (v === 'm') { if (!mail) ask(function () { kept = { kind: opt.kind, lv: opt.lv, first: opt.first }; mail = true; opt.lv = 0; M = null; begin(); }); }
+    else if (mail) ask(function () { mail = false; M = null; STDG.mail.leave(); opt.first = kept.first; opt.lv = lv; begin(); }, '링크로 두기를 그만둘까?', '그만두기');
+    else if (lv !== opt.lv) ask(function () { opt.lv = lv; begin(); });
+  };
+  // 시험이 본다: 둔 수, 다음에 둘 쪽, 둘 수 있는 수, 사람이 둔 것처럼 한 수 두기
+  window.__vs = { opts: function () { return M ? M.opts : opt.kind; }, moves: toks, turn: function () { return s.turn; }, over: function () { return s.over; }, can: mine, legal: function () { return G.legal(s).map(tk); },
+    play: function (t) { var m = untk(t); if (!mine() || G.legal(s).indexOf(m) < 0) return false; go(m); return true; } };
+  begin();
+})();
+</script>
+</body>
+</html>

@@ -320,7 +320,10 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const board = $('board'), area = $('area'), msgEl = $('msg');
 const LIFT = 22, NECK = 13, BASE = 3, MSG = 46, CTRL = 60;
 
-let mode = 'new', idx = 0, st = [], goal = [], par = 0, hist = [], sel = -1, done = false, hinted = false;
+let mode = 'new', idx = 0, st = [], goal = [], par = 0, hist = [], sel = -1, done = false, hinted = false, hintN = 0;
+/* 맞수: 따른 횟수. 여우는 가장 적은 횟수(목표), 토끼는 별 둘 기준(목표 + 목표의 1/4), 거북은 목표의 두 배 + 2.
+ * 근거: 서두르는 풀이(가중치를 준 A*)가 300판에서 목표의 평균 1.19배(새 규칙), 1.06배(원래 규칙), 가장 나쁜 판 1.57배였다. 판마다 따로 센다 (STDG.setMode 의 이름) */
+const rival = () => STDG.goal([par * 2 + 2, par + Math.max(1, Math.round(par * 0.25)), par], { dir: 'low', unit: '번' });
 let prog = {}, els = [], geo = [], bw = 50, lh = 30, anim = null, drag = null, mark = null, job = null, letters = store.get('letters', true);
 const mixing = () => mode === 'new', RULE = $('rule').textContent;
 
@@ -348,6 +351,7 @@ function open(m, i, resume, seeded) {
   const p = parse(mode, idx), g = resume && store.get('game:' + mode, null);
   goal = p.goal; par = p.par; st = p.st; hist = []; hinted = false; done = false; sel = -1; mark = null;
   if (g && g.idx === idx && Array.isArray(g.st) && g.st.length === st.length && g.hist && g.hist.length) { st = g.st; hist = g.hist; hinted = !!g.hinted; } else { STDG.start(); }
+  hintN = hinted ? 1 : 0; rival(); if (hist.length) STDG.live(hist.length);
   prog.cur = idx; store.set('prog:' + mode, prog); store.set('mode', mode); save();
   document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
   $('stageNo').textContent = idx + 1; $('prevBtn').disabled = idx === 0; $('nextBtn').disabled = idx === DATA[mode].length - 1;
@@ -462,6 +466,7 @@ function renderAll(fresh) {
   }
   $('cnt').textContent = hist.length; $('cnt').classList.toggle('over', hist.length > par);
   $('undoBtn').disabled = !hist.length || done; $('againBtn').disabled = !hist.length; $('hintBtn').disabled = done;
+  STDG.progress(caps.filter(Boolean).length / Math.max(1, goal.reduce((a, b) => a + b, 0))); /* 진행 띠: 다 채운 병 / 만들 병 */
 }
 // 고른 병과 따를 수 있는 병 표시
 function marks() {
@@ -497,7 +502,7 @@ function pour(a, b) {
   const r = MP.pour(st[a], st[b], mixing()); if (!r || done) return false;
   stopJob(); endAnim(); mark = null;
   const A = st[a], B = st[b]; hist.push(st.slice());
-  st = st.slice(); st[a] = r[0]; st[b] = r[1]; sel = -1; save();
+  st = st.slice(); st[a] = r[0]; st[b] = r[1]; sel = -1; save(); STDG.live(hist.length);
   done = MP.solved(st, goal);
   STDG.fx.tap();
   if (r[3] && !MP.full(r[1]) && !calm.matches) STDG.fx.float(at(b), nm(r[3]) + ' ' + 2 * r[2] + '층'); // 섞여서 새 색이 됐다
@@ -539,12 +544,12 @@ function after() {
 }
 function undo() {
   if (done) return; endAnim(); stopJob(); if (!hist.length) return;
-  const prev = st; st = hist.pop(); sel = -1; mark = null; save(); renderAll(true); tell(); coach();
+  const prev = st; st = hist.pop(); sel = -1; mark = null; save(); STDG.live(hist.length); renderAll(true); tell(); coach();
   STDG.fx.tap(); settle(st.map((c, i) => c !== prev[i] ? i : -1).filter(i => i >= 0));
 }
 function again() {
   if (!hist.length && !done) return; endAnim(); stopJob(); STDG.hideOverlay();
-  const prev = st; st = parse(mode, idx).st; hist = []; sel = -1; mark = null; done = false; hinted = false; save(); STDG.start(); renderAll(true); tell(); coach();
+  const prev = st; st = parse(mode, idx).st; hist = []; sel = -1; mark = null; done = false; hinted = false; hintN = 0; save(); STDG.start(); rival(); renderAll(true); tell(); coach();
   STDG.fx.tap(); settle(st.map((c, i) => c !== prev[i] ? i : -1).filter(i => i >= 0));
 }
 // 첫 판: 무엇을 누를지 테두리로 보여 준다
@@ -558,7 +563,7 @@ const starsOf = n => (n <= par ? 3 : n <= par + Math.max(1, Math.round(par * 0.2
 function win() {
   const n = hist.length, s = hinted ? Math.min(2, starsOf(n)) : starsOf(n), old = prog.stars[idx] || 0;
   if (s > old) prog.stars[idx] = s;
-  store.set('prog:' + mode, prog); store.set('game:' + mode, null); STDG.finish({ win: true, score: n, dir: 'low', unit: '번' }); // 견줄 수는 따른 횟수 (별은 판 고르는 창에)
+  store.set('prog:' + mode, prog); store.set('game:' + mode, null); STDG.finish({ win: true, score: n, dir: 'low', unit: '번', help: hinted ? Math.max(1, hintN) : 0 }); // 견줄 수는 따른 횟수 (별은 판 고르는 창에)
   const last = idx === DATA[mode].length - 1;
   const stars = '★★★'.slice(0, s) + '☆☆☆'.slice(0, 3 - s), text = '별 ' + s + '개 ' + stars + '\n' + n + '번 따랐다. 가장 적은 횟수는 ' + par + '번.' + (hinted ? '\n힌트를 써서 별은 둘까지다.' : s < 3 ? '\n' + (n - par) + '번 줄이면 별 셋이다.' : '');
   const here = idx, m = mode;
@@ -591,12 +596,12 @@ function work() {
   setTimeout(work, 0);
 }
 function showHint(path) {
-  hinted = true; save(); const [a, b] = path[0]; sel = a; mark = { a, b }; marks(); STDG.fx.tap();
+  hinted = true; hintN++; save(); const [a, b] = path[0]; sel = a; mark = { a, b }; marks(); STDG.fx.tap();
   $('undoBtn').classList.remove('call');
   say(reason(st[a], st[b]) + (path.length > 1 ? '' : ' 이것으로 끝난다.'), 'say');
 }
 function showBack(n, unknown) {
-  hinted = true; save(); $('undoBtn').classList.add('call');
+  hinted = true; hintN++; save(); $('undoBtn').classList.add('call');
   const am = mixing() ? MP.amounts(st, goal) : { ok: true };
   say(!am.ok ? trouble(am).replace('되돌리기를 누르자.', '되돌리기를 ' + n + '번 누르자.') : (unknown ? '여기서는 길이 잘 안 보인다. ' : '이대로는 어떻게 따라도 못 푼다. ') + '되돌리기를 ' + n + '번 누르면 길이 있다.', 'bad');
 }

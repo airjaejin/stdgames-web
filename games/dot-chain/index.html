@@ -35,6 +35,9 @@
   .phase { text-align: center; font-size: 13px; color: var(--muted); margin: -4px 0 6px; min-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .phase.why { color: var(--ink); font-weight: 600; }
   .controls { margin: 8px 0; }
+  /* 남은 수가 셋 아래인데 목표가 남았으면 숫자가 빨갛고 굵어진다 */
+  .hud .stat.low b { color: var(--bad); font-weight: 900; }
+  @media (prefers-color-scheme: dark) { .hud .stat.low b { color: #ff8a7a; } }
 </style>
 </head>
 <body>
@@ -159,6 +162,11 @@ let L = Math.min(unlocked(), DC.LEVELS), lv, rng, board, left, need, over, busy 
 let path = [], loop = false, ptr = null;
 let anim = null; // {phase:'pop'|'fall', t0, cleared:Set, prev, from}
 let moveLog = [], hintPath = null, hintLoop = -1, why = '';
+let hints = 0, endNote = ''; // 이 판에서 쓴 힌트 수, 끝난 뒤 판 위 줄에 남길 결과
+/* 맞수: 기록은 목표를 채우고 남긴 수(많을수록 좋다). RIVAL_BEST 는 풀이 프로그램(빔 탐색, 폭 400)이 단계마다 찾은 가장 많이 남긴 수다 (tools/tests/dot-chain.test.mjs 가 다시 풀어 본다).
+   여우는 그 70%, 토끼는 30%, 거북은 1수 남기기. 힌트만 따라 두면 0~5수가 남거나 못 깬다 */
+const RIVAL_BEST = [4, 9, 14, 10, 7, 10, 13, 11, 13, 28, 5, 13, 11, 15, 9, 9, 10, 13, 17, 20];
+function rivalMarks(lvN) { const B = RIVAL_BEST[lvN - 1]; return [1, Math.max(2, Math.round(B * 0.3)), Math.max(3, Math.round(B * 0.7))]; }
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const GLY = ['●', '■', '▲', '◆', '▬'];
 // 되돌리기: 단계의 판과 새 점 순서는 정해져 있으므로 처음부터 한 수 덜 다시 둔다
@@ -207,7 +215,7 @@ function showHint() {
     for (let c = 0; c < DC.K; c++) { const r = search(c); if (r.best.length >= 2 && (!pick || r.best.length > pick.path.length)) pick = { path: r.best, to: -1, why: '목표 색이 이어진 곳이 없다. ' + DC.NAMES[c] + ' ' + r.best.length + '개를 지워 판을 섞는다.' }; }
   }
   if (!pick) return;
-  hintPath = pick.path; hintLoop = pick.to; why = pick.why; hud(); draw(); STDG.fx.tap(); STDG.fx.flash($('phase'));
+  hintPath = pick.path; hintLoop = pick.to; why = pick.why; hints++; hud(); draw(); STDG.fx.tap(); STDG.fx.flash($('phase'));
 }
 
 function startLevel(replay) {
@@ -217,6 +225,8 @@ function startLevel(replay) {
   moveLog = []; hintPath = null; hintLoop = -1; why = '';
   STDG.hideOverlay();
   if (replay === true) return;
+  hints = 0; endNote = '';
+  STDG.goal(rivalMarks(L), { dir: 'high', unit: '수', key: 'L' + L });
   STDG.start(); hud(); resize();
 }
 function hud() {
@@ -231,10 +241,18 @@ function hud() {
   const best = loadProg().best[L];
   let p = '';
   if (path.length >= 2) p = loop ? '고리! ' + DC.NAMES[board[path[0]]] + ' ' + board.filter(v => v === board[path[0]]).length + '개 모두' : path.length + '개 잇는 중';
-  else if (!over) p = lv.goals.map(g => DC.NAMES[g.c] + ' ' + g.n + '개').join(', ') + ' 지우기' + (best != null ? ' · 최고 ' + best + '수 남김' : '');
+  else if (over) p = endNote; /* 끝난 뒤에도 결과가 판 위에 남는다 */
+  else if (!moveLog.length) p = (!loadProg().done.length && L === 1 ? '같은 색 이웃 점을 끌어서 잇는다 · ' : '') + lv.goals.map(g => DC.NAMES[g.c] + ' ' + g.n + '개').join(', ') + ' 지우기' + (best != null ? ' · 최고 ' + best + '수 남김' : '');
+  else { /* 두는 동안: 아직 잡을 수 있는 가장 어려운 맞수와 여유 (지금부터 적어도 한 수는 더 쓴다) */
+    const M = rivalMarks(L); let k = -1; for (let i = 0; i < 3; i++) if (left - 1 >= M[i]) k = i;
+    const R = STDG.rivals.list[k];
+    p = k < 0 ? '맞수는 지나갔다 · 목표만 채우면 단계를 깬다' : R.icon + ' ' + R.name + ' ' + M[k] + '수 남기기 · 여유 ' + (left - 1 - M[k]) + '수';
+  }
   if (why && path.length < 2 && !over) p = why;
   $('phase').textContent = p;
-  $('phase').classList.toggle('why', !!why && path.length < 2 && !over);
+  $('phase').classList.toggle('why', (!!why && path.length < 2 && !over) || (over && path.length < 2));
+  $('moves').parentNode.classList.toggle('low', !over && left <= 3 && lv.goals.some(g => need[g.c] > 0));
+  { let tot = 0, got = 0; lv.goals.forEach(g => { tot += g.n; got += g.n - Math.max(0, Math.min(g.n, need[g.c])); }); STDG.progress(tot ? got / tot : 0); }
   $('undoBtn').disabled = busy || !moveLog.length;
   $('hintBtn').disabled = busy || over;
 }
@@ -265,9 +283,11 @@ function afterAnim() {
   if (left <= 0) return finish(false);
 }
 function finish(win) {
-  over = true; hud();
+  over = true;
+  endNote = win ? L + '단계 성공 · ' + left + '수 남김' : '수를 다 썼다 · ' + lv.goals.filter(g => need[g.c] > 0).map(g => DC.NAMES[g.c] + ' ' + need[g.c] + '개').join(', ') + ' 모자람';
+  hud();
   if (!win) STDG.fx.bad($('moves').parentNode);
-  STDG.finish({ win, score: win ? left : 0, dir: 'high', unit: '수' });
+  STDG.finish({ win, score: win ? left : 0, dir: 'high', unit: '수', help: hints });
   if (win) {
     const p = loadProg();
     if (!p.done.includes(L)) p.done.push(L);
@@ -275,7 +295,7 @@ function finish(win) {
     saveProg(p); hud();
     const btns = [{ label: '다시', onClick: () => startLevel() }];
     if (L < DC.LEVELS) btns.push({ label: '다음 단계', primary: true, onClick: () => { L++; startLevel(); } });
-    setTimeout(() => STDG.overlay(L < DC.LEVELS ? L + '단계 성공!' : '20단계를 모두 깼습니다!', '남은 수 ' + left + (old != null && left > old ? '\n남은 수 새 기록' : ''), btns), 300);
+    setTimeout(() => STDG.overlay(L < DC.LEVELS ? L + '단계 성공!' : '20단계를 모두 깼습니다!', '남은 수 ' + left + (old != null && left > old ? ' · 새 기록' : '') + '\n' + (left > RIVAL_BEST[L - 1] ? '풀이 프로그램(' + RIVAL_BEST[L - 1] + '수 남김)보다 잘했다' : '풀이 프로그램은 ' + RIVAL_BEST[L - 1] + '수를 남겼다'), btns), 300);
   } else {
     const miss = lv.goals.filter(g => need[g.c] > 0).map(g => DC.NAMES[g.c] + ' ' + need[g.c] + '개').join(', ');
     setTimeout(() => STDG.overlay('수를 다 썼습니다', miss + ' 모자랐습니다.', [{ label: '되돌리기', onClick: undo }, { label: '다시', primary: true, onClick: () => startLevel() }]), 300);

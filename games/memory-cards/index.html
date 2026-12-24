@@ -48,6 +48,8 @@
   @media (prefers-reduced-motion: reduce) { .mcard .in { transition: none; } }
   #time, #tries, #pairs { font-variant-numeric: tabular-nums; }
   .grid.s6 .mcard .f, .grid.s6 .mcard .b { border-radius: 7px; }
+  /* 좁은 폰(320px): 기록 네 칸을 한 줄에 둔다. 두 줄이 되면 6×6 판이 화면 아래로 밀린다 */
+  @media (min-width: 300px) and (max-width: 360px) { .hud { flex-wrap: nowrap; gap: 5px; } .hud .stat { min-width: 0; padding: 4px 6px; flex: 1 1 auto; } }
 </style>
 </head>
 <body>
@@ -165,6 +167,9 @@ let size = lsGet('size'); if (!MC.SIZES[size]) size = '4x4';
 { const cm = (STDG.challenge() || {}).mode; if (MC.SIZES[cm]) size = cm; } // 도전장의 크기가 앞선다 (저장은 하지 않는다)
 let game = null, els = [], t0 = 0, raf = 0, closeTimer = 0, ended = false;
 let streak = 0, maxStreak = 0, seen = new Set(); // 이어 맞힌 짝, 이 판에서 가장 길게 이은 짝, 한 번이라도 펴 본 카드
+// 맞수 (시도 수, 적을수록 좋다): 기억 칸 수가 다른 봇으로 크기마다 2,000판씩 잰 값.
+// 여우 = 본 카드를 다 기억하는 봇의 보통 판(6×6 은 열에 아홉 판), 토끼 = 네 장(6×6 은 여섯 장)쯤 기억하는 봇의 보통 판, 거북 = 두세 장 기억하는 봇의 보통 판
+const RIVAL = { '4x4': [20, 15, 12], '4x5': [28, 21, 16], '6x6': [65, 42, 30] };
 
 function getBest() { try { return JSON.parse(lsGet('best:' + size)); } catch (e) { return null; } }
 function showBest() { const b = getBest(); $('best').textContent = b ? b.tries : '-'; }
@@ -178,17 +183,19 @@ function newGame() {
   clearTimeout(closeTimer); cancelAnimationFrame(raf);
   // 그림 고르기와 카드 자리는 이 판의 씨앗으로 정한다: 같은 씨앗·같은 크기면 같은 판
   const seed = STDG.round(); STDG.setMode(size);
+  STDG.goal(RIVAL[size], { dir: 'low', unit: '번' }); STDG.progress(0);
   const d = MC.deal(size, STDG.rng(seed));
   game = MC.newState(d); t0 = 0; ended = false;
   streak = 0; maxStreak = 0; seen = new Set(); showCombo();
   gridEl.className = 'grid' + (d.w === 6 ? ' s6' : '');
   gridEl.style.gridTemplateColumns = 'repeat(' + d.w + ', 1fr)';
   gridEl.style.maxWidth = d.w === 6 ? '440px' : (d.h === 5 ? '330px' : '400px');
+  if (d.h === 5) gridEl.style.maxWidth = 'min(330px, calc(80dvh - 201px))'; // 키가 작은 폰(320×568)에서도 다섯 줄이 한 화면에 든다 (모르는 브라우저는 윗줄 값 그대로)
   gridEl.innerHTML = '';
   els = d.cards.map((id, i) => {
     const sh = MC.SHAPES[id];
     const b = document.createElement('button');
-    b.className = 'mcard'; b.setAttribute('aria-label', '카드 ' + (i + 1));
+    b.className = 'mcard'; b.setAttribute('aria-label', '카드 ' + (i + 1) + ', 덮임');
     b.innerHTML = '<div class="in"><div class="b"></div><div class="f"><svg viewBox="0 0 100 100" style="fill:var(--c' + sh.c + ')">' + sh.s + '</svg></div></div>';
     b.addEventListener('pointerdown', e => { e.preventDefault(); onTap(i); });
     b.addEventListener('click', e => { if (e.detail === 0) onTap(i); }); // 키보드(Enter·Space)로 누른 것
@@ -203,6 +210,14 @@ function newGame() {
 function showCombo() {
   $('combo').hidden = streak < 2;
   if (streak >= 2) { $('comboTxt').textContent = '연속 ' + streak; STDG.fx.anim($('comboTxt'), 'stdg-bump'); }
+}
+// 카드 이름: 펴진 카드는 그림 이름을, 찾은 카드는 '찾음'을 붙인다 (화면을 읽어 주는 프로그램으로도 할 수 있게)
+function names() {
+  els.forEach((b, i) => {
+    const n = MC.SHAPES[game.cards[i]].n;
+    b.setAttribute('aria-label', '카드 ' + (i + 1) + (game.done[i] ? ', ' + n + ', 찾음' : b.classList.contains('up') ? ', ' + n : ', 덮임'));
+    if (game.done[i]) b.setAttribute('aria-disabled', 'true');
+  });
 }
 // 카드가 다 뒤집힌 뒤(0.2초) 튀기거나 흔든다. 뒤집는 것은 안쪽(.in)이고, 튀기기·흔들기는 바깥 단추에 건다
 function later(fn) { const my = game; setTimeout(() => { if (game === my) fn(); }, 200); }
@@ -228,18 +243,22 @@ function onTap(i) {
   els[i].classList.add('up');
   if (r.match === true) {
     game.cards.forEach((_, j) => { if (game.done[j]) els[j].classList.add('done'); });
+    STDG.say(MC.SHAPES[game.cards[i]].n + ' 짝을 찾았다. 남은 짝 ' + (game.cards.length / 2 - game.found) + '.');
+    STDG.live(game.tries); STDG.progress(game.found * 2 / game.cards.length);
     if (game.found * 2 === game.cards.length) win();
   } else if (r.match === false) {
     const pair = game.open.slice();
     pair.forEach(j => els[j].classList.add('miss'));
+    STDG.say(MC.SHAPES[game.cards[pair[0]]].n + ', ' + MC.SHAPES[game.cards[pair[1]]].n + '. 다른 그림이다.');
+    STDG.live(game.tries);
     closeTimer = setTimeout(() => {
       if (game.open.length === 2 && game.open[0] === pair[0] && game.open[1] === pair[1]) {
         pair.forEach(j => els[j].classList.remove('up', 'miss'));
-        game.open = [];
+        game.open = []; names();
       }
     }, 800);
   }
-  hud();
+  hud(); names();
 }
 let shownT = '';
 function tick() {

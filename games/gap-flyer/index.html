@@ -52,6 +52,7 @@
       <li>처음 몇 개 틈은 넓고 높낮이 차이도 작습니다. 지날수록 틈이 좁아지고 빨라지며, 틈의 높이 차이도 커집니다.</li>
       <li>떨어진 뒤 잠깐 있다가 다시 누르면 바로 새 판이 시작됩니다.</li>
       <li>P나 Esc를 누르면 멈춘다. 다른 탭으로 가도 멈추고, 누르면 이어 한다.</li>
+      <li>이름표가 달린 대나무는 맞수나 내 최고의 자리다. 그 틈을 지나면 그 기록을 넘는다.</li>
       <li>요령: 길게 연타하기보다 떨어지는 걸 기다렸다가 한 번씩 톡톡 누르세요.</li>
     </ul>
   </details>
@@ -126,6 +127,10 @@ let C = {}, S = 1, st = null, acc = 0, last = 0, shake = 0, parts = [], trail = 
 let skyGrad = null, bestV = null, paused = false, cw = 0, ch = 0, endShown = false, closeRun = 0;
 const pops = []; // 떠오르는 글 (+1, 아슬아슬, 10개)과 고리. 장면마다 새로 만들지 않고 prune 으로 줄인다
 const NEAR = 10; // 대나무와 이만큼(판 단위)보다 가깝게 스치고 지나면 '아슬아슬'
+/* 맞수: 거북 3개, 토끼 10개, 여우 30개. 봇으로 잰 값 (판마다 300판; 겨눈 높이의 흔들림과 누르기까지의 늦음으로 사람을 흉내 냈다):
+   흔들림 45px·늦음 0.08초(처음 하는 사람) 넷에 한 판이 3개 이상, 26px·0.05초(익숙한 사람) 가운데 8개·넷에 한 판이 14개, 18px·0.04초(잘하는 사람) 가운데 25개·넷에 한 판이 32개 */
+const GOAL = [3, 10, 30];
+let flagAt = {}, endRival = ''; // flagAt: 기둥 번호 → 이름표 (그 틈을 지나면 넘는 맞수, 내 최고). endRival: 끝 알림에 적을 다음 맞수와의 차이
 const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 // 배열을 새로 만들지 않고 살아 있는 것만 남긴다 (한 장면마다 쓰레기를 만들지 않게)
 function prune(a, alive) { let k = 0; for (let i = 0; i < a.length; i++) if (alive(a[i])) a[k++] = a[i]; a.length = k; }
@@ -153,7 +158,11 @@ function resize() {
 function newRun() {
   STDG.clearInline($('stdgRes')); st = GF.create(STDG.rng(STDG.round())); // 기둥 틈의 높이 차례는 이 판의 씨앗으로 정한다 (같은 씨앗 = 같은 기둥)
   parts.length = 0; trail.length = 0; pops.length = 0; shake = 0; flash = 0; rot = 0; newBest = false; acc = 0; paused = false; closeRun = 0;
+  STDG.goal(GOAL, { dir: 'high', unit: '개' });
   hud();
+  flagAt = {}; endRival = '';
+  if (bestV > 0) flagAt[bestV] = '★ 최고'; // 이 기둥을 지나면 내 최고를 넘는다
+  GOAL.forEach((m, k) => { flagAt[m - 1] = STDG.rivals.list[k].icon + ' ' + m + '개'; }); // 이 기둥을 지나면 m개: 그 맞수를 넘는다
 }
 function hud() {
   $('score').textContent = st.score;
@@ -168,7 +177,7 @@ function press() {
     if (time - deadAt < 0.45) return;
     newRun();
   }
-  if (!st.started) { runs++; STDG.start(); hud(); }
+  if (!st.started) { runs++; STDG.start(); STDG.live(0); hud(); }
   GF.flap(st);
   pulse = 1; STDG.fx.tap();
   if (!RM.matches) for (let i = 0; i < 4; i++) parts.push({ x: GF.PX - 10, y: st.y + 6, vx: -60 - Math.random() * 60, vy: 40 + Math.random() * 60, t: 0, life: 0.35, col: C.dark ? 'rgba(255,255,255,.5)' : 'rgba(255,255,255,.9)', r: 2.5 });
@@ -180,6 +189,8 @@ function die() {
   if (!newBest) { STDG.fx.sfx('bad'); STDG.fx.buzz('bad'); } // 새 최고면 축하 소리와 진동이 따로 난다
   STDG.finish({ win: false, score: st.score, dir: 'high', unit: '개' });
   hud();
+  { const i = GOAL.findIndex(m => st.score < m), R = STDG.rivals.list[i]; // 끝 알림 한 줄: 다음 맞수까지 몇 개 (기호와 숫자를 함께)
+    endRival = i < 0 ? '맞수 셋을 모두 넘었다' : R.icon + ' ' + R.name + ' ' + GOAL[i] + '개까지 ' + (GOAL[i] - st.score) + '개'; }
   STDG.inlineResult($('stdgRes'), ''); // 판 아래: 기록, 대결방 기록표, 열쇠, 다른 게임 고르기
   const ri = STDG.roundInfo(), ch = STDG.challenge(); $('sendBtn').textContent = ri && ri.kind !== 'free' && ch && ch.room ? '기록표 보내기' : ri && ri.kind !== 'free' ? '도전장 보내기' : '친구 부르기'; // 다른 게임 끝 알림과 같은 이름
 }
@@ -187,7 +198,7 @@ function step(dt) {
   time += dt;
   const ev = GF.step(st, dt);
   if (st.started && !st.over) trackClear();
-  if (ev === 'pass') { hud(); pulse = Math.max(pulse, 0.6); const c = st.cols.find(c => c.passed && c.i === st.score - 1); if (c) { passFx(c); if (!RM.matches) for (let i = 0; i < 8; i++) parts.push({ x: c.x + GF.COLW / 2, y: c.gy + (Math.random() - 0.5) * c.gap * 0.6, vx: (Math.random() - 0.5) * 80, vy: (Math.random() - 0.5) * 80, t: 0, life: 0.5, col: C.bamL, r: 2.5, leaf: true, rot: Math.random() * 6 }); } }
+  if (ev === 'pass') { hud(); STDG.live(st.score); pulse = Math.max(pulse, 0.6); const c = st.cols.find(c => c.passed && c.i === st.score - 1); if (c) { passFx(c); if (!RM.matches) for (let i = 0; i < 8; i++) parts.push({ x: c.x + GF.COLW / 2, y: c.gy + (Math.random() - 0.5) * c.gap * 0.6, vx: (Math.random() - 0.5) * 80, vy: (Math.random() - 0.5) * 80, t: 0, life: 0.5, col: C.bamL, r: 2.5, leaf: true, rot: Math.random() * 6 }); } }
   if (ev === 'die') die();
   for (const p of pops) p.t += dt;
   prune(pops, p => p.t < p.life);
@@ -267,6 +278,15 @@ function draw() {
     bamboo(c.x, -10, c.gy - c.gap / 2, false);
     bamboo(c.x, c.gy + c.gap / 2, GF.GROUND, true);
   }
+  // 맞수·내 최고 이름표: 그 틈 바로 위 대나무에 단다
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 17px system-ui, sans-serif';
+  for (const c of st.cols) {
+    const t = flagAt[c.i]; if (!t) continue;
+    const x = c.x + GF.COLW / 2, y = Math.max(18, c.gy - c.gap / 2 - 32), w = Math.max(66, ctx.measureText(t).width + 16);
+    ctx.fillStyle = C.dark ? 'rgba(20,24,30,.92)' : 'rgba(255,255,255,.95)'; rr(x - w / 2, y - 14, w, 28, 8); ctx.fill();
+    ctx.strokeStyle = C.dark ? '#ffd166' : '#b45f00'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = C.dark ? '#f2f4f7' : '#2a2f36'; ctx.fillText(t, x, y + 1);
+  }
   // 땅
   ctx.fillStyle = C.ground; ctx.fillRect(-20, GF.GROUND, GF.WW + 40, GF.WH - GF.GROUND + 20);
   ctx.fillStyle = C.groundD;
@@ -318,12 +338,13 @@ function draw() {
   if (st.over && time - deadAt > 0.35) {
     const a = Math.min(1, (time - deadAt - 0.35) * 5);
     ctx.globalAlpha = a;
-    ctx.fillStyle = C.dark ? 'rgba(20,24,30,.82)' : 'rgba(255,255,255,.88)'; rr(60, 230, GF.WW - 120, 150, 18); ctx.fill();
-    ctx.fillStyle = ink; ctx.font = '700 24px system-ui, sans-serif'; ctx.fillText(newBest ? '새 최고 기록!' : '부딪혔습니다', GF.WW / 2, 268);
+    ctx.fillStyle = C.dark ? 'rgba(20,24,30,.86)' : 'rgba(255,255,255,.92)'; rr(48, 226, GF.WW - 96, 170, 18); ctx.fill();
+    ctx.fillStyle = ink; ctx.font = '700 24px system-ui, sans-serif'; ctx.fillText(newBest ? '새 최고 기록!' : '부딪혔습니다', GF.WW / 2, 258);
     ctx.font = '500 18px system-ui, sans-serif';
-    ctx.fillText('틈 ' + st.score + '개 · 최고 ' + (bestV === null ? st.score : bestV), GF.WW / 2, 305);
+    ctx.fillText('틈 ' + st.score + '개 · 최고 ' + (bestV === null ? st.score : bestV), GF.WW / 2, 292);
+    ctx.font = '600 17px system-ui, sans-serif'; ctx.fillText(endRival, GF.WW / 2, 324);
     ctx.globalAlpha = a * (0.6 + 0.4 * Math.sin(time * 5));
-    ctx.font = '700 17px system-ui, sans-serif'; ctx.fillText('누르면 바로 다시', GF.WW / 2, 344);
+    ctx.font = '700 17px system-ui, sans-serif'; ctx.fillText('누르면 바로 다시', GF.WW / 2, 362);
     ctx.globalAlpha = 1;
   }
   if (paused) {

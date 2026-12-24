@@ -37,7 +37,8 @@
   .chip { font-size: 13px; line-height: 15px; font-weight: 700; border-radius: 6px; padding: 0 4px; border: 1.5px solid transparent; white-space: nowrap; }
   .chip.s { background: var(--good); color: #fff; } .chip.b { background: #f2b21b; color: #33260a; } .chip.o { border-color: var(--line); color: var(--muted); }
   .row.sus { border-color: var(--bad); border-style: solid; } .row.sus b { text-decoration: line-through; text-decoration-color: var(--bad); text-decoration-thickness: 2px; } .row.sus i { color: var(--bad); font-weight: 700; }
-  .row.lie { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--panel)); } .row.win { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--panel)); }
+  .row.zone { box-shadow: inset 4px 0 0 var(--warn); } /* 거짓말이 숨어 있는 처음 네 대답 */
+  .row.lie { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--panel)); } .row.lie i { color: var(--bad); font-weight: 700; } .row.lie .chip { text-decoration: line-through; text-decoration-thickness: 2px; } .row.win { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--panel)); }
   .legend { text-align: center; font-size: 13px; color: var(--muted); margin: 6px 0 10px; min-height: 19px; word-break: keep-all; }
   .entry { display: flex; justify-content: center; gap: 8px; max-width: 420px; margin: 0 auto 8px; align-items: stretch; }
   .slot { width: 56px; height: 52px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; cursor: pointer; padding: 0; color: inherit; } .slot.cur { border-color: var(--accent); }
@@ -142,15 +143,17 @@ if (typeof module !== 'undefined') module.exports = LB;
     if (D.mode === 'day') { if (DAY && !G) STDG.round(); rnd = STDG.rng('lb' + dayKey()); lies = true; } // 오늘의 수는 그대로. ?day= 로 열면 도전 표시만 띄운다
     else { lies = (ruleNow || D.rule) === 'lie'; STDG.setMode(lies ? 'lie' : 'plain'); rnd = STDG.rng(STDG.round()); } // 같은 씨앗 = 같은 숨은 수, 같은 거짓말 자리와 대답
     G = { rnd, lies, secret: LB.ALL[Math.floor(rnd() * LB.ALL.length)], lieAt: lies ? Math.floor(rnd() * LB.LIE_IN) : -1, log: [], sus: {}, cur: [null, null, null], at: 0, no: {}, memo: false, over: false, help: 0, max: lies ? TRIES.lie : TRIES.plain, show: false };
-    STDG.start(); say('세 자리 수를 불러 봐.', lies ? '처음 네 번 중 한 번은 거짓말이야.' : '이번에는 모두 참말만 할게.'); draw();
+    STDG.goal(lies ? [9, 7, 6] : [7, 5, 4], { dir: 'low', unit: '번', key: lies ? 'lie' : 'plain' }); /* 맞수: 고르게 나누는 풀이 400판으로 쟀다 (거짓말 평균 6.2번, 참말 4.7번) */
+    STDG.start(); STDG.progress(0); say('세 자리 수를 불러 봐.', lies ? '처음 네 번 중 한 번은 거짓말이야.' : '이번에는 모두 참말만 할게.'); draw();
   }
   function draw() {
     $('modeSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === D.mode)); $('ruleSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.r === (G.lies ? 'lie' : 'plain')));
     $('log').classList.toggle('four', G.max === 8);
     $('log').innerHTML = Array.from({ length: G.max }, (_, i) => {
-      const l = G.log[i]; if (!l) return '<div class="row empty"><i>' + (i + 1) + '</i>' + (G.log.length ? '' : i === 0 ? '<span class="hint">숫자는 1~9 (0 없음)</span>' : i === Math.ceil(G.max / 2) ? '<span class="hint">서로 다른 숫자 셋</span>' : '') + '</div>';
-      const can = G.lies && i < LB.LIE_IN && !G.over, cls = 'row' + (G.over && i === G.lieIdx ? ' lie' : '') + (l.a === 12 ? ' win' : '') + (!G.over && G.sus[i] ? ' sus' : '') + (i === G.log.length - 1 && !G.over ? ' new' : '');
-      const inner = '<i>' + (G.sus[i] && !G.over ? '?' : i + 1) + '</i><b>' + l.g.join('') + '</b><u>' + chips(l.a) + '</u>', name = l.g.join(' ') + ', ' + LB.str(l.a);
+      const zone = G.lies && i < LB.LIE_IN && !G.over ? ' zone' : '', isLie = G.over && i === G.lieIdx; // 거짓말이 들어 있는 처음 네 줄은 옆에 띠를 둔다
+      const l = G.log[i]; if (!l) return '<div class="row empty' + zone + '"><i>' + (i + 1) + '</i>' + (zone && i === LB.LIE_IN - 1 ? '<span class="hint">1~4번에 거짓말</span>' : G.log.length ? '' : i === 0 ? '<span class="hint">숫자는 1~9 (0 없음)</span>' : i === Math.ceil(G.max / 2) ? '<span class="hint">서로 다른 숫자 셋</span>' : '') + '</div>';
+      const can = G.lies && i < LB.LIE_IN && !G.over, cls = 'row' + zone + (isLie ? ' lie' : '') + (l.a === 12 ? ' win' : '') + (!G.over && G.sus[i] ? ' sus' : '') + (i === G.log.length - 1 && !G.over ? ' new' : '');
+      const inner = '<i>' + (isLie ? '✗' : G.sus[i] && !G.over ? '?' : i + 1) + '</i><b>' + l.g.join('') + '</b><u>' + chips(l.a) + '</u>', name = l.g.join(' ') + ', ' + LB.str(l.a) + (isLie ? ', 거짓말' : '');
       return can ? '<button class="' + cls + '" data-i="' + i + '" aria-pressed="' + !!G.sus[i] + '" aria-label="' + name + ', 거짓말 의심 표시">' + inner + '</button>' : '<div class="' + cls + '" aria-label="' + name + '">' + inner + '</div>';
     }).join('');
     const n = G.log.length, lt = G.max - n === 1 ? '마지막 기회' : '남은 기회 ' + (G.max - n) + '번'; $('legend').textContent = G.over ? '' : !n ? '스트라이크: 자리까지 맞음 · 볼: 숫자만 맞음' : !G.lies ? lt : n < LB.LIE_IN ? lt + ' · 의심스러운 대답을 눌러 표시' : lt + ' · 이제부터는 모두 참말';
@@ -181,9 +184,9 @@ if (typeof module !== 'undefined') module.exports = LB;
   function call() {
     if (G.over || G.cur.includes(null)) return; const g = G.cur.slice(), same = G.log.findIndex(l => l.g.join() === g.join()); if (same >= 0) { STDG.toast('이미 부른 수예요'); STDG.fx.bad($('log').children[same]); return; } // 같은 수가 적힌 줄을 흔든다
     const t = LB.judge(G.secret, g), i = G.log.length; let a = t; if (t !== 12 && i === G.lieAt) { a = LB.lieFor(G.secret, g, G.log, G.rnd); G.lieIdx = i; }
-    G.log.push({ g, a }); G.cur = [null, null, null]; G.at = 0;
+    G.log.push({ g, a }); G.cur = [null, null, null]; G.at = 0; STDG.live(G.log.length); STDG.progress(G.log.length / G.max);
     if (t === 12) { end(true); return; } if (G.log.length >= G.max) { end(false); return; }
-    say(LB.str(a) + (a === 0 ? '!' : ''), G.lies && G.log.length === LB.LIE_IN ? '거짓말은 이미 했어. 이제부터는 모두 참말이야.' : g.join(' ') + '의 대답이야.'); draw();
+    say(LB.str(a) + (a === 0 ? '!' : ''), G.lies && G.log.length === LB.LIE_IN ? '거짓말은 이미 했어. 이제 모두 참말이야.' : g.join(' ') + '의 대답이야.'); draw();
     // 손맛: 새 대답 줄을 튀긴다. 2스트라이크면 작은 기쁨 소리. 거짓말 차례가 끝나면 여우가, 마지막 기회면 안내 줄이 알린다
     const row = $('log').children[i];
     if (a >> 2 >= 2) STDG.fx.pop(row); else { STDG.fx.tap(); STDG.fx.anim(row, 'stdg-bump'); }
@@ -193,11 +196,16 @@ if (typeof module !== 'undefined') module.exports = LB;
   function end(win) {
     const n = G.log.length, k = G.lies ? 'lie' : 'plain'; G.left = win ? [] : LB.candidates(G.log, G.lies); G.over = true; G.show = false;
     if (win) { if (!G.help && (!D.best[k] || n < D.best[k])) D.best[k] = n; D.streak[k] = (D.streak[k] || 0) + 1; } else D.streak[k] = 0;
-    if (D.mode === 'day' && (!D.day || D.day.d !== dayKey())) D.day = { d: dayKey(), n: win ? n : 0 }; save(); STDG.finish(win ? { win, score: n, dir: 'low', unit: '번' } : { win }); // 못 맞히면 견줄 수가 없다
+    if (D.mode === 'day' && (!D.day || D.day.d !== dayKey())) D.day = { d: dayKey(), n: win ? n : 0 }; save(); STDG.finish(win ? { win, score: n, dir: 'low', unit: '번', help: G.help } : { win, help: G.help }); // 못 맞히면 견줄 수가 없다
     say(win ? n + '번 만에 맞혔네!' : '답은 ' + G.secret.join(' ') + iga(G.secret[2]) + ' 맞아.', G.lies ? (G.lieIdx === undefined ? '거짓말을 하기도 전에 들켰어.' : NTH[G.lieIdx] + ' 대답이 거짓말이었지.') : '', win ? 'wow' : 'wink'); draw();
     let h = '<h3>되짚어 보기</h3>';
     if (G.lieIdx !== undefined) { const l = G.log[G.lieIdx]; h += '<p><b>' + l.g.join('') + '</b>의 참말은 <b>' + LB.str(LB.judge(G.secret, l.g)) + '</b>입니다. 여우는 ' + LB.str(l.a) + (/크$/.test(LB.str(l.a)) ? '라고' : '이라고') + ' 속였습니다.</p>'; const o = exposedAt(); if (o) h += '<p>' + o + '</p>'; }
     if (G.lies && G.lieIdx === undefined) h += '<p>거짓말은 ' + NTH[G.lieAt] + ' 대답에서 할 차례였습니다.</p>';
+    if (win) { // 견주기: 답이 하나로 좁혀진 때와 내가 맞힌 때
+      let m = 0; for (let j = 1; j < n && !m; j++) if (LB.candidates(G.log.slice(0, j), G.lies).length === 1) m = j;
+      const c = n > 1 ? LB.candidates(G.log.slice(0, n - 1), G.lies).length : LB.ALL.length;
+      h += '<p>' + (m && m <= n - 2 ? m + '번째 대답 뒤: 될 수 있는 수가 하나뿐. 그때 부르면 ' + (m + 1) + '번 만.' : c > 1 ? '마지막에 남은 수 ' + c + '개 가운데 하나를 골라 맞힘.' : '될 수 있는 수가 하나로 줄자마자 맞힘.') + '</p>';
+    }
     if (!win && G.left.length > 1) h += '<p>마지막까지 될 수 있던 수는 ' + G.left.length + '개였습니다.</p>';
     if (D.mode === 'day') h += '<p>오늘의 첫 기록은 ' + (D.day.n ? D.day.n + '번 만입니다.' : '못 맞힘입니다.') + ' 내일 새 수가 나옵니다.</p>'; if (win && G.help) h += '<p>도움을 ' + G.help + '번 받아 가장 빠른 기록에는 넣지 않았습니다.</p>';
     const ri = STDG.roundInfo();

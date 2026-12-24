@@ -23,6 +23,8 @@
 <style>
   .lives { letter-spacing: 2px; }
   .lives .off { opacity: .25; }
+  .stat.last { border-color: var(--bad); box-shadow: 0 0 0 2px color-mix(in srgb, var(--bad) 35%, transparent); } /* 목숨이 하나 남았다 */
+  .stat.last span { color: var(--bad); font-weight: 700; }
   .rule { margin-bottom: 6px; }
   .hud { gap: 6px; margin: 4px 0 8px; flex-wrap: nowrap; }
   .hud .stat { min-width: 0; flex: 1 1 0; max-width: 96px; padding: 2px 4px; }
@@ -56,7 +58,7 @@
     <summary>하는 법</summary>
     <ul>
       <li>화살표(또는 꼬리 달린 화살표)를 누르면 머리가 가리키는 쪽으로 미끄러져 판 밖으로 나간다. 몸은 머리를 따라간다.</li>
-      <li>머리 앞쪽 줄에 다른 화살표가 하나라도 있으면 나가지 못하고 부딪힌다. 부딪히면 목숨이 하나 준다(앞을 막은 화살표가 붉게 빛난다).</li>
+      <li>머리 앞쪽 줄에 다른 화살표가 하나라도 있으면 나가지 못하고 부딪힌다. 부딪히면 목숨이 하나 준다(머리 앞 줄이 점선으로 보이고, 앞을 막은 화살표에 ✕ 표시가 남는다).</li>
       <li>판의 화살표를 모두 내보내면 다음 단계. 단계마다 목숨은 다시 3개이고, 판은 5×5에서 시작해 10×10까지 커진다.</li>
       <li>한 단계 안에서 세 번 부딪히면 끝나고 1단계부터 다시 한다. 「이 단계 처음부터」는 판을 처음 모습으로 되돌린다(목숨도 3개로).</li>
       <li>모든 판은 풀리게 만들어져 있다. 나갈 수 있는 화살표를 먼저 빼서 손해 보는 일은 없다.</li>
@@ -207,11 +209,13 @@ function startLevel() {
     colorsOf[k] = free.length ? free[Math.floor(rng() * free.length)] : Math.floor(rng() * 8);
   });
   resetBoard();
-  STDG.start();
+  STDG.start(); rival();
 }
+/* 맞수: 깬 단계 수로 견준다. 잘못 누를 확률을 둔 봇 200판씩으로 정했다 (열에 한 번 틀리면 2단계, 100에 일곱 번이면 4~6단계, 100에 세 번이면 10단계) */
+function rival() { STDG.goal([2, 5, 10], { dir: 'high', unit: '단계' }); STDG.live(level - 1); STDG.progress(0); }
 function resetBoard() {
   pieces = startPieces.map(p => ({ cells: p.cells.slice(), dir: p.dir }));
-  grid = makeGrid(N, pieces); lives = MAX_LIVES; over = false; exiting = []; bump = null; flash = null; hintId = -1; hints = 0; run = 0;
+  grid = makeGrid(N, pieces); lives = MAX_LIVES; over = false; exiting = []; bump = null; flash = null; why = null; hintId = -1; hints = 0; run = 0;
   setMsg(level === 1 ? '머리 앞이 빈 화살표를 누르면 판 밖으로 나간다.' : '');
   resize(); hud();
 }
@@ -222,7 +226,11 @@ function hud() {
   let h = ''; for (let i = 0; i < MAX_LIVES; i++) h += '<span class="' + (i < lives ? '' : 'off') + '">●</span>';
   $('lives').innerHTML = h;
   const b = STDG.stats().best; $('best').textContent = b != null ? b : '-';
+  $('lives').parentNode.classList.toggle('last', lives === 1 && !over); $('lives').nextElementSibling.textContent = lives === 1 && !over ? '목숨 하나' : '목숨';
+  $('hintBtn').disabled = over;
+  if (startPieces.length) STDG.progress(1 - leftCount() / startPieces.length);
 }
+let why = null; /* 방금 부딪힌 까닭: { id 부딪힌 화살표, hit 앞을 막은 칸 }. 다음에 누를 때까지 판에 남는다 */
 
 function tap(i) {
   if (over) return;
@@ -230,10 +238,10 @@ function tap(i) {
   const p = pieces[id];
   const bl = blockerOf(N, grid, pieces, id);
   const now = performance.now();
-  hintId = -1;
+  hintId = -1; why = null;
   if (bl !== -1) {
-    lives--;
-    setMsg('부딪혔다. 머리 앞 줄에 붉게 빛나는 화살표가 있어 나갈 수 없다. 목숨 ' + lives + '개 남음.', true);
+    lives--; why = { id, hit: rayCells(N, p.cells[0], p.dir).find(c => grid[c] !== -1 && grid[c] !== id) };
+    setMsg('부딪혔다. 머리 앞 줄(점선)에 ✕ 표시한 화살표가 있어 나갈 수 없다. 목숨 ' + lives + '개 남음.', true);
     bump = { id, t0: now, dir: p.dir }; flash = { id: bl, t0: now };
     hud(); loop();
     run = 0; STDG.fx.bad($('lives').parentNode); /* 목숨 칸이 흔들린다 */
@@ -241,7 +249,7 @@ function tap(i) {
       over = true;
       STDG.finish({ win: false, score: level - 1, dir: 'high', unit: '단계' });
       setTimeout(() => STDG.overlay('세 번 부딪혔습니다', level + '단계에서 끝났습니다. 남은 화살표 ' + leftCount() + '개.', [
-        { label: '이 단계 다시', onClick: () => { STDG.start(); resetBoard(); } },
+        { label: '이 단계 다시', onClick: () => { STDG.start(); resetBoard(); rival(); } },
         { label: '1단계부터', primary: true, onClick: newRun },
       ]), 450);
     }
@@ -260,11 +268,11 @@ function tap(i) {
   if (leftCount() > 0 && leftCount() <= 3) setMsg('남은 화살표 ' + leftCount() + '개', true);
   if (leftCount() === 0) {
     over = true;
-    STDG.finish({ win: true, score: level, dir: 'high', unit: '단계' });
+    STDG.finish({ win: true, score: level, dir: 'high', unit: '단계', help: hints });
     const isNew = STDG.best(level, 'high');
     hud();
     setTimeout(() => STDG.overlay(level + '단계 통과', '부딪힌 횟수 ' + (MAX_LIVES - lives) + '번' + (hints ? ' · 힌트 ' + hints + '번' : '') + (isNew ? '\n최고 단계 기록입니다.' : ''), [
-      { label: '이 단계 다시', onClick: () => { STDG.start(); resetBoard(); } },
+      { label: '이 단계 다시', onClick: () => { STDG.start(); resetBoard(); rival(); } },
       { label: '다음 단계', primary: true, onClick: () => { level++; startLevel(); } },
     ]), 400);
   }
@@ -351,6 +359,14 @@ function draw() {
       ctx.restore();
     }
   });
+  if (why && pieces[why.id] && why.hit !== undefined) { // 부딪힌 까닭: 머리 앞 줄을 점선으로, 막은 칸에 ✕ (색만으로 알리지 않게)
+    const h = pieces[why.id].cells[0], [x0, y0] = center(Math.floor(h / N), h % N), [x1, y1] = center(Math.floor(why.hit / N), why.hit % N), q = cell * 0.17;
+    ctx.save(); ctx.strokeStyle = colors['--bad']; ctx.lineCap = 'round';
+    ctx.setLineDash([cell * 0.12, cell * 0.14]); ctx.lineWidth = Math.max(2, cell * 0.06); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.setLineDash([]); ctx.lineWidth = Math.max(5, cell * 0.13); ctx.strokeStyle = colors['--panel']; ctx.beginPath(); ctx.moveTo(x1 - q, y1 - q); ctx.lineTo(x1 + q, y1 + q); ctx.moveTo(x1 + q, y1 - q); ctx.lineTo(x1 - q, y1 + q); ctx.stroke();
+    ctx.lineWidth = Math.max(3, cell * 0.07); ctx.strokeStyle = colors['--bad']; ctx.beginPath(); ctx.moveTo(x1 - q, y1 - q); ctx.lineTo(x1 + q, y1 + q); ctx.moveTo(x1 + q, y1 - q); ctx.lineTo(x1 - q, y1 + q); ctx.stroke();
+    ctx.restore();
+  }
   exiting = exiting.filter(e => (now - e.t0) * EXIT_SPEED < e.path.length - e.hIdx - 1);
   for (const e of exiting) {
     const t = (now - e.t0) * EXIT_SPEED;
@@ -385,7 +401,7 @@ STDG.kbGrid(cv, { rows: () => N, cols: () => N,
   act: (r, c) => tap(r * N + c), help: '방향키로 칸을 고르고 Enter 나 Space 로 그 칸의 조각을 내보낸다.' });
 
 $('newBtn').onclick = () => { STDG.fx.tap(); if (!over) STDG.finish({ win: false, score: level - 1, dir: 'high', unit: '단계' }); newRun(); };
-$('restartBtn').onclick = () => { STDG.fx.back(); STDG.start(); resetBoard(); };
+$('restartBtn').onclick = () => { STDG.fx.back(); STDG.start(); resetBoard(); rival(); };
 $('hintBtn').onclick = () => {
   if (over) return;
   // 바로 나갈 수 있는 화살표 가운데, 빼면 다른 화살표를 가장 많이 풀어 주는 것

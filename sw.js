@@ -2,7 +2,7 @@
 // 갱신 규칙: 언제나 먼저 네트워크에서 받아 새 판을 쓰고 넣어 둔다 (고친 판이 늦게 닿지 않게).
 // 네트워크가 없거나 4초 안에 답이 없으면 넣어 둔 것을 쓴다. 같은 곳(이 사이트) 파일만 다룬다.
 const CACHE = 'stdg-1';
-const CORE = ['./', 'index.html', 'games.js', 'shared/base.css', 'shared/stdg.js', 'manifest.webmanifest', 'icon-192.png', '404.html'];
+const CORE = ['./', 'index.html', 'games.js', 'journey.js', 'diary.js', 'replay.html', 'shared/base.css', 'shared/stdg.js', 'shared/art.js', 'manifest.webmanifest', 'icon-192.png', '404.html'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));

@@ -116,7 +116,54 @@ canvas:focus-visible { outline-offset: -3px; }
 /* 대결 안내는 제목 아래 작은 한 줄 (맨 위 줄 높이는 그대로) */
 .topbar { position: relative; }
 .topbar.stdg-hasvs h1 { padding-bottom: 16px; }
-.topbar .rule.stdg-vs { position: absolute; left: 72px; right: 72px; bottom: 7px; margin: 0; padding: 0; background: none; border-radius: 0; font-size: 13px; line-height: 16px; color: var(--accent-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; text-wrap: nowrap; }
+/* 판 진행 띠: 맨 위 줄 아래에 얇게. 자리를 차지하지 않는다 */
+.topbar .stdg-prog { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; max-width: 100%; background: var(--accent); border-radius: 2px; pointer-events: none; transition: width .25s ease-out; }
+@media (prefers-reduced-motion: reduce) { .topbar .stdg-prog { transition: none; } }
+/* 게임 화면 맨 위의 옅은 하늘빛 (아침, 낮, 저녁, 밤). 그림 파일이 오면 켜진다 */
+.topbar { background: linear-gradient(color-mix(in srgb, var(--sky, transparent) 16%, transparent), transparent); }
+/* 그림자: 지난 최고 판의 내가(방이면 친구가) 지금 어디쯤인지. 진행 띠 위의 작은 표시 */
+.topbar .stdg-gh { position: absolute; bottom: -3px; width: 9px; height: 9px; margin-left: -5px; border-radius: 50%; background: var(--bg); border: 2.5px solid var(--ink); pointer-events: none; transition: left .25s linear; }
+@media (prefers-reduced-motion: reduce) { .topbar .stdg-gh { transition: none; } }
+/* 마을 사람 얼굴 (shared/art.js): 그림 글자 자리에 우리 그림을 놓는다. 글자는 화면 읽기용으로 남긴다 */
+.stdg-em { position: relative; display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -.3em; }
+.stdg-em svg { display: block; width: 100%; height: 100%; }
+.stdg-em > span { position: absolute; inset: 0; overflow: hidden; opacity: 0; }
+/* 최근 판 추이 */
+.stdg-tr { margin: 2px 0 4px; }
+.stdg-tr svg { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: crosshair; }
+.stdg-tr .ln { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.stdg-tr .pt { fill: var(--accent); stroke: var(--panel); stroke-width: 1.5; }
+.stdg-tr .bs { fill: var(--panel); stroke: var(--accent); stroke-width: 2.5; }
+.stdg-tr .cu { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.stdg-tr .rf { fill: none; stroke: var(--muted); stroke-opacity: .55; stroke-width: 1; stroke-dasharray: 3 4; }
+.stdg-tr .lb { font-size: 12.5px; fill: var(--muted); }
+.overlay .stdg-tr p { margin: 2px 0 0; font-size: 13px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.overlay a.stdg-ser { display: flex; align-items: center; min-height: 40px; font-size: 14px; font-weight: 700; color: var(--accent-text); text-decoration: none; word-break: keep-all; text-align: left; }
+.stdg-st { color: var(--ink); letter-spacing: 1px; }
+/* 복기 화면 안의 판: 맨 위 줄과 단추를 숨기고 누르지 못하게 한다 */
+.stdg-rp .topbar, .stdg-rp .opts, .stdg-rp .rule, .stdg-rp .controls, .stdg-rp .help, .stdg-rp .stdg-inline { display: none !important; }
+.stdg-rp body { pointer-events: none; min-height: 0; overflow: hidden; }
+/* 결과 창의 맞수 줄 */
+.stdg-rec .stdg-rv { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+.stdg-rec .stdg-rv b { font-weight: 700; color: var(--ink); }
+.stdg-rec .stdg-rv.new, .stdg-rec .stdg-rv b.new { color: var(--accent-text); font-weight: 700; }
+/* 당번 정하기: 결과 창의 차례표 */
+.stdg-pass { margin: 0 0 10px; text-align: left; }
+.stdg-pass .ph { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--muted); text-align: center; }
+.stdg-pass ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.stdg-pass li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.stdg-pass li.last { border-color: var(--ink); border-width: 2px; font-weight: 700; }
+.stdg-pass .pw { margin: 8px 0 0; font-size: 14px; text-align: center; word-break: keep-all; }
+/* 결과 창의 여정 줄 */
+.stdg-rec .stdg-jr { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+.stdg-rec .stdg-jr.new { color: var(--ink); font-weight: 600; }
+.stdg-rec .stdg-jr a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 6px; color: var(--accent-text); font-weight: 700; }
+.stdg-my .rvr { margin: 8px 0 0; font-size: 13px; color: var(--muted); white-space: normal; word-break: keep-all; }
+.stdg-my .rvr span { display: inline-block; margin-right: 6px; }
+.stdg-my .rvr span.on { color: var(--ink); font-weight: 700; }
+.topbar .rule.stdg-vs { display: block; /* 낮은 화면에서 규칙 줄(.rule)을 숨기는 게임이 있어도 이 줄은 보인다 */ position: absolute; left: 72px; right: 72px; bottom: 7px; margin: 0; padding: 0; background: none; border-radius: 0; font-size: 13px; line-height: 16px; color: var(--accent-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; text-wrap: nowrap; }
+.topbar .rule.stdg-vs.two { display: flex; justify-content: center; }
+.stdg-vs.two > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .stdg-vs.two > :last-child { flex: none; white-space: pre; }
 .overlay .stdg-extra:empty, .stdg-inline .stdg-extra:empty { display: none; }
 .overlay .stdg-extra, .stdg-inline .stdg-extra { margin: 0 0 10px; }
 .overlay .stdg-rec, .stdg-inline .stdg-rec { font-weight: 700; color: var(--ink); margin: 0 0 4px; word-break: keep-all; }

@@ -34,6 +34,7 @@
   .strip.ok { background: var(--okbg); border-color: var(--good); }
   .strip.no { background: var(--nobg); border-color: var(--bad); }
   .strip.look { border: 2.5px solid var(--warn); }
+  .strip.no.why { border-width: 2.5px; }   /* 안내 줄이 까닭을 말하는 틀린 식: 테두리를 굵게 */
   .strip.pop { animation: pop .24s ease-out; } .strip.no.pop { animation: shake .24s linear; }
   @keyframes pop { 45% { transform: scale(1.05); } }
   @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
@@ -54,6 +55,7 @@
   .won .cell { animation: hop .25s ease-out both; } @keyframes hop { 50% { transform: translateY(-5px); } }
   .dock { position: relative; margin-top: 10px; }
   .guide { margin: 0 0 6px; text-align: center; word-break: keep-all; font-size: 13.5px; color: var(--muted); min-height: 19px; }
+  .guide.bad { color: var(--bad-text); font-weight: 600; }
   .tray { display: grid; gap: 5px 4px; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; }
   .tile { height: 44px; border: 1.5px solid var(--accent); border-radius: 10px; background: var(--tile); color: var(--ink); font: inherit; font-weight: 700; font-size: 18px; line-height: 1; padding: 0; cursor: grab; box-shadow: var(--shadow); font-variant-numeric: tabular-nums; touch-action: none; }
   .tile.sg { border-radius: 22px; font-size: 21px; }
@@ -68,7 +70,7 @@
   .talking .say { display: flex; } .talking .tray, .talking .acts, .talking .guide { visibility: hidden; }
   .toast { width: max-content; max-width: 92vw; text-align: center; }
   @media (max-height: 760px) { .tile { height: 42px; } } /* 낮은 화면에서 타일을 키우면 11줄 판의 칸이 1px 줄어든다 */
-  @media (max-height: 740px) { .topbar { padding: 3px 12px; } .rule { display: none; } .bar { margin-bottom: 5px; } .dock { margin-top: 6px; } .acts { margin-top: 6px; } .acts .btn { min-height: 44px; } .tile { height: 40px; } .tray { row-gap: 4px; } }
+  @media (max-height: 740px) { .topbar { padding: 3px 12px; } .rule:not(.stdg-vs) { display: none; } /* 규칙 줄만 접는다. 맞수 줄(제목 아래)은 둔다 */ .bar { margin-bottom: 5px; } .dock { margin-top: 6px; } .acts { margin-top: 6px; } .acts .btn { min-height: 44px; } .tile { height: 40px; } .tray { row-gap: 4px; } }
   @media (prefers-reduced-motion: reduce) { .won .cell, .strip.pop, .strip.no.pop { animation: none; } .strip { transition: none; } }
 </style>
 </head>
@@ -287,7 +289,11 @@ const NAME = { daily: '오늘', easy: '쉬움', normal: '보통', hard: '어려�
 /* ---------- 상태 ----------
  * on[i]: i번째 빈칸(P.blanks[i])에 놓인 타일 번호, 없으면 -1. 타일 k의 값은 P.tray[k] */
 let mode = store.get('mode', 'easy'), P, on, sel = null, undo, hints, sec, won, curHint = null, ready = {}, C = 40, tick = 0, run = store.get('run', { n: 0, streak: 0 }), warned = false;
-let cellEl = [], isEl = [], stripEl = [], tileEl = [], last = [];
+let cellEl = [], isEl = [], stripEl = [], tileEl = [], last = [], badEq = -1; // badEq: 방금 틀린 식 (까닭 줄이 말하는 식)
+/* 맞수 (걸린 초, 적을수록 좋다): [거북, 토끼, 여우]. 단계마다 판 40개를 만들어 잰 빈칸 수와 풀이 걸음으로 셈했다
+   (쉬움 빈칸 5.3개, 보통 11.6개, 어려움 15.7개. 놓기 1.5초, 한눈에 정해지는 칸 2초, 추려야 하는 칸 5~6초 → 21초, 51초, 71초.
+   어려움은 큰 수와 ×÷, 빈 부호가 있어 더 잡았다). 여우가 그 값, 토끼는 두 배, 거북은 네 배. 오늘 판은 보통, 끝없이는 그 판의 단계로 센다 */
+const RIVAL = { easy: [80, 40, 20], normal: [200, 100, 50], hard: [360, 180, 90] };
 const today = () => STDG.todaySeed();
 const lvOf = m => m === 'daily' ? 'normal' : m === 'run' ? (run.n < 2 ? 'easy' : run.n < 5 ? 'normal' : 'hard') : m;
 const isSign = v => v > 100;
@@ -311,7 +317,8 @@ function start(saved) {
   const lv = saved ? saved.lv : lvOf(mode);
   if (saved) { P = CM.make(lv, saved.seed, null, 400); on = saved.on; hints = saved.hints; sec = saved.sec; }
   else { P = (mode !== 'daily' && ready[lv]) || build(mode); if (mode !== 'daily') ready[lv] = null; on = P.blanks.map(() => -1); hints = 0; sec = 0; STDG.start(); }
-  undo = []; sel = null; won = false; walk = null; warned = false; lastQ = -1; quiet(); $('grid').classList.remove('won');
+  STDG.goal(RIVAL[P.lv], { dir: 'low', unit: '초', key: P.lv }); if (sec) STDG.live(sec);
+  undo = []; sel = null; won = false; walk = null; warned = false; lastQ = -1; badEq = -1; quiet(); $('grid').classList.remove('won');
   store.set('mode', mode); lay(); fit(); last = P.eqs.map(e => CM.state(e, vals())); draw(); bar(); save(); ahead();
 }
 function save() { store.set('cur', won ? null : { m: mode, day: today(), lv: P.lv, seed: P.seed, on, hints, sec }); }
@@ -339,10 +346,20 @@ function draw() {
     const e = cellEl[q], k = on[i], s = q >= P.m; e.textContent = k < 0 ? '' : CM.show(P.tray[k]); e.classList.toggle('full', k >= 0); e.classList.toggle('on', !!sel && sel.q === q && !won);
     e.classList.toggle('can', want !== null && want === s && k < 0); e.classList.toggle('tip', !!curHint && curHint.cell === q); e.setAttribute('aria-label', k < 0 ? (s ? '빈 부호 칸' : '빈 숫자 칸') : `놓은 것 ${CM.show(P.tray[k])}`);
   });
-  P.eqs.forEach((e, i) => { const s = CM.state(e, v); ['ok', 'no'].forEach((c, j) => { stripEl[i].classList.toggle(c, s === 1 - 2 * j); isEl[i].classList.toggle(c, s === 1 - 2 * j); }); isEl[i].textContent = s < 0 ? '≠' : '='; stripEl[i].classList.toggle('look', !!curHint && curHint.eq.includes(e)); });
+  const bad = []; P.eqs.forEach((e, i) => { if (CM.state(e, v) < 0) bad.push(i); }); const say1 = won || !bad.length ? -1 : bad.includes(badEq) ? badEq : bad[0]; // 까닭 줄이 말할 틀린 식
+  P.eqs.forEach((e, i) => { const s = CM.state(e, v); ['ok', 'no'].forEach((c, j) => { stripEl[i].classList.toggle(c, s === 1 - 2 * j); isEl[i].classList.toggle(c, s === 1 - 2 * j); }); isEl[i].textContent = s < 0 ? '≠' : '='; stripEl[i].classList.toggle('look', !!curHint && curHint.eq.includes(e)); stripEl[i].classList.toggle('why', i === say1 && !curHint); });
+  if (!won) STDG.progress(on.filter(k => k >= 0).length / on.length);
   tileEl.forEach((e, k) => { const used = at(k) >= 0; e.classList.toggle('gone', used); e.classList.toggle('on', !!sel && sel.k === k); e.disabled = used; });
   $('undoBtn').disabled = !undo.length || won; $('clearBtn').disabled = won || on.every(k => k < 0); $('hintBtn').disabled = won;
-  $('guide').textContent = won ? '' : sel && sel.k !== undefined ? `${CM.show(P.tray[sel.k])}: 놓을 ${want ? '부호 칸' : '칸'}을 누르자` : sel ? `이 칸에 놓을 ${sel.q >= P.m ? '부호를' : '숫자를'} 누르자` : on.every(k => k < 0) ? '숫자를 끌어다 점선 칸에 놓는다. 눌러서 옮겨도 된다.' : on.includes(-1) ? `남은 것 ${on.filter(k => k < 0).length}개` : '빨간 식을 고치자. 숫자끼리 끌어서 바꿀 수 있다.';
+  $('guide').textContent = won ? '' : sel && sel.k !== undefined ? `${CM.show(P.tray[sel.k])}: 놓을 ${want ? '부호 칸' : '칸'}을 누르자` : sel ? `이 칸에 놓을 ${sel.q >= P.m ? '부호를' : '숫자를'} 누르자` : on.every(k => k < 0) ? '숫자를 끌어다 점선 칸에 놓는다. 눌러서 옮겨도 된다.' : say1 >= 0 ? why(P.eqs[say1], v) : on.includes(-1) ? `남은 것 ${on.filter(k => k < 0).length}개` : '빨간 식을 고치자. 숫자끼리 끌어서 바꿀 수 있다.';
+  $('guide').classList.toggle('bad', !won && !sel && say1 >= 0 && on.some(k => k >= 0));
+}
+// 틀린 식의 까닭 한 문장: "6 + 8은 14다. 11이 아니다." (받침은 끝자리 수로 가린다)
+const josa = (n, a, b) => String(n).replace('-', '−') + ([0, 1, 3, 6, 7, 8].includes(Math.abs(n) % 10) ? a : b);
+function why(e, v) {
+  const a = v[e.a], b = v[e.b], c = v[e.c], o = v[e.o];
+  if (o === CM.DIV && a % b) return `${a} ÷ ${josa(b, '은', '는')} 나누어떨어지지 않는다.`;
+  return `${a} ${CM.show(o)} ${josa(b, '은', '는')} ${josa(CM.calc(o, a, b), '이다', '다')}. ${josa(c, '이', '가')} 아니다.`;
 }
 // 칸 크기: 폭과 남은 높이 가운데 작은 쪽에 맞춘다. 자리가 모자라면 안내 줄을 접는다.
 // 재는 동안 칸을 작게 둔다: 판이 옆으로 넘치면 휴대폰이 화면을 축소해서 높이가 다르게 재어진다
@@ -365,7 +382,8 @@ function place(k, q) { // 타일 k를 칸 q에. 칸에서 칸으로 옮기면 �
 function takeBack(i) { keep(); on[i] = -1; sel = null; STDG.fx.back(); changed(); }
 function changed() {
   quiet(); const v = vals(), now = P.eqs.map(e => CM.state(e, v)); let fb = 0;
-  now.forEach((s, i) => { if (s && s !== last[i]) { const e = stripEl[i]; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); fb = s < 0 || fb < 0 ? -1 : 1; } }); last = now; draw(); save();
+  now.forEach((s, i) => { if (s && s !== last[i]) { const e = stripEl[i]; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); fb = s < 0 || fb < 0 ? -1 : 1; if (s < 0) badEq = i; } }); last = now; draw(); save();
+  if (fb < 0 && on.includes(-1) && $('guide').style.display === 'none') STDG.toast(why(P.eqs[badEq], v)); /* 안내 줄을 접은 낮은 화면에서는 까닭을 잠깐 띄운다 */
   /* 손맛: 식이 새로 맞으면 맞은 식이 많을수록 높은 음, 새로 틀리면 낮은 소리와 떨림 (식 띠는 제 움직임으로 튀거나 흔들린다) */
   if (fb < 0) STDG.fx.bad(null); else if (fb > 0) STDG.fx.combo(null, now.filter(s => s === 1).length, { float: false });
   if (on.includes(-1)) return; if (now.every(s => s === 1)) win(); else STDG.toast(`맞지 않는 식이 ${now.filter(s => s < 0).length}개 있다`);
@@ -426,7 +444,7 @@ function showWalk() {
   if (w) say(w[0].text, '다음', '이전', 'walking'); else say('이렇게 모든 칸이 정해진다.', nextName(), '풀이 보기', 'good'); draw();
 }
 function win() {
-  won = true; sel = null; STDG.finish({ win: true, score: sec, dir: 'low', unit: '초' }); save(); draw(); $('grid').classList.add('won');
+  won = true; sel = null; STDG.progress(1); STDG.finish({ win: true, score: sec, dir: 'low', unit: '초', help: hints }); save(); draw(); $('grid').classList.add('won');
   if (mode === 'run') {
     run.n++; if (!hints) run.streak++; const b = store.get('runBest', 0), rec = run.streak > b; if (rec) store.set('runBest', run.streak); store.set('run', run); bar();
     const up = lvOf('run') !== P.lv; say(`맞췄다. ${clock(sec)} 걸렸다. ${hints ? '힌트를 써서 연속은 0판부터 다시 센다.' : `연속 ${run.streak}판${rec && run.streak > 1 ? ', 최고 기록이다.' : '이다.'}`}${up ? ` 다음 판부터 ${NAME[lvOf('run')]}이다.` : ''}`, '다음 판', '풀이 보기', 'good'); return ahead();
@@ -466,7 +484,7 @@ document.addEventListener('keydown', e => {
   if (/^[0-9]$/.test(k)) typeNum(k);
 });
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail) b.blur(); });
-setInterval(() => { if (won || document.hidden || document.querySelector('.overlay.show')) return; sec++; if (mode !== 'run') $('time').textContent = clock(sec); if (++tick % 5 === 0) save(); }, 1000);
+setInterval(() => { if (won || document.hidden || document.querySelector('.overlay.show')) return; sec++; STDG.live(sec); if (mode !== 'run') $('time').textContent = clock(sec); if (++tick % 5 === 0) save(); }, 1000);
 let wait; addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(fit, 60); });
 const cur = store.get('cur', null); if (cur && cur.m === mode && cur.on && (mode !== 'daily' || cur.day === today())) start(cur); else start();
 </script>

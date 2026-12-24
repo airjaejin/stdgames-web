@@ -245,6 +245,11 @@ let started = false, best = null, last = 0, acc = 0, view = 'board', viewAng = 0
 let parts = [], pops = [], shake = 0, padFlash = 0, lostFlash = null, keyL = false, keyR = false, btnL = false, btnR = false, paused = false;
 let rally = 0; /* 받침에 한 번 맞고 나서 깬 벽돌 수: 이어 깰수록 음이 오르고 ×n 이 뜬다 */
 const DT = 1 / 120, KEY_SPEED = 5;
+let endT = 0; // 끝난 때 (끝난 판을 보다가 판을 누르면 새 판)
+/* 맞수: 거북 200점, 토끼 1000점, 여우 4500점. 봇으로 잰 값 (판마다 40판; 받침을 돌리는 빠르기, 겨눔의 어긋남, 반응 늦음으로 사람을 흉내 냈다):
+   초속 3~4rad·어긋남 0.3rad·늦음 0.2초(처음 하는 사람) 가운데 210~300점, 초속 5.5~7rad·0.15~0.2rad(익숙한 사람) 가운데 630~1680점 (첫 판을 깨면 1260점 이상),
+   초속 9rad·0.1rad·0.1초(잘하는 사람) 가운데 3900점·넷에 한 판이 4550점 */
+const GOAL = [200, 1000, 4500];
 const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 // 새 배열을 만들지 않고 살아 있는 것만 남긴다 (한 장면마다 쓰레기를 만들지 않게)
 function prune(a, alive) { let k = 0; for (let i = 0; i < a.length; i++) if (alive(a[i])) a[k++] = a[i]; a.length = k; }
@@ -274,6 +279,7 @@ function layout() {
 function newGame() {
   STDG.hideOverlay();
   s = S.create();
+  STDG.goal(GOAL, { dir: 'high', unit: '점' });
   started = false; parts.length = 0; pops.length = 0; trLen = 0; lostFlash = null; shake = 0; paused = false; rally = 0;
   viewAng = view === 'board' ? Math.PI / 2 - s.pad : 0;
   try { best = STDG.stats().best; } catch (e) { best = null; }
@@ -321,8 +327,9 @@ function turn(dxPixels) {
 }
 function launch() {
   if (paused) { paused = false; last = 0; return; }
-  if (s.over || s.state !== 'serve') return;
-  if (!started) { started = true; STDG.start(); }
+  if (s.over) { if (performance.now() - endT > 1200 && !document.querySelector('.overlay.show')) newGame(); return; } // 끝난 판을 보다가 판을 누르면 새 판
+  if (s.state !== 'serve') return;
+  if (!started) { started = true; STDG.start(); STDG.live(0); }
   S.launch(s, (Math.random() - .5) * 0.6);
   blip(520, .06, .03, 'triangle');
 }
@@ -368,7 +375,7 @@ holdBtn('rotL', v => btnL = v);
 holdBtn('rotR', v => btnR = v);
 document.querySelectorAll('#viewSeg button').forEach(b => b.onclick = () => {
   view = b.dataset.v; lsSet('view', view);
-  document.querySelectorAll('#viewSeg button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('#viewSeg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
 });
 $('newBtn').onclick = newGame;
 $('soundBtn').onclick = toggleSound;
@@ -422,12 +429,14 @@ function handleEvents() {
   }
   s.events.length = 0;
   hud();
+  if (started && !s.over) STDG.live(s.score);
 }
 function mkPart(x, y, col, spread, life) {
   const a = Math.random() * Math.PI * 2, sp = (40 + Math.random() * 180) * spread;
   return { x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, col, age: 0, life: life * (0.6 + Math.random() * 0.6), sz: 2 + Math.random() * 3 };
 }
 function gameOver() {
+  endT = performance.now();
   const sc = s.score;
   let isBest = false;
   try { isBest = STDG.best(sc, 'high'); best = STDG.stats().best; } catch (e) {}
@@ -564,7 +573,16 @@ function render(now) {
     ctx.strokeText(p.txt, p.x, p.y - k * 14); ctx.fillText(p.txt, p.x, p.y - k * 14);
     ctx.globalAlpha = 1;
   }
-  if (paused) {
+  // 지금 판의 이름과 남은 벽돌 수: 둥근 판 밖 왼쪽 위·오른쪽 위 귀퉁이에 늘 적어 둔다
+  ctx.font = font(600, 13); ctx.fillStyle = colors.muted;
+  ctx.textAlign = 'left'; ctx.fillText(S.LAYOUTS[s.stage % S.LAYOUTS.length].name, 8, 18);
+  ctx.textAlign = 'right'; ctx.fillText('벽돌 ' + s.bricks.length, Wp - 8, 18);
+  ctx.textAlign = 'center';
+  if (s.over) { // 끝난 판: 결과와 다시 하는 길을 판 위에 남긴다
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, cy - 34, Wp, 68);
+    ctx.fillStyle = '#fff'; ctx.font = font(800, 20); ctx.fillText('점수 ' + s.score + ' · ' + (s.stage + 1) + '판까지', cx, cy - 4);
+    ctx.font = font(600, 14); ctx.fillText('판을 누르면 새 판', cx, cy + 20);
+  } else if (paused) {
     ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, cy - 34, Wp, 68);
     ctx.fillStyle = '#fff'; ctx.font = font(800, 22); ctx.fillText('멈춤', cx, cy - 4);
     ctx.font = font(600, 14); ctx.fillText('판을 누르면 이어 한다', cx, cy + 20);
@@ -578,7 +596,7 @@ function render(now) {
 let rsz; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(layout, 120); });
 if (window.matchMedia) try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors); } catch (e) {}
 view = lsGet('view', 'board') === 'paddle' ? 'paddle' : 'board';
-document.querySelectorAll('#viewSeg button').forEach(x => x.classList.toggle('on', x.dataset.v === view));
+document.querySelectorAll('#viewSeg button').forEach(x => { x.classList.toggle('on', x.dataset.v === view); x.setAttribute('aria-pressed', String(x.dataset.v === view)); });
 readColors(); soundLabel(); layout(); newGame();
 requestAnimationFrame(frame);
 </script>

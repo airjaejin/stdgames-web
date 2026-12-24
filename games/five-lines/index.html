@@ -56,7 +56,7 @@
       <li>공을 누르면 골라지고(통통 튐), 빈 칸을 누르면 그리로 옮겨 간다. 다른 공을 누르면 그 공으로 바뀐다.</li>
       <li>공은 위·아래·왼쪽·오른쪽으로 빈 칸을 따라서만 갈 수 있다. 길이 막혀 있으면 못 간다. 공을 고르면 갈 수 있는 칸에 작은 점이 보인다.</li>
       <li>같은 색 공이 가로, 세로, 대각선으로 다섯 개 이상 이어지면 사라지고 점수를 얻는다. 길수록 점수가 크다(5개 10점, 6개 24점, 7개 42점...).</li>
-      <li>옮겨서 줄이 생기지 않으면 새 공 세 개가 빈 칸에 나온다. 다음에 나올 색은 위의 '다음 공'에 미리 보인다. 새 공이 줄을 만들어도 사라진다.</li>
+      <li>옮겨서 줄이 생기지 않으면 새 공 세 개가 빈 칸에 나온다. 다음에 나올 색은 위의 '다음 공'에 미리 보인다. 새 공이 줄을 만들어도 사라진다. 막 나온 공에는 다음 수를 둘 때까지 점선 테가 보인다.</li>
       <li>판이 공으로 꽉 차면 끝.</li>
       <li>힌트는 둘 만한 한 수와 그 까닭을 보여 준다. 되돌리기는 한 판에 세 번, 바로 앞 한 수만 된다.</li>
       <li>PC에서는 화살표로 칸을 옮기고 스페이스나 엔터로 누른다. H는 힌트, Z는 되돌리기.</li>
@@ -141,6 +141,9 @@ let mover = null;      // {col, x, y} 옮겨 가는 공
 const scaleOf = {};    // 칸 -> 크기 배율 (터지기·나오기)
 let selT0 = 0, reach = [];
 let undoSnap = null, undoLeft = 3, hintMove = null, why = '', cur = -1;
+let hints = 0, moves = 0;   /* 맞수: 이 판에서 쓴 힌트 수, 둔 수 (첫 수를 둔 뒤부터 지금 점수를 알린다) */
+let fresh = [];        /* 막 나온 공 (다음 수를 둘 때까지 가는 테를 두른다) */
+const RIVALS = [30, 120, 250]; /* 맞수 기록: 봇으로 잰 값. 힌트를 셋에 둘 따르는 봇의 중앙이 40점, 힌트만 따르는 봇의 중앙이 140점, 그 봇의 위쪽 10%가 260점 */
 let clearRun = 0;      /* 손맛: 옮긴 수마다 이어서 줄을 터뜨린 횟수 (소리 높이에만 쓴다. 점수와는 상관없다) */
 const scoreStat = () => $('score').parentNode;
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -155,8 +158,9 @@ function hud() {
   const ph = $('phase');
   /* 빈 칸이 아홉 아래면 알린다: 줄을 못 만들면 세 수 안에 판이 찬다 */
   const left = FL.empties(board).length, tight = !over && !why && left <= 9;
-  ph.textContent = why || (over ? '' : (tight ? '빈 칸 ' + left + '개 · ' : '') + (sel >= 0 ? '옮길 빈 칸을 누르세요' : '옮길 공을 누르세요'));
-  ph.classList.toggle('why', !!why || tight);
+  ph.textContent = why || (over ? '판이 꽉 찼다 · ' + score + '점' : (tight ? '빈 칸 ' + left + '개 · ' : '') + (sel >= 0 ? '옮길 빈 칸을 누르세요' : '옮길 공을 누르세요'));
+  ph.classList.toggle('why', !!why || tight || over);
+  if (moves > 0 && !over) STDG.live(score);
   $('undoLeft').textContent = undoLeft;
   $('undoBtn').disabled = busy || !undoSnap || undoLeft <= 0;
   $('hintBtn').disabled = busy || over;
@@ -199,7 +203,7 @@ function showHint() {
   if (busy || over) return;
   const h = findHint();
   if (!h) { why = '옮길 수 있는 공이 없다.'; hud(); STDG.fx.bad($('phase')); return; }
-  sel = h.from; selT0 = performance.now(); reach = FL.reachable(board, h.from); hintMove = h;
+  sel = h.from; selT0 = performance.now(); reach = FL.reachable(board, h.from); hintMove = h; hints++;
   const nm = CNAME[board[h.from]] + ' 공';
   why = h.n >= 5 ? nm + '을 점선 칸에 두면 ' + h.n + '개가 이어져 사라진다.'
     : nm + '을 점선 칸에 두면 같은 색 ' + h.n + '개가 이어진다.';
@@ -209,6 +213,7 @@ function undo() {
   if (busy || !undoSnap || undoLeft <= 0) return;
   board = undoSnap.board; score = undoSnap.score; next = undoSnap.next; over = false;
   clearRun = undoSnap.run || 0;
+  fresh = undoSnap.fresh || [];
   undoSnap = null; undoLeft--; sel = -1; reach = []; why = ''; hintMove = null;
   STDG.hideOverlay(); hud(); draw(); STDG.fx.back();
 }
@@ -218,7 +223,7 @@ function newGame() {
   rng = STDG.rng(Date.now() ^ Math.floor(Math.random() * 1e9));
   board = new Array(N * N).fill(-1);
   score = 0; sel = -1; busy = false; over = false; mover = null; reach = [];
-  undoSnap = null; undoLeft = 3; why = ''; hintMove = null; clearRun = 0;
+  undoSnap = null; undoLeft = 3; why = ''; hintMove = null; clearRun = 0; hints = 0; moves = 0; fresh = [];
   for (const k in scaleOf) delete scaleOf[k];
   STDG.hideOverlay();
   const start = [];
@@ -226,6 +231,7 @@ function newGame() {
   // 처음 공 다섯 개 (줄이 생기지 않음: 다섯 개가 다 한 줄일 확률은 무시할 만큼 작지만 확인)
   FL.spawn(board, start, rng);
   next = FL.nextColors(rng);
+  STDG.goal(RIVALS, { dir: 'high', unit: '점' });
   STDG.start(); hud(); draw();
 }
 
@@ -238,9 +244,9 @@ async function animate(ms, fn) {
 
 async function moveTo(t) {
   const p = FL.path(board, sel, t);
-  if (!p) { STDG.toast('길이 막혀 있습니다'); STDG.fx.bad(cv); return; }
-  undoSnap = { board: board.slice(), score, next: next.slice(), run: clearRun };
-  busy = true; why = ''; hintMove = null; hud(); STDG.fx.tap();
+  if (!p) { why = '그 칸까지 빈 길이 없다. 점이 찍힌 칸으로만 갈 수 있다.'; hud(); STDG.fx.bad(cv); STDG.fx.flash($('phase')); return; }
+  undoSnap = { board: board.slice(), score, next: next.slice(), run: clearRun, fresh: fresh.slice() };
+  busy = true; why = ''; hintMove = null; moves++; fresh = []; hud(); STDG.fx.tap();
   const from = sel, col = board[from];
   board[from] = -1; sel = -1; reach = [];
   mover = { col, x: from % N, y: Math.floor(from / N) };
@@ -263,6 +269,7 @@ async function moveTo(t) {
     if (FL.empties(board).length <= 9 && FL.empties(board).length > 0) STDG.fx.flash($('phase'));
     await animate(200, q => placed.forEach(i => scaleOf[i] = q < 1 ? q * (1.15 - 0.15 * q) : 1));
     placed.forEach(i => delete scaleOf[i]);
+    fresh = placed.slice();
     const c2 = FL.linesAtMany(board, placed);
     if (c2.length) await pop(c2);
     if (!FL.empties(board).length) { busy = false; return end(); }
@@ -284,7 +291,7 @@ async function pop(cells) {
 
 function end() {
   over = true; hud(); draw();
-  STDG.finish({ win: false, score, dir: 'high', unit: '점' });
+  STDG.finish({ win: false, score, dir: 'high', unit: '점', help: hints });
   const old = STDG.stats().best;
   const isNew = STDG.best(score, 'high');
   hud();
@@ -300,7 +307,7 @@ function tap(i) {
   if (hintMove && board[i] >= 0 && i !== hintMove.from) hintMove = null;
   if (board[i] >= 0) {
     if (sel === i) { sel = -1; reach = []; STDG.fx.back(); }
-    else { sel = i; selT0 = performance.now(); reach = FL.reachable(board, i); if (!reach.length) { STDG.toast('이 공은 갈 곳이 없습니다'); STDG.fx.bad(cv); } else STDG.fx.tap(); }
+    else { sel = i; selT0 = performance.now(); reach = FL.reachable(board, i); if (!reach.length) { why = '이 공은 사방이 막혀 갈 곳이 없다. 다른 공을 고른다.'; STDG.fx.bad(cv); STDG.fx.flash($('phase')); } else STDG.fx.tap(); }
     hud(); bounce(); return;
   }
   if (sel >= 0) moveTo(i).catch(e => { if (e.message !== 'stale') throw e; });
@@ -368,6 +375,7 @@ function draw() {
       ctx.strokeStyle = colors['--accent']; ctx.lineWidth = 2.5; rr((i % N) * cell + 2.5, Math.floor(i / N) * cell + 2.5, cell - 5, cell - 5, cell * 0.14); ctx.stroke();
     }
     ball(cx, cy, r, board[i]);
+    if (fresh.indexOf(i) >= 0 && scaleOf[i] === undefined && i !== sel) { ctx.strokeStyle = colors['--ink']; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(cx, cy, cell * 0.45, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
   }
   if (hintMove && sel === hintMove.from) {
     const i = hintMove.to; ctx.strokeStyle = colors['--accent']; ctx.lineWidth = 3; ctx.setLineDash([5, 4]);

@@ -629,11 +629,12 @@ function card(cap, text, left, buttons) {
   window.scrollTo(0, 0); hintEl.style.minHeight = Math.round(bd.getBoundingClientRect().top - 10) + 'px'; hintEl.hidden = false;
 }
 function clearAll() { const had = H || wrong || !hintEl.hidden; hintEl.hidden = true; H = null; wrong = null; if (had && V) over(); }
+const helped = () => { if (G.help !== null) G.help++; save(); }; // 이 그림에서 본 힌트와 틀린 칸 확인 (이어 푸는 그림은 저장해 둔 값에서)
 function doHint() {
   if (G.done) return; clearAll(); const bad = mistakes();
   if (bad.length) return card('', '칠한 칸이나 X표 가운데 맞지 않는 것이 있다. 먼저 그 칸부터 찾는다.', '', [['닫기', clearAll], ['틀린 칸 보기', doCheck, true]]);
   const b = bitsOf(G.m), h = SN.hint(G.p, b.F, b.D); if (!h) return STDG.toast('더 알려 줄 것이 없다');
-  H = h; cur = null; hover = null; over(); STDG.fx.tap();
+  H = h; cur = null; hover = null; over(); STDG.fx.tap(); helped();
   const n = G.p.n, name = (h.row ? '가로 ' : '세로 ') + (h.k + 1) + '번째 줄', clue = h.clue.length ? h.clue.join(' ') : '0';
   const strips = h.show.length ? stripSvg(n, h.show, { fill: h.fill, empty: h.empty }, n === 12 ? 11 : n === 10 ? 12 : 14) : '';
   card(`${name} · 수 <b>${clue}</b>`, h.text, strips, [['닫기', clearAll], ['칸에 표시', () => {
@@ -641,37 +642,65 @@ function doHint() {
     clearAll(); G.hints++; change(l);
   }, true]]);
 }
+/* 틀린 까닭 한 문장: 틀린 칸이 든 줄이 지금 표시만으로 이미 수에 어긋나면 그 줄을 짚고, 아니면 다른 줄에서 어긋난다고 알린다 (답이 하나라서 틀린 칸을 두면 끝까지 갈 수 없다) */
+function whyWrong(bad) {
+  const p = G.p, n = p.n, b = bitsOf(G.m), nm = c => c.length ? c.join(' ') : '0';
+  for (const q of bad) {
+    const y = Math.floor(q / n), x = q % n;
+    if (!SN.line(p, p.R[y], b.F[y], b.E[y])) return '가로 ' + (y + 1) + '번째 줄의 수는 ' + nm(p.R[y]) + '인데, 지금 표시대로면 그렇게 칠할 방법이 없다.';
+    if (!SN.line(p, p.C[x], SN.colMask(b.F, x), SN.colMask(b.E, x))) return '세로 ' + (x + 1) + '번째 줄의 수는 ' + nm(p.C[x]) + '인데, 지금 표시대로면 그렇게 칠할 방법이 없다.';
+  }
+  return '그 줄만 보면 맞아 보이지만, 그대로 두면 다른 줄에서 수를 맞출 수 없게 된다.';
+}
 function doCheck() {
   if (G.done) return; clearAll(); const bad = mistakes();
   if (!bad.length) { const any = G.m.some((v, q) => v && !G.fixed.has(q)); STDG.toast(any ? '지금까지 모두 맞다' : '아직 칠한 칸이 없다'); if (any) STDG.fx.good($('checkBtn')); else STDG.fx.tap(); return; }
-  wrong = bad; over(); STDG.fx.bad($('over')); /* 틀린 칸 표시가 흔들린다 */ card('', '틀린 칸이 ' + bad.length + '개 있다. 빨간 테두리를 친 칸이다.', '', [['닫기', clearAll], ['틀린 칸 지우기', () => { clearAll(); change(bad.map(q => [q, 0])); }, true]]);
+  wrong = bad; helped(); over(); STDG.fx.bad($('over')); /* 틀린 칸 표시가 흔들린다 */ card('', '틀린 칸이 ' + bad.length + '개 있다. 빨간 테두리를 친 칸이다. ' + whyWrong(bad), '', [['닫기', clearAll], ['틀린 칸 지우기', () => { clearAll(); change(bad.map(q => [q, 0])); }, true]]);
 }
 
 /* ---------- 판 열기, 저장 ---------- */
 const doneMap = r => lsGet(doneKey(r), {}) || {}, saves = r => lsGet(marksKey(r), {}) || {};
+/* 맞수 (초, 적을수록 좋다): 그림마다 줄 풀이 걸음 수(힌트를 차례로 따를 때, 줄 하나를 보고 칸을 정하는 횟수)를 세어 한 걸음에 거북 20초, 토끼 10초, 여우 5초로 셈한다.
+   걸음 수의 가운데 값은 새 규칙 8×8 16, 10×10 20, 12×12 41, 원래 규칙 14, 18, 34 (그림 92개를 두 규칙으로 잼) */
+function stepsOf(p, given) {
+  const n = p.n, full = (1 << n) - 1, F = new Array(n).fill(0), E = new Array(n).fill(0); let steps = 0;
+  given.forEach(q => { const y = Math.floor(q / n), x = q % n; if ((p.sol[y] >> x) & 1) F[y] |= 1 << x; else E[y] |= 1 << x; });
+  for (let g = 0; g < 200 && !F.every((f, y) => f === p.sol[y]); g++) {
+    const D = E.slice(); for (let y = 0; y < n; y++) if (SN.met(p, p.R[y], F[y])) D[y] |= full & ~F[y];
+    for (let x = 0; x < n; x++) if (SN.met(p, p.C[x], SN.colMask(F, x))) for (let y = 0; y < n; y++) if (!((F[y] >> x) & 1)) D[y] |= 1 << x;
+    const h = SN.hint(p, F, D); if (!h) break; steps++;
+    for (let j = 0; j < n; j++) { const y = h.row ? h.k : j, x = h.row ? j : h.k; if ((h.fill >> j) & 1) F[y] |= 1 << x; if ((h.empty >> j) & 1) E[y] |= 1 << x; }
+  }
+  return Math.max(6, steps || 2 * n);
+}
 function open(i, rule, again) {
   clearAll(); cur = null; hover = null; if (stroke) clearTimeout(stroke.t); stroke = null;
   const pic = PICS[i], p = SN.puzzle(pic.rows, rule === 's'), given = rule === 's' ? pic.gs : pic.go, n = p.n, best = doneMap(rule)[pic.name], sv = saves(rule)[pic.name];
   const m = new Array(n * n).fill(0); if (sv && sv.m && sv.m.length === n * n) [...sv.m].forEach((ch, q) => { m[q] = +ch; });
   given.forEach(q => { m[q] = (p.sol[Math.floor(q / n)] >> (q % n)) & 1 ? 1 : 2; });
-  G = { i, pic, p, rule, given, fixed: new Set(given), m, undo: [], time: sv ? sv.t || 0 : 0, hints: 0, strokes: 0, started: false, done: best !== undefined && !again && !sv, best };
+  G = { i, pic, p, rule, given, fixed: new Set(given), m, undo: [], time: sv ? sv.t || 0 : 0, hints: 0, help: sv ? (typeof sv.h === 'number' ? sv.h : null) : 0, strokes: 0, started: false, done: best !== undefined && !again && !sv, best };
+  { const st = stepsOf(p, given), r5 = v => Math.round(v / 5) * 5; STDG.goal([r5(st * 20), r5(st * 10), r5(st * 5)], { dir: 'low', unit: '초', key: rule + i }); }
   if (G.done) G.m = m.map((v, q) => want(q));
-  lsSet('mode', rule); lsSet('last:' + rule, pic.name); if (!G.done && !sv) STDG.start();
+  lsSet('mode', rule); lsSet('last:' + rule, pic.name); if (!G.done && !sv) STDG.start(); else if (sv && G.time >= 1) STDG.live(Math.floor(G.time)); /* 이어 푸는 그림은 지금까지의 시간부터 견준다 */
   document.querySelectorAll('#mode button').forEach(b => { b.classList.toggle('on', b.dataset.k === rule); b.setAttribute('aria-pressed', b.dataset.k === rule); });
   drawEx(); $('ex').hidden = n >= 12; build(); sync(); tips(); doneUI();
 }
-function save() { const a = saves(G.rule); if (G.m.some((v, q) => v && !G.fixed.has(q))) a[G.pic.name] = { m: G.m.join(''), t: Math.floor(G.time) }; else delete a[G.pic.name]; lsSet(marksKey(G.rule), a); }
+function save() { const a = saves(G.rule); if (G.m.some((v, q) => v && !G.fixed.has(q))) a[G.pic.name] = { m: G.m.join(''), t: Math.floor(G.time), h: G.help === null ? undefined : G.help }; else delete a[G.pic.name]; lsSet(marksKey(G.rule), a); }
 function nextPic(from, rule) { const d = doneMap(rule); for (let k = 1; k <= PICS.length; k++) { const j = (from + k) % PICS.length; if (d[PICS[j].name] === undefined) return j; } return (from + 1) % PICS.length; }
 function sync() {
+  STDG.progress(G.done ? 1 : 1 - linesLeft(bitsOf(G.m)) / (2 * G.p.n)); /* 진행 띠: 수를 다 맞춘 줄 */
   $('undoBtn').disabled = !G.undo.length || G.done; $('bookN').textContent = Object.keys(doneMap(G.rule)).length + '/' + PICS.length; $('resetBtn').parentElement.hidden = G.done;
   document.querySelectorAll('#tool button').forEach(b => { b.classList.toggle('on', +b.dataset.k === tool); b.setAttribute('aria-pressed', +b.dataset.k === tool); });
 }
 function tips() {
   const t = $('tip'), seen = lsGet('tips', 0); let s = (G.i + 1) + '번째 그림 · ' + G.p.n + '×' + G.p.n; if (G.done) { t.textContent = s; return; }
+  let plain = false;
   if (seen < 4) s = '칸을 누르거나 끌면 칠해진다. 길게 누르면 X표가 된다.';
   else if (G.given.length && G.strokes < 6) s = '동그라미 친 칸은 처음부터 알려 준 칸이다.';
   else if (seen < 14) s = '수를 다 맞춘 줄은 흐려지고, 남은 칸에 점이 찍힌다.';
+  else plain = true;
   const left = G.strokes ? linesLeft(bitsOf(G.m)) : 0; if (left > 0 && left <= 3) s = (G.i + 1) + '번째 그림 · 남은 줄 ' + left + '개'; /* 거의 다 됐다 */
+  else if (plain) s += ' · 남은 줄 ' + linesLeft(bitsOf(G.m)) + '개'; /* 길잡이 글이 끝난 뒤에는 남은 줄 수를 늘 보인다 */
   if (G.strokes && seen < 14) lsSet('tips', seen + 1);
   t.textContent = s;
 }
@@ -683,7 +712,7 @@ function doneUI() {
 }
 function win() {
   G.done = true; const t = Math.max(1, Math.floor(G.time)), d = doneMap(G.rule), old = d[G.pic.name]; d[G.pic.name] = old === undefined ? t : Math.min(old, t); lsSet(doneKey(G.rule), d);
-  const a = saves(G.rule); delete a[G.pic.name]; lsSet(marksKey(G.rule), a); STDG.finish({ win: true, score: t, dir: 'low', unit: '초' });
+  const a = saves(G.rule); delete a[G.pic.name]; lsSet(marksKey(G.rule), a); STDG.finish({ win: true, score: t, dir: 'low', unit: '초', help: G.help === null ? undefined : G.help });
   hover = null; cur = null; paint(); bd.classList.add('done'); $('pic').setAttribute('opacity', 1); $('pic').style.transform = center(); sync(); tips(); doneUI();
   const me = G, total = Object.keys(d).length, lines = [G.p.n + '×' + G.p.n + ' · 걸린 시간 ' + fmt(t)];
   if (old !== undefined) lines.push(t < old ? '새 최고 기록이다 (지난 기록 ' + fmt(old) + ')' : '가장 빠른 기록 ' + fmt(old));
@@ -734,7 +763,7 @@ addEventListener('keydown', e => {
   if (c === 'KeyZ') { undo(); return; } if (e.ctrlKey) return; if (c === 'KeyH') return doHint(); if (c === 'KeyC') return doCheck();
   if (cur !== null && (c === 'KeyX' || ((k === ' ' || k === 'Enter') && !(e.target.closest && e.target.closest('button,summary'))))) { e.preventDefault(); clearAll(); const v = c === 'KeyX' ? 2 : 1; change([[cur, G.m[cur] === v ? 0 : v]]); }
 });
-let tick = Date.now(); setInterval(() => { const now = Date.now(); if (G && !G.done && G.started && !document.hidden) G.time += Math.min(2, (now - tick) / 1000); tick = now; }, 1000);
+let tick = Date.now(); setInterval(() => { const now = Date.now(); if (G && !G.done && G.started && !document.hidden) { G.time += Math.min(2, (now - tick) / 1000); STDG.live(Math.floor(G.time)); } tick = now; }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.hidden && G && !G.done) save(); });
 let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (G) { if (stroke) clearTimeout(stroke.t); stroke = null; build(); } }, 60); });
 

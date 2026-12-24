@@ -31,7 +31,13 @@
   .hud .stat small { display: block; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .stone-ic { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -1px; border: 1px solid var(--muted); }
   .stone-ic.b { background: #1d1f22; } .stone-ic.w { background: #f4f4f2; }
-  .status { text-align: center; font-size: 15px; font-weight: 600; margin: 6px 0 0; min-height: 42px; line-height: 21px; display: flex; align-items: center; justify-content: center; word-break: keep-all; }
+  /* 어두운 화면의 돌 그림: 판 색 네모 위에 돌을 그린다 (검은 돌이 어두운 바탕에 묻히지 않게) */
+  @media (prefers-color-scheme: dark) { .stone-ic { width: 18px; height: 18px; border: 0; border-radius: 4px; vertical-align: -3px; } .stone-ic.b { background: radial-gradient(circle closest-side, #1d1f22 78%, transparent 86%) var(--board); } .stone-ic.w { background: radial-gradient(circle closest-side, #f4f4f2 78%, transparent 86%) var(--board); } }
+  .status { text-align: center; font-size: 15px; font-weight: 600; margin: 6px 0 0; min-height: 42px; line-height: 21px; display: flex; flex-direction: column; align-items: center; justify-content: center; word-break: keep-all; }
+  .status small { font-size: 13px; font-weight: 500; line-height: 19px; color: var(--muted); } .status small.bad { color: var(--bad); font-weight: 700; }
+  /* 판 색: 어두운 화면에서는 판을 중간 밝기로 둔다 (검은 돌이 어두운 바탕에 묻히지 않게). --dot 둘 곳 점, --mark 추천 칸 */
+  :root { --board: #e9f5ef; --dot: #2f6fde; --mark: #2f6fde; }
+  @media (prefers-color-scheme: dark) { :root { --board: #4a7562; --dot: #f3f6f4; --mark: #ffd76a; } .status small.bad { color: #ff8a7a; } }
   .controls { margin: 8px 0; }
   /* 글씨를 크게 키운 좁은 화면: 가로로 넘치지 않게 줄을 바꾸고 줄인다 */
   @media (max-width: 300px) { .opts { flex-wrap: wrap; } .opts select { min-width: 0; flex: 1 1 auto; } }
@@ -55,7 +61,7 @@
     <div class="stat"><b id="best">-</b><span>최고 점수</span></div>
   </div>
   <div class="board-area" id="area"><canvas id="cv"></canvas></div>
-  <p class="status" id="status"></p>
+  <p class="status" id="status"><span id="stMain"></span><small id="stNote" role="status"></small></p>
   <div class="controls">
     <button class="btn" id="undoBtn">되돌리기</button>
     <button class="btn" id="advBtn">추천 수</button>
@@ -72,6 +78,7 @@
       <li>줄이 지워지며 빈칸이 다시 생기므로 판이 길어질 수 있습니다. 둘이 합쳐 200수가 되면 그 자리에서 끝내고 점수로 가립니다 (시험에서 100판에 1~2판).</li>
       <li>위쪽 칸의 큰 숫자가 지금 점수, 작은 글씨가 "줄 몇 개 · 돌 몇 개"입니다.</li>
       <li>추천 수는 지금 판에서 보통 수준 컴퓨터가 고를 칸을 표시하고 까닭을 한 줄로 알려 준다. 둘 곳 보기는 둘 수 있는 칸에 점을 찍는다.</li>
+      <li>방금 둔 돌에는 가운데에 빨간 점이 찍히고, 방금 뒤집힌 돌에는 안쪽에 가는 고리가 보인다. 줄이 지워지거나 차례가 넘어가면 판 아래 줄에 적힌다.</li>
       <li>컴퓨터 수준: 쉬움은 2수, 보통은 4수, 어려움은 5수 앞까지 내다봅니다 (생각 시간은 한 수에 0.45초 안쪽).</li>
       <li><b>둘이서 · 링크로 한 수씩</b>은 멀리 있는 친구와 두는 방식이다. 내가 두면 판이 담긴 링크가 만들어진다. 그 링크를 친구에게 보내고, 친구가 두고 보낸 답 링크를 누르면 판이 이어진다. 판을 만든 사람이 흑이다.</li>
     </ul>
@@ -215,18 +222,20 @@ if (typeof module !== 'undefined') module.exports = Flip;
   var opt = lsGet('opt', { mode: 'cpu', side: 1, level: 2 });
   var st, hist = [], busy = false, gen = 0, anim = null, showHint = true, ended = false, hover = -1;
   if (!opt || typeof opt !== 'object') opt = { mode: 'cpu', side: 1, level: 2 }; // 저장된 고르기가 깨졌으면 처음 값으로
+  showHint = opt.hint !== 0; // '둘 곳 숨기기'를 골랐으면 다음에도 숨긴다
+  var note = '', noteBad = false, noteAge = 0; // 판 아래 둘째 줄: 방금 일어난 일 (줄 지움, 넘김, 안 되는 수의 까닭)
   // 링크로 한 수씩: M 은 지금 두는 판 (STDG.mail), mv 는 둔 칸의 차례. 이 방식은 고르기에 저장하지 않는다
   var M = STDG.mail.load(), mv = [], keepMode = opt.mode === 'pvp' ? 'pvp' : 'cpu';
   if (opt.mode !== 'cpu' && opt.mode !== 'pvp') opt.mode = 'cpu';
   if (M) opt.mode = 'mail';
   else if (STDG.vsMode() === 'two') opt.mode = 'pvp';
   else if (STDG.vsMode() === 'mail') opt.mode = 'mail';
-  function saveOpt() { lsSet('opt', { mode: opt.mode === 'mail' ? keepMode : opt.mode, side: opt.side, level: opt.level }); }
+  function saveOpt() { lsSet('opt', { mode: opt.mode === 'mail' ? keepMode : opt.mode, side: opt.side, level: opt.level, hint: showHint ? 1 : 0 }); }
   function tok() { return mv.map(function (i) { return i.toString(36); }); }
   var C = {};
   function readColors() {
     var cs = getComputedStyle(document.documentElement);
-    ['--panel', '--ink', '--line', '--muted', '--warn', '--accent', '--bad', '--good', '--c3'].forEach(function (k) { C[k.slice(2)] = cs.getPropertyValue(k).trim(); });
+    ['--panel', '--ink', '--line', '--muted', '--warn', '--accent', '--bad', '--good', '--c3', '--board', '--dot', '--mark'].forEach(function (k) { C[k.slice(2)] = cs.getPropertyValue(k).trim(); });
   }
   readColors();
   if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); var h = function () { readColors(); draw(); }; mq.addEventListener ? mq.addEventListener('change', h) : mq.addListener(h); }
@@ -258,10 +267,9 @@ if (typeof module !== 'undefined') module.exports = Flip;
   function draw() {
     if (!st) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = C.c3; ctx.globalAlpha = 0.16; ctx.fillRect(0, 0, S, S); ctx.globalAlpha = 1;
-    ctx.fillStyle = C.panel; ctx.globalAlpha = 0.6; ctx.fillRect(0, 0, S, S); ctx.globalAlpha = 1;
+    ctx.fillStyle = C.board; ctx.fillRect(0, 0, S, S);
     ctx.strokeStyle = C.muted; ctx.globalAlpha = 0.45; ctx.lineWidth = 1; ctx.beginPath();
-    for (var k = 0; k <= N; k++) { var q = Math.round(k * cell) + 0.5; ctx.moveTo(q, 0); ctx.lineTo(q, S); ctx.moveTo(0, q); ctx.lineTo(S, q); }
+    for (var k = 0; k <= N; k++) { var q = Math.min(Math.round(k * cell) + 0.5, S - 0.5); ctx.moveTo(q, 0); ctx.lineTo(q, S); ctx.moveTo(0, q); ctx.lineTo(S, q); } /* 맨 오른쪽·아래 줄도 판 안에 그린다 */
     ctx.stroke(); ctx.globalAlpha = 1;
     var now = performance.now(), t = anim ? now - anim.t0 : 1e9;
     var flipping = {}, clearing = [];
@@ -290,15 +298,21 @@ if (typeof module !== 'undefined') module.exports = Flip;
       }
       if (v) stone(i, v);
     }
+    // 방금 뒤집힌 돌: 돌 안에 가는 고리 (다음 수를 둘 때까지. 컴퓨터가 무엇을 바꿨는지 보인다)
+    if (st.lastFlip && !(anim && t < FLIP_MS)) st.lastFlip.forEach(function (i) {
+      var v = st.b[i]; if (!v) return;
+      ctx.strokeStyle = v === 1 ? 'rgba(255,255,255,.62)' : 'rgba(0,0,0,.42)'; ctx.lineWidth = Math.max(1.5, cell * 0.035);
+      ctx.beginPath(); ctx.arc((i % N + 0.5) * cell, (((i / N) | 0) + 0.5) * cell, cell * 0.26, 0, 7); ctx.stroke();
+    });
     if (anim && anim.placed >= 0 && st.b[anim.placed]) {
-      ctx.fillStyle = C.bad; ctx.beginPath(); ctx.arc((anim.placed % N + 0.5) * cell, (((anim.placed / N) | 0) + 0.5) * cell, cell * 0.07, 0, 7); ctx.fill();
+      ctx.fillStyle = C.bad; ctx.beginPath(); ctx.arc((anim.placed % N + 0.5) * cell, (((anim.placed / N) | 0) + 0.5) * cell, cell * 0.09, 0, 7); ctx.fill();
     } else if (st.lastMove >= 0 && st.b[st.lastMove]) {
-      ctx.fillStyle = C.bad; ctx.beginPath(); ctx.arc((st.lastMove % N + 0.5) * cell, (((st.lastMove / N) | 0) + 0.5) * cell, cell * 0.07, 0, 7); ctx.fill();
+      ctx.fillStyle = C.bad; ctx.beginPath(); ctx.arc((st.lastMove % N + 0.5) * cell, (((st.lastMove / N) | 0) + 0.5) * cell, cell * 0.09, 0, 7); ctx.fill();
     }
     if (adv && adv.st === st && st.b[adv.i] === 0) {
       var ax = (adv.i % N + 0.5) * cell, ay = (((adv.i / N) | 0) + 0.5) * cell;
-      ctx.strokeStyle = C.accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ax, ay, cell * 0.36, 0, 7); ctx.stroke();
-      ctx.fillStyle = C.accent; ctx.font = '700 ' + Math.round(cell * 0.34) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('추', ax, ay + 1);
+      ctx.strokeStyle = C.mark; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ax, ay, cell * 0.36, 0, 7); ctx.stroke();
+      ctx.fillStyle = C.mark; ctx.font = '700 ' + Math.round(cell * 0.34) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('추', ax, ay + 1);
     }
     if (!anim && humanCanPlay()) {
       var ms = Flip.moves(st.b, st.turn);
@@ -306,7 +320,7 @@ if (typeof module !== 'undefined') module.exports = Flip;
         var x = (m % N + 0.5) * cell, y = (((m / N) | 0) + 0.5) * cell;
         if (m === hover) { stone(m, st.turn, 1, 0.4); return; }
         if (!showHint || (adv && adv.st === st && adv.i === m)) return;
-        ctx.fillStyle = C.accent; ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.arc(x, y, cell * 0.09, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+        ctx.fillStyle = C.dot; ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.arc(x, y, cell * 0.09, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
       });
     }
     if (anim) requestAnimationFrame(draw);
@@ -325,13 +339,17 @@ if (typeof module !== 'undefined') module.exports = Flip;
     });
     var b = STDG.stats().best; $('best').textContent = b === null ? '-' : b;
     var s;
-    if (st.over) { var r = Flip.result(st); s = r.winner === 3 ? '비김 ' + r.b + ' : ' + r.w : nm(r.winner) + ' 승 · ' + r.b + ' : ' + r.w; }
+    if (st.over) { var r = Flip.result(st); s = (r.winner === 3 ? '비김' : nm(r.winner) + ' 승') + ' · 흑 ' + r.b + ' : 백 ' + r.w; }
     else if (busy) s = '컴퓨터가 생각 중…';
     else if (opt.mode === 'cpu') s = st.turn === opt.side ? '내 차례 (' + nm(st.turn) + ')' : '컴퓨터 차례';
     else if (opt.mode === 'mail') s = !M || !M.me ? nm(st.turn) + ' 차례 (구경)' : st.turn === M.me ? '내 차례 (' + nm(st.turn) + ')' : '친구 차례 (' + nm(st.turn) + ') · 답 링크를 기다린다';
     else s = nm(st.turn) + ' 차례';
-    if (adv && adv.st === st) s = adv.why;
-    $('status').textContent = s; $('status').classList.toggle('why', !!(adv && adv.st === st));
+    var why = !!(adv && adv.st === st), n2 = '';
+    if (why) s = adv.why;
+    else if (!st.over && note) n2 = note;
+    else if (!st.over && st.ply < 2 && humanCanPlay()) n2 = showHint ? '점 찍힌 칸 가운데 한 곳을 누른다' : '상대 돌을 끼울 수 있는 칸을 누른다'; /* 첫 수 길잡이 */
+    $('stMain').textContent = s; $('status').classList.toggle('why', why);
+    $('stNote').textContent = n2; $('stNote').className = noteBad && n2 === note ? 'bad' : ''; $('stNote').hidden = !n2;
     var mail = opt.mode === 'mail';
     $('undoBtn').disabled = !hist.length || busy || (mail && !canTakeBack());
     $('advBtn').disabled = !humanCanPlay(); $('advBtn').hidden = mail; // 친구와 둘 때는 추천 수를 쓰지 않는다
@@ -340,17 +358,18 @@ if (typeof module !== 'undefined') module.exports = Flip;
     draw();
   }
   function newGame() {
-    gen++; busy = false; anim = null; ended = false; adv = null;
+    gen++; busy = false; anim = null; ended = false; adv = null; advN = 0; note = ''; noteBad = false;
     st = Flip.create(); st.lastMove = -1; hist = []; mv = [];
     STDG.hideOverlay();
+    STDG.goal(null, opt.mode === 'cpu' ? { vs: opt.level } : null); /* 맞수: 컴퓨터 쉬움·보통·어려움이 거북·토끼·여우다. 둘이서 두는 판에는 없다 */
     if (opt.mode === 'mail') {
       if (!M) M = STDG.mail.create(''); // 새 판: 만든 내가 흑. 판에 무작위가 없어 고르기에 담을 것이 없다
       var bad = false;
       M.moves.forEach(function (t) { // 링크에 담겨 온 수를 차례대로 놓는다
         var i = parseInt(t, 36);
         if (bad || st.over || !(i >= 0 && i < N * N) || !Flip.flipsFor(st.b, i, st.turn)) { bad = true; return; }
-        var prev = Flip.clone(st); prev.lastMove = st.lastMove; hist.push(prev);
-        Flip.play(st, i); st.lastMove = i; mv.push(i);
+        var prev = Flip.clone(st); prev.lastMove = st.lastMove; prev.lastFlip = st.lastFlip; hist.push(prev);
+        st.lastFlip = Flip.play(st, i).flipped; st.lastMove = i; mv.push(i);
       });
       if (M.isNew) STDG.start();
       if (bad) STDG.toast('링크의 수가 맞지 않는다. 맞는 데까지만 놓았다.');
@@ -363,12 +382,13 @@ if (typeof module !== 'undefined') module.exports = Flip;
   }
   function next() {
     if (st.over) { finish(); return; }
-    if (opt.mode === 'cpu' && st.turn !== opt.side) aiTurn();
+    if (opt.mode === 'cpu' && st.turn !== opt.side && !busy) aiTurn(); /* 이미 생각 중이면 또 걸지 않는다 (줄이 지워지는 동안 빨리 두면 두 번 걸렸다) */
   }
+  function say(t, bad) { note = t; noteBad = !!bad; noteAge = 0; }
   function doMove(i) {
-    var prev = Flip.clone(st); prev.lastMove = st.lastMove; hist.push(prev);
+    var prev = Flip.clone(st); prev.lastMove = st.lastMove; prev.lastFlip = st.lastFlip; hist.push(prev);
     var mover = st.turn, byMe = humanCanPlay(); /* 사람이 둔 수인가 (컴퓨터 수는 여리게) */
-    var res = Flip.play(st, i); st.lastMove = i; adv = null;
+    var res = Flip.play(st, i); st.lastMove = i; st.lastFlip = res.flipped; adv = null;
     anim = { t0: performance.now(), placed: i, flipped: res.flipped, cleared: res.cleared };
     /* 손맛: 두면 누름 소리. 줄이 지워지면 그 색 점수 칸에서 '+6'이 떠오른다 (뒤집힌 돌이 다 넘어간 때에 맞춘다). 넘김은 판 아래 줄 강조 */
     STDG.fx.tap();
@@ -376,11 +396,14 @@ if (typeof module !== 'undefined') module.exports = Flip;
       var g0 = gen, got = [0, 0, 0]; res.cleared.forEach(function (L) { got[L.color]++; });
       setTimeout(function () { if (g0 !== gen) return; [1, 2].forEach(function (p) { if (got[p]) STDG.fx.pop($('s' + (p === 1 ? 'B' : 'W')), '+' + got[p] * 6, { buzz: byMe }); }); }, FLIP_MS * 0.6);
     } else if (st.passed && !st.over) STDG.fx.flash($('status'));
-    if (res.cleared.length) STDG.toast(nm(res.cleared[0].color) + ' 줄 ' + res.cleared.length + '개 지움 (+' + res.cleared.length * 6 + '점)');
-    else if (st.passed && !st.over) STDG.toast(nm(3 - mover) + '은 둘 곳이 없어 넘깁니다');
+    /* 방금 일어난 일은 판 바로 아래 줄에 적는다 (아래쪽 알림은 단추를 가린다). 상대가 한 수 둘 때까지 남긴다 */
+    var what = [];
+    if (res.cleared.length) what.push(nm(res.cleared[0].color) + '이 줄 ' + res.cleared.length + '개를 지웠다 (+' + res.cleared.length * 6 + '점)');
+    if (st.passed && !st.over) what.push(nm(3 - mover) + '은 둘 곳이 없어 넘긴다');
+    if (what.length) say(what.join(' · ')); else if (noteBad || ++noteAge > 1) say('');
     var wait = res.cleared.length ? FLIP_MS + CLEAR_MS : FLIP_MS + 40;
+    mv.push(i); // 둔 수: 링크 판과 복기에 쓴다
     if (opt.mode === 'mail') { // 둔 수를 적고, 차례가 넘어갔으면 '수 보내기' 창을 연다 (친구가 둘 곳이 없으면 내가 이어 둔다. 끝난 판은 결과 창에서 보낸다)
-      mv.push(i);
       STDG.mail.sent(tok(), { turn: st.turn, over: st.over, quiet: st.over, text: nm(mover) + ' ' + mv.length + '번째 수', undo: undo });
       M = STDG.mail.now();
       if (st.over) { finish(wait); return; } // 끝난 판은 바로 센다 (결과 창은 뒤집히는 그림 뒤에)
@@ -394,6 +417,7 @@ if (typeof module !== 'undefined') module.exports = Flip;
     var g = gen;
     setTimeout(function () {
       if (g !== gen) return;
+      if (st.over || st.turn === opt.side) { busy = false; updateUI(); return; } /* 그사이 차례가 바뀌었으면 두지 않는다 */
       var m = Flip.aiMove(st, opt.level, Math.random, 450);
       busy = false; doMove(m);
     }, 200);
@@ -408,7 +432,7 @@ if (typeof module !== 'undefined') module.exports = Flip;
     else title = r.winner === 3 ? '비겼습니다' : nm(r.winner) + '이 이겼습니다';
     var nb = false;
     if (win && !mail) nb = STDG.best(my, 'high');
-    if (!mail) STDG.finish({ win: win, score: my === null ? undefined : my, dir: 'high', unit: '점' });
+    if (!mail) STDG.finish({ win: win, score: my === null ? undefined : my, dir: 'high', unit: '점', help: advN });
     else if (STDG.mail.done()) STDG.finish({ win: win, draw: r.winner === 3 }); // 링크로 둔 판은 이 기기에서 한 번만 센다
     updateUI();
     /* 손맛: 컴퓨터에게 졌으면 판 아래 글이 흔들리고, 한 기기에서 둘이 두다 끝났으면 튄다 (이긴 판의 축하는 공통 결과 처리가 한다) */
@@ -427,20 +451,20 @@ if (typeof module !== 'undefined') module.exports = Flip;
     if (opt.mode === 'mail') { // 방금 둔 내 수를 바꾼다 (친구가 답하기 전까지)
       if (!canTakeBack()) return;
       gen++; anim = null;
-      st = hist.pop(); mv.pop(); adv = null; STDG.hideOverlay(); STDG.fx.back();
+      st = hist.pop(); mv.pop(); adv = null; say(''); STDG.hideOverlay(); STDG.fx.back();
       STDG.mail.sent(tok(), { turn: st.turn, quiet: true }); M = STDG.mail.now(); updateUI(); return;
     }
     gen++; anim = null;
     var back = 1;
     if (opt.mode === 'cpu') { back = 0; for (var k = hist.length - 1; k >= 0; k--) { back++; if (hist[k].turn === opt.side) break; } if (hist[hist.length - back].turn !== opt.side) return; }
-    st = hist[hist.length - back]; hist.length -= back; ended = false; adv = null; STDG.hideOverlay(); STDG.fx.back(); updateUI();
+    st = hist[hist.length - back]; hist.length -= back; mv.length = hist.length; ended = false; adv = null; busy = false; say(''); STDG.hideOverlay(); STDG.fx.back(); updateUI();
   }
   function cellAt(e) { var rc = cv.getBoundingClientRect(); var c = Math.floor((e.clientX - rc.left) / cell), r = Math.floor((e.clientY - rc.top) / cell); return r < 0 || r >= N || c < 0 || c >= N ? -1 : r * N + c; }
   var onDown; cv.addEventListener('pointerdown', onDown = function (e) {
     e.preventDefault();
     if (!humanCanPlay() || (anim && performance.now() - anim.t0 < FLIP_MS)) return;
     var i = cellAt(e); if (i < 0) return;
-    if (!Flip.flipsFor(st.b, i, st.turn)) { STDG.toast('끼워 뒤집을 수 있는 칸에만 둘 수 있습니다'); STDG.fx.bad(cv); return; }
+    if (!Flip.flipsFor(st.b, i, st.turn)) { say(st.b[i] ? '돌이 있는 칸에는 둘 수 없다' : '상대 돌을 끼워 뒤집는 칸에만 둔다', true); adv = null; updateUI(); STDG.fx.bad(cv); STDG.fx.flash($('status')); return; }
     doMove(i);
   });
   cv.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; var i = cellAt(e); if (i !== hover) { hover = i; draw(); } });
@@ -449,9 +473,10 @@ if (typeof module !== 'undefined') module.exports = Flip;
     rect: function (r, c) { return { x: c * cell, y: r * cell, w: cell, h: cell }; },
     act: function (r, c) { var q = cv.getBoundingClientRect(); onDown({ clientX: q.left + (c + .5) * cell, clientY: q.top + (r + .5) * cell, pointerType: 'mouse', button: 0, pointerId: 1, preventDefault: function () {} }); } });
   // 추천 수: 보통 수준 컴퓨터가 고를 칸과 그 까닭 한 줄
-  var adv = null;
+  var adv = null, advN = 0; /* advN: 이 판에서 쓴 추천 수 (0 으로 이기면 결과 창에 '힌트 없이') */
   function advise() {
     if (!humanCanPlay()) return;
+    advN++;
     var me = st.turn, m = Flip.aiMove(st, 2, Math.random, 300), c = Flip.clone(st), res = Flip.play(c, m), why;
     var nm2 = '표시한 칸(추)에 두면 ';
     if (res.cleared.length) why = nm2 + '줄 ' + res.cleared.length + '개를 지워 ' + res.cleared.length * 6 + '점을 얻는다.';
@@ -467,9 +492,10 @@ if (typeof module !== 'undefined') module.exports = Flip;
   $('advBtn').onclick = advise;
   $('newBtn').onclick = function () { if (opt.mode === 'mail') M = null; STDG.fx.tap(); newGame(); }; $('undoBtn').onclick = undo;
   $('sendBtn').onclick = function () { STDG.mail.open(); };
-  $('hintBtn').onclick = function () { showHint = !showHint; STDG.fx.tap(); updateUI(); };
+  $('hintBtn').onclick = function () { showHint = !showHint; saveOpt(); STDG.fx.tap(); updateUI(); };
+  window.__lf = { get st() { return st; }, opt: opt };
   // 시험이 본다: 둔 수, 둘 수 있는 수, 사람이 둔 것처럼 한 수 두기
-  window.__vs = { moves: tok, turn: function () { return st.turn; }, over: function () { return st.over; }, can: humanCanPlay,
+  window.__vs = { opts: function () { return M ? M.opts : ''; }, moves: tok, turn: function () { return st.turn; }, over: function () { return st.over; }, can: humanCanPlay,
     legal: function () { return st.over ? [] : Flip.moves(st.b, st.turn).map(function (i) { return i.toString(36); }); },
     play: function (t) { var i = parseInt(t, 36); if (!humanCanPlay() || !(i >= 0 && i < N * N) || !Flip.flipsFor(st.b, i, st.turn)) return false; doMove(i); return true; } };
   newGame(); resize();

@@ -74,7 +74,8 @@
   .slot { position: absolute; border-radius: 10px; border: 1.5px dashed var(--line); opacity: 0; transition: opacity .15s; } .slot.on { opacity: 1; }
   .hand { position: relative; }
   .msg { margin: 0 auto; height: 60px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13.5px; line-height: 1.42; color: var(--muted); max-width: 460px; word-break: keep-all; overflow-wrap: anywhere; }
-  .msg.hint { color: var(--ink); } .msg.bad { color: var(--bad); }
+  .msg.hint { color: var(--ink); } .msg.bad { color: var(--bad-text); }
+  .msg span { text-wrap: balance; } /* 두 줄이 되면 줄 길이를 고르게: 끝에 한 낱말만 남지 않는다 */
   .zc { border-bottom: 3px solid var(--z); padding: 0 1px; }
   .md { display: inline-flex; vertical-align: middle; position: relative; top: -1px; border: 1.5px solid var(--ivory-line); border-radius: 4px; background: var(--ivory); color: #22262b; font-weight: 800; font-size: 13px; line-height: 16px; margin: 0 1px; }
   .md i { font-style: normal; padding: 0 4px; } .md i + i { border-left: 1.5px solid var(--ivory-line); }
@@ -857,6 +858,10 @@ const play = $('play'), boardEl = $('board'), overEl = $('over'), tagsEl = $('ta
 let diff = 'easy', daily = false, num = 0, pz = null, pre = null;
 let pos = [], rot = [], own = null, hist = [], done = false, hints = 0, elapsed = 0, hintNow = null;
 let cell = 44, hc = 26, slotW = 58, slotH = 56, cols = 6, bx = 0, by = 0, handY = 0;
+/* 맞수 (걸린 초, 적을수록 좋다): [거북, 토끼, 여우]. 난이도마다 실린 판 40개를 게임의 힌트 풀이로 끝까지 풀어 셈했다
+   (도미노 4.6 · 7.3 · 10.7개. 놓기 2.5초 + 쉬운 걸음 4초, 하나씩 놓아 보는 걸음 15초 → 가운데 값 33 · 57 · 105초. 여기에 조건을 처음 읽는 시간을 구역마다 1.5초쯤 더했다).
+   여우가 그 값, 토끼는 두 배, 거북은 네 배. 오늘의 판은 고른 난이도와 함께 센다 */
+const RIVAL = { easy: [160, 80, 40], normal: [280, 140, 70], hard: [480, 240, 120] };
 let els = [], tagEls = [], drag = null, zst = [], fullBad = false; /* zst: 구역마다 지금 상태 ('ok' | 'bad' | ''). fullBad: 다 놓았는데 틀린 채인가 */
 
 // ---------- 판 고르기 ----------
@@ -875,9 +880,11 @@ function open(i, saved) {
   const D = pz.doms.length;
   pos = new Array(D).fill(null); rot = new Array(D).fill(0); own = new Int8Array(pre.n).fill(-1);
   hist = []; done = false; hints = 0; elapsed = 0; hintNow = null; drag = null; zst = []; fullBad = false;
+  STDG.goal(RIVAL[diff], { dir: 'low', unit: '초', key: diff });
   if (saved) {
     rot = saved.rot; hints = saved.hints; elapsed = saved.t; done = saved.done;
     saved.pos.forEach((q, k) => { if (q) { pos[k] = { a: q[0], b: q[1] }; own[q[0]] = own[q[1]] = k; } });
+    if (!done && elapsed) STDG.live(elapsed); /* 이어 하는 판은 흐른 시간부터 */
   } else STDG.start();
   ls.set('last', { diff, daily });
   build(); fullBad = pos.every(Boolean) && !done;
@@ -1009,6 +1016,7 @@ function refresh() {
   $('okN').textContent = ok + '/' + pz.zones.length;
   const b = ls.get('best:' + diff); $('best').textContent = b === null ? '-' : fmt(b);
   $('undoBtn').disabled = done || !hist.length; $('clearBtn').disabled = done || !pos.some(Boolean); $('hintBtn').disabled = done;
+  STDG.progress(done ? 1 : pos.filter(Boolean).length / pos.length);
   return ok;
 }
 const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
@@ -1020,9 +1028,22 @@ function say(text, cls) {
   msgEl.firstElementChild.innerHTML = esc(text).replace(/\n/g, '<br>').replace(/\{z(\d+)\}/g, (_, i) => '<b class="zc z' + pz.zones[i].col + '">' + NAMES[pz.zones[i].col] + '</b>')
     .replace(/\{d(\d+)\}/g, (_, i) => '<span class="md"><i>' + pz.doms[i][0] + '</i><i>' + pz.doms[i][1] + '</i></span>');
 }
-function tip() {
+// 어긋난 구역의 까닭 한 문장: 조건과 지금 놓인 눈을 함께 말한다
+const jo = (n, a, b) => n + ([0, 1, 3, 6, 7, 8].includes(n % 10) ? a : b);
+function whyBad(i) {
+  const z = pz.zones[i], v = values(), got = z.cells.map(c => v[c]).filter(x => x >= 0), k = z.cells.length - got.length, s = got.reduce((a, b) => a + b, 0);
+  const need = DZ.zoneText(z).replace(/ 한다$/, ' 하는데 ');
+  if (z.t === 'E') { const u = [...new Set(got)].sort((a, b) => a - b), last = jo(u[u.length - 1], '이', '가'); return need + (u.length === 2 ? jo(u[0], '과 ', '와 ') : u.slice(0, -1).join(', ') + ', ') + last + ' 놓였다.'; }
+  if (z.t === 'D') { const d = got.find((x, j) => got.indexOf(x) !== j), n = got.filter(x => x === d).length; return need + jo(d, '이 ', '가 ') + ['', '', '둘', '셋', '넷', '다섯', '여섯'][n] + '이다.'; }
+  if (z.cells.length === 1) return need + jo(s, '이', '가') + ' 놓였다.';
+  if (z.t === '>' || (z.t === '=' && s < z.n)) return need + (k ? '지금 ' + jo(s, '이라서', '라서') + ' 남은 칸에 6을 놓아도 모자란다.' : '지금 ' + jo(s, '이다.', '다.'));
+  return need + (k ? '벌써 ' : '지금 ') + jo(s, '이다.', '다.');
+}
+function tip(i) {
+  const bad = i >= 0 ? i : zst.indexOf('bad'), full = pos.every(Boolean);
   if (!pos.some(Boolean)) say('도미노를 끌어 판에 놓는다. 누르면 돌아간다.\n빈칸을 누르면 그 구역의 조건을 말해 준다.');
-  else if (pos.every(Boolean)) say('다 놓았지만 어긋난 조건이 있다. ✗ 구역부터 다시 보자.', 'bad');
+  else if (bad >= 0) say((full ? '다 놓았지만 ' : '') + '{z' + bad + '} 구역이 어긋났다. ' + whyBad(bad), 'bad'); /* 방금 어긋난 구역부터. 고칠 때까지 판 아래 줄에 남는다 */
+  else if (full) say('다 놓았지만 어긋난 조건이 있다. ✗ 구역부터 다시 보자.', 'bad');
   else say('색 구역마다 적힌 조건을 맞춘다.\n막히면 힌트를 누르자.');
 }
 function noHint() { hintNow = null; $('hintBtn').textContent = '힌트'; }
@@ -1042,7 +1063,7 @@ function setPos(i, q) {
 function changed(back) { /* back: 빼기, 되돌리기 */
   noHint(); clearMarks(); const was = zst, ok = refresh(); save();
   const full = pos.every(Boolean), won = full && ok === pz.zones.length, wasFb = fullBad; fullBad = full && !won;
-  if (won) win(); else tip();
+  if (won) win(); else tip(zst.findIndex((s, i) => s === 'bad' && was[i] !== 'bad'));
   /* 손맛: 조건이 새로 맞으면 그 조건표가 튀고 (맞은 조건이 많을수록 높은 음), 새로 어긋나면 흔들린다. 다 놓았는데 틀리면 안내 줄이 흔들린다 */
   let up = 0, down = 0;
   zst.forEach((s, i) => { if (s === (was[i] || '')) return; if (s === 'ok') { up++; STDG.fx.anim(tagEls[i], 'stdg-bump'); } else if (s === 'bad') { down++; STDG.fx.anim(tagEls[i], 'stdg-shake'); } });
@@ -1165,8 +1186,8 @@ function hint() {
 function win() {
   done = true; save(); refresh();
   els.forEach((e, i) => { e.classList.add('win'); e.style.animationDelay = (i * 15) + 'ms'; });
-  say('다 맞췄다!', 'hint');
-  STDG.finish({ win: true, score: elapsed, dir: 'low', unit: '초' });
+  say('다 맞췄다! ' + fmt(elapsed) + ' 걸렸다.\n새 판을 누르면 다음 판이다.', 'hint');
+  STDG.finish({ win: true, score: elapsed, dir: 'low', unit: '초', help: hints });
   const key = 'best:' + diff, b = ls.get(key), rec = !hints && (b === null || elapsed < b);
   if (rec) ls.set(key, elapsed);
   refresh();
@@ -1197,7 +1218,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'h' && !e.ctrlKey && !e.metaKey) hint();
   else if ((k === 'r' || k === ' ') && drag && drag.moved) { e.preventDefault(); rot[drag.i]++; put(drag.i, drag.cx, drag.cy, 1.04); }
 });
-setInterval(() => { if (pz && !done && !document.hidden) { elapsed++; $('time').textContent = fmt(elapsed); if (elapsed % 5 === 0) save(); } }, 1000);
+setInterval(() => { if (pz && !done && !document.hidden) { elapsed++; $('time').textContent = fmt(elapsed); STDG.live(elapsed); if (elapsed % 5 === 0) save(); } }, 1000);
 window.addEventListener('resize', layout);
 const last = ls.get('last'); if (last && SEEDS[last.diff]) { diff = last.diff; daily = !!last.daily; }
 load(false);

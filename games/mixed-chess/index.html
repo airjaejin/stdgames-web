@@ -1028,12 +1028,15 @@ if (typeof module !== 'undefined') module.exports = Chess;
   function save() { if (opt.vs !== 'mail') lsSet(slot(), { v: 1, rule: opt.rule, stage: opt.stage[opt.rule], b: Array.from(start.b), seq: seq, undos: undos, hints: hints, counted: counted }); } // 한 수씩 판은 주소와 STDG.mail 이 기억한다
   function begin(pos, keep) {
     gen++; busy = hinting = false; start = pos; hist = []; seq = []; last = null; sel = foe = -1; moves = []; hint = null; lost = { w: [], b: [] }; undos = hints = 0; counted = false;
+    STDG.goal(null, opt.vs === 'cpu' ? { vs: rivalOf(opt.stage[opt.rule]) } : null);
     var f = opt.vs === 'mail' && !!M && M.me === 2; if (f !== flip) { flip = f; orient(); } // 한 수씩 판에서 내가 검은 말이면 검은 쪽이 아래로 온다
     U.load({ b: Int8Array.from(pos.b), side: 0, ep: -1, half: 0, L: [], H: [] }); A.wipe(); st = U.status(); closePromo();
     if (!keep) { STDG.start(); STDG.hideOverlay(); save(); }
     drawAll(); look(); ui();
   }
   // 새 군대. 둘이서 둘 때는 두 군대의 점수가 같게 뽑는다
+  /* 맞수: 열 단계를 셋으로 나눈다. 1~3단계 거북, 4~7단계 토끼, 8~10단계 여우. 둘이서 두는 판에는 없다 */
+  function rivalOf(stage) { return stage <= 3 ? 1 : stage <= 7 ? 2 : 3; }
   function fresh() { return opt.rule === 'old' ? C.standard() : C.deal(opt.vs === 'cpu' ? opt.stage.new : C.EVEN, Math.random, U); }
   function newGame() { if (opt.vs === 'mail') { M = null; mailGame(); } else begin(fresh()); }
   /* 링크로 한 수씩: 주소에 담겨 온 판(M)이 있으면 처음 배치와 둔 수를 그대로 다시 놓는다. 없으면 새 판을 만든다 (만든 기기가 흰 말).
@@ -1148,7 +1151,7 @@ if (typeof module !== 'undefined') module.exports = Chess;
     if (opt.vs !== 'cpu') { finishVs(); return; }
     var win = st.winner === 1, stage = opt.stage[opt.rule], top = false;
     if (!counted) { // 되돌려 다시 끝내도 한 판은 한 번만 센다
-      counted = true; STDG.finish({ win: win, score: stage, dir: 'high', unit: '단계' });
+      counted = true; STDG.finish({ win: win, score: stage, dir: 'high', unit: '단계', help: hints });
       var rc = lsGet('rec', {}), x = rc[opt.rule] || { w: 0, l: 0, d: 0, top: 0 };
       if (win) x.w++; else if (st.winner === 2) x.l++; else x.d++;
       rc[opt.rule] = x; lsSet('rec', rc);
@@ -1250,7 +1253,7 @@ if (typeof module !== 'undefined') module.exports = Chess;
     return ok;
   }
   // 시험이 본다: 둔 수, 다음에 둘 쪽, 끝났는가, 사람이 둘 수 있는가, 둘 수 있는 수, 사람이 둔 것처럼 한 수 두기
-  window.__vs = { moves: toks, turn: turnNo, over: function () { return !!st.over; }, can: canPlay,
+  window.__vs = { opts: function () { return M ? M.opts : opt.rule === 'old' ? 'o' : 'n' + C.pack(start); }, moves: toks, turn: turnNo, over: function () { return !!st.over; }, can: canPlay,
     legal: function () { return st.over ? [] : U.legal().map(C.tok); },
     play: function (t) { var m = canPlay() ? C.fromTok(U, String(t)) : 0; if (!m) return false; closePromo(); play(m); return true; },
     // 시험이 판을 빨리 끝내려고 쓴다: 세 수 앞을 본 컴퓨터의 수

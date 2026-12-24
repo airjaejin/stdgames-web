@@ -80,7 +80,7 @@
   .story { margin: 0; font-size: 17px; line-height: 1.6; word-break: keep-all; }
   .opts { display: grid; gap: 8px; grid-template-columns: repeat(2, 1fr); touch-action: manipulation; }
   .opts button { position: relative; border: 2px solid var(--line); background: var(--panel); border-radius: 12px; min-height: 50px; padding: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; box-shadow: var(--shadow); }
-  .opts button > i { position: absolute; left: 6px; top: 2px; font-style: normal; font-weight: 600; font-size: 12px; color: var(--muted); }
+  .opts button > i { position: absolute; left: 6px; top: 2px; font-style: normal; font-weight: 600; font-size: 13px; color: var(--muted); }
   .opts button.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
   .opts button.right { border-color: var(--good); box-shadow: 0 0 0 2px var(--good); } .opts button.right::after { content: '○'; position: absolute; right: 6px; top: 0; color: var(--good); font-weight: 800; }
   .opts button.wrong { border-color: var(--bad); box-shadow: 0 0 0 2px var(--bad); } .opts button.wrong::after { content: '✕'; position: absolute; right: 6px; top: 1px; color: var(--bad); font-weight: 800; font-size: 14px; }
@@ -109,7 +109,8 @@
   .why .one svg.lines { max-width: 31%; } .why svg.topv { width: 128px; margin: 0 auto; }
   .pairfig i { white-space: nowrap; }
   .opts.faces > button > i { display: none; } .opts.pieces.k4, .opts.pieces.k7 { grid-template-columns: repeat(4, 1fr); } .opts.pieces.k4 svg, .opts.pieces.k7 svg { width: 70px; }
-  .opts.nums button.right::after, .opts.names button.right::after, .opts.faces button.right::after { right: 3px; top: -3px; font-size: 13px; } .opts.nums button.wrong::after, .opts.names button.wrong::after, .opts.faces button.wrong::after { right: 4px; top: -2px; font-size: 12px; }
+  .opts.nums button.right::after, .opts.names button.right::after, .opts.faces button.right::after { right: 3px; top: -3px; font-size: 13px; } .opts.nums button.wrong::after, .opts.names button.wrong::after, .opts.faces button.wrong::after { right: 4px; top: -2px; font-size: 13px; }
+  .why p.pause { font-size: 13px; color: var(--muted); margin-top: 8px; } .result .stdg-rv { color: var(--accent-text); font-weight: 700; }
   .review b.g { color: var(--good); } .review b.b { color: var(--bad); } .result h2 { font-size: 20px; } .result p { margin: 4px 0 8px; word-break: keep-all; }
 </style>
 </head>
@@ -145,6 +146,7 @@
     <p class="ask" id="ask"></p>
     <div class="figbox" id="fig"></div>
     <div class="opts" id="opts"></div>
+    <p class="sub" id="guide" hidden>보기를 누르고 확인을 누른다. 고른 보기를 한 번 더 눌러도 된다.</p>
     <div class="tip" id="tip" hidden></div>
     <div class="why" id="why" aria-live="polite" hidden></div>
     <div class="bar" id="bar"></div>
@@ -1685,7 +1687,7 @@ if (typeof module !== 'undefined') module.exports = TL;
   function show(v) { view = v; for (const k of ['home', 'setup', 'play', 'result', 'record']) $(k).hidden = k !== v; $('topBtn').textContent = v === 'home' ? '기록' : '처음'; window.scrollTo(0, 0); }
   const item = (id, b, small, main) => '<button class="go' + (main ? ' main' : '') + '" data-go="' + id + '"><span><b>' + b + '</b><small>' + small + '</small></span></button>';
   function home(grown) {
-    clearInterval(tick); S = null;
+    clearInterval(tick); S = null; STDG.goal(null); STDG.progress(null);
     const t = D.tier, right = D.last.filter(x => x).length, ready = D.last.length >= 7 && right >= 7, today = STDG.todaySeed(), dd = D.daily && D.daily.d === today ? D.daily : null;
     $('scene').innerHTML = scene(t, D.guests); $('scene').className = 'scene' + (grown ? ' pop' : '');
     $('steps').innerHTML = TIER.map((n, i) => '<span class="' + (i < t || (i === 4 && D.guests) ? 'done' : '') + (i === t ? ' now' : '') + '">' + n + '</span>').join('');
@@ -1733,20 +1735,25 @@ if (typeof module !== 'undefined') module.exports = TL;
   function start(mode, o) {
     const items = plan(mode, o || {}); if (!items.length) { home(); return; }
     S = { mode, o: o || {}, items, i: 0, log: [], sec: 0, limit: mode === 'exam' ? MIN[Math.min(D.tier, 4)] * 60 : 0, run: false, combo: 0, most: 0 }; // combo: 이어 맞힌 수, most: 가장 긴 연속
-    STDG.start(); show('play'); ask();
+    // 맞수 [제안값]: 다섯 문제 가운데 맞힌 수. 시험과 친구 문제는 합격선 넷이 토끼, 하나 모자란 셋이 거북, 다 맞힌 다섯이 여우.
+    // 오늘의 다섯 문제는 단계가 씨앗에서 숲까지 올라가므로 거북 둘, 토끼 셋. 연습과 틀린 문제 다시 풀기는 견줄 기록이 없다
+    const rv = { exam: [[3, 4, 5], 'E' + Math.min(D.tier, 4)], friend: [[3, 4, 5], 'F' + S.o.level], daily: [[2, 3, 5], 'daily'] }[mode];
+    S.rv = rv ? rv[0] : null; if (rv) STDG.goal(rv[0], { dir: 'high', unit: '개', key: rv[1] }); else STDG.goal(null);
+    STDG.start(); STDG.progress(0); show('play'); ask();
     clearInterval(tick); let prev = performance.now();
     tick = setInterval(() => { const now = performance.now(), dt = (now - prev) / 1000; prev = now; if (!S || !S.run || document.hidden) return; S.sec += Math.min(dt, 1.5); clock(); if (S.limit && S.sec >= S.limit) timeUp(); }, 250);
   }
   const helper = () => S.mode === 'practice' || S.mode === 'wrong'; // 시간 없이, 힌트를 보며 푸는 곳
   function clock() {
     const el = $('time'); if (helper()) { el.textContent = ''; return; }
-    const left = S.limit ? Math.max(0, S.limit - S.sec) : S.sec; el.textContent = mmss(S.limit ? Math.ceil(left) : left); el.classList.toggle('low', !!S.limit && left <= 30);
+    const left = S.limit ? Math.max(0, S.limit - S.sec) : S.sec; el.textContent = (S.done ? '⏸ ' : '') + mmss(S.limit ? Math.ceil(left) : left); el.classList.toggle('low', !!S.limit && left <= 30); // 풀이를 읽는 동안에는 멈춤 표시
   }
   function pips() { $('pips').innerHTML = S.items.map((_, k) => '<i class="' + (S.log[k] ? (S.log[k].ok ? 'ok' : 'no') : k === S.i ? 'cur' : '') + '"></i>').join(''); }
   function draw(p) {
     $('ask').textContent = p.ask; $('ask').hidden = !p.ask; $('fig').innerHTML = p.fig; $('fig').hidden = !p.fig;
     $('opts').className = 'opts ' + p.optCls + ' k' + p.opts.length; $('opts').innerHTML = p.opts.map((o, i) => '<button data-i="' + i + '" aria-label="보기 ' + (i + 1) + (/</.test(o) ? '' : ' ' + o) + '"><i>' + (i + 1) + '</i>' + o + '</button>').join('');
     $('tip').hidden = true; $('why').hidden = true;
+    $('guide').hidden = !(S && !S.review && !S.done && S.i === 0 && !STDG.stats().finishes); // 처음 하는 판의 첫 문제에만 길잡이 한 줄
   }
   function ask() {
     const it = S.items[S.i], p = build(it); S.p = p; S.sel = []; S.hint = false; S.done = false; S.from = S.sec; S.run = true;
@@ -1782,6 +1789,7 @@ if (typeof module !== 'undefined') module.exports = TL;
   function settle(none) {
     const p = S.p, it = S.items[S.i], ok = !none && same(S.sel, p.answer), sec = S.sec - S.from; S.done = true; S.run = false;
     S.log[S.i] = { ok, sel: S.sel.slice(), sec, hint: S.hint, none };
+    if (S.rv) STDG.live(okCount()); STDG.progress(S.log.filter(Boolean).length / S.items.length); $('guide').hidden = true; clock();
     const st = D.stat[p.type] || (D.stat[p.type] = [0, 0]); st[1]++; if (ok && !S.hint) st[0]++;
     if (S.mode === 'practice' && p.level === D.tier + 1) D.last = D.last.concat(ok && !S.hint ? 1 : 0).slice(-10);
     const at = D.wrong.findIndex(w => w.s === it.s && w.t === it.t);
@@ -1789,7 +1797,7 @@ if (typeof module !== 'undefined') module.exports = TL;
     mark(p, S.sel); $('tip').hidden = true;
     S.combo = ok ? S.combo + 1 : 0; S.most = Math.max(S.most, S.combo);
     const sure = ok && S.mode === 'exam' && okCount() === 4, tag = (S.combo >= 2 ? ' · 연속 ' + S.combo : '') + (sure ? ' · ' + (D.tier < 4 ? '승급' : '통과') + ' 확정' : '');
-    const w = $('why'); w.className = 'why' + (ok ? '' : ' no'); w.innerHTML = whyHtml(p, ok, none, tag); w.hidden = false; pips(); bar();
+    const w = $('why'); w.className = 'why' + (ok ? '' : ' no'); w.innerHTML = whyHtml(p, ok, none, tag) + (S.limit && S.i === 0 ? '<p class="pause">⏸ 풀이를 읽는 동안 시간은 멈춘다.</p>' : ''); w.hidden = false; pips(); bar();
     // 손맛: 맞히면 고른 보기와 이 문제의 점을 튀기고 연속 소리, 틀리면 고른 보기를 흔든 뒤 정답 보기를 튀긴다 ('모르겠어요'는 정답만)
     const bs = $('opts').querySelectorAll('button');
     if (ok) {
@@ -1839,9 +1847,12 @@ if (typeof module !== 'undefined') module.exports = TL;
       const h = S.log.filter(x => x.hint).length, ready = D.last.length >= 7 && D.last.filter(x => x).length >= 7 && S.o.level === D.tier;
       head = '연습 ' + n + '문제'; text = (h ? '힌트를 본 문제 ' + h + '개. ' : '') + (ready ? '이만하면 시험을 봐도 좋겠어요.' : ok < n ? '틀린 문제는 처음 화면에서 다시 풀 수 있어요.' : '모두 맞혔어요.'); btn = [ready ? ['exam', '시험 보기', 1] : ['again', '한 번 더', 1], ['home', '처음으로']];
     }
-    save(); STDG.finish({ win, score: ok, dir: 'high', unit: '개' }); STDG.best(D.tier * 10 + D.guests, 'high');
+    save(); STDG.progress(1); STDG.finish(helper() ? { win, score: ok, dir: 'high', unit: '개', help: S.log.filter(x => x && x.hint).length } : { win, score: ok, dir: 'high', unit: '개' }); STDG.best(D.tier * 10 + D.guests, 'high');
+    // 맞수 줄: 이 게임은 결과 칸을 직접 그리고 공통 기록 줄을 빼므로 (rec:false) 여기서 한 줄로 쓴다
+    const RV = STDG.rivals.list, rn = S.rv ? S.rv.filter(m => ok >= m).length : 0;
+    const rvLine = !S.rv ? '' : '<p class="sub stdg-rv">' + (rn >= 3 ? '맞수 셋을 모두 넘었다 ' + RV.map(x => x.icon).join('') : '맞수 ' + RV.slice(0, rn).map(x => x.icon + '✓ ').join('') + RV[rn].icon + ' ' + RV[rn].name + ' ' + S.rv[rn] + '개까지 ' + (S.rv[rn] - ok) + '개') + '</p>';
     const share = S.mode === 'daily' || S.mode === 'friend' || (S.mode === 'exam' && win);
-    $('result').innerHTML = (grown ? '<div class="scene pop">' + scene(D.tier, D.guests) + '</div>' : '') + '<div class="panel result"><h2>' + head + '</h2><p class="big">' + ok + ' / ' + n + '</p>' + (n <= 10 ? '<p class="sq" aria-hidden="true">' + S.log.map(x => x.ok ? '🟩' : '🟥').join('') + '</p>' : '') + (helper() ? '' : '<p class="sub">걸린 시간 ' + say(S.sec) + (S.limit ? ' (제한 ' + S.limit / 60 + '분)' : '') + '</p>') + (S.most >= 3 && S.most < n ? '<p class="sub">가장 긴 연속 ' + S.most + '문제</p>' : '') + '<p>' + text + '</p>'
+    $('result').innerHTML = (grown ? '<div class="scene pop">' + scene(D.tier, D.guests) + '</div>' : '') + '<div class="panel result"><h2>' + head + '</h2><p class="big">' + ok + ' / ' + n + '</p>' + (n <= 10 ? '<p class="sq" aria-hidden="true">' + S.log.map(x => x.ok ? '🟩' : '🟥').join('') + '</p>' : '') + (helper() ? '' : '<p class="sub">걸린 시간 ' + say(S.sec) + (S.limit ? ' (제한 ' + S.limit / 60 + '분)' : '') + '</p>') + (S.most >= 3 && S.most < n ? '<p class="sub">가장 긴 연속 ' + S.most + '문제</p>' : '') + rvLine + '<p>' + text + '</p>'
       + (share ? '<textarea class="share" id="shareBox" rows="3" readonly aria-label="복사할 결과">' + shareText(ok) + '</textarea>' : '') + '<div class="controls">' + btn.map(([k, t, pri]) => '<button class="btn' + (pri ? ' primary' : '') + '" data-go="' + k + '">' + t + '</button>').join('') + '</div>'
       + '<div class="review">' + S.items.map((it, k) => '<button data-see="' + k + '">' + (S.log[k].ok ? '<b class="g">○</b>' : '<b class="b">✕</b>') + '<span>' + (k + 1) + '. ' + TL.TYPES[it.t].name + '</span><em>' + (S.log[k].late ? '시간 끝' : say(S.log[k].sec)) + ' · 풀이</em></button>').join('') + '</div></div>';
     const res = document.createElement('div'); $('result').querySelector('.panel.result').appendChild(res); STDG.inlineResult(res, '', { rec: false }); // 공통 줄: 열쇠, 취향, 다른 게임 고르기
@@ -1859,7 +1870,7 @@ if (typeof module !== 'undefined') module.exports = TL;
 
   // ---------- 기록 ----------
   function record() {
-    clearInterval(tick); S = null;
+    clearInterval(tick); S = null; STDG.goal(null); STDG.progress(null);
     const g = STDG.stats(), add = (a, s) => [a[0] + s[0], a[1] + s[1]], of = t => D.stat[t] || [0, 0], tot = TL.ORDER.map(of).reduce(add, [0, 0]);
     const row = (n, s, c) => '<div class="' + (c || '') + '"><span>' + n + '</span><i><u style="width:' + (s[1] ? Math.round(s[0] / s[1] * 100) : 0) + '%"></u></i><em>' + (s[1] ? s[0] + ' / ' + s[1] : '-') + '</em></div>';
     $('record').innerHTML = '<div class="hud"><div class="stat"><b>' + TIER[Math.min(D.tier, 4)] + '</b><span>단계</span></div><div class="stat"><b>' + tot[1] + '</b><span>푼 문제</span></div><div class="stat"><b>' + g.days.length + '일</b><span>들른 날</span></div></div><div class="panel"><h2>유형마다 맞힌 문제</h2><div class="bars">'

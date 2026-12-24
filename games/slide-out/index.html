@@ -65,7 +65,7 @@
     <ul>
       <li>블록을 끌어서 민다. 가로 블록은 옆으로만, 세로 블록은 위아래로만 움직이고, 다른 블록을 넘지 못한다.</li>
       <li>빨간 블록을 오른쪽 출구(화살표)까지 밀면 풀린다.</li>
-      <li>블록 하나를 한 번 끌어 놓으면 몇 칸을 가든 1수다. 가장 적은 수(최소)는 풀고 나면 보여 준다.</li>
+      <li>블록 하나를 한 번 끌어 놓으면 몇 칸을 가든 1수다. 가장 적은 수(최소)는 풀고 나면 칸에 보여 준다. 위쪽 맞수 줄의 여우 기록이 바로 그 최소 수다.</li>
       <li>쉬움은 최소 5~10수, 보통 11~20수, 어려움 21수 이상인 판이다. 난이도마다 40판씩 있다. 판은 모두 컴퓨터가 만들고 풀어 본 것이다.</li>
       <li>「새 판」은 아직 안 푼 판 가운데 하나를 고른다. 되돌리기는 마지막 수부터 하나씩 되돌린다.</li>
       <li>힌트는 지금 자리에서 가장 짧은 풀이의 다음 한 수를 점선으로 보여 주고, 남은 최소 수를 알려 준다. 키보드: Z 되돌리기, H 힌트.</li>
@@ -169,6 +169,10 @@ const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: r
 /* 손맛: nudge 는 양쪽이 막힌 블록의 도리질 {i, t0}. wayOpen 은 빨간 블록이 출구까지 한 번에 갈 수 있는가 */
 let nudge = null;
 const wayOpen = () => !!blocks && !won && pos[0] !== GOAL && range(blocks, pos, 0)[1] === GOAL;
+/* 빨간 블록과 출구 사이를 막고 있는 블록 수 */
+function blockers() { const o = occupancy(blocks, pos), seen = new Set(); for (let c = Math.round(pos[0]) + blocks[0].len; c < 6; c++) { const i = o[EXIT_ROW * 6 + c]; if (i > 0) seen.add(i); } return seen.size; }
+/* 맞수: 판마다 가장 짧은 풀이(최소 수)에서 정한다. 여우는 최소 수, 토끼는 최소 + 최소의 절반(올림), 거북은 최소×2+2. 판마다 따로 센다 */
+function rival() { const m = puzzle.min; STDG.goal([m * 2 + 2, m + Math.ceil(m / 2), m], { dir: 'low', unit: '수', key: diff + ':' + idx }); }
 
 function pickNext() {
   const list = POOL[diff], prog = loadProg();
@@ -179,7 +183,7 @@ function pickNext() {
 function loadPuzzle(i) {
   idx = i; puzzle = parsePuzzle(POOL[diff][i]);
   blocks = puzzle.blocks; startPos = blocks.map(b => b.pos);
-  reset(); STDG.start();
+  reset(); STDG.start(); rival();
 }
 function reset() {
   pos = startPos.slice(); moves = 0; history = []; won = false; drag = null; exitAnim = null; hintMv = null; hints = 0; nudge = null;
@@ -193,15 +197,17 @@ function hud() {
   $('solved').textContent = Object.keys(prog).filter(k => k.startsWith(diff + ':')).length;
   const info = $('info');
   info.classList.toggle('hint', !!hintMv);
-  info.textContent = hintMv ? hintMv.text : wayOpen() ? '길이 열렸다. 빨간 블록을 출구까지 민다.' : rec ? '이미 푼 판 · 내 기록 ' + rec + '수' : moves ? '' : '블록을 끌어 민다. 빨간 블록을 오른쪽 출구로 뺀다.';
+  info.textContent = hintMv ? hintMv.text : wayOpen() ? '길이 열렸다. 빨간 블록을 출구까지 민다.' : moves && !won ? '빨간 블록과 출구 사이를 블록 ' + blockers() + '개가 막고 있다.' : rec ? '이미 푼 판 · 내 기록 ' + rec + '수' : '블록을 끌어 민다. 빨간 블록(▶)을 오른쪽 출구로 뺀다.';
   $('undoBtn').disabled = !history.length || won;
+  $('resetBtn').disabled = !moves || won;
+  $('hintBtn').disabled = won;
 }
 function commitMove(i, np) {
   if (np === pos[i]) return;
   hintMv = null;
   const was = wayOpen();
   history.push(pos.slice()); pos[i] = np; moves++;
-  STDG.fx.tap();
+  STDG.fx.tap(); STDG.live(moves);
   if (i === 0 && np === GOAL) win();
   hud();
   if (!was && wayOpen()) { STDG.fx.good($('moves').parentNode); STDG.fx.flash($('info')); } /* 출구까지 길이 막 열렸다 */
@@ -210,13 +216,13 @@ function win() {
   won = true;
   const prog = loadProg(), k = diff + ':' + idx, old = prog[k];
   if (!old || moves < old) prog[k] = moves; saveProg(prog);
-  STDG.finish({ win: true, score: moves, dir: 'low', unit: '수' });
+  STDG.finish({ win: true, score: moves, dir: 'low', unit: '수', help: hints });
   STDG.best(Object.keys(prog).length, 'high');
   exitAnim = { t0: performance.now() }; loop();
   const perfect = moves <= puzzle.min;
   setTimeout(() => STDG.overlay(perfect ? '최소 수로 풀었습니다!' : '풀었습니다!',
     moves + '수 · 최소 ' + puzzle.min + '수' + (perfect ? '' : '\n' + (moves - puzzle.min) + '수 더 줄일 수 있다.') + (hints ? '\n힌트 ' + hints + '번' : ''), [
-      { label: '다시', onClick: () => { STDG.start(); reset(); } },
+      { label: '다시', onClick: () => { STDG.start(); reset(); rival(); } },
       { label: '다음 판', primary: true, onClick: () => loadPuzzle(pickNext()) },
     ]), 600);
 }
@@ -257,6 +263,14 @@ function draw() {
   ctx.beginPath(); ctx.moveTo(S - pad * 0.15, ey + cell / 2); ctx.lineTo(S - pad * 0.75, ey + cell * 0.3); ctx.lineTo(S - pad * 0.75, ey + cell * 0.7); ctx.closePath(); ctx.fill();
   ctx.globalAlpha = 1;
   const m = cell * 0.07;
+  // 끄는 동안: 이 블록이 갈 수 있는 길을 옅은 띠와 점선으로 보인다
+  if (drag && drag.hi > drag.lo) {
+    const b = blocks[drag.i], n = drag.hi + b.len - drag.lo;
+    const x = pad + (b.h ? drag.lo : b.fix) * cell, y = pad + (b.h ? b.fix : drag.lo) * cell, w = (b.h ? n : 1) * cell, h = (b.h ? 1 : n) * cell;
+    ctx.save(); ctx.fillStyle = colors['--ink']; ctx.strokeStyle = colors['--ink'];
+    ctx.globalAlpha = 0.07; rr(x + 2, y + 2, w - 4, h - 4, cell * 0.16); ctx.fill();
+    ctx.globalAlpha = 0.5; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.restore();
+  }
   blocks.forEach((b, i) => {
     let p = pos[i];
     if (drag && drag.i === i) p = drag.cur;
@@ -276,6 +290,8 @@ function draw() {
     if (b.h) { ctx.moveTo(x + cell * 0.35, y + h / 2); ctx.lineTo(x + w - cell * 0.35, y + h / 2); }
     else { ctx.moveTo(x + w / 2, y + cell * 0.35); ctx.lineTo(x + w / 2, y + h - cell * 0.35); }
     ctx.stroke();
+    /* 빨간 블록은 색 말고도 출구 쪽 화살촉으로 알아본다 */
+    if (i === 0) { const ax = x + w - cell * 0.32, ay = y + h / 2, q = cell * 0.17; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.moveTo(ax + q, ay); ctx.lineTo(ax - q * 0.7, ay - q); ctx.lineTo(ax - q * 0.7, ay + q); ctx.closePath(); ctx.fill(); }
     if ((drag && drag.i === i) || (hintMv && !drag && hintMv.i === i)) { ctx.strokeStyle = colors['--ink']; ctx.lineWidth = hintMv && !drag ? 4 : 2; rr(x + m, y + m, w - 2 * m, h - 2 * m, cell * 0.16); ctx.stroke(); }
     ctx.restore();
   });
@@ -350,7 +366,7 @@ const kb = STDG.kbGrid(cv, { rows: () => 6, cols: () => 6,
   keys: { Escape: () => { if (drag && drag.id === 'kb') { drag = null; draw(); } } },
   help: '방향키로 블록을 고르고 Enter 로 잡는다. 방향키로 밀고 Enter 로 놓는다. Esc 는 그만두기.' });
 
-$('undoBtn').onclick = () => { if (!history.length || won) return; pos = history.pop(); moves--; hintMv = null; nudge = null; STDG.fx.back(); hud(); draw(); };
+$('undoBtn').onclick = () => { if (!history.length || won) return; pos = history.pop(); moves--; hintMv = null; nudge = null; STDG.fx.back(); STDG.live(moves); hud(); draw(); };
 let hintJob = 0;
 function hint() {
   if (won || !blocks || drag) return;
@@ -377,7 +393,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'z' || e.key === 'Z') $('undoBtn').onclick();
   else if (e.key === 'h' || e.key === 'H') hint();
 });
-$('resetBtn').onclick = () => { if (won) return; if (moves) STDG.fx.back(); reset(); };
+$('resetBtn').onclick = () => { if (won) return; if (moves) STDG.fx.back(); reset(); rival(); };
 $('newBtn').onclick = () => loadPuzzle(pickNext());
 document.querySelectorAll('#diffSeg button').forEach(b => b.onclick = () => {
   diff = b.dataset.d;

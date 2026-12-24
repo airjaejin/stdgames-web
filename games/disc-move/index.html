@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>원판 옮기기 · STDGames</title>
+<meta name="claude:search" content="원판 옮기기: 생각하는 퍼즐. 규칙: 원판을 한 번에 하나씩 옮겨 목표 모양을 만든다. 큰 원판은 작은 원판 위에 놓을 수 없다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<!-- og -->
+<meta name="description" content="원판을 한 번에 하나씩 옮겨 목표 모양을 만든다. 큰 원판은 작은 원판 위에 놓을 수 없다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/disc-move/index.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STDGames">
+<meta property="og:title" content="원판 옮기기 · STDGames">
+<meta property="og:description" content="원판을 한 번에 하나씩 옮겨 목표 모양을 만든다. 큰 원판은 작은 원판 위에 놓을 수 없다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/disc-move/index.html">
+<meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/disc-move/og.jpg">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="540">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"원판 옮기기","description":"원판을 한 번에 하나씩 옮겨 목표 모양을 만든다. 큰 원판은 작은 원판 위에 놓을 수 없다.","url":"https://airjaejin.github.io/stdgames-web/games/disc-move/index.html","image":"https://airjaejin.github.io/stdgames-web/games/disc-move/og.jpg","inLanguage":"ko","genre":"오래된 놀이","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<!-- /og -->
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  :root { --d1: #f6c945; --d2: #58c7d2; --d3: #f29ac7; --d4: #8fb2f6; --d5: #7dd49a; --rod: #c9c5bb; --dm-bad: #b3261e; --dm-good: #1b7a43; --dm-go: #1f8a4c; }
+  @media (prefers-color-scheme: dark) { :root { --rod: #4a5059; --dm-bad: #ff8a7a; --dm-good: #6fd49a; --dm-go: #5fd08d; } }
+  .rule { margin-bottom: 6px; }
+  .opts { display: flex; justify-content: center; margin: 0 0 6px; }
+  .opts .seg button { padding: 8px 10px; font-size: 14px; white-space: nowrap; min-width: 44px; }
+  .info { display: flex; gap: 8px; align-items: stretch; margin: 0 0 6px; }
+  .goal { flex: 1 1 auto; min-width: 0; display: flex; align-items: stretch; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; }
+  .goal .cap { flex: none; display: flex; align-items: center; justify-content: center; width: 30px; font-size: 13px; font-weight: 700; line-height: 1.25; color: var(--muted); border-right: 1px dashed var(--line); text-align: center; word-break: break-all; padding: 0 7px; }
+  .mini { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); padding: 5px 4px 4px; align-items: end; }
+  .mini .col { position: relative; display: flex; flex-direction: column-reverse; align-items: center; min-height: calc(var(--n) * 16px + 8px); border-bottom: 4px solid var(--rod); border-radius: 0 0 3px 3px; margin: 0 2px; }
+  .mini .col::before { content: ''; position: absolute; left: calc(50% - 2px); bottom: 0; width: 4px; height: 100%; background: var(--rod); border-radius: 2px 2px 0 0; }
+  .mini i { position: relative; display: block; height: 16px; width: var(--w); border-radius: 5px; background: var(--col); border: 1px solid color-mix(in srgb, var(--col) 58%, #000); color: #16181c; font: 700 13px/14px system-ui, sans-serif; text-align: center; font-style: normal; }
+  .nums { flex: 0 0 104px; display: flex; flex-direction: column; gap: 6px; }
+  .nums .stat { flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); text-align: center; padding: 2px 4px; }
+  .nums .stat b { font-size: 18px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .nums .stat span { font-size: 13px; color: var(--muted); line-height: 1.25; word-break: keep-all; }
+
+  .stage { --dh: clamp(24px, calc((100vh - 420px) / 6.4), 34px); position: relative; display: grid; grid-template-columns: repeat(3, 1fr); height: calc(var(--n) * var(--dh) + var(--dh) + 30px); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); touch-action: manipulation; user-select: none; -webkit-user-select: none; overflow: hidden; }
+  @supports (height: 100dvh) { .stage { --dh: clamp(24px, calc((100dvh - 420px) / 6.4), 34px); } }
+  .peg { position: relative; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; border-radius: 10px; min-width: 0; }
+  .peg::before { content: ''; position: absolute; left: calc(50% - 3px); bottom: 8px; width: 6px; height: calc(var(--n) * var(--dh) + 12px); background: var(--rod); border-radius: 3px 3px 0 0; }
+  .peg::after { content: ''; position: absolute; left: 5%; right: 5%; bottom: 3px; height: 6px; background: var(--rod); border-radius: 3px; }
+  .peg.from { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+  .peg.to { background: color-mix(in srgb, var(--dm-go) 13%, transparent); box-shadow: inset 0 0 0 2px var(--dm-go); }
+  .peg.to span { position: absolute; left: 0; right: 0; top: 4px; text-align: center; font-size: 13px; font-weight: 700; color: var(--dm-good); pointer-events: none; }
+  .peg:focus-visible { outline-offset: -3px; }
+  .layer { position: absolute; inset: 0; pointer-events: none; }
+  .disc { position: absolute; left: 0; bottom: 9px; width: 33.3333%; height: var(--dh); display: flex; justify-content: center; align-items: flex-end; transform: translate(calc(var(--p) * 100%), calc(var(--l) * var(--dh) * -1)); transition: transform .17s ease-out; }
+  .disc.up { transform: translate(calc(var(--p) * 100%), calc((var(--n) * var(--dh) + 16px) * -1)); }
+  .disc b { display: flex; align-items: center; justify-content: center; width: var(--w); height: calc(var(--dh) - 3px); border-radius: 9px; background: var(--col); border: 1.5px solid color-mix(in srgb, var(--col) 58%, #000); color: #16181c; font: 700 17px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .disc.up b { box-shadow: 0 4px 10px rgba(0, 0, 0, .28); }
+  .disc.hint b { box-shadow: 0 0 0 3px var(--dm-go); }
+  .tip { display: flex; align-items: center; justify-content: center; text-align: center; font-size: 14px; color: var(--muted); margin: 4px 0 0; min-height: 58px; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+  .tip.bad { color: var(--dm-bad); font-weight: 600; }
+  .tip.hint { color: var(--ink); font-size: 13px; }
+  .tip.good { color: var(--dm-good); font-weight: 700; }
+  .controls { margin: 6px 0 8px; }
+  .controls .btn { min-width: 86px; padding: 0 12px; }
+  @media (max-height: 720px) { .topbar { padding: 4px 12px; } .rule { line-height: 1.4; } }
+  @media (prefers-reduced-motion: reduce) { .disc { transition: none; } }
+  @media (max-width: 340px) { .opts .seg button { padding: 8px 7px; font-size: 13px; } .nums { flex-basis: 92px; } }
+  @media (max-width: 300px) { .info { flex-direction: column; } .nums { flex: none; flex-direction: row; } .controls .btn { min-width: 0; } .disc b { font-size: 13px; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>원판 옮기기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">원판을 한 번에 하나씩 옮겨 목표 모양을 만든다. 큰 원판은 작은 원판 위에 놓을 수 없다.</p>
+  <div class="opts">
+    <div class="seg" id="sizeSeg"><button data-v="3">원판 3</button><button data-v="4">원판 4</button><button data-v="5">원판 5</button><button data-v="day">오늘의 판</button></div>
+  </div>
+  <div class="info">
+    <div class="goal" id="goal" role="img" aria-label="목표 모양"><span class="cap" aria-hidden="true">목표</span><div class="mini" id="mini"></div></div>
+    <div class="nums">
+      <div class="stat" id="movesStat"><b id="moves">0</b><span>둔 수</span></div>
+      <div class="stat"><b id="min">-</b><span>가장 짧은 길</span></div>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <button class="peg" data-p="0" aria-label="왼쪽 기둥"></button>
+    <button class="peg" data-p="1" aria-label="가운데 기둥"></button>
+    <button class="peg" data-p="2" aria-label="오른쪽 기둥"></button>
+    <div class="layer" id="layer" aria-hidden="true"></div>
+  </div>
+  <p class="tip" id="tip" aria-live="polite"></p>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="resetBtn">처음부터</button>
+    <button class="btn" id="hintBtn">힌트</button>
+    <button class="btn primary" id="nextBtn" hidden>다음 판</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>기둥을 누르면 맨 위 원판이 들린다. 다른 기둥을 누르면 그 위에 놓인다. 같은 기둥을 다시 누르면 내려놓는다.</li>
+      <li>한 번에 원판 하나만 옮긴다. 큰 원판은 작은 원판 위에 놓을 수 없다. 숫자가 클수록 큰 원판이다.</li>
+      <li>위쪽 작은 그림이 <b>목표 모양</b>이다. 세 기둥의 원판이 그림과 같아지면 끝난다.</li>
+      <li>기록은 둔 수다. 적을수록 좋다. <b>가장 짧은 길</b>은 풀이 프로그램이 잰 가장 적은 수다. 되돌리기는 수를 세지 않는다.</li>
+      <li>힌트는 지금 모양에서 가장 짧은 길의 다음 한 수와 까닭을 알려 준다. 몇 번을 써도 된다.</li>
+      <li>원판 수(3·4·5)마다 기록을 따로 센다. 오늘의 판은 그날 모두 같은 판이다.</li>
+      <li>원래 문제는 1883년에 나왔다. 한 기둥에 쌓인 원판을 통째로 다른 기둥으로 옮기는 것으로, 원판이 다섯이면 31수가 든다. 이 게임은 판마다 시작과 목표가 다르다.</li>
+      <li>키보드: 1, 2, 3 으로 기둥을 고른다. Z 는 되돌리기, H 는 힌트다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 원판 옮기기: 규칙, 판 만들기, 풀이(너비 우선 탐색), 힌트. 화면과 떨어져 있어 Node 에서도 시험한다.
+ * 모양은 pos[d] = 원판 d 가 꽂힌 기둥(0 왼쪽, 1 가운데, 2 오른쪽). d 는 0 이 가장 작다 (화면에는 d + 1 로 적는다).
+ * 한 기둥의 원판은 늘 큰 것이 아래이므로 pos 하나가 모양 하나다 (원판 n개면 3^n 가지). */
+var Disc = (function () {
+  var RANGE = { 3: [5, 7], 4: [10, 15], 5: [20, 31] }; // 가장 짧은 풀이가 이 범위인 판만 낸다 (너무 짧은 판은 버린다)
+  var PEG = ['왼쪽', '가운데', '오른쪽'], P3 = [1, 3, 9, 27, 81, 243, 729];
+  function code(pos) { var c = 0; for (var d = pos.length - 1; d >= 0; d--) c = c * 3 + pos[d]; return c; }
+  function decode(c, n) { var pos = []; for (var d = 0; d < n; d++) { pos.push(c % 3); c = (c / 3) | 0; } return pos; }
+  function top(pos, peg) { for (var d = 0; d < pos.length; d++) if (pos[d] === peg) return d; return -1; }
+  function pile(pos, peg) { var o = []; for (var d = pos.length - 1; d >= 0; d--) if (pos[d] === peg) o.push(d); return o; } // 아래부터 위로
+  // 받침에 따라 붙는 말: 1(일) 3(삼)은 받침이 있다. '로'는 ㄹ 받침(1) 뒤에도 '로'
+  function eun(d) { var k = d + 1; return k + (k === 1 || k === 3 ? '은' : '는'); }
+  function eul(d) { var k = d + 1; return k + (k === 1 || k === 3 ? '을' : '를'); }
+  function ga(d) { var k = d + 1; return k + (k === 1 || k === 3 ? '이' : '가'); }
+  // a 기둥의 맨 위 원판을 b 기둥에 놓을 수 있는가. 안 되면 까닭 한 문장
+  function check(pos, a, b) {
+    var d = top(pos, a), e = top(pos, b);
+    if (d < 0) return { ok: false, disc: -1, why: '빈 기둥이다. 원판이 있는 기둥을 누른다.' };
+    if (a === b) return { ok: false, disc: d, why: '같은 기둥이다.' };
+    if (e >= 0 && e < d) return { ok: false, disc: d, on: e, why: '원판 ' + eun(d) + ' 더 작은 원판 ' + (e + 1) + ' 위에 놓을 수 없다.' };
+    return { ok: true, disc: d, on: e };
+  }
+  function moves(pos) { var o = []; for (var a = 0; a < 3; a++) for (var b = 0; b < 3; b++) if (a !== b && check(pos, a, b).ok) o.push([a, b]); return o; }
+  // src 모양에서 모든 모양까지 가장 짧은 수 (너비 우선 탐색). 길은 되돌릴 수 있으므로 목표에서 재면 목표까지의 수다
+  function dist(n, src) {
+    var S = P3[n], D = new Int8Array(S).fill(-1), q = new Int16Array(S), h = 0, t = 0;
+    D[src] = 0; q[t++] = src;
+    while (h < t) {
+      var c = q[h++], pos = decode(c, n), tp = [top(pos, 0), top(pos, 1), top(pos, 2)];
+      for (var a = 0; a < 3; a++) if (tp[a] >= 0) for (var b = 0; b < 3; b++) if (b !== a && (tp[b] < 0 || tp[b] > tp[a])) {
+        var x = c + (b - a) * P3[tp[a]];
+        if (D[x] < 0) { D[x] = D[c] + 1; q[t++] = x; }
+      }
+    }
+    return D;
+  }
+  // 판 만들기: 시작 모양을 아무렇게나 뽑고, 거기서 가장 짧은 수가 범위에 드는 모양 가운데 하나를 목표로 뽑는다
+  function make(n, rnd) {
+    var S = P3[n], R = RANGE[n];
+    for (var t = 0; t < 60; t++) {
+      var s = Math.floor(rnd() * S), D = dist(n, s), c = [];
+      for (var g = 0; g < S; g++) if (D[g] >= R[0] && D[g] <= R[1]) c.push(g);
+      if (!c.length) continue;
+      var g2 = c[Math.floor(rnd() * c.length)];
+      return { n: n, start: decode(s, n), goal: decode(g2, n), min: D[g2], tries: t + 1 };
+    }
+    return { n: n, start: decode(0, n), goal: decode(S - 1, n), min: Math.pow(2, n) - 1, tries: 61 }; // 한 기둥의 탑을 통째로 옮기는 판. 여기까지 온 씨앗은 시험에서 나온 적이 없다
+  }
+  function toGoal(P) { return P.D || (P.D = dist(P.n, code(P.goal))); }
+  function left(P, pos) { return toGoal(P)[code(pos)]; }              // 지금 모양에서 목표까지 가장 짧은 수
+  function solved(P, pos) { for (var d = 0; d < P.n; d++) if (pos[d] !== P.goal[d]) return false; return true; }
+  function match(P, pos) { var k = 0; for (var d = 0; d < P.n; d++) if (pos[d] === P.goal[d]) k++; return k; }
+  // 맞수 기록 셋 [거북, 토끼, 여우]: 여우는 가장 짧은 수, 토끼는 그보다 3할쯤 더, 거북은 두 배 남짓
+  function rivals(min) { return [min * 2 + 2, min + Math.max(2, Math.round(min * 0.3)), min]; }
+
+  // 원판 0..k 를 모두 U 기둥에 모으는 가장 짧은 길의 첫 수. 다 모였으면 null. first: 맨 먼저 비켜야 하는 가장 큰 원판
+  function gather(pos, k, U) {
+    for (var j = k; j >= 0; j--) if (pos[j] !== U) {
+      var sub = gather(pos, j - 1, 3 - pos[j] - U);
+      return sub ? { disc: sub.disc, from: sub.from, to: sub.to, first: j } : { disc: j, from: pos[j], to: U, first: j };
+    }
+    return null;
+  }
+  /* 힌트: 지금 모양에서 가장 짧은 길의 다음 한 수와 까닭.
+   * 제자리가 아닌 가장 큰 원판 K 를 본다. K 가 목표 기둥 T 로 가려면 더 작은 원판이 모두 남은 기둥 U 에 모여야 한다.
+   * 드물게 K 를 U 에 들렀다 가는 (두 번 옮기는) 길이 더 짧은 판이 있다. 그때는 그렇게 말한다. */
+  function hint(P, pos) {
+    var D = toGoal(P), now = D[code(pos)];
+    if (!now) return null;
+    var K = P.n - 1; while (pos[K] === P.goal[K]) K--;
+    var S = pos[K], T = P.goal[K], U = 3 - S - T, m, why;
+    function good(x) { if (!check(pos, x.from, x.to).ok || top(pos, x.from) !== x.disc) return false; var q = pos.slice(); q[x.disc] = x.to; return D[code(q)] === now - 1; }
+    var g = K > 0 ? gather(pos, K - 1, U) : null, direct = { disc: K, from: S, to: T };
+    if (!g && good(direct)) {
+      m = direct; why = '원판 ' + eul(K) + ' 제자리인 ' + PEG[T] + ' 기둥으로 옮긴다.' + (K > 0 ? ' 더 작은 원판이 모두 ' + PEG[U] + ' 기둥에 비켜 있어 길이 열렸다.' : '');
+    } else if (g && good(g)) {
+      m = g;
+      why = g.disc === g.first ? '원판 ' + ga(K) + ' ' + PEG[T] + ' 기둥으로 가려면 더 작은 원판이 모두 ' + PEG[U] + ' 기둥에 모여야 한다. 그래서 원판 ' + eul(g.disc) + ' ' + PEG[g.to] + ' 기둥으로 옮긴다.'
+        : '원판 ' + ga(K) + ' ' + PEG[T] + ' 기둥으로 가려면 원판 ' + (g.first + 1) + '부터 ' + PEG[U] + ' 기둥으로 비켜야 한다. 그 길을 열려고 원판 ' + eul(g.disc) + ' ' + PEG[g.to] + ' 기둥으로 옮긴다.';
+    } else {
+      var g2 = K > 0 ? gather(pos, K - 1, T) : null, via = g2 || { disc: K, from: S, to: U };
+      if (good(via)) {
+        m = via; why = '이 판은 원판 ' + eul(K) + ' ' + PEG[U] + ' 기둥에 들렀다 가는 길이 더 짧다. ' + (g2 ? '그러려면 더 작은 원판이 ' + PEG[T] + ' 기둥에 모여야 해서 원판 ' + eul(g2.disc) + ' ' + PEG[g2.to] + ' 기둥으로 옮긴다.' : '먼저 원판 ' + eul(K) + ' ' + PEG[U] + ' 기둥으로 옮긴다.');
+      } else { // 위의 두 길이 모두 아닌 때를 위한 버팀 (시험에서는 나온 적이 없다)
+        var L = moves(pos);
+        for (var i = 0; i < L.length && !m; i++) { var x = { disc: top(pos, L[i][0]), from: L[i][0], to: L[i][1] }; if (good(x)) m = x; }
+        why = '원판 ' + eul(m.disc) + ' ' + PEG[m.to] + ' 기둥으로 옮기면 목표에 한 수 가까워진다.';
+      }
+    }
+    return { disc: m.disc, from: m.from, to: m.to, left: now, why: why + ' 여기서 가장 짧은 길은 ' + now + '수다.' };
+  }
+  return { RANGE: RANGE, PEG: PEG, code: code, decode: decode, top: top, pile: pile, check: check, moves: moves, dist: dist, make: make, left: left, solved: solved, match: match, rivals: rivals, gather: gather, hint: hint, eun: eun, eul: eul };
+})();
+if (typeof module !== 'undefined') module.exports = Disc;
+</script>
+<script>
+'use strict';
+STDG.init('disc-move');
+const $ = id => document.getElementById(id);
+const KEY = 'stdg:disc-move:';
+const ls = {
+  get(k) { try { return localStorage.getItem(KEY + k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(KEY + k, v); } catch (e) { /* 저장이 막힌 브라우저 */ } },
+};
+const W = ['38%', '52%', '66%', '80%', '94%'], WM = ['34%', '48%', '62%', '77%', '92%'];
+const stage = $('stage'), layer = $('layer'), tipEl = $('tip'), pegs = [...document.querySelectorAll('.peg')];
+const START_TIP = '기둥을 눌러 맨 위 원판을 들고, 옮길 기둥을 누른다.';
+
+let n = 4, P = null, pos = null, hist = [], moves = 0, hints = 0, held = -1, done = false, mark = null, els = [], gen = 0;
+// 시작 원판 수: 도전장이나 오늘의 판이면 그 수(없으면 4), 아니면 지난번에 고른 수 (처음이면 4)
+{
+  const ch = STDG.challenge(), saved = ls.get('n'), ok = v => v === '3' || v === '4' || v === '5';
+  n = ok(saved) ? +saved : 4;
+  if (ch) n = ok(ch.mode) ? +ch.mode : 4;
+}
+
+function say(text, cls) { tipEl.textContent = text; tipEl.className = 'tip' + (cls ? ' ' + cls : ''); }
+function newGame(k) {
+  if (k) { n = k; ls.set('n', String(n)); }
+  gen++;
+  const seed = STDG.round(); STDG.setMode(String(n));
+  P = Disc.make(n, STDG.rng(seed));
+  pos = P.start.slice(); hist = []; moves = 0; hints = 0; held = -1; done = false; mark = null;
+  STDG.hideOverlay();
+  STDG.goal(Disc.rivals(P.min), { dir: 'low', unit: '수' }); /* 맞수: 여우는 이 판의 가장 짧은 수 */
+  STDG.start(); STDG.progress(0);
+  build(); say(START_TIP); sync();
+}
+// 원판과 목표 그림을 새로 만든다 (판마다 한 번). 원판 요소는 그대로 두고 자리만 바꿔서 옮겨 가는 것이 보인다
+function build() {
+  stage.style.setProperty('--n', n); $('mini').style.setProperty('--n', n);
+  layer.textContent = ''; els = [];
+  for (let d = 0; d < n; d++) {
+    const e = document.createElement('div'); e.className = 'disc'; e.style.setProperty('--w', W[d]); e.style.setProperty('--col', 'var(--d' + (d + 1) + ')');
+    e.innerHTML = '<b>' + (d + 1) + '</b>'; e.style.transition = 'none'; layer.appendChild(e); els.push(e);
+  }
+  let h = '';
+  for (let p = 0; p < 3; p++) h += '<div class="col">' + Disc.pile(P.goal, p).map(d => '<i style="--w:' + WM[d] + ';--col:var(--d' + (d + 1) + ')">' + (d + 1) + '</i>').join('') + '</div>';
+  $('mini').innerHTML = h;
+  $('goal').setAttribute('aria-label', '목표 모양. ' + [0, 1, 2].map(p => pegSay(P.goal, p)).join(' '));
+  place(); void layer.offsetWidth; els.forEach(e => { e.style.transition = ''; });
+}
+function pegSay(q, p) { const s = Disc.pile(q, p).reverse(); return Disc.PEG[p] + ' 기둥: ' + (s.length ? '위부터 원판 ' + s.map(d => d + 1).join(', ') : '비었다') + '.'; }
+function place() {
+  const lv = [0, 0, 0], up = held >= 0 ? Disc.top(pos, held) : -1;
+  for (let d = n - 1; d >= 0; d--) {
+    const e = els[d]; e.style.setProperty('--p', pos[d]); e.style.setProperty('--l', lv[pos[d]]++);
+    e.classList.toggle('up', d === up); e.classList.toggle('hint', !!mark && mark.disc === d);
+  }
+  pegs.forEach((b, p) => {
+    b.classList.toggle('from', p === held); b.classList.toggle('to', !!mark && mark.to === p);
+    b.innerHTML = mark && mark.to === p ? '<span>여기로</span>' : '';
+    b.setAttribute('aria-label', pegSay(pos, p) + (p === held ? ' 맨 위 원판을 들었다.' : ''));
+  });
+}
+function sync() {
+  $('moves').textContent = moves; $('min').textContent = P.min + '수';
+  $('undoBtn').disabled = done || (!hist.length && held < 0); $('resetBtn').disabled = done || !hist.length; $('hintBtn').hidden = done; $('nextBtn').hidden = !done;
+  const info = STDG.roundInfo(), day = info && info.kind === 'day';
+  document.querySelectorAll('#sizeSeg button').forEach(b => { const on = day ? b.dataset.v === 'day' : b.dataset.v === String(n); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  place();
+}
+function after() {
+  STDG.live(moves); STDG.progress(Math.max(0, 1 - Disc.left(P, pos) / P.min));
+  sync();
+  if (Disc.solved(P, pos)) win();
+}
+function tapPeg(p) {
+  if (!P || done) return;
+  if (held < 0) {
+    const d = Disc.top(pos, p);
+    if (d < 0) { STDG.fx.bad(pegs[p]); say('빈 기둥이다. 원판이 있는 기둥을 누른다.', 'bad'); return; }
+    held = p; STDG.fx.tap(); if (!mark) say('원판 ' + Disc.eul(d) + ' 들었다. 놓을 기둥을 누른다.'); sync(); return;
+  }
+  if (p === held) { held = -1; STDG.fx.back(); if (!mark) say(moves ? '원판을 내려놓았다.' : START_TIP); sync(); return; }
+  const c = Disc.check(pos, held, p);
+  if (!c.ok) { STDG.fx.bad(els[c.disc]); say(c.why + ' 다른 기둥을 누른다.', 'bad'); return; } // 든 채로 둔다
+  hist.push({ pos: pos.slice(), moves }); if (hist.length > 400) hist.shift();
+  pos[c.disc] = p; moves++; held = -1; mark = null; STDG.fx.tap();
+  const l = Disc.left(P, pos);
+  say(l ? '목표까지 가장 짧은 길은 여기서 ' + l + '수다.' : '목표 모양이 됐다.', l ? '' : 'good');
+  after();
+}
+function undo() {
+  if (!P || done) return;
+  if (held >= 0) { held = -1; STDG.fx.back(); sync(); return; }
+  if (!hist.length) return;
+  const h = hist.pop(); pos = h.pos; moves = h.moves; mark = null; STDG.fx.back();
+  say(moves ? '한 수 되돌렸다. 되돌리기는 수를 세지 않는다.' : START_TIP); after();
+}
+function restart() { // 같은 판 처음부터
+  if (!P || done || !hist.length) return;
+  pos = P.start.slice(); hist = []; moves = 0; held = -1; mark = null; STDG.fx.back(); say(START_TIP); after();
+}
+function hint() {
+  if (!P || done) return;
+  const h = Disc.hint(P, pos); if (!h) return;
+  hints++; held = -1; mark = h; STDG.fx.tap();
+  say('힌트: ' + h.why, 'hint'); STDG.fx.flash(tipEl); sync();
+}
+function win() {
+  done = true; held = -1; mark = null; sync(); STDG.progress(1);
+  STDG.finish({ win: true, score: moves, dir: 'low', unit: '수', help: hints });
+  const prev = ls.get('best:' + n), rec = prev === null || moves < +prev; if (rec) ls.set('best:' + n, String(moves));
+  say('가장 짧은 풀이 ' + P.min + '수, 내 풀이 ' + moves + '수.', 'good');
+  const g = gen;
+  setTimeout(() => {
+    if (g !== gen) return;
+    STDG.overlay('목표 모양을 만들었다', '가장 짧은 풀이 ' + P.min + '수, 내 풀이 ' + moves + '수' + (moves === P.min ? '\n가장 짧은 길로 풀었다.' : '') + (hints ? '\n힌트 ' + hints + '번' : '') +
+      (rec && prev !== null ? '\n원판 ' + n + '개 새 최고 기록' : !rec ? '\n원판 ' + n + '개 최고 ' + prev + '수' : ''),
+      [{ label: '판 보기' }, { label: '다음 판', primary: true, onClick: () => newGame() }]);
+  }, 320);
+}
+
+pegs.forEach((b, p) => b.addEventListener('click', () => tapPeg(p)));
+$('newBtn').onclick = () => { STDG.fx.tap(); newGame(); };
+$('undoBtn').onclick = undo; $('resetBtn').onclick = restart; $('hintBtn').onclick = hint; $('nextBtn').onclick = () => newGame();
+$('sizeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.v === 'day') {
+    const info = STDG.roundInfo();
+    if (info && info.kind === 'day') { STDG.toast('지금 오늘의 판이다.'); return; }
+    location.href = location.pathname + '?day=' + STDG.todaySeed() + '&mode=4'; return;
+  }
+  newGame(+b.dataset.v);
+});
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.overlay.show')) return;
+  const k = e.key; if (k === '1' || k === '2' || k === '3') tapPeg(+k - 1); else if (k === 'z' || k === 'Z') undo(); else if (k === 'h' || k === 'H') hint();
+});
+newGame();
+</script>
+</body>
+</html>

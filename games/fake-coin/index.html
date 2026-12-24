@@ -30,7 +30,11 @@
   .pan.on::before { content: ''; position: absolute; inset: 30px -2px -7px; border: 2px dashed var(--accent); border-radius: 12px; opacity: .75; } .pan .here { position: absolute; left: 0; right: 0; bottom: 34px; text-align: center; font-size: 13px; color: var(--accent-text); pointer-events: none; }
   .wrap { --scaleInk: #5f6670; } @media (prefers-color-scheme: dark) { .wrap { --scaleInk: #a5adb8; } }
   .coin { width: var(--c, 44px); height: var(--c, 44px); border: 0; background: none; padding: 0; cursor: pointer; touch-action: none; border-radius: 50%; flex: none; -webkit-tap-highlight-color: transparent; } .coin svg { width: 100%; height: 100%; display: block; overflow: visible; } .pan .coin { width: 33px; height: 33px; } .pan .hold.many .coin { width: 30px; height: 30px; }
-  .coin.sel { box-shadow: 0 0 0 4px var(--accent); } .coin.dim { opacity: .38; } .coin.fake { box-shadow: 0 0 0 4px var(--bad); } .coin.good { box-shadow: 0 0 0 4px var(--good); } .coin.pop { animation: pop .2s ease-out; }
+  .coin.sel, .coin.mine { box-shadow: 0 0 0 4px var(--accent); } .coin.dim { opacity: .38; } .coin.fake { box-shadow: 0 0 0 4px var(--bad); } .coin.good { box-shadow: 0 0 0 4px var(--good); } .coin.pop { animation: pop .2s ease-out; }
+  /* 끝난 뒤의 글 딱지: 고리 색만으로 가르지 않는다 */
+  .coin { position: relative; } .coin.fake::after, .coin.good::after, .coin.mine::after { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); font-size: 13px; line-height: 17px; font-weight: 700; padding: 0 6px; border-radius: 9px; white-space: nowrap; color: #fff; pointer-events: none; z-index: 2; }
+  .coin.fake::after { content: '가짜'; background: var(--bad); } .coin.good::after { content: '가짜 ✓'; background: color-mix(in srgb, var(--good) 85%, #000); } .coin.mine::after { content: '내 답 ✗'; background: var(--accent); color: var(--accent-ink); }
+  .pan .here.soft { color: var(--muted); } .status b.n { font-size: 17px; font-variant-numeric: tabular-nums; }
   /* 동전은 44px. 한 줄에 여덟 개(동전 15~16개)거나 화면이 좁으면 폭에 들어가게 줄인다. --per 는 한 줄의 동전 수 */
   .pool { --c: min(44px, calc((100vw - 4px - (var(--per, 5) - 1) * 5px) / var(--per, 5))); display: grid; grid-template-columns: repeat(var(--per, 5), var(--c)); gap: 5px; justify-content: center; margin: 8px auto 4px; } .hole { width: var(--c); height: var(--c); border-radius: 50%; border: 1.5px dashed var(--line); box-sizing: border-box; }
   .status { text-align: center; font-size: 15px; min-height: 44px; display: flex; align-items: center; justify-content: center; margin: 2px auto 0; max-width: 420px; word-break: keep-all; line-height: 1.45; } .legend { text-align: center; font-size: 13px; color: var(--muted); min-height: 18px; margin: 0 0 6px; word-break: keep-all; }
@@ -193,21 +197,24 @@ if (typeof module !== 'undefined') module.exports = FC;
   }
   function begin() {
     clearTimeout(timer); let p; if (D.mode === 'stage') p = STAGES[D.stage]; else { const rnd = STDG.rng(D.mode === 'day' ? 'fc' + STDG.todaySeed() : 'fc' + Math.random()); p = D.mode === 'free' && G && G.keep ? G.p : FC.random(rnd, rnd() < .6 ? 2 : 3); }
-    G = { p, st: FC.start(p), first: FC.start(p), w: p.w, L: [], R: [], side: 'L', shown: null, hist: [], mode: 'weigh', sel: null, help: 0, busy: false, msg: '' }; STDG.start(); tilt(null); draw();
+    G = { p, st: FC.start(p), first: FC.start(p), w: p.w, L: [], R: [], side: 'L', shown: null, hist: [], mode: 'weigh', sel: null, help: 0, busy: false, msg: '' };
+    STDG.goal([3, 9, 13], { dir: 'high', unit: '개' }); /* 맞수: 기록은 찾아낸 판의 동전 수. 거북 3개(1단계), 토끼 9개(3단계), 여우 13개(13단계) */
+    STDG.start(); tilt(null); draw();
   }
   function tilt(res) { const a = res === 1 ? -8 : res === 2 ? 8 : 0; $('scale').style.setProperty('--a', a + 'deg'); $('scale').style.setProperty('--d', (a ? -Math.sign(a) * 14 : 0) + 'px'); }
   function draw() {
-    const n = G.p.kind.length, ds = D.done[D.stage];
+    const n = G.p.kind.length, ds = D.done[D.stage]; STDG.progress(G.mode === 'over' ? 1 : (G.p.w - G.w) / G.p.w); // 진행 띠: 쓴 저울 수
+    const endCls = i => G.mode !== 'over' ? '' : G.end.real.coin === i ? (G.end.ok ? ' good' : ' fake') : !G.end.ok && G.end.mine.coin === i ? ' mine' : ''; // 끝난 뒤: 가짜와 내 답에 글 딱지를 붙인다
     $('modeSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === D.mode)); $('autoSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.a === '1') === D.auto));
     $('prev').style.visibility = $('next').style.visibility = D.mode === 'stage' ? '' : 'hidden'; $('prev').disabled = D.stage === 0; $('next').disabled = D.stage === STAGES.length - 1;
     $('title').innerHTML = (D.mode === 'stage' ? D.stage + 1 + '단계' + (ds === 2 ? ' <i aria-label="도움 없이 풂">★</i>' : ds ? ' <i aria-label="풂">✓</i>' : '') : D.mode === 'day' ? '오늘' : '새 문제') + ' · 동전 ' + n + '개, 저울 ' + G.p.w + '번'; $('desc').textContent = describe(G.p);
     const on = [...G.L, ...G.R], per = n <= 5 ? n : n <= 10 ? Math.ceil(n / 2) : n <= 14 ? 7 : 8, pick = G.mode === 'pick';
     for (const [k, el] of [['L', document.querySelector('.pan.l')], ['R', document.querySelector('.pan.r')]]) {
       el.classList.toggle('on', G.mode === 'weigh' && !G.shown && G.side === k); el.setAttribute('aria-label', (k === 'L' ? '왼쪽' : '오른쪽') + ' 접시' + (G[k].length ? ', ' + nums(G[k]) + '번' : ', 비어 있음'));
-      el.innerHTML = '<svg class="rope" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0 L3 96 M50 0 L97 96" stroke="var(--scaleInk)" stroke-opacity=".45" stroke-width="1.4" fill="none" vector-effect="non-scaling-stroke"/></svg><div class="hold' + (G[k].length > 8 ? ' many' : '') + '">' + G[k].map(i => coin(i, (G.fresh === i ? 'pop' : '') + (pick && G.sel === i ? ' sel' : '') + (G.mode === 'over' && G.end.real.coin === i ? ' fake' : ''))).join('') + '</div><div class="plate"></div>' + (!G[k].length && G.mode === 'weigh' && G.side === k ? '<div class="here">여기에 담기</div>' : '');
+      el.innerHTML = '<svg class="rope" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0 L3 96 M50 0 L97 96" stroke="var(--scaleInk)" stroke-opacity=".45" stroke-width="1.4" fill="none" vector-effect="non-scaling-stroke"/></svg><div class="hold' + (G[k].length > 8 ? ' many' : '') + '">' + G[k].map(i => coin(i, (G.fresh === i ? 'pop' : '') + (pick && G.sel === i ? ' sel' : '') + endCls(i))).join('') + '</div><div class="plate"></div>' + (!G[k].length && G.mode === 'weigh' && G.side === k ? '<div class="here">여기에 담기</div>' : !G[k].length && G.mode === 'weigh' && G[k === 'L' ? 'R' : 'L'].length ? '<div class="here soft">누르면 이쪽에 담기</div>' : '');
     }
     G.fresh = -1; $('pool').style.setProperty('--per', per);
-    $('pool').innerHTML = G.st.kind.map((k, i) => on.includes(i) ? '<span class="hole"></span>' : coin(i, (pick && G.sel === i ? 'sel' : '') + (G.mode === 'over' && G.end.mine.coin === i ? (G.end.ok ? ' good' : ' sel') : '') + (G.mode === 'over' && !G.end.ok && G.end.real.coin === i ? ' fake' : ''))).join('');
+    $('pool').innerHTML = G.st.kind.map((k, i) => on.includes(i) ? '<span class="hole"></span>' : coin(i, (pick && G.sel === i ? 'sel' : '') + endCls(i))).join('');
     const c = FC.count(D.auto || G.mode === 'over' ? G.st : G.first), leg = []; if (c.U) leg.push('노랑 모름'); if (c.H) leg.push('▼ 가짜라면 무거움'); if (c.L) leg.push('▲ 가짜라면 가벼움'); if (c.G) leg.push('회색 진짜'); $('legend').textContent = leg.join(' · ');
     $('status').innerHTML = '<span>' + (G.msg || idle()) + '</span>';
     $('hist').innerHTML = G.hist.map((h, i) => '<div><i>' + (i + 1) + '</i><span>' + nums(h.L) + '</span><b aria-label="' + (h.res === 0 ? '평형' : h.res === 1 ? '왼쪽이 무겁다' : '오른쪽이 무겁다') + '">' + (h.res === 0 ? '=' : h.res === 1 ? '&gt;' : '&lt;') + '</b><span>' + nums(h.R) + '</span></div>').join('');
@@ -220,7 +227,7 @@ if (typeof module !== 'undefined') module.exports = FC;
   function idle() {
     if (G.mode === 'pick') return '가짜라고 생각하는 동전을 고르세요.'; if (G.shown) return '';
     const n = FC.cases(G.st), cap = Math.pow(3, G.w); if (!D.auto) return '저울을 ' + G.w + '번 더 쓸 수 있습니다.'; if (FC.solved(G.st)) return '이제 가짜를 알 수 있습니다. <b>찾았다</b>를 누르세요.';
-    return '남은 경우 ' + cnt(n) + (G.p.needType || !FC.count(G.st).U ? ' · 저울 ' + G.w + '번이면 ' + cap + '가지까지' : ' · 저울 ' + G.w + '번 남음');
+    return '남은 경우 <b class="n">' + n + '</b>가지' + (G.p.needType || !FC.count(G.st).U ? ' · 저울 ' + G.w + '번이면 <b class="n">' + cap + '</b>가지까지' : ' · 저울 <b class="n">' + G.w + '</b>번 남음');
   }
   function settle() { if (G.shown) { G.L = []; G.R = []; G.shown = null; G.msg = ''; tilt(null); } } // 달아 본 뒤 접시를 비운다
   function put(i, side) { // side: 'L' 'R' 또는 null(내려놓기)
@@ -237,7 +244,7 @@ if (typeof module !== 'undefined') module.exports = FC;
     const before = FC.cases(G.st), j = FC.judge(G.st, G.L, G.R, G.w); G.busy = true; G.msg = '…'; tilt(j.res); STDG.fx.tap(); draw();
     timer = setTimeout(() => {
       G.hist.push({ L: G.L.slice(), R: G.R.slice(), res: j.res, st: G.st, w: G.w }); G.st = j.s; G.w--; G.shown = j; G.busy = false; const now = FC.cases(j.s);
-      G.msg = '<b>' + (j.res === 0 ? '평형입니다.' : j.res === 1 ? '왼쪽이 무겁습니다.' : '오른쪽이 무겁습니다.') + '</b>' + (D.auto ? ' 남은 경우 ' + before + ' → ' + now + '가지' : ''); if (G.w === 0) { G.msg += (D.auto ? '<br>' : ' ') + '이제 가짜를 고르세요.'; G.mode = 'pick'; G.sel = null; } draw();
+      G.msg = '<b>' + (j.res === 0 ? '평형입니다.' : j.res === 1 ? '왼쪽이 무겁습니다.' : '오른쪽이 무겁습니다.') + '</b>' + (D.auto ? ' 남은 경우 ' + before + ' → <b class="n">' + now + '</b>가지' : ''); if (G.w === 0) { G.msg += (D.auto ? '<br>' : ' ') + '이제 가짜를 고르세요.'; G.mode = 'pick'; G.sel = null; } draw();
       /* 손맛: 저울이 멎으면 결과 줄이 튄다. 남은 경우가 하나가 되면 (동전 표시가 저절로 바뀔 때만) 맞음 반응과 '찾았다' 단추 강조 */
       if (D.auto && FC.solved(G.st)) { STDG.fx.good($('status')); STDG.fx.flash(document.querySelector('#btns [data-b="found"]')); } else STDG.fx.pop($('status'));
     }, 250);
@@ -262,9 +269,9 @@ if (typeof module !== 'undefined') module.exports = FC;
   }
   function finish(a) {
     const r = FC.answer(G.st, a); G.end = { ok: r.ok, real: r.real, mine: a }; G.mode = 'over'; const clean = !G.help;
-    if (D.mode === 'stage' && r.ok) D.done[D.stage] = Math.max(D.done[D.stage] || 0, clean ? 2 : 1); if (D.mode === 'day' && (!D.day || D.day.d !== STDG.todaySeed())) D.day = { d: STDG.todaySeed(), ok: r.ok }; save(); STDG.finish({ win: r.ok, score: r.ok ? G.p.kind.length : 0, dir: 'high', unit: '개' }); // 기록: 가짜를 찾아낸 판의 동전 수. 못 찾으면 0 이라 최고 기록에 들지 않는다
+    if (D.mode === 'stage' && r.ok) D.done[D.stage] = Math.max(D.done[D.stage] || 0, clean ? 2 : 1); if (D.mode === 'day' && (!D.day || D.day.d !== STDG.todaySeed())) D.day = { d: STDG.todaySeed(), ok: r.ok }; save(); STDG.finish({ win: r.ok, score: r.ok ? G.p.kind.length : 0, dir: 'high', unit: '개', help: G.help }); // 기록: 가짜를 찾아낸 판의 동전 수. 못 찾으면 0 이라 최고 기록에 들지 않는다
     // 밝히기: 가짜와 진짜를 하나씩 올려 보여 준다
-    const good = G.st.kind.findIndex((_, i) => i !== r.real.coin); if (r.real.none) { G.L = [0]; G.R = [1]; tilt(0); } else { G.L = [r.real.coin]; G.R = [good]; tilt(r.real.type === 'H' ? 1 : 2); }
+    const mineC = !r.ok && a.coin !== undefined && a.coin !== r.real.coin ? a.coin : -1, good = mineC >= 0 ? mineC : G.st.kind.findIndex((_, i) => i !== r.real.coin); /* 틀렸으면 내가 고른 동전을 맞은편에 올려 견준다 */ if (r.real.none) { G.L = [0]; G.R = [1]; tilt(0); } else { G.L = [r.real.coin]; G.R = [good]; tilt(r.real.type === 'H' ? 1 : 2); }
     G.msg = r.ok ? '<b>' + (r.real.none ? '맞습니다. 모두 진짜입니다.' : '찾았습니다. ' + (r.real.coin + 1) + '번이 ' + (r.real.type === 'H' ? '무겁습니다.' : '가볍습니다.')) + '</b>' : '<b>' + (r.real.none ? '가짜는 없었습니다.' : '가짜는 ' + (r.real.coin + 1) + '번이었습니다.') + '</b>';
     const flow = [FC.cases(G.first), ...G.hist.map((h, i) => FC.cases(i + 1 < G.hist.length ? G.hist[i + 1].st : G.st))], steps = G.hist.length ? flow.map(x => x + '가지').join(' → ') : '';
     let h = '<h3 class="' + (r.ok ? 'g' : 'b') + '">' + (r.ok ? '어떻게 기울어도 찾는 길입니다' : '아직 하나로 좁혀지지 않았습니다') + '</h3>';

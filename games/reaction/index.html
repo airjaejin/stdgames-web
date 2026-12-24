@@ -27,6 +27,7 @@
     cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
     background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 16px;
   }
+  .pad { height: min(340px, calc(100dvh - 264px)); min-height: 180px; } /* 키가 작은 폰(320×568)에서도 판과 회차 줄이 한 화면에 든다 (모르는 브라우저는 윗줄 값) */
   .pad .big { font-size: 34px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .pad .sub { font-size: 15px; margin-top: 8px; opacity: .85; word-break: keep-all; }
   .pad.wait { background: #b8342a; color: #fff; border-color: #b8342a; }
@@ -106,6 +107,8 @@ STDG.init('reaction');
 const $ = id => document.getElementById(id);
 const pad = $('pad');
 let g = null, timer = 0;
+/* 맞수 (다섯 번 평균 ms, 낮을수록 좋다) [제안값]: 거북 400(느긋하게 눌러도 넘는다) · 토끼 300(익숙한 사람의 보통 판, 결과 글 '보통이다' 350 과 '빠르다' 280 사이) · 여우 230(결과 글 '번개 같다' 220 바로 앞) */
+const RIVAL = [400, 300, 230];
 
 function showBest() { const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b; }
 function renderTrials() {
@@ -126,6 +129,7 @@ function newGame() {
   clearTimeout(timer); STDG.hideOverlay();
   // 기다리는 시간들(부정출발 뒤 다시 기다림 포함)은 이 판의 씨앗에서 차례로 뽑는다
   g = RX.newGame(STDG.rng(STDG.round()));
+  STDG.goal(RIVAL, { dir: 'low', unit: 'ms' }); STDG.progress(0);
   view('', '눌러서 시작', '빨간 화면이 초록으로 바뀌면 바로 누른다');
   renderTrials(); showBest();
 }
@@ -157,6 +161,8 @@ function act(stamp) {
   } else if (r === 'hit') {
     const ms = g.times[g.times.length - 1];
     renderTrials();
+    // 맞수 줄: 지금까지의 평균. 평균은 남은 회차로 다시 내려갈 수 있으니, 거북보다 느린 동안은 값을 비워 '맞수는 지나갔다'가 뜨지 않게 한다
+    { const a = RX.average(g.times); STDG.live(a <= RIVAL[0] ? a : null); } STDG.progress(g.times.length / RX.TRIALS);
     STDG.fx.anim($('trials').children[g.times.length - 1], 'stdg-bump');
     if (g.state === 'done') finish();
     else {
@@ -181,6 +187,12 @@ function finish() {
     [{ label: '다시', primary: true, onClick: newGame }, { label: '닫기' }]);
 }
 pad.addEventListener('pointerdown', e => { e.preventDefault(); if (e.button > 0) return; act(e.timeStamp); });
+// 기다리거나 초록인 동안 화면을 떠나면 그 회차를 멈춘다 (돌아와서 늦게 누른 시간이 평균에 섞이지 않게). 부정출발로 세지 않는다
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden || !g || (g.state !== 'wait' && g.state !== 'go')) return;
+  clearTimeout(timer); g.state = 'shown';
+  view('shown', '멈췄다', '화면을 떠나서 이 회차를 멈췄다. 눌러서 다시 한다');
+});
 document.addEventListener('keydown', e => {
   if (e.code === 'Space' || e.key === ' ' || e.key === 'Enter') {
     if (e.key === 'Enter' && e.target.closest && e.target.closest('button, a, summary')) return;

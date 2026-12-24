@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>복기 · STDGames</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; max-width: 620px; width: 100%; box-sizing: border-box; margin: 0 auto; }
+  .bar h1 { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 18px; line-height: 1.3; word-break: keep-all; }
+  .bar h1 small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+  .bar a { color: var(--text); text-decoration: none; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; }
+  .stage { position: relative; flex: 1 1 auto; min-height: 300px; max-width: 620px; width: 100%; margin: 0 auto; overflow: hidden; }
+  .stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; transition: opacity .12s; background: var(--bg); }
+  .stage iframe.on { opacity: 1; z-index: 1; }
+  @media (prefers-reduced-motion: reduce) { .stage iframe { transition: none; } }
+  .ctl { max-width: 620px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 8px 12px 14px; }
+  .ctl p { margin: 0 0 4px; font-size: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+  .ctl input { width: 100%; height: 40px; margin: 0; accent-color: var(--accent); }
+  .ctl .row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .ctl .btn { min-height: 48px; padding: 0; font-size: 18px; }
+</style>
+</head>
+<body>
+<div class="bar"><h1 id="ttl">복기</h1><a class="btn" id="back" href="index.html#log">닫기</a></div>
+<div class="stage" id="stage"><iframe title="복기 판" tabindex="-1"></iframe><iframe title="다음 수의 판" tabindex="-1" aria-hidden="true"></iframe></div>
+<div class="ctl"><p id="say" aria-live="polite"></p><input type="range" id="rng" min="0" max="0" value="0" aria-label="몇째 수까지 볼지">
+  <div class="row"><button class="btn" id="b0" type="button" aria-label="처음으로">⏮</button><button class="btn" id="b1" type="button" aria-label="한 수 앞으로">◀</button><button class="btn primary" id="bp" type="button" aria-label="이어서 보기">▶︎▶︎</button><button class="btn" id="b2" type="button" aria-label="한 수 뒤로">▶</button><button class="btn" id="b3" type="button" aria-label="끝으로">⏭</button></div></div>
+<script src="games.js"></script>
+<script>
+  // 끝난 턴 게임을 한 수씩 다시 본다. 주소: ?g=게임&o=고르기&m=수.수.수&w=w|l|d&v=상대. 게임 화면을 링크 판(?m=)으로 열되 rp=1 을 붙여 아무것도 적지 않게 한다
+  const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), g = STDG_GAMES.find(x => x.slug === Q.get('g') && x.vs === 'turn');
+  const opts = (Q.get('o') || '').replace(/[^0-9A-Za-z_-]/g, '').slice(0, 24), mv = (Q.get('m') || '').split('.').filter(x => /^[0-9A-Za-z_-]{1,12}$/.test(x)).slice(0, 400), N = mv.length, F = [...document.querySelectorAll('iframe')], blank = F[1].cloneNode();
+  let at = 0, front = 0, timer = 0, token = 0; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const url = k => 'games/' + g.slug + '/index.html?m=' + encodeURIComponent('AAAAA~' + opts + '~' + mv.slice(0, k).join('.') + '~0') + '&rp=1';
+  // 틀 둘을 번갈아 쓴다: 뒤의 틀에 다음 판을 열고, 다 열리면 앞으로 바꾼다 (깜빡이지 않는다)
+  // 뒤의 틀은 판마다 새로 만든다 (틀 안에서 쪽을 넘기면 방문 기록이 쌓이고 넘기는 움직임이 끼어든다)
+  const wait = {};
+  function load(i, k) { if (F[i].dataset.k === String(k)) return wait[i] || Promise.resolve(); const fr = blank.cloneNode(); fr.dataset.k = String(k); F[i].replaceWith(fr); F[i] = fr; return wait[i] = new Promise(res => { fr.onload = () => setTimeout(res, 60); fr.src = url(k); }); }
+  async function show(k) {
+    k = Math.max(0, Math.min(N, k)); at = k; const my = ++token;
+    $('rng').value = k; $('rng').setAttribute('aria-valuetext', k + '수째'); $('say').textContent = k === 0 ? '시작 자리 · 모두 ' + N + '수' : k === N ? '마지막 ' + N + '수째 · ' + ({ w: '내가 이긴 판', l: '내가 진 판', d: '비긴 판' })[Q.get('w')] : k + ' / ' + N + '수 · ' + (k % 2 ? '먼저 둔 쪽' : '나중에 둔 쪽') + '이 두었다';
+    $('b0').disabled = $('b1').disabled = k === 0; $('b2').disabled = $('b3').disabled = k === N;
+    if (F[front].dataset.k !== String(k)) { await load(1 - front, k); if (my !== token) return; const back = F[1 - front]; back.classList.add('on'); F[front].classList.remove('on'); F[front].setAttribute('aria-hidden', 'true'); back.removeAttribute('aria-hidden'); front = 1 - front; } else F[front].classList.add('on');
+    if (k < N) load(1 - front, k + 1); // 다음 수를 미리 연다
+    document.documentElement.dataset.at = k;
+  }
+  function play(on) { clearInterval(timer); timer = 0; if (on) { if (at === N) show(0); timer = setInterval(() => { if (at >= N) return play(false); show(at + 1); }, 1100); } $('bp').textContent = on ? '⏸' : '▶︎▶︎'; $('bp').setAttribute('aria-label', on ? '멈추기' : '이어서 보기'); }
+  if (!g || !N) { $('ttl').textContent = '복기할 판이 없다'; $('say').textContent = '주소가 잘렸거나 지워진 판이다. 놀이 일지에서 다시 연다.'; document.querySelectorAll('.ctl .btn, .ctl input').forEach(b => { b.disabled = true; }); }
+  else {
+    document.title = g.title + ' 복기 · STDGames'; $('ttl').textContent = g.title; { const s = document.createElement('small'); s.textContent = '복기' + (Q.get('v') ? ' · 상대 ' + Q.get('v').slice(0, 14) : ''); $('ttl').appendChild(s); }
+    $('rng').max = N; $('rng').oninput = () => { play(false); show(+$('rng').value); };
+    $('b0').onclick = () => { play(false); show(0); }; $('b1').onclick = () => { play(false); show(at - 1); }; $('b2').onclick = () => { play(false); show(at + 1); }; $('b3').onclick = () => { play(false); show(N); }; $('bp').onclick = () => play(!timer);
+    addEventListener('keydown', e => { if (e.target === $('rng')) return; const k = { ArrowLeft: 'b1', ArrowRight: 'b2', Home: 'b0', End: 'b3' }[e.key]; if (k) { e.preventDefault(); $(k).click(); } });
+    if (document.referrer && new URL(document.referrer).pathname.includes('/games/')) $('back').href = 'games/' + g.slug + '/index.html';
+    show(N);
+  }
+</script>
+</body>
+</html>

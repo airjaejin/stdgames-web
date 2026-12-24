@@ -22,7 +22,12 @@
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
   .qcard { max-width: 480px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
-  .qnum { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .qhead { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .qnum { font-size: 13px; color: var(--muted); }
+  /* 문제 열 개의 자취: ✓ 맞힘, ✗ 틀림, ● 지금 문제, ○ 남은 문제 (모양이 다르다) */
+  .track { display: flex; flex-wrap: wrap; gap: 2px; font-size: 13px; line-height: 16px; font-weight: 800; min-width: 0; }
+  .track i { font-style: normal; width: 15px; text-align: center; color: var(--muted); }
+  .track i.ok { color: var(--good); } .track i.no { color: var(--bad); } .track i.cur { color: var(--accent-text); }
   .qtext { font-size: 18px; font-weight: 600; line-height: 1.55; word-break: keep-all; }
   .choices { display: grid; gap: 8px; max-width: 480px; margin: 12px auto 0; }
   .choices button {
@@ -33,6 +38,7 @@
   .choices button.right { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--panel)); }
   .choices button.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, var(--panel)); }
   .choices.locked button:not(.right):not(.wrong) { opacity: .5; }
+  .choices button:disabled { color: inherit; cursor: default; }
   .choices button span { flex: 1; }
   .choices button.right::after, .choices button.wrong::after { font-weight: 800; font-size: 18px; }
   .choices button.right::after { content: '✓'; color: var(--good); }
@@ -60,7 +66,7 @@
     <div class="stat"><b id="run">0</b><span>연속</span></div>
     <div class="stat"><b id="best">-</b><span>최고</span></div>
   </div>
-  <div class="qcard"><div class="qnum" id="qnum"></div><div class="qtext" id="qtext"></div></div>
+  <div class="qcard"><div class="qhead"><span class="qnum" id="qnum"></span><span class="track" id="track" role="img"></span></div><div class="qtext" id="qtext"></div></div>
   <div class="choices" id="choices"></div>
   <div class="exp">
     <div class="row"><span id="verdict"></span><button class="btn primary" id="nextBtn" hidden>다음 문제</button></div>
@@ -162,12 +168,28 @@ const N = 10;
 const lsGet = k => { try { return localStorage.getItem('stdg:trick-quiz:' + k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem('stdg:trick-quiz:' + k, v); } catch (e) {} };
 let set = [], qi = 0, score = 0, cur = null, answered = false, run = 0, longest = 0, prevBest = null;
+let marks = []; // 문제마다 맞혔는가 (true/false), 아직이면 없음
+const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const stat = id => $(id).parentNode; // 점수 칸 전체 (튀기기와 떠오르는 글은 칸에 건다)
 
 function recent() { try { return JSON.parse(lsGet('recent')) || []; } catch (e) { return []; } }
 function showBest() { const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b + '/' + N; }
+// 판 위 자취: 문제 열 개가 맞았는지 틀렸는지 한 줄로 남는다 (끝난 뒤에도 남는다)
+function drawTrack() {
+  const el = $('track'); el.innerHTML = '';
+  for (let i = 0; i < N; i++) {
+    const m = document.createElement('i'), v = marks[i];
+    if (v === true) { m.className = 'ok'; m.textContent = '✓'; } else if (v === false) { m.className = 'no'; m.textContent = '✗'; }
+    else if (i === qi) { m.className = 'cur'; m.textContent = '●'; } else m.textContent = '○';
+    el.appendChild(m);
+  }
+  const wrong = marks.filter(v => v === false).length;
+  el.setAttribute('aria-label', '열 문제 가운데 ' + marks.length + '문제를 풀었다. 맞힘 ' + score + ', 틀림 ' + wrong + '.');
+}
 function newGame() {
   STDG.hideOverlay(); STDG.start();
+  STDG.goal([5, 8, 10], { dir: 'high', unit: '문제' }); /* 맞수: 거북 5문제(절반), 토끼 8문제, 여우 10문제(함정을 모두 피한 판) */
+  STDG.progress(0); marks = [];
   set = TQ.pickSet(N, Math.random, recent());
   lsSet('recent', JSON.stringify(recent().filter(i => !set.includes(i)).concat(set).slice(-30)));
   qi = 0; score = 0; run = 0; longest = 0; prevBest = STDG.stats().best; showBest(); load();
@@ -188,7 +210,7 @@ function load() {
     box.appendChild(b);
   });
   $('exp').textContent = ''; $('verdict').innerHTML = '<span style="color:var(--muted)">끝까지 읽고 하나를 누른다.</span>';
-  $('nextBtn').hidden = true;
+  $('nextBtn').hidden = true; drawTrack();
 }
 function choose(k) {
   if (answered) return;
@@ -196,10 +218,12 @@ function choose(k) {
   const ok = k === cur.answer;
   if (ok) score++;
   $('score').textContent = score;
+  marks[qi] = ok; drawTrack(); STDG.live(score); STDG.progress((qi + 1) / N);
   const btns = $('choices').children;
   btns[cur.answer].classList.add('right');
   if (!ok) btns[k].classList.add('wrong');
   $('choices').classList.add('locked');
+  for (const b of btns) b.disabled = true; // 한 문제에 한 번만 고른다: 고른 뒤에는 보기가 잠긴다
   // 손맛: 맞히면 고른 보기를 튀기고 연속 소리, 틀리면 고른 보기를 흔든 뒤 정답 보기를 튀긴다
   if (ok) {
     run++; longest = Math.max(longest, run); $('run').textContent = run;
@@ -213,6 +237,9 @@ function choose(k) {
   $('exp').textContent = cur.q.e;
   $('nextBtn').hidden = false;
   $('nextBtn').textContent = qi + 1 < N ? '다음 문제' : '결과 보기';
+  // 풀이가 화면 아래로 넘어가면 풀이 끝까지 보이게 조금 올린다 (다음 문제로 가면 맨 위로 돌아온다)
+  const eb = $('exp').getBoundingClientRect(), over = eb.bottom + 10 - innerHeight;
+  if (over > 0) window.scrollBy({ top: over, behavior: calm() ? 'auto' : 'smooth' });
 }
 function next() {
   qi++;
@@ -222,7 +249,8 @@ function next() {
   if (qi + 1 === N) STDG.fx.pop(stat('qn'), '마지막 문제'); // 마지막 문제를 알린다
 }
 function finish() {
-  $('nextBtn').hidden = true;
+  $('nextBtn').hidden = true; qi = N; drawTrack();
+  $('qnum').textContent = '끝 · ' + score + '/' + N + ' 맞힘'; // 창을 닫아도 판 위에 결과가 남는다
   STDG.finish({ win: score >= 7, score, dir: 'high', unit: '문제' });
   const isBest = score > 0 && STDG.best(score, 'high');
   showBest();

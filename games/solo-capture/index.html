@@ -261,7 +261,7 @@ if (typeof module !== 'undefined') module.exports = Solo;
   var opt = lsGet('opt', null) || {}; if (!DN[opt.d]) opt.d = 'e'; opt.i = opt.i || {};
   ['e', 'm', 'h'].forEach(function (d) { var i = opt.i[d] | 0; opt.i[d] = i >= 0 && i < LV[d].length ? i : 0; });
   var done = lsGet('done', null) || {}; ['e', 'm', 'h'].forEach(function (d) { done[d] = done[d] || {}; }); done.d = done.d || {};
-  var b, start, hist = [], sel = -1, caps = [], last = null, hint = null, won = false, go = null, undos = 0, hints = 0, gen = 0, counted = false, paths = 1;
+  var b, start, hist = [], sel = -1, caps = [], last = null, hint = null, won = false, go = null, undos = 0, hints = 0, gen = 0, counted = false, paths = 1, n0 = 2;
   var SQ = [], MK = [], pcs = {}, layer = $('layer');
 
   function dayNo() { var t = STDG.todaySeed().split('-'); return Math.round((Date.UTC(+t[0], +t[1] - 1, +t[2]) - Date.UTC(2026, 0, 1)) / 864e5); }
@@ -316,7 +316,7 @@ if (typeof module !== 'undefined') module.exports = Solo;
       var p = b.c[sel] & 7, tired = b.lim && b.c[sel] >> 3 === 0;
       t.innerHTML = '<b>' + S.NAME[p] + '</b> ' + HOW[p] + '<br><span class="sub">' + (tired ? '두 번 다 움직여서 더는 못 간다.' : caps.length ? '고리가 뜬 말을 누르면 잡는다.' : '지금 잡을 수 있는 말이 없다.') + '</span>';
     } else t.innerHTML = !hist.length ? (b.lim ? '말마다 <b>두 번까지만</b> 움직인다. 말 아래 채워진 점이 남은 횟수다.' : '말을 누르면 잡을 수 있는 말에 고리가 뜬다.') : '<span class="sub">남은 말로 계속 잡는다.</span>';
-    levels();
+    levels(); STDG.progress(n0 > 1 ? (n0 - n) / (n0 - 1) : 1); /* 진행 띠: 잡은 말 / 잡아야 할 말 */
   }
   function levels() {
     var box = $('levels'), d = opt.d; box.textContent = '';
@@ -325,8 +325,11 @@ if (typeof module !== 'undefined') module.exports = Solo;
     $('lvnote').textContent = DN[d] + ' ' + solvedIn(d) + ' / ' + LV[d].length + ' · 모두 ' + total() + ' / ' + (LV.e.length + LV.m.length + LV.h.length);
   }
   function load() {
-    gen++; var q = current(); start = q[0]; paths = +q[1]; b = S.parse(start); go = null; undos = hints = 0; counted = false; lsSet('opt', opt); build(); reset(); STDG.hideOverlay(); STDG.start();
+    gen++; var q = current(); start = q[0]; paths = +q[1]; b = S.parse(start); n0 = S.count(b); go = null; undos = hints = 0; counted = false; lsSet('opt', opt); build(); rival(); reset(); STDG.hideOverlay(); STDG.start();
   }
+  /* 맞수: 기록은 푼 판 수다 (쉬움·보통·어려움 60판). 거북 3판, 토끼 20판(쉬움 한 묶음), 여우 60판(모두).
+   * 풀이 프로그램으로 잰 값: 아무렇게나 두어도 쉬움은 44%, 보통은 14%, 어려움은 0.5%가 풀린다. 푼 판 수는 판이 끝날 때만 바뀌므로 판 도중 값(STDG.live)은 알리지 않는다 */
+  function rival() { STDG.goal([3, 20, 60], { dir: 'high', unit: '판' }); }
   function reset() { gen++; b = S.parse(start); hist = []; sel = -1; caps = []; last = null; hint = null; won = false; drawAll(); ui(); }
   function play(m, snap) {
     hist.push({ c: b.c.slice(), last: last }); var el = pcs[m[0]], dead = pcs[m[1]];
@@ -343,14 +346,14 @@ if (typeof module !== 'undefined') module.exports = Solo;
   function finish() {
     won = true; var d = opt.d, i = opt.i[d], first;
     if (d === 'd') { first = !done.d[STDG.todaySeed()]; done.d[STDG.todaySeed()] = hints ? 1 : 2; } else { first = !done[d][i]; done[d][i] = Math.max(done[d][i] | 0, hints ? 1 : 2); }
-    lsSet('done', done); if (!counted) { counted = true; STDG.finish({ win: true, score: total(), dir: 'high', unit: '판' }); } STDG.best(total(), 'high');
+    lsSet('done', done); if (!counted) { counted = true; STDG.finish({ win: true, score: total(), dir: 'high', unit: '판', help: hints }); } STDG.best(total(), 'high');
     var txt = hist.length + '번 잡고 끝냈다.' + (paths === 1 && hist.length > 2 ? '\n차례는 달라도 누가 누구를 잡는지는 한 가지뿐인 판이었다.' : '') + (undos || hints ? '\n' + (undos ? '되돌리기 ' + undos + '번' : '') + (undos && hints ? ' · ' : '') + (hints ? '힌트 ' + hints + '번' : '') : ''), btn = [{ label: '다시', onClick: again }];
     if (d === 'd') { txt += '\n내일 새 판이 나온다.'; btn.push({ label: '어려움 판으로', primary: true, onClick: function () { opt.d = 'h'; load(); } }); }
     else if (i + 1 < LV[d].length) btn.push({ label: '다음 판', primary: true, onClick: function () { opt.i[d]++; load(); } });
     else { var nx = d === 'e' ? 'm' : d === 'm' ? 'h' : 'd'; txt += '\n' + DN[d] + ' 마지막 판이다.'; btn.push({ label: nx === 'd' ? '오늘의 판' : DN[nx] + '으로', primary: true, onClick: function () { opt.d = nx; load(); } }); }
     var g = gen; setTimeout(function () { if (g === gen && won) STDG.overlay(first ? '성공' : '또 성공', txt, btn); }, 380);
   }
-  function again() { undos = hints = 0; counted = false; STDG.start(); reset(); }
+  function again() { undos = hints = 0; counted = false; rival(); STDG.start(); reset(); }
   function undo() { if (!hist.length) return; STDG.fx.back(); gen++; var h = hist.pop(); b.c = h.c; last = h.last; sel = -1; caps = []; hint = null; won = false; undos++; STDG.hideOverlay(); drawAll(); ui(); }
   function askHint() {
     if (won) return; go = go || S.solver(); hints++; sel = -1; caps = []; hint = S.hint(b, go);

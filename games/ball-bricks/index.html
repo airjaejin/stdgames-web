@@ -274,6 +274,11 @@ let s, U = 48, Wp = 336, Hp = 540, dpr = 1, colors = {};
 let started = false, best = null, last = 0, acc = 0, fast = false;
 let aim = null, aimAng = 0, keyAim = false, parts = [], pops = [], shake = 0, shiftAnim = 0, launcherPulse = 0, landMark = null;
 let volley = 0, prevState = 'aim'; // 이번에 쏜 공으로 깬 벽돌 수 (깰수록 음이 높아진다. 점수와 상관없다)
+let endT = 0; // 끝난 때 (끝난 판을 보다가 판을 누르면 새 판)
+/* 맞수: 거북 12차례, 토끼 20차례, 여우 35차례. 봇으로 잰 값 (겨눔의 흔들림과 견줘 보는 각의 수로 사람을 흉내 냈다):
+   가장 아래 벽돌만 보고 쏘면(처음 하는 사람, 40판) 가운데 15차례·넷에 셋이 12차례 이상, 각 일곱을 견주면(익숙한 사람, 14판) 가운데 22차례쯤,
+   각 열셋을 견주면(잘하는 사람, 6판) 29차례 이상. 여우 값은 판 수가 적어 어림이다 */
+const GOAL = [12, 20, 35];
 const DT = 1 / 60;
 const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 // 새 배열을 만들지 않고 살아 있는 것만 남긴다 (한 장면마다 쓰레기를 만들지 않게)
@@ -302,6 +307,7 @@ function layout() {
 function newGame() {
   STDG.hideOverlay();
   s = B.create(STDG.round()); // 벽돌 줄과 공 고리가 나오는 차례는 이 판의 씨앗으로 정한다
+  STDG.goal(GOAL, { dir: 'high', unit: '차례' });
   started = false; fast = false; aim = null; aimAng = 0; parts.length = 0; pops.length = 0; trN = 0; shiftAnim = 0; landMark = null; volley = 0; prevState = 'aim';
   try { best = STDG.stats().best; } catch (e) { best = null; }
   hud();
@@ -313,6 +319,7 @@ function hud() {
   const fb = $('fastBtn');
   fb.disabled = s.state !== 'fly';
   fb.classList.toggle('on', fast && s.state === 'fly');
+  fb.setAttribute('aria-pressed', String(fast && s.state === 'fly'));
 }
 
 /* ---------- 소리 (기본 끔): 사이트 전체 설정(STDG.settings)을 따른다 ---------- */
@@ -352,6 +359,7 @@ function angFrom(wx, wy) {
 }
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
+  if (s.over) { if (performance.now() - endT > 1200 && !document.querySelector('.overlay.show')) newGame(); return; } // 끝난 판을 보다가 판을 누르면 새 판
   if (s.state !== 'aim') return;
   try { cv.setPointerCapture(e.pointerId); } catch (er) {}
   const [x, y] = toWorld(e);
@@ -371,7 +379,7 @@ cv.addEventListener('pointerup', e => {
 cv.addEventListener('pointercancel', () => { aim = null; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 function shoot(a) {
-  if (!started) { started = true; STDG.start(); }
+  if (!started) { started = true; STDG.start(); STDG.live(0); }
   if (B.fire(s, a)) { aimAng = a; launcherPulse = 1; blip(600, .06, .03, 'triangle'); handleEvents(); }
 }
 window.addEventListener('keydown', e => {
@@ -472,6 +480,7 @@ function handleEvents() {
       landMark = { x: e.x, age: 0 };
     } else if (e.type === 'turn') {
       shiftAnim = 1; fast = false;
+      STDG.live(s.turn - 1); // 버틴 차례가 하나 늘었다
       blip(300, .06, .02);
     } else if (e.type === 'over') {
       shiftAnim = 1; gameOver();
@@ -495,6 +504,7 @@ function mkPart(x, y, col, spread, life) {
   return { x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, col, age: 0, life: life * (0.6 + Math.random() * 0.6), sz: 2 + Math.random() * 3 };
 }
 function gameOver() {
+  endT = performance.now();
   const sc = s.turn - 1;
   let isBest = false;
   try { isBest = STDG.best(sc, 'high'); best = STDG.stats().best; } catch (e) {}
@@ -564,6 +574,12 @@ function render(now) {
     ctx.font = font(800, txt.length > 3 ? Math.round(fsz * 0.8) : fsz);
     ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillText(txt, x + w / 2, y + h / 2 + 2);
     ctx.fillStyle = '#fff'; ctx.fillText(txt, x + w / 2, y + h / 2 + 1);
+    // 이번에 못 깨면 바닥에 닿는 벽돌: 흰 테를 두른다 (아래 줄의 글과 함께, 색만으로 알리지 않는다)
+    if (danger && !s.over && b.r >= B.ROWS - 2) { ctx.strokeStyle = 'rgba(255,255,255,' + (RM.matches ? 0.9 : 0.6 + 0.3 * Math.sin(now / 150)).toFixed(2) + ')'; ctx.lineWidth = 2; rr(x + 1, y + 1, w - 2, h - 2, U * 0.12); ctx.stroke(); }
+  }
+  if (danger && !s.over) {
+    ctx.fillStyle = '#ffd0c8'; ctx.font = font(700, Math.max(13, Math.round(U * 0.34)));
+    ctx.fillText('이번에 못 깨면 끝난다', Wp / 2, dangerY + U * 0.5);
   }
   // 고리
   for (const g of s.rings) {
@@ -658,6 +674,14 @@ function render(now) {
   if (s.state === 'aim' && !aim && !keyAim && s.turn <= 2) {
     ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = font(600, Math.max(13, Math.round(U * 0.36))); ctx.textAlign = 'center';
     ctx.fillText('끌어서 겨누고, 떼면 쏩니다', Wp / 2, (B.ROWS - 2.2) * U);
+  }
+  if (s.over) { // 끝난 판: 결과와 다시 하는 길을 판 위에 남긴다
+    ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(15,18,24,.85)';
+    ctx.font = font(800, Math.max(17, Math.round(U * 0.5))); ctx.fillStyle = '#fff';
+    const t1 = (s.turn - 1) + '차례 버팀 · 공 ' + s.count + '개';
+    ctx.strokeText(t1, Wp / 2, U * 0.75); ctx.fillText(t1, Wp / 2, U * 0.75);
+    ctx.font = font(600, Math.max(13, Math.round(U * 0.36))); ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.strokeText('판을 누르면 새 판', Wp / 2, U * 1.4); ctx.fillText('판을 누르면 새 판', Wp / 2, U * 1.4);
   }
 }
 function segLen(pts, n) { let L = 0; for (let i = 1; i <= n && i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; }

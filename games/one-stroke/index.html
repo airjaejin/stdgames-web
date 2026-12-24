@@ -207,8 +207,18 @@ const drawnStat = () => document.getElementById('drawn').parentNode;
 function baseMsg() {
   if (hint) { msgEl.className = 'msg hint'; msgEl.textContent = hintText(); return; }
   const arrows = LV.edges.some(e => e.dir);
-  msgEl.className = 'msg'; msgEl.textContent = '선 ' + LV.edges.length + '개' + (arrows ? ' · 화살표 선은 한쪽으로만' : '');
+  msgEl.className = 'msg';
+  /* 아직 한 판도 못 끝낸 사람에게는 하는 법 한 줄 */
+  msgEl.textContent = !STDG.stats().finishes && !drawing ? '점 하나에 손을 대고, 떼지 않은 채 선을 따라 끈다.' : '선 ' + LV.edges.length + '개' + (arrows ? ' · 화살표 선은 한쪽으로만' : '');
 }
+/* 맞수 [거북, 토끼, 여우]. 단계 판의 기록은 깬 단계 번호: 3단계(첫 세 판), 12단계(화살표가 나오는 4×5 판), 30단계(끝).
+   섞은 판의 기록은 초: 선 수(판 60개의 가운데 값 24개)에 선 하나의 시간을 곱했다 (거북 3초, 토끼 1.25초, 여우 0.5초. 시계는 처음 손을 댄 때부터 간다) */
+function rival() {
+  if (LV.mix) STDG.goal([75, 30, 12], { dir: 'low', unit: '초', key: 'mix' });
+  else STDG.goal([3, 12, 30], { dir: 'high', unit: '단계', key: 'lv' });
+  STDG.progress(0);
+}
+let ghostE = null; /* 손을 떼어 끝난 지난 시도의 선 (다음에 손을 댈 때까지 흐리게 남긴다) */
 function sayMsg(text, cls) { msgEl.className = 'msg' + (cls ? ' ' + cls : ''); msgEl.textContent = text; }
 function cleared() { return lsGet(PROG_KEY) || 0; }
 function bests() { return lsGet(BEST_KEY) || {}; }
@@ -232,7 +242,8 @@ function loadMix() {
 }
 function setBoard() {
   path = []; usedE = new Uint8Array(LV.edges.length); usedOrder = []; drawing = false;
-  tries = 0; time = 0; done = false; hint = 0; started = false; rings = []; badKey = '';
+  tries = 0; time = 0; done = false; hint = 0; started = false; rings = []; badKey = ''; ghostE = null;
+  rival();
   baseMsg();
   syncUI(); resize();
 }
@@ -240,7 +251,7 @@ function startTimer() {
   clearInterval(timerId); lastTick = Date.now();
   timerId = setInterval(() => {
     const now = Date.now();
-    if (LV && started && !done && !document.hidden) { time += (now - lastTick) / 1000; document.getElementById('time').textContent = fmt(time); }
+    if (LV && started && !done && !document.hidden) { time += (now - lastTick) / 1000; document.getElementById('time').textContent = fmt(time); if (LV.mix) STDG.live(Math.floor(time)); }
     lastTick = now;
   }, 1000);
 }
@@ -261,6 +272,8 @@ function syncUI() {
   const b = mix ? lsGet(MIX_BEST_KEY) : bests()[L];
   document.getElementById('best').textContent = b ? (mix ? b.toFixed(2) : fmt(b)) : '-';
   document.getElementById('best').nextElementSibling.textContent = mix ? '최고(초)' : '이 단계 최고';
+  document.getElementById('hintBtn').disabled = done;
+  STDG.progress(usedOrder.length / LV.edges.length);
 }
 
 let BOX = null, ox = 0, oy = 0;
@@ -309,6 +322,8 @@ function draw() {
     const [x1, y1] = P(e.a), [x2, y2] = P(e.b);
     ctx.strokeStyle = usedE[k] ? (done ? C.good : C.accent) : C.line; ctx.lineWidth = usedE[k] ? lw * 1.25 : lw;
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    /* 지난 시도에서 지난 선: 가운데에 가는 파란 줄을 흐리게 */
+    if (ghostE && ghostE[k] && !usedE[k]) { ctx.save(); ctx.strokeStyle = C.accent; ctx.globalAlpha = 0.45; ctx.lineWidth = lw * 0.36; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore(); }
     if (e.dir) arrowHead(x1, y1, x2, y2, usedE[k] ? '#fff' : C.ink, Math.max(9, sp * 0.15));
   });
   const deg = {}; LV.edges.forEach(e => { deg[e.a] = (deg[e.a] || 0) + 1; deg[e.b] = (deg[e.b] || 0) + 1; });
@@ -329,6 +344,13 @@ function draw() {
     ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
   });
   if (path.length) {
+    /* 지금 끝 점에서 갈 수 있는 점마다 점선 테 (안 지난 선이고, 화살표 선이면 화살표 쪽일 때만) */
+    if (drawing && !done) {
+      const head = path[path.length - 1];
+      ctx.save(); ctx.strokeStyle = C.accent; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]);
+      LV.edges.forEach((e, k) => { if (usedE[k]) return; const to = e.a === head ? e.b : !e.dir && e.b === head ? e.a : -1; if (to < 0) return; const [tx, ty] = P(to); ctx.beginPath(); ctx.arc(tx, ty, R * 1.7, 0, 7); ctx.stroke(); });
+      ctx.restore();
+    }
     const [x, y] = P(path[path.length - 1]);
     ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(x, y, R * 1.6, 0, 7); ctx.fill();
     const [sx, sy] = P(path[0]);
@@ -408,7 +430,7 @@ let onDown; cv.addEventListener('pointerdown', onDown = e => {
   const [x, y] = local(e), v = vertexNear(x, y, sp * 0.42);
   if (v < 0 || !hasDeg(v)) { STDG.toast('점에서 시작하세요'); return; }
   if (!started) { started = true; lastTick = Date.now(); STDG.start(); } // 시간은 처음 댄 순간부터
-  drawing = true; drawId = e.pointerId; path = [v]; usedE.fill(0); usedOrder = []; lastPt = [x, y]; badKey = '';
+  drawing = true; drawId = e.pointerId; path = [v]; usedE.fill(0); usedOrder = []; lastPt = [x, y]; badKey = ''; ghostE = null;
   STDG.fx.tap(); ring(v, 'accent', 1.2); baseMsg();
   syncUI(); draw();
 });
@@ -428,7 +450,7 @@ function finishDraw() {
   drawing = false; lastPt = null;
   if (CORE.checkPath(LV, path)) { win(); return; }
   if (path.length > 1) {
-    tries++;
+    tries++; ghostE = Uint8Array.from(usedE);
     sayMsg(usedOrder.length + '/' + LV.edges.length + '개에서 멈췄어요. 다시 그려 보세요.');
     STDG.fx.anim(document.getElementById('tries').parentNode, 'stdg-bump');
   }
@@ -459,7 +481,7 @@ function win() {
   const L = LV.L, t = Math.max(1, Math.floor(time)), b = bests(), prev = b[L], isBest = !prev || t < prev;
   if (isBest) { b[L] = t; lsSet(BEST_KEY, b); }
   if (L > cleared()) lsSet(PROG_KEY, L);
-  STDG.finish({ win: true, score: L, dir: 'high', unit: '단계' });
+  STDG.finish({ win: true, score: L, dir: 'high', unit: '단계', help: hint });
   STDG.best(cleared(), 'high', '단계');
   syncUI(); draw();
   const last = L >= CORE.LEVELS;
@@ -475,7 +497,7 @@ function winMix() {
   const sec = Math.max(0.01, Math.round(exact * 100) / 100), prev = lsGet(MIX_BEST_KEY), isBest = !prev || sec < prev;
   time = sec;
   if (isBest) lsSet(MIX_BEST_KEY, sec);
-  STDG.finish({ win: true, score: sec, dir: 'low', unit: '초' });
+  STDG.finish({ win: true, score: sec, dir: 'low', unit: '초', help: hint });
   syncUI(); draw();
   document.getElementById('time').textContent = sec.toFixed(2);
   sayMsg('성공!');

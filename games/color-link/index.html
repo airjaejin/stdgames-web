@@ -169,6 +169,9 @@ const ls = {
 };
 let size = +(ls.get('stdg:color-link:size') || 6);
 let puz, paths, dotAt, moves, lastColor, history, drag = null, done, cell, dpr, colors, pointerPos = null;
+let hints = 0, liveOn = false; /* 이 판에서 쓴 힌트 수, 판에 손을 댔는가 (그때부터 수를 맞수 줄에 알린다) */
+/* 맞수: 쌍 수 k 로 정한다. 여우는 k수(색마다 한 번에 긋는 완벽한 판), 토끼는 k + k/2(올림), 거북은 2k + 2. 크기와 쌍 수가 같은 판끼리 견준다 */
+function rival() { const k = puz.k; hints = 0; liveOn = false; STDG.goal([2 * k + 2, k + Math.ceil(k / 2), k], { dir: 'low', unit: '수', key: 'N' + puz.n + 'K' + k }); STDG.progress(0); }
 
 function readColors() {
   const cs = getComputedStyle(document.documentElement);
@@ -190,7 +193,7 @@ function newGame() {
   puz.pairs.forEach(([a, b], c) => { dotAt[a] = c; dotAt[b] = c; });
   paths = puz.pairs.map(() => []);
   moves = 0; lastColor = -1; history = []; done = false;
-  STDG.start(); setTip('');
+  STDG.start(); rival(); setTip('');
   document.querySelectorAll('#sizeSeg button').forEach(b => b.classList.toggle('on', +b.dataset.n === size));
   showBest();
   resize();
@@ -255,6 +258,13 @@ function draw() {
     });
     ctx.stroke();
   });
+  // 쌍은 다 이었는데 빈 칸이 남았다: 빈 칸마다 점선 테와 가운데 점 (판을 다 채워야 풀린다)
+  if (!done && !drag && linked() === puz.k) {
+    const own = new Uint8Array(n * n); paths.forEach(p => p.forEach(v => { own[v] = 1; }));
+    ctx.save(); ctx.strokeStyle = colors.muted; ctx.fillStyle = colors.muted; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+    for (let v = 0; v < n * n; v++) if (!own[v]) { const x = (v % n) * s, y = ((v / n) | 0) * s; ctx.strokeRect(x + 5, y + 5, s - 10, s - 10); ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, Math.max(2.5, s * 0.06), 0, 7); ctx.fill(); }
+    ctx.restore();
+  }
   // 점
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = '700 ' + Math.round(s * 0.3) + 'px system-ui, sans-serif';
@@ -265,6 +275,9 @@ function draw() {
       ctx.beginPath(); ctx.arc(x, y, s * 0.34, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = c === 3 ? '#1f2328' : '#fff'; // 노란 점은 어두운 글씨
       ctx.fillText(String(c + 1), x, y + 1);
+      // 이어진 쌍의 두 점에는 테를 두른다 (칸 색이 짙어지는 것 말고도 모양으로). 긋는 중이면 가야 할 짝 점에 점선 테
+      const conn = isConnected(c), goal = drag && drag.color === c && !conn && paths[c].length && v !== paths[c][0];
+      if (conn || goal) { ctx.save(); ctx.strokeStyle = colors.ink; ctx.lineWidth = conn ? 2.5 : 3; if (goal) ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(x, y, s * 0.34 + (goal ? 5 : 3.5), 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
     }
   });
   // 손가락 위치 표시
@@ -281,6 +294,11 @@ function update() {
   $('pairs').textContent = r.connected + '/' + puz.k;
   $('fill').textContent = Math.floor(r.filled * 100 / r.total) + '%';
   $('solved').textContent = STDG.stats().wins;
+  $('undoBtn').disabled = done || !history.length;
+  $('resetBtn').disabled = done || paths.every(p => !p.length);
+  $('hintBtn').disabled = done;
+  if (moves) liveOn = true;
+  if (liveOn && !done) { STDG.live(moves); STDG.progress(r.filled / r.total); }
   draw();
   return r;
 }
@@ -393,6 +411,7 @@ function hint() {
   const mine = new Set(t); let cut = false;
   for (let o = 0; o < paths.length; o++) { if (o === c) continue; const p = paths[o]; let j = 0; while (j < p.length && !mine.has(p[j])) j++; if (j < p.length) cut = true; paths[o] = p.slice(0, j); }
   if (c !== lastColor) { moves++; lastColor = c; }
+  hints++;
   const r = update(); STDG.fx.tap();
   if (r.win) { win(); return; }
   setTip('힌트: ' + (wrong ? (c + 1) + '번 선이 풀이와 다른 칸을 지나서 풀이대로 고쳐 그었다.' : '한 가지 풀이에서 ' + (c + 1) + '번 선은 이 길로 간다.') + (cut ? ' 겹친 선은 끊었다.' : ''));
@@ -401,7 +420,7 @@ function hint() {
 
 function win() {
   done = true;
-  STDG.finish({ win: true, score: moves, dir: 'low', unit: '수' });
+  STDG.progress(1); STDG.finish({ win: true, score: moves, dir: 'low', unit: '수', help: hints });
   const prev = ls.get(bestKey());
   let rec = false;
   if (prev === null || moves < +prev) { ls.set(bestKey(), moves); rec = prev !== null; }
@@ -414,7 +433,7 @@ function win() {
 }
 function restart() {
   paths = puz.pairs.map(() => []); moves = 0; lastColor = -1; history = []; done = false;
-  STDG.start(); setTip(''); update();
+  STDG.start(); rival(); setTip(''); update();
 }
 
 cv.addEventListener('pointerdown', onDown);

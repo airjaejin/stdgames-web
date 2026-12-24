@@ -56,7 +56,9 @@
   .chip.on { border-color: var(--accent); }
   .chip svg { width: 24px; height: 24px; flex: none; }
   .chiptext { margin: 3px 0 6px; text-align: center; font-size: 13.5px; line-height: 20px; min-height: 20px; word-break: keep-all; }
-  #bd { display: block; width: min(100%, max(280px, calc(100vh - 326px)), 480px); width: min(100%, max(280px, calc(100dvh - 326px)), 480px); touch-action: none; cursor: pointer; }
+  .chiptext.bad { color: var(--bad-text); }   /* 방금 넣은 숫자가 어긋난 까닭 */
+  /* 판 말고 위아래에 드는 높이가 336px 이다 (맨 위 56, 규칙 44, 고르기 52, 이름표 44, 설명 29, 숫자판 58, 단추 52): 375×667 에서 아래 단추 줄이 잘리지 않게 338 을 뺀다 */
+  #bd { display: block; width: min(100%, max(280px, calc(100vh - 338px)), 480px); width: min(100%, max(280px, calc(100dvh - 338px)), 480px); touch-action: none; cursor: pointer; }
   #bd text { font-family: inherit; text-anchor: middle; font-variant-numeric: tabular-nums; pointer-events: none; }
   .g { fill: var(--ink); font-size: 33px; font-weight: 700; }
   .v { fill: var(--accent); font-size: 33px; font-weight: 600; }
@@ -780,7 +782,13 @@ const RULE = {
   diag: { name: '대각선', text: '긴 대각선 두 줄에도 1~6이 한 번씩 들어간다.', icon: ico('<rect x="2.5" y="2.5" width="19" height="19" rx="2" fill="none" stroke="var(--muted)" stroke-width="1.4"/><path d="m4 4 16 16M20 4 4 20" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/>') }
 };
 const bd = $('bd'), hintEl = $('hint');
-let tab = lsGet('tab', 'easy'), G = null, sel = -1, memo = false, hist = [], chipOn = 0, H = null, flash = '', popAt = -1, busy = false, job = 0;
+/* 맞수 (걸린 초, 적을수록 좋다): [거북, 토끼, 여우]. 난이도마다 판 30개를 만들어 게임의 풀이 프로그램이 매긴 값으로 셈했다
+   (빈칸 31.6 · 34.5 · 35.6개, 풀이 값 47.6 · 75.1 · 99.4, 어려운 걸음 0 · 3.1 · 8.9번. 빈칸 1초 + 풀이 값 2초 + 어려운 걸음 10초 → 가운데 값 130 · 212 · 332초).
+   여우가 그 값, 토끼는 두 배, 거북은 네 배. 오늘의 판은 보통 판이라 보통과 함께 센다 */
+const RIVAL = { easy: [520, 260, 130], normal: [840, 420, 210], hard: [1320, 660, 330] };
+const rkey = () => G.key === 'daily' ? 'normal' : G.key;
+const darkNow = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+let tab = lsGet('tab', 'easy'), G = null, sel = -1, memo = lsGet('memo', false) === true, hist = [], chipOn = 0, H = null, flash = '', popAt = -1, busy = false, job = 0;
 if (tab !== 'daily' && !DIFF[tab]) tab = 'easy';
 
 /* ---------- 판 열기 ---------- */
@@ -826,13 +834,17 @@ function openTab(k) {
   else newBoard(k);
 }
 function save() { if (G) lsSet('save:' + G.key, G); }
-function show() { closeHint(); hintEl.hidden = true; sel = -1; hist = []; chipOn = 0; popAt = -1; drawChips(); draw(); sync(); if (G.done) doneCard(); }
+function show() {
+  closeHint(); hintEl.hidden = true; sel = -1; hist = []; chipOn = 0; popAt = -1;
+  STDG.goal(RIVAL[rkey()], { dir: 'low', unit: '초', key: rkey() }); if (!G.done && G.time >= 1) STDG.live(Math.floor(G.time)); /* 이어 하는 판은 흐른 시간부터 */
+  drawChips(); draw(); sync(); if (G.done) doneCard();
+}
 function markTabs() { document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.k === tab)); }
 
 /* ---------- 규칙 이름표 ---------- */
 function drawChips() {
   $('chips').innerHTML = G.p.rules.map((r, i) => `<button class="chip${i === chipOn ? ' on' : ''}" data-i="${i}">${RULE[r].icon}${RULE[r].name}</button>`).join('');
-  $('chipText').textContent = RULE[G.p.rules[chipOn]].text;
+  $('chipText').textContent = RULE[G.p.rules[chipOn]].text; $('chipText').classList.remove('bad');
 }
 // 다 푼 판을 보고 있을 때 단추 자리에 나오는 카드
 function doneCard() {
@@ -882,7 +894,7 @@ function draw() {
   // 칸 바탕: 힌트가 떠 있으면 힌트 자리, 아니면 고른 칸과 같은 줄
   const bg = (q, c, a) => o.push(`<rect x="${X(q)}" y="${Y(q)}" width="60" height="60" fill="${c}" opacity="${a}"/>`);
   if (card) (card.area || []).forEach(q => bg(q, 'var(--hl)', 1));
-  else if (sel >= 0) for (let q = 0; q < 36; q++) { if (q === sel) bg(q, 'var(--accent)', .3); else if (v[sel] && v[q] === v[sel]) bg(q, 'var(--accent)', .2); else if (S[sel][q]) bg(q, 'var(--accent)', .08); }
+  else if (sel >= 0) { const la = darkNow() ? .17 : .08; /* 고른 칸의 줄: 어두운 화면에서는 더 진하게 해야 보인다 */ for (let q = 0; q < 36; q++) { if (q === sel) bg(q, 'var(--accent)', .3); else if (v[sel] && v[q] === v[sel]) bg(q, 'var(--accent)', .2); else if (S[sel][q]) bg(q, 'var(--accent)', la); } }
   if (p.diag) o.push(`<g${fl('diag')}><path d="M0 0 360 360M360 0 0 360" stroke="var(--diag)" stroke-width="5" opacity=".75"/></g>`);
   const g = { par: [], thermo: [], arrow: [], cage: [], lt: [], dot: [] };
   p.clues.forEach((c, i) => {
@@ -940,6 +952,8 @@ function sync() {
   [...$('pad').children].forEach((b, i) => { const l = 6 - cnt[i + 1]; b.querySelector('small').textContent = l > 0 ? l + '개' : ' '; b.classList.toggle('done', l <= 0); });
   $('pad').classList.toggle('memo', memo); $('memoBtn').classList.toggle('on', memo); $('memoBtn').setAttribute('aria-pressed', memo);
   $('undoBtn').disabled = !hist.length || G.done; $('hintBtn').disabled = G.done; $('eraseBtn').disabled = G.done;
+  let blank = 0, filled = 0; for (let q = 0; q < 36; q++) if (!G.p.given[q]) { blank++; if (G.val[q]) filled++; }
+  STDG.progress(G.done ? 1 : blank ? filled / blank : 0);
 }
 
 /* ---------- 넣기, 지우기, 되돌리기 ---------- */
@@ -958,7 +972,15 @@ function placed(q, d) {
   const v = G.val, B = bads(), txt = z => bd.querySelector('text[x="' + (X(z) + 30) + '"][y="' + (Y(z) + 42) + '"]');
   if (v.every(x => x) && (B.cells.size || B.clues.size)) return; /* 다 채웠는데 어긋난 곳이 있다: after() 가 이미 알렸다 */
   const inClue = c => (c.cells ? Array.from(c.cells) : c.cell !== undefined ? [c.cell] : [c.a, c.b]).includes(q);
-  if (B.cells.has(q) || G.p.clues.some((c, i) => B.clues.has(i) && inClue(c))) { STDG.fx.bad(txt(q)); return; }
+  if (B.cells.has(q) || G.p.clues.some((c, i) => B.clues.has(i) && inClue(c))) {
+    STDG.fx.bad(txt(q));
+    // 까닭 한 문장을 판 바로 위 줄에: 같은 줄에 겹쳤으면 어느 줄인지, 더한 규칙에 어긋났으면 그 규칙 이름표를 고르고 규칙 글을 붉게 보인다 (답은 알려 주지 않는다. 글이 한 줄을 넘지 않게 이름은 이름표에 맡긴다)
+    let why = '';
+    for (let u = 0; u < RS.NU(G.p) && !why; u++) { const c = Array.from(RS.UNITS[u].cells); if (c.includes(q) && c.some(z => z !== q && v[z] === d)) why = '같은 ' + RS.UNAME[RS.UNITS[u].k] + '에 ' + RS.J(d, '이', '가') + ' 이미 있다.'; }
+    if (!why) { const i = G.p.clues.findIndex((c, k) => B.clues.has(k) && inClue(c)), r = i >= 0 ? G.p.clues[i].t : '', k = G.p.rules.indexOf(r); if (r && RULE[r]) { if (k >= 0 && k !== chipOn) { chipOn = k; drawChips(); } why = RULE[r].text; } }
+    if (why) { const e = $('chipText'); e.classList.add('bad'); e.textContent = '✗ ' + why; if (e.getBoundingClientRect().height > 21) e.textContent = why; /* 두 줄이 되면 판이 밀린다: ✗ 를 뗀다 */ }
+    return;
+  }
   const full = new Set();
   for (let u = 0; u < RS.NU(G.p); u++) { const c = Array.from(RS.UNITS[u].cells); if (c.includes(q) && c.every(z => v[z] && !B.cells.has(z)) && new Set(c.map(z => v[z])).size === 6) c.forEach(z => full.add(z)); }
   if (full.size) { STDG.fx.good(); full.forEach(z => { const t = txt(z); if (t) { t.style.animationDelay = (Math.abs(z % 6 - q % 6) + Math.abs(Math.floor(z / 6) - Math.floor(q / 6))) * 30 + 'ms'; t.classList.add('pop'); } }); }
@@ -975,8 +997,9 @@ function input(d) {
   place(sel, d);
 }
 function erase() { if (!G || G.done || sel < 0 || G.p.given[sel] || (!G.val[sel] && !G.memo[sel])) return; closeHint(); push(); G.val[sel] = 0; G.memo[sel] = 0; STDG.fx.back(); after(sel); }
-function undo() { if (!G || G.done || !hist.length) return; closeHint(); const h = hist.pop(); G.val = h.val; G.memo = h.memo; STDG.fx.back(); save(); draw(); sync(); }
+function undo() { if (!G || G.done || !hist.length) return; closeHint(); const h = hist.pop(); G.val = h.val; G.memo = h.memo; STDG.fx.back(); if ($('chipText').classList.contains('bad')) drawChips(); save(); draw(); sync(); }
 function after(q) {
+  if ($('chipText').classList.contains('bad')) drawChips(); /* 어긋난 까닭 줄은 다음 수에서 규칙 글로 돌아간다 */
   save(); draw(); sync();
   if (G.val.every(x => x)) { const B = bads(); if (!B.cells.size && !B.clues.size) win(q); else { STDG.toast('빨갛게 보이는 곳이 어긋났어요'); STDG.fx.bad(bd); } }
 }
@@ -988,7 +1011,7 @@ function win(q) {
   if (key === 'daily') { const d = lsGet('daily', null), n = dayNo(STDG.todaySeed()); if (!d || d.date !== STDG.todaySeed()) { const st = d && n - dayNo(d.date) === 1 ? d.streak + 1 : 1; lsSet('daily', { date: STDG.todaySeed(), streak: st }); } lines.push(streak() > 1 ? streak() + '일째 이어 풀었어요' : '내일 풀면 이틀째예요'); }
   else if (!G.hints) { const b = lsGet('best:' + key, null); if (b === null || t < b) { lsSet('best:' + key, t); lines.push(b === null ? '이 난이도의 첫 기록이에요' : '새 최고 기록이에요 (지난 기록 ' + fmt(b) + ')'); } else lines.push('최고 기록 ' + fmt(b)); }
   else lines.push('힌트를 쓴 판은 기록에 넣지 않아요');
-  save(); draw(); sync(); doneCard(); STDG.finish({ win: true, score: t, dir: 'low', unit: '초' });
+  save(); draw(); sync(); doneCard(); STDG.finish({ win: true, score: t, dir: 'low', unit: '초', help: G.hints });
   const next = key === 'daily' ? [{ label: '판 보기' }, { label: '보통 판 하기', primary: true, onClick: () => openTab('normal') }] : [{ label: '판 보기' }, { label: '다음 판', primary: true, onClick: () => newBoard(key) }];
   setTimeout(() => STDG.overlay('다 채웠어요!', lines.join('\n'), next), calm() ? 60 : 480);
 }
@@ -1045,7 +1068,7 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
 });
 $('undoBtn').onclick = undo; $('eraseBtn').onclick = erase; $('hintBtn').onclick = hint;
-$('memoBtn').onclick = () => { memo = !memo; STDG.fx.tap(); sync(); };
+$('memoBtn').onclick = () => { memo = !memo; lsSet('memo', memo); STDG.fx.tap(); sync(); }; /* 메모 켬·끔은 기억한다 */
 function ask(go, key) { // 하던 판이 있으면 묻는다
   const s = key === tab ? G : lsGet('save:' + key, null), used = s && !s.done && s.val.some((x, q) => x && !s.p.given[q]);
   if (used) STDG.overlay('새 판을 할까요?', '하던 판은 사라져요.', [{ label: '계속하기' }, { label: '새 판', primary: true, onClick: go }]); else go();
@@ -1057,7 +1080,7 @@ $('newBtn').onclick = () => {
 };
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.k !== tab) openTab(b.dataset.k); });
 let tick = Date.now();
-setInterval(() => { const n = Date.now(); if (G && !G.done && !busy && !document.hidden) { G.time += Math.min(2, (n - tick) / 1000); $('time').textContent = fmt(G.time); save(); } tick = n; }, 1000);
+setInterval(() => { const n = Date.now(); if (G && !G.done && !busy && !document.hidden) { G.time += Math.min(2, (n - tick) / 1000); $('time').textContent = fmt(G.time); STDG.live(Math.floor(G.time)); save(); } tick = n; }, 1000);
 document.addEventListener('visibilitychange', () => { tick = Date.now(); });
 markTabs(); openTab(tab);
 </script>

@@ -28,6 +28,8 @@
   .hud .stat b { font-size: 17px; }
   .msg { text-align: center; font-size: 14px; color: var(--muted); margin: 6px 0 0; min-height: 40px; line-height: 1.4; word-break: keep-all; }
   .msg.hint { color: var(--ink); font-weight: 600; }
+  .msg.bad { color: var(--bad-text); font-weight: 600; }   /* 어긴 왕관의 까닭 */
+  .msg { text-wrap: balance; }
   .controls { margin: 8px 0; }
 </style>
 </head>
@@ -197,7 +199,11 @@ const ls = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 막힘 */ } },
 };
 let size = +(ls.get('stdg:crown-zones:size') || 7);
-let puz, marks, history, done, cell, dpr, colors, t0, timerId, drag = null, hintCells = null, hints = 0, nearSaid = false;
+let puz, marks, history, done, cell, dpr, colors, t0, timerId, drag = null, hintCells = null, hints = 0, nearSaid = false, lastV = -1;
+/* 맞수 (걸린 초, 적을수록 좋다): [거북, 토끼, 여우]. 크기마다 판 30개를 게임의 힌트 걸음으로 끝까지 풀어 셈했다
+   (한 곳뿐인 자리 4.2초, 한 줄에 몰린 구역과 두면 막히는 칸 6초, 여러 줄을 함께 따지는 자리 20초 → 가운데 값 60 · 80 · 74 · 109초. 크기 차례로 고르게 다듬었다).
+   여우가 그 값, 토끼는 두 배, 거북은 네 배 */
+const RIVAL = { 6: [240, 120, 60], 7: [300, 150, 75], 8: [360, 180, 90], 9: [480, 240, 120] };
 
 function readColors() {
   const cs = getComputedStyle(document.documentElement);
@@ -215,8 +221,9 @@ function newGame() {
   if (!p) p = czMake(Math.max(6, size - 1), Math.random, 1500) || czMake(6, Math.random, 5000);
   puz = p;
   marks = new Array(puz.n * puz.n).fill(0); // 0 빈칸, 1 ×, 2 왕관
-  history = []; done = false; hintCells = null; hints = 0; nearSaid = false; setMsg('');
-  STDG.start();
+  history = []; done = false; hintCells = null; hints = 0; nearSaid = false; lastV = -1; setMsg('');
+  STDG.goal(RIVAL[puz.n], { dir: 'low', unit: '초', key: 'N' + puz.n }); /* 판을 못 만들어 작은 판이 나오면 그 크기로 센다 */
+  STDG.start(); STDG.progress(0);
   document.querySelectorAll('#sizeSeg button').forEach(b => b.classList.toggle('on', +b.dataset.n === size));
   showBest();
   t0 = Date.now();
@@ -227,7 +234,7 @@ function newGame() {
   update();
 }
 function elapsed() { return Math.floor((Date.now() - t0) / 1000); }
-function tick() { if (!done) $('time').textContent = fmt(elapsed()); }
+function tick() { if (!done) { const s = elapsed(); $('time').textContent = fmt(s); STDG.live(s); } }
 
 function resize() {
   const top = $('area').getBoundingClientRect().top + window.scrollY;
@@ -295,6 +302,8 @@ function draw() {
     } else if (marks[v] === 2) {
       crownPath(x, y, s);
       ctx.fillStyle = bad.has(v) ? colors.bad : colors.ink; ctx.fill();
+      /* 어긴 왕관은 색만이 아니라 칸 안쪽 테두리로도 보인다 (어두운 화면에서 붉은 바탕이 잘 안 보인다) */
+      if (bad.has(v)) { ctx.strokeStyle = colors.bad; ctx.lineWidth = 3; ctx.strokeRect(x - s / 2 + 4.5, y - s / 2 + 4.5, s - 9, s - 9); }
     }
   }
   // 힌트가 가리키는 칸: 굵은 점선 테두리
@@ -306,7 +315,23 @@ function draw() {
     ctx.restore();
   }
 }
-function setMsg(t, hint) { const m = $('msg'); m.textContent = t || (marks && marks.some(x => x) ? '' : '칸을 한 번 누르면 ×, 두 번 누르면 왕관이다.'); m.classList.toggle('hint', !!hint); }
+// 어긴 왕관의 까닭 한 문장: 방금 누른 칸(lastV)이 낀 쌍부터, 없으면 어긴 것 가운데 한 쌍
+function clashText() {
+  if (!puz || !marks) return '';
+  const n = puz.n, R = x => (x / n) | 0, C = x => x % n, crowns = [];
+  marks.forEach((m, i) => { if (m === 2) crowns.push(i); });
+  const bad = czConflicts(n, puz.reg, crowns); if (!bad.size) return '';
+  const near = (a, b) => Math.abs(R(a) - R(b)) <= 1 && Math.abs(C(a) - C(b)) <= 1;
+  let pair = null;
+  for (const a of crowns) for (const b of crowns) if (a < b && (R(a) === R(b) || C(a) === C(b) || puz.reg[a] === puz.reg[b] || near(a, b)) && (!pair || a === lastV || b === lastV)) pair = [a, b];
+  const [a, b] = pair, why = R(a) === R(b) ? '같은 가로줄에 있다' : C(a) === C(b) ? '같은 세로줄에 있다' : puz.reg[a] === puz.reg[b] ? '같은 색 구역에 있다' : '대각선으로 닿아 있다';
+  return bad.size > 2 ? '빨간 왕관 ' + bad.size + '개가 어긋났다. 그 가운데 둘은 ' + why + '.' : '빨간 왕관 둘이 ' + why + '.';
+}
+function setMsg(t, hint) {
+  const m = $('msg'), clash = t ? '' : clashText();
+  m.textContent = t || clash || (marks && marks.some(x => x) ? '' : '칸을 한 번 누르면 ×, 두 번 누르면 왕관이다.');
+  m.classList.toggle('hint', !!hint); m.classList.toggle('bad', !!clash);
+}
 // 힌트: 틀린 표시 → 한 곳뿐인 줄·구역 → 한 줄에 몰린 구역 → 두면 어딘가가 막히는 칸 → 답 칸 하나
 function hint() {
   if (done || !puz) return;
@@ -358,6 +383,10 @@ function update() {
   const crowns = marks.filter(m => m === 2).length;
   $('crowns').textContent = crowns + '/' + puz.n;
   $('solved').textContent = STDG.stats().wins;
+  /* 누를 수 없는 단추는 흐리게. 진행 띠는 어기지 않은 왕관 수 */
+  $('undoBtn').disabled = done || !history.length; $('clearBtn').disabled = done || !marks.some(m => m); $('hintBtn').disabled = done;
+  const cr = []; marks.forEach((m, v) => { if (m === 2) cr.push(v); });
+  STDG.progress(done ? 1 : Math.min(1, (cr.length - czConflicts(puz.n, puz.reg, cr).size) / puz.n));
   draw();
 }
 
@@ -371,12 +400,12 @@ function checkWin() {
   clearInterval(timerId);
   const secs = elapsed();
   $('time').textContent = fmt(secs);
-  STDG.finish({ win: true, score: secs, dir: 'low', unit: '초' });
+  STDG.finish({ win: true, score: secs, dir: 'low', unit: '초', help: hints });
   const prev = ls.get(bestKey());
   const rec = prev === null || secs < +prev;
   if (rec) ls.set(bestKey(), secs);
   showBest(); update();
-  hintCells = null; draw(); setMsg('');
+  hintCells = null; draw(); setMsg('다 놓았다! ' + fmt(secs) + ' 걸렸다. 새 판을 누르면 다음 판이다.', true); /* 끝 창을 닫아도 판 아래에 남는다 */
   STDG.overlay('다 놓았어요!', `${n}×${n} · ${fmt(secs)}` + (hints ? ' · 힌트 ' + hints + '번' : '') + (rec && prev !== null ? '\n새 기록!' : ''),
     [{ label: '판 보기' }, { label: '다음 판', primary: true, onClick: newGame }]);
 }
@@ -420,7 +449,7 @@ cv.addEventListener('pointermove', e => {
 function up() {
   if (!drag) return;
   const d = drag; drag = null;
-  if (!d.moved) marks[d.start] = (marks[d.start] + 1) % 3;
+  if (!d.moved) { marks[d.start] = (marks[d.start] + 1) % 3; lastV = d.start; }
   const ch = marks.some((m, i) => m !== d.before[i]);
   if (ch) { history.push(d.before); hintCells = null; setMsg(''); }
   update();
@@ -435,7 +464,7 @@ STDG.kbGrid(cv, { rows: () => puz.n, cols: () => puz.n,
   act: (r, c) => {
     if (done) return;
     const v = r * puz.n + c, before = marks.slice();
-    marks[v] = (marks[v] + 1) % 3;
+    marks[v] = (marks[v] + 1) % 3; lastV = v;
     history.push(before); hintCells = null; setMsg('');
     update(); feel(v); checkWin();
   },
@@ -444,7 +473,7 @@ STDG.kbGrid(cv, { rows: () => puz.n, cols: () => puz.n,
 $('newBtn').onclick = () => { STDG.fx.tap(); newGame(); };
 $('undoBtn').onclick = () => { if (!done && history.length) { marks = history.pop(); hintCells = null; setMsg(''); STDG.fx.back(); update(); } };
 $('hintBtn').onclick = hint;
-$('clearBtn').onclick = () => { if (!done && marks.some(m => m)) { history.push(marks.slice()); marks.fill(0); STDG.fx.back(); update(); } };
+$('clearBtn').onclick = () => { if (!done && marks.some(m => m)) { history.push(marks.slice()); marks.fill(0); hintCells = null; setMsg(''); STDG.fx.back(); update(); } };
 $('sizeSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   size = +b.dataset.n; ls.set('stdg:crown-zones:size', size); STDG.fx.tap(); newGame();

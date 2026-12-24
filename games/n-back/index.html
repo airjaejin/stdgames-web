@@ -23,7 +23,16 @@
 <style>
   .modes { display: flex; justify-content: center; margin: 0 0 8px; }
   .nb { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 300px; margin: 0 auto; }
-  .nb div { aspect-ratio: 1 / 1; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); transition: background .08s; }
+  .nb { max-width: min(300px, calc(100dvh - 345px)); } /* 키가 작은 폰(320×568)에서도 판과 '같다' 단추가 한 화면에 든다 (모르는 브라우저는 윗줄 값) */
+  .nb div { aspect-ratio: 1 / 1; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); transition: background .08s; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+  /* 맞게 누른 칸은 ✓, 잘못 눌렀을 때는 N번 전에 켜졌던 칸을 점선과 글로 보여 준다 (다음 차례에 지운다) */
+  .nb div.ok::after { content: '✓'; font-size: 30px; color: var(--good); }
+  .nb div.ok.lit::after { color: var(--accent-ink); }
+  .nb div.was { outline: 3px dashed var(--bad); outline-offset: -6px; }
+  .nb div.was::after { content: attr(data-t); font-size: 14px; color: var(--bad); }
+  @media (prefers-color-scheme: dark) { .nb div.was::after { color: #ff8a7a; } }
+  /* 좁은 폰: 기록 네 칸을 한 줄에 */
+  @media (min-width: 300px) and (max-width: 360px) { .hud { flex-wrap: nowrap; gap: 5px; } .hud .stat { min-width: 0; padding: 4px 6px; flex: 1 1 auto; } }
   .nb div.lit { background: var(--accent); border-color: var(--accent); }
   .nb div.center { background: var(--bg); box-shadow: none; }
   .nb div.center.lit { background: var(--accent); }
@@ -52,10 +61,11 @@
   <div class="hud">
     <div class="stat"><b id="step">0/21</b><span>차례</span></div>
     <div class="stat"><b id="hits">0</b><span>맞힘</span></div>
+    <div class="stat"><b id="errs">0</b><span>틀림</span></div>
     <div class="stat"><b id="best">-</b><span>최고 정확도</span></div>
   </div>
   <div class="board-area"><div class="nb" id="nb"></div></div>
-  <p class="msg" id="msg">시작을 누르세요</p>
+  <p class="msg" id="msg">시작을 누른다</p>
   <button class="btn primary same" id="sameBtn">시작</button>
   <details class="help">
     <summary>하는 법</summary>
@@ -113,22 +123,31 @@ const lsSet = (k, v) => { try { localStorage.setItem('stdg:n-back:' + k, v); } c
 let N = Number(lsGet('n')) || 1; if (![1, 2, 3].includes(N)) N = 1;
 let seq = null, pressed = [], cur = -1, running = false, timer = 0, offTimer = 0, hitCount = 0;
 let run = 0; /* 손맛: 이어서 맞게 누른 수 (놓치거나 잘못 누르면 0). 소리와 안내 글에만 쓰고 점수와는 상관없다 */
+let errCount = 0; /* 놓친 차례 + 잘못 누른 차례 (기록 칸 '틀림'에만 쓴다) */
+/* 맞수 (정확도 %, 높을수록 좋다) [제안값]: 같은 차례는 여섯. N = 1 은 거북 60(두 번 놓쳐도 됨) · 토끼 80(한 번 틀려도 됨) · 여우 100(다 맞힘),
+   N = 2 는 50(세 번 놓침) · 67(두 번) · 100, N = 3 은 40 · 60 · 83(한 번 놓침) */
+const RIVAL = { 1: [60, 80, 100], 2: [50, 67, 100], 3: [40, 60, 83] };
 const cells = [];
 for (let i = 0; i < 9; i++) { const d = document.createElement('div'); $('nb').appendChild(d); cells.push(d); }
 const btn = $('sameBtn'), msg = $('msg');
+const clearMarks = () => cells.forEach(c => { c.classList.remove('ok', 'was'); c.removeAttribute('data-t'); });
 
 function bestOf(n) { const v = Number(lsGet('best:' + n)); return lsGet('best:' + n) === null || isNaN(v) ? null : v; }
 function showBest() { const b = bestOf(N); $('best').textContent = b === null ? '-' : b + '%'; }
 function setMsg(t, cls) { msg.textContent = t; msg.className = 'msg' + (cls ? ' ' + cls : ''); }
 function reset() {
   clearTimeout(timer); clearTimeout(offTimer); STDG.hideOverlay();
-  running = false; seq = null; cur = -1; hitCount = 0; run = 0;
-  cells.forEach(c => c.classList.remove('lit'));
-  btn.textContent = '시작'; btn.className = 'btn primary same';
-  $('step').textContent = '0/' + (NB.SCORED + N); $('hits').textContent = '0';
-  setMsg('N = ' + N + ': ' + N + '번 전과 같은 자리면 누르기');
+  running = false; seq = null; cur = -1; hitCount = 0; run = 0; errCount = 0;
+  cells.forEach(c => c.classList.remove('lit')); clearMarks();
+  btn.textContent = '시작'; btn.className = 'btn primary same'; btn.disabled = false;
+  $('step').textContent = '0/' + (NB.SCORED + N); $('hits').textContent = '0'; $('errs').textContent = '0';
+  setMsg('N = ' + N + ': ' + (N === 1 ? '바로 앞' : N + '번 전') + '과 같은 칸이면 누른다');
   showBest();
+  STDG.goal(RIVAL[N], { dir: 'high', unit: '%', key: 'N' + N }); STDG.progress(0);
 }
+// 지금까지 굳힌 정확도: 이대로 더 누르지 않으면 받는 값 (맞게 누르면 오르고 잘못 누르면 내린다)
+function liveNow() { if (seq) STDG.live(NB.score(seq, pressed).acc); }
+function addErr() { errCount++; $('errs').textContent = errCount; }
 function start() {
   reset(); STDG.fx.tap();
   STDG.start();
@@ -139,9 +158,11 @@ function start() {
 }
 function stepNext() {
   // 지난 차례에서 놓친 '같은' 차례 알려 주기
-  if (cur >= N && seq.isMatch[cur] && !pressed[cur]) { setMsg('✗ 놓쳤다! 방금은 ' + N + '번 전과 같은 자리였다', 'bad'); run = 0; STDG.fx.bad(msg); }
+  if (cur >= N && seq.isMatch[cur] && !pressed[cur]) { setMsg('✗ 놓쳤다! 방금은 ' + N + '번 전과 같은 자리였다', 'bad'); run = 0; addErr(); STDG.fx.bad(msg); }
   else if (cur >= 0) setMsg(cur + 1 < N ? '기억한다' : '');
+  clearMarks();
   cur++;
+  STDG.progress(Math.min(1, cur / seq.pos.length));
   if (cur >= seq.pos.length) { end(); return; }
   btn.className = 'btn same';
   $('step').textContent = (cur + 1) + '/' + seq.pos.length;
@@ -160,8 +181,9 @@ function pressSame() {
   btn.className = 'btn same ' + (ok ? 'good' : 'bad');
   setMsg(ok ? '✓ 맞음!' + (run >= 3 ? ' ' + run + '번 연속' : '') : '✗ 아니다. ' + N + '번 전에는 다른 칸이 켜졌다', ok ? 'good' : 'bad');
   /* 손맛: 맞으면 '맞힘' 칸이 튀고, 이어 맞히면 음이 올라간다. 잘못 누르면 단추가 흔들린다 */
-  if (ok) { hitCount++; $('hits').textContent = hitCount; if (run >= 2) STDG.fx.combo($('hits').parentNode, run, { float: false }); else STDG.fx.good($('hits').parentNode); }
-  else STDG.fx.bad(btn);
+  if (ok) { hitCount++; $('hits').textContent = hitCount; cells[seq.pos[cur]].classList.add('ok'); if (run >= 2) STDG.fx.combo($('hits').parentNode, run, { float: false }); else STDG.fx.good($('hits').parentNode); }
+  else { addErr(); const w = cells[seq.pos[cur - N]]; w.dataset.t = N + '번 전'; w.classList.add('was'); STDG.fx.bad(btn); } // 까닭을 판에서: N번 전에 켜졌던 칸
+  liveNow();
 }
 function end() {
   running = false; btn.disabled = false;
@@ -172,7 +194,7 @@ function end() {
   STDG.finish({ win: r.acc >= 80, score: r.acc, dir: 'high', unit: '%' });
   showBest();
   btn.textContent = '다시 시작'; btn.className = 'btn primary same';
-  setMsg('정확도 ' + r.acc + '%');
+  setMsg('정확도 ' + r.acc + '% · 놓침 ' + r.misses + ' · 잘못 누름 ' + r.fa); // 창을 닫아도 판 아래에 결과가 남는다
   STDG.overlay(isBest ? '새 최고 기록!' : 'N = ' + N + ' 끝',
     '정확도 ' + r.acc + '%\n맞게 누름 ' + r.hits + ' · 놓침 ' + r.misses + ' · 잘못 누름 ' + r.fa + '\n맞게 참음 ' + r.cr + ' (판정 ' + r.total + '차례)' +
     (r.acc >= 90 && N < 3 ? '\nN = ' + (N + 1) + '에 도전해 볼 만하다.' : ''),

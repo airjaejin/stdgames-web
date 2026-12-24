@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>씨앗 옮기기 · STDGames</title>
+<meta name="claude:search" content="씨앗 옮기기: 컴퓨터나 친구와 두는 판 놀이. 규칙: 구멍 하나의 씨앗을 집어 한 알씩 뿌린다. 내 곳간에 더 많이 모으면 이긴다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<!-- og -->
+<meta name="description" content="구멍 하나의 씨앗을 집어 한 알씩 뿌린다. 내 곳간에 더 많이 모으면 이긴다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/seed-sow/index.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STDGames">
+<meta property="og:title" content="씨앗 옮기기 · STDGames">
+<meta property="og:description" content="구멍 하나의 씨앗을 집어 한 알씩 뿌린다. 내 곳간에 더 많이 모으면 이긴다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/seed-sow/index.html">
+<meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/seed-sow/og.jpg">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="540">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"씨앗 옮기기","description":"구멍 하나의 씨앗을 집어 한 알씩 뿌린다. 내 곳간에 더 많이 모으면 이긴다.","url":"https://airjaejin.github.io/stdgames-web/games/seed-sow/index.html","image":"https://airjaejin.github.io/stdgames-web/games/seed-sow/og.jpg","inLanguage":"ko","genre":"오래된 놀이","playMode":["SinglePlayer","MultiPlayer"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<!-- /og -->
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  :root { --sa: #2b67b1; --sb: #b85c0c; --wood: #d8c6a4; --edge: #b39c74; --hole: #f7f0e3; --seed: #8d5c2c; --seed2: #4f3114; --go: #1a7a43; --cap: #a8480f; }
+  @media (prefers-color-scheme: dark) { :root { --sa: #7fb2f0; --sb: #f3a85c; --wood: #3d352b; --edge: #26211a; --hole: #171411; --seed: #d9a86c; --seed2: #7a5424; --go: #5fd08d; --cap: #ffb070; } }
+  .rule span { display: inline-block; }
+  .toast { width: max-content; max-width: calc(100vw - 32px); text-align: center; }
+  .opts { display: flex; justify-content: center; gap: 6px 8px; margin: 0 0 8px; flex-wrap: wrap; }
+  .opts .seg button { padding: 6px 8px; font-size: 13px; white-space: nowrap; min-width: 44px; }
+  .opts .seg button:disabled { cursor: default; } .opts .seg button:disabled:not(.on) { opacity: .45; }
+  .play { max-width: 480px; margin: 0 auto; }
+  .vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 32px; font-size: 14px; gap: 4px; }
+  .side { display: inline-flex; align-items: center; gap: 5px; justify-self: start; padding: 2px 10px 2px 6px; border-radius: 99px; border: 1.5px solid transparent; font-weight: 600; white-space: nowrap; }
+  .side:last-child { justify-self: end; padding: 2px 6px 2px 10px; }
+  .side.on { border-color: var(--ink); background: var(--panel); }
+  .sym { width: 14px; height: 14px; flex: none; display: block; } .sym.a { fill: var(--sa); } .sym.b { fill: var(--sb); }
+  #state { font-weight: 700; font-size: 17px; white-space: nowrap; } #state.think { color: var(--accent-text); font-size: 15px; }
+  #state i { animation: blink 1s infinite; font-style: normal; } #state i:nth-child(2) { animation-delay: .2s; } #state i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 50% { opacity: .15; } }
+
+  .bd { display: grid; grid-template-columns: 38px minmax(0, 1fr) 38px; gap: 3px; padding: 6px 4px; margin: 4px -6px 0; border-radius: 18px; background: var(--wood); border: 1px solid var(--edge); box-shadow: var(--shadow); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .bd.n6 { grid-template-columns: 34px minmax(0, 1fr) 34px; } /* 원판: 구멍 여섯이 44px 씩 들어가게 곳간을 조금 좁힌다 */
+  .rows { display: grid; grid-template-rows: 1fr 1fr; gap: 6px; min-width: 0; }
+  .row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
+  .pit, .store { position: relative; min-width: 0; margin: 0; padding: 3px 0 2px; border: 2.5px solid transparent; background: var(--hole); color: var(--ink); display: flex; flex-direction: column; align-items: center; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .2); font: inherit; }
+  .pit { height: 80px; border-radius: 15px; cursor: default; touch-action: manipulation; }
+  .store { border-radius: 16px; }
+  .pit .n, .store .n { font-size: 19px; line-height: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .store .n { font-size: 21px; }
+  .pit.zero .n { color: var(--muted); font-weight: 600; }
+  .sd { width: 100%; flex: 1 1 0; min-height: 0; display: block; pointer-events: none; overflow: visible; }
+  .sd ellipse { fill: var(--seed); stroke: var(--seed2); stroke-width: .8; }
+  .pit.can { border-color: var(--accent); cursor: pointer; }
+  .pit.sel { border-color: var(--ink); background: color-mix(in srgb, var(--accent) 22%, var(--hole)); }
+  .pit.ht { border-color: var(--go); box-shadow: 0 0 0 3px var(--go), inset 0 2px 5px rgba(0, 0, 0, .2); }
+  .land::after { content: ''; position: absolute; inset: 2px; border: 2.5px dashed var(--ink); border-radius: 11px; pointer-events: none; }
+  .chip { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 0 5px; border-radius: 10px; background: var(--panel); border: 1.5px solid var(--ink); font-size: 13px; line-height: 18px; font-weight: 800; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; z-index: 1; }
+  .chip:empty { display: none; } .chip.was { border-style: dotted; color: var(--muted); border-color: var(--muted); }
+  .bg { position: absolute; left: 50%; transform: translateX(-50%); min-width: 21px; height: 21px; padding: 0 5px; border-radius: 11px; font-size: 13px; line-height: 21px; font-weight: 800; color: var(--panel); pointer-events: none; white-space: nowrap; z-index: 2; }
+  .bg:empty { display: none; } .row.bot .bg { bottom: -10px; } .row.top .bg { top: -10px; }
+  .bg.again { background: var(--go); } .bg.cap { background: var(--cap); border-radius: 6px; }
+  .store .sym { margin-top: 2px; }
+
+  .tip { margin: 14px auto 0; min-height: 63px; font-size: 14px; line-height: 1.5; text-align: center; max-width: 440px; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+  .tip .sub { color: var(--muted); font-size: 13px; } .tip .hot { color: var(--bad-text); font-weight: 700; } .tip .good { color: var(--go); font-weight: 700; }
+  .tip .k { display: inline-block; min-width: 19px; padding: 0 4px; border-radius: 10px; font-size: 13px; font-weight: 800; color: var(--panel); background: var(--go); } .tip .k.c { background: var(--cap); border-radius: 6px; }
+  .controls { margin: 6px 0 8px; } .controls .btn { padding: 0 14px; }
+  .rec { text-align: center; font-size: 13px; color: var(--muted); margin: 0; font-variant-numeric: tabular-nums; word-break: keep-all; }
+  @media (max-height: 640px) { .topbar { padding: 4px 12px; } .rule { margin-bottom: 6px; line-height: 1.4; } .opts { margin-bottom: 4px; } .pit { height: 68px; } .tip { margin-top: 12px; min-height: 42px; } }
+  @media (max-width: 340px) { .bd, .bd.n6 { grid-template-columns: 32px minmax(0, 1fr) 32px; gap: 2px; } .row { gap: 2px; } .pit .n { font-size: 18px; } }
+  @media (prefers-reduced-motion: reduce) { #state i { animation: none; } }
+  /* 글씨를 크게 키운 좁은 화면: 줄을 바꾸고 판은 옆으로 넘치지 않게 줄인다 */
+  @media (max-width: 300px) { .opts .seg { flex-wrap: wrap; max-width: 100%; } .vs { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 4px; } .side { max-width: 100%; white-space: normal; word-break: keep-all; } #state { order: 3; flex: 1 0 100%; text-align: center; white-space: normal; word-break: keep-all; } .bd, .bd.n6 { margin: 4px 0 0; grid-template-columns: 26px minmax(0, 1fr) 26px; gap: 1px; padding: 6px 2px; } .row { gap: 1px; } .pit, .store { border-width: 1.5px; } .pit .n, .store .n { font-size: 17px; } .chip, .bg { padding: 0 2px; min-width: 0; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>씨앗 옮기기</h1>
+  <button class="icon-btn" id="newBtn" data-ask="own">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule"><span>구멍 하나의 씨앗을 집어 한 알씩 뿌린다.</span> <span>내 곳간에 더 많이 모으면 이긴다.</span></p>
+  <div class="opts">
+    <div class="seg" id="sizeSeg"><button data-v="4">작은 판</button><button data-v="6">원판</button></div>
+    <div class="seg" id="lvSeg"><button data-v="1">쉬움</button><button data-v="2">보통</button><button data-v="3">어려움</button><button data-v="0">둘이서</button></div>
+  </div>
+  <div class="play">
+    <div class="vs"><span class="side" id="sideT"></span><span id="state"></span><span class="side" id="sideB"></span></div>
+    <div class="bd" id="bd" role="group" aria-label="놀이판. 위 줄은 상대 구멍, 아래 줄은 내 구멍, 양 끝은 곳간"></div>
+  </div>
+  <p class="tip" id="tip" aria-live="polite"></p>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="hintBtn">추천 수</button>
+    <button class="btn" id="firstBtn">먼저: 나</button>
+    <button class="btn" id="sendBtn" hidden>수 보내기</button>
+  </div>
+  <p class="rec" id="rec"></p>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>아래 줄이 내 구멍이고 오른쪽 끝이 내 곳간이다. 구멍 하나를 고르면 그 씨앗을 모두 집어 시계 반대 방향(오른쪽, 내 곳간, 위 줄 순서)으로 한 알씩 뿌린다. 상대 곳간은 건너뛴다.</li>
+      <li>손가락으로 구멍을 누르면 씨앗이 어디까지 가는지 먼저 보인다(+1 표시, 마지막 알이 떨어질 곳은 점선 테두리). 같은 구멍을 한 번 더 누르면 뿌린다. 마우스는 올려 두면 보이고, 누르면 바로 뿌린다.</li>
+      <li><b>↻ 한 번 더</b>: 마지막 알이 내 곳간에 들어가면 한 번 더 둔다. <b>+n 가져오기</b>: 마지막 알이 내 쪽의 빈 구멍에 들어가고 맞은편에 씨앗이 있으면, 둘을 모두 내 곳간으로 가져온다.</li>
+      <li>한쪽 줄의 구멍이 모두 비면 끝난다. 남은 씨앗은 그 줄 주인의 곳간으로 간다. 곳간에 많이 모은 쪽이 이긴다.</li>
+      <li><b>작은 판</b>은 구멍 넷에 씨앗 셋씩, <b>원판</b>은 구멍 여섯에 씨앗 넷씩이다. 먼저 두는 쪽이 유리해서, 판이 끝날 때마다 먼저 두는 쪽이 바뀐다.</li>
+      <li>추천 수는 공짜다. 몇 수 앞을 따져 가장 나은 구멍과 그 까닭을 알려 준다. 되돌리기는 내가 마지막으로 둔 수 앞으로 돌아간다.</li>
+      <li><b>둘이서</b>를 누르면 <b>한 기기</b>(번갈아 잡고 둔다)와 <b>링크로</b>(멀리 있는 친구와 한 수씩)를 고른다. 링크로는 내 차례가 끝나면 판이 담긴 링크가 만들어진다. 그 링크를 친구에게 보내고, 친구가 두고 보낸 답 링크를 누르면 판이 이어진다. 판을 만든 사람이 먼저 둔다. 아프리카와 아시아에서 수천 년을 내려온 씨 뿌리기 놀이에서 왔다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 씨앗 옮기기: 규칙과 컴퓨터. 화면과 떨어져 있어 Node 에서도 시험할 수 있다.
+ * 판 a: a[0..n-1] 첫째 편 구멍(그 편에서 볼 때 왼쪽부터), a[n] 첫째 편 곳간, a[n+1..2n] 둘째 편 구멍, a[2n+1] 둘째 편 곳간.
+ * 씨앗은 번호가 커지는 쪽으로 돈다(시계 반대 방향). 구멍 i 의 맞은편은 2n - i. 수: 내 구멍 번호 k (0..n-1). */
+var Sow = (function () {
+  var now = (typeof performance !== 'undefined' && performance.now) ? function () { return performance.now(); } : Date.now;
+  var WIN = 1000, INF = 1e9;
+  var SIZES = { 4: { n: 4, seeds: 3 }, 6: { n: 6, seeds: 4 } };
+
+  function create(n, seeds, first) {
+    var a = new Int8Array(2 * n + 2), i;
+    for (i = 0; i < n; i++) a[i] = a[n + 1 + i] = seeds;
+    return { n: n, a: a, turn: first ? 1 : 0, over: false, winner: -1, count: 0 };
+  }
+  function clone(s) { return { n: s.n, a: s.a.slice(), turn: s.turn, over: s.over, winner: s.winner, count: s.count }; }
+  function storeAt(n, p) { return p ? 2 * n + 1 : n; }
+  function legal(s) { var o = [], b = s.turn * (s.n + 1), k; if (s.over) return o; for (k = 0; k < s.n; k++) if (s.a[b + k] > 0) o.push(k); return o; }
+  /* 씨앗만 옮긴다. 돌려주는 값: 0 차례가 넘어간다, 1 한 번 더, 2 판이 끝났다 (남은 씨앗은 주인의 곳간으로 옮긴 뒤) */
+  function sowRaw(a, n, p, k, info) {
+    var L = 2 * n + 2, base = p * (n + 1), i = base + k, c = a[i], mine = p ? L - 1 : n, skip = p ? n : L - 1, again = false, j, s0 = 0, s1 = 0;
+    a[i] = 0;
+    while (c > 0) { i++; if (i === L) i = 0; if (i === skip) continue; a[i]++; c--; if (info) info.path.push(i); }
+    if (i === mine) again = true;
+    else if (i >= base && i < base + n && a[i] === 1 && a[2 * n - i] > 0) { // 내 쪽 빈 구멍에 마지막 알, 맞은편에 씨앗: 둘을 모두 가져온다
+      j = 2 * n - i; if (info) info.cap = { at: i, opp: j, n: a[j] + 1 };
+      a[mine] += a[j] + 1; a[j] = 0; a[i] = 0;
+    }
+    if (info) { info.last = i; info.again = again; }
+    for (j = 0; j < n; j++) { s0 += a[j]; s1 += a[n + 1 + j]; }
+    if (s0 === 0 || s1 === 0) {
+      if (info && s0 + s1 > 0) info.sweep = { who: s0 ? 0 : 1, n: s0 + s1 };
+      a[n] += s0; a[L - 1] += s1; for (j = 0; j < n; j++) a[j] = a[n + 1 + j] = 0;
+      return 2;
+    }
+    return again ? 1 : 0;
+  }
+  /* 한 수 두기. 돌려주는 것: { who, k, from 구멍 번호, took 집은 알 수, path 알이 떨어진 차례, last 마지막 알 자리, again 한 번 더,
+   *   cap {at, opp, n 가져온 알 수} | null, sweep {who 남은 씨앗의 주인, n} | null, over } */
+  function play(s, k) {
+    var p = s.turn, from = p * (s.n + 1) + k, info = { who: p, k: k, from: from, took: s.a[from], path: [], last: -1, again: false, cap: null, sweep: null, over: false };
+    var r = sowRaw(s.a, s.n, p, k, info);
+    s.count++;
+    if (r === 2) { var d = s.a[s.n] - s.a[2 * s.n + 1]; s.over = true; info.over = true; s.winner = d > 0 ? 0 : d < 0 ? 1 : 2; }
+    else if (r === 0) s.turn = 1 - p;
+    return info;
+  }
+  function peek(s, k) { var t = clone(s), info = play(t, k); info.after = t; return info; }
+
+  /* ---------- 컴퓨터: 알파베타 (한 번 뿌리기를 한 수로 센다. 한 번 더 두는 수는 같은 편이 이어서 본다) ---------- */
+  function Engine(n) {
+    var L = 2 * n + 2, S0 = n, S1 = L - 1, LAP = L - 1, MAXD = 40, SYNC = 5, bufs = [], nodes = 0, stop = false, hardEnd = 0, sliceEnd = Infinity, wSide = 1;
+    for (var q = 0; q <= MAXD + 2; q++) bufs.push(new Int8Array(L));
+    // 곳간의 한 알은 4, 내 쪽 구멍에 남은 한 알은 wSide (끝나면 주인 것이 되므로 조금 쳐 준다)
+    function evalA(a, p) { var d = (a[S0] - a[S1]) * 4, j; for (j = 0; j < n; j++) d += (a[j] - a[n + 1 + j]) * wSide; return p ? -d : d; }
+    function term(a, p) { var d = a[S0] - a[S1]; if (p) d = -d; return d > 0 ? WIN + d : d < 0 ? -WIN + d : 0; }
+    function ab(d, depth, p, alpha, beta) {
+      if (depth <= 0) return evalA(bufs[d], p);
+      if ((++nodes & 1023) === 0 && now() >= hardEnd) stop = true;
+      if (stop) return 0;
+      var a = bufs[d], b = bufs[d + 1], base = p * (n + 1), best = -INF, pass, k, c, r, v;
+      for (pass = 0; pass < 2; pass++) for (k = n - 1; k >= 0; k--) { // 곳간에 딱 들어가는 수부터, 곳간 가까운 구멍부터
+        c = a[base + k]; if (!c || (pass === 0) !== (c % LAP === n - k)) continue;
+        b.set(a); r = sowRaw(b, n, p, k);
+        v = r === 2 ? term(b, p) : r === 1 ? ab(d + 1, depth - 1, p, alpha, beta) : -ab(d + 1, depth - 1, 1 - p, -beta, -alpha);
+        if (stop) return 0;
+        if (v > best) { best = v; if (v > alpha) alpha = v; if (alpha >= beta) return best; }
+      }
+      return best;
+    }
+    /* ab 와 같지만 중간에 쉬어 갈 수 있다 (얕은 가지는 한 번에 본다) */
+    function* abY(d, depth, p, alpha, beta) {
+      if (depth <= SYNC) { if (now() >= sliceEnd) yield; return ab(d, depth, p, alpha, beta); }
+      var a = bufs[d], b = bufs[d + 1], base = p * (n + 1), best = -INF, pass, k, c, r, v;
+      for (pass = 0; pass < 2; pass++) for (k = n - 1; k >= 0; k--) {
+        c = a[base + k]; if (!c || (pass === 0) !== (c % LAP === n - k)) continue;
+        b.set(a); r = sowRaw(b, n, p, k);
+        v = r === 2 ? term(b, p) : r === 1 ? (yield* abY(d + 1, depth - 1, p, alpha, beta)) : -(yield* abY(d + 1, depth - 1, 1 - p, -beta, -alpha));
+        if (stop) return 0;
+        if (v > best) { best = v; if (v > alpha) alpha = v; if (alpha >= beta) return best; }
+      }
+      return best;
+    }
+    /* o = { depth 깊이, time 생각할 시간(ms), miss 아무 수나 둘 확률, rand 0~1 난수, side 내 쪽 씨앗의 값 }
+     * 돌려주는 것: { move, moves 값이 같은 가장 좋은 수들, score, depth 다 본 깊이, nodes, ms } */
+    function* think(s, o) {
+      var t0 = now(), rnd = o.rand || Math.random, ks = legal(s), p = s.turn, time = o.time || 300, i, v, r, d;
+      hardEnd = t0 + time * 0.92 - 6; stop = false; nodes = 0; wSide = o.side === undefined ? 1 : o.side;
+      if (!ks.length) return null;
+      if (ks.length === 1) return { move: ks[0], moves: ks, score: 0, depth: 0, nodes: 0, ms: 0 };
+      if (o.miss && rnd() < o.miss) return { move: ks[(rnd() * ks.length) | 0], moves: ks, score: 0, depth: 0, nodes: 0, ms: 0, slip: true };
+      var list = ks.map(function (k) { return { k: k, v: 0 }; }).reverse(), best = null, maxD = Math.max(1, Math.min(o.depth || 10, MAXD));
+      for (d = 1; d <= maxD; d++) {
+        var bv = -INF, cur = [];
+        for (i = 0; i < list.length; i++) {
+          bufs[1].set(s.a); r = sowRaw(bufs[1], n, p, list[i].k);
+          if (r === 2) v = term(bufs[1], p);
+          else if (r === 1) v = yield* abY(1, d - 1, p, bv - 1, INF);
+          else v = -(yield* abY(1, d - 1, 1 - p, -INF, -(bv - 1)));
+          if (stop) break;
+          list[i].v = v;
+          if (v > bv) { bv = v; cur = [list[i].k]; } else if (v === bv) cur.push(list[i].k);
+        }
+        if (stop) break;
+        best = { moves: cur, score: bv, depth: d };
+        list.sort(function (x, y) { return y.v - x.v; }); // 좋았던 수부터 다시 본다
+        if (bv >= WIN || bv <= -WIN) break;               // 끝까지 보았다
+        if (now() - t0 > time * 0.45) break;              // 다음 깊이는 시간 안에 못 끝낸다
+      }
+      if (!best) best = { moves: [list[0].k], score: 0, depth: 0 };
+      best.move = best.moves[(rnd() * best.moves.length) | 0]; best.nodes = nodes; best.ms = now() - t0;
+      return best;
+    }
+    function thinkSync(s, o) { sliceEnd = Infinity; var g = think(s, o), r; do r = g.next(); while (!r.done); return r.value; }
+    function slice(g, ms) { sliceEnd = now() + ms; var r = g.next(); return r.done ? (r.value || null) : undefined; }
+    return { think: think, thinkSync: thinkSync, slice: slice };
+  }
+  /* 판 크기마다 [없음, 쉬움, 보통, 어려움]. 쉬움: 한 수만 보고, 셋에 한 번은 아무 수나 둔다. 보통: 세 수 앞. 어려움: 작은 판 열 수, 원판 여덟 수 앞 (폰에서도 0.3초 안에 끝나는 깊이) */
+  var LEVELS = { 4: [null, { depth: 1, miss: 0.35, time: 300 }, { depth: 3, time: 300 }, { depth: 10, time: 300 }], 6: [null, { depth: 1, miss: 0.35, time: 300 }, { depth: 3, time: 300 }, { depth: 8, time: 300 }] };
+  var ADVICE = { 4: { depth: 12, time: 300 }, 6: { depth: 10, time: 300 } }; // 추천 수
+
+  /* ---------- 사람에게 보여 줄 까닭 ---------- */
+  /* p 가 지금 둔다면 가장 많이 가져가는 수: { n 가져가는 알 수(없으면 0), k, opp 털리는 구멍 } */
+  function maxCap(s, p) {
+    var best = { n: 0, k: -1, opp: -1 }, k, t, info;
+    for (k = 0; k < s.n; k++) if (s.a[p * (s.n + 1) + k] > 0) {
+      t = clone(s); t.turn = p; t.over = false; info = play(t, k);
+      if (info.cap && info.cap.n > best.n) best = { n: info.cap.n, k: k, opp: info.cap.opp };
+    }
+    return best;
+  }
+  function explain(s, k) {
+    var p = s.turn, info = peek(s, k), t = info.after, me = storeAt(s.n, p), he = storeAt(s.n, 1 - p);
+    if (t.over) return '이 수로 판이 끝난다. 곳간은 ' + t.a[me] + ' 대 ' + t.a[he] + '가 된다.';
+    if (info.again) return '이 구멍은 마지막 알이 내 곳간에 들어가 한 번 더 둔다.';
+    if (info.cap) return '마지막 알이 내 빈 구멍에 들어가, 맞은편 ' + (info.cap.n - 1) + '알과 함께 ' + info.cap.n + '알을 가져온다.';
+    var before = maxCap(s, 1 - p), after = maxCap(t, 1 - p);
+    if (before.n >= 2 && after.n < before.n) return '그대로 두면 상대가 내 씨앗 ' + (before.n - 1) + '알을 가져간다. 이 수로 ' + (after.n ? '덜 잃는다.' : '피한다.');
+    if (t.a[me] > s.a[me]) return '곳간에 ' + (t.a[me] - s.a[me] === 1 ? '한' : t.a[me] - s.a[me]) + ' 알을 넣는다. 몇 수 앞까지 따져 보면 이 수가 가장 낫다.';
+    return '몇 수 앞까지 따져 보면 곳간 차이가 가장 좋아지는 수다.';
+  }
+
+  return { SIZES: SIZES, WIN: WIN, LEVELS: LEVELS, ADVICE: ADVICE, create: create, clone: clone, storeAt: storeAt, legal: legal, sowRaw: sowRaw, play: play, peek: peek, maxCap: maxCap, explain: explain, Engine: Engine };
+})();
+if (typeof module !== 'undefined') module.exports = Sow;
+</script>
+<script>
+'use strict';
+(function () {
+  STDG.init('seed-sow');
+  var S = Sow, $ = function (id) { return document.getElementById(id); }, LS = 'stdg:seed-sow:';
+  function lsGet(k, d) { try { var v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } }
+  var LN = ['둘이서', '쉬움', '보통', '어려움'], SN = { 4: '작은 판', 6: '원판' }, CIRC = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨'];
+  var calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var opt = lsGet('opt', null) || {}; opt.n = opt.n === 6 ? 6 : 4; opt.lv = [0, 1, 2, 3].indexOf(opt.lv) >= 0 ? opt.lv : 1; opt.first = opt.first === 1 ? 1 : 0; opt.cpu = [1, 2, 3].indexOf(opt.cpu) >= 0 ? opt.cpu : opt.lv || 1; // cpu: 마지막에 고른 컴퓨터 수준
+  // 링크로 한 수씩: mail 이면 그 방식이고 M 은 지금 두는 판 (STDG.mail). 이 방식과 그 판의 고르기는 저장하지 않는다 (kept 가 저장해 둘 값)
+  var M = STDG.mail.load(), vs0 = M ? null : STDG.vsMode(), mail = !!M || vs0 === 'mail', kept = { n: opt.n, lv: opt.lv, first: opt.first };
+  if (mail || vs0 === 'two') opt.lv = 0;
+  if (vs0 === 'two') try { var u0 = new URL(location.href); u0.searchParams.delete('vs'); history.replaceState(null, '', u0.toString()); } catch (e) { /* 막힘 */ } // 다시 열어도 그 뒤에 고른 상대가 남게
+  function saveOpt() { var o = {}; for (var k in opt) o[k] = mail && k in kept ? kept[k] : opt[k]; lsSet('opt', o); }
+  // 0번 편은 나(아래 줄, 파란 동그라미), 1번 편은 컴퓨터(위 줄, 주황 마름모). 링크로 둘 때는 내 편이 아래 줄에 온다
+  var E = null, s, moves = [], whos = [], run = [], busy = false, hinting = false, hint = null, note = null, gen = 0, undos = 0, hints = 0, counted = false, sel = -1, hov = -1;
+  var disp = null, timers = [], animEnd = 0, EL = [], built = '', lastPT = '';
+  var segTwo = false, SEG1 = $('lvSeg').innerHTML, SEG2 = '<button data-v="c" aria-label="컴퓨터와 두기">컴퓨터</button><button data-v="0" aria-label="둘이서 · 한 기기">한 기기</button><button data-v="m" aria-label="둘이서 · 링크로 한 수씩">링크로</button>';
+  function my() { return mail && M && M.me ? M.me - 1 : -1; } // 한 수씩 판에서 내 편 (구경이면 -1). 판을 만든 쪽이 0번이고 먼저 둔다
+  function view() { return my() === 1 ? 1 : 0; }               // 아래 줄에 오는 편
+  function mine() { return !s.over && !busy && (mail ? s.turn === my() : opt.lv === 0 || s.turn === 0); }
+  function name(i) { return my() >= 0 ? (i === my() ? '나' : '친구') : mail ? ['먼저 둔 쪽', '나중 쪽'][i] : opt.lv === 0 ? ['아래', '위'][i] : ['나', '컴퓨터'][i]; }
+  function tk(k) { return String(k + 1); }
+  function untk(t) { return /^[1-6]$/.test(t) ? +t - 1 : -1; }
+  function toks() { return moves.map(tk); }
+  function sideOf(i) { return i <= opt.n ? 0 : 1; }
+
+  /* ---------- 그리기 ---------- */
+  function sym(i) { return '<svg class="sym ' + 'ab'[i] + '" viewBox="0 0 14 14" aria-hidden="true">' + (i ? '<path d="M7 0 14 7 7 14 0 7z"/>' : '<circle cx="7" cy="7" r="6.5"/>') + '</svg>'; }
+  function seeds(c, store) {
+    var h = '', m = Math.min(c, store ? 27 : 12), gap = Math.min(5, 11 / Math.sqrt(Math.max(1, m - .5))), i, x, y, r, t; // 알이 많으면 촘촘히 쌓는다
+    for (i = 0; i < m; i++) {
+      if (store) { x = 6.5 + (i % 3) * 8.5 + (((i / 3) | 0) % 2 ? .9 : -.9); y = 91 - ((i / 3) | 0) * 9.6; }
+      else { r = gap * Math.sqrt(i + .5); t = i * 2.39996 + .6; x = 20 + r * Math.cos(t); y = 16 + r * Math.sin(t) * .8; }
+      h += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + (store ? 4.1 : 4.7) + '" ry="' + (store ? 3.1 : 3.5) + '" transform="rotate(' + (i * 53 % 180) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>';
+    }
+    return h;
+  }
+  function build() {
+    var n = opt.n, v = view(), key = n + ':' + v, i, k, h;
+    if (built === key) return; built = key; EL = [];
+    function pit(i) { return '<button type="button" class="pit" data-i="' + i + '"><b class="n"></b><svg class="sd" viewBox="4 0 32 32" aria-hidden="true"></svg><span class="chip"></span><span class="bg"></span></button>'; }
+    function store(p) { return '<div class="store" data-i="' + S.storeAt(n, p) + '">' + sym(p) + '<b class="n"></b><svg class="sd" viewBox="0 0 30 98" aria-hidden="true"></svg><span class="chip"></span></div>'; }
+    h = store(1 - v) + '<div class="rows"><div class="row top">';
+    for (k = n - 1; k >= 0; k--) h += pit((1 - v) * (n + 1) + k);
+    h += '</div><div class="row bot">';
+    for (k = 0; k < n; k++) h += pit(v * (n + 1) + k);
+    h += '</div></div>' + store(v);
+    $('bd').innerHTML = h; $('bd').className = 'bd n' + n;
+    Array.prototype.forEach.call($('bd').querySelectorAll('[data-i]'), function (el) { EL[+el.dataset.i] = { el: el, n: el.querySelector('.n'), sd: el.querySelector('.sd'), chip: el.querySelector('.chip'), bg: el.querySelector('.bg'), c: -1 }; });
+  }
+  function paint() { // 씨앗 수와 씨앗 그림 (움직이는 동안은 disp 가 한 알씩 따라간다)
+    for (var i = 0; i < EL.length; i++) { var e = EL[i], c = disp[i]; if (e.c === c) continue; e.c = c; e.n.textContent = c; e.sd.innerHTML = seeds(c, i === opt.n || i === 2 * opt.n + 1); if (e.bg) e.el.classList.toggle('zero', !c); }
+  }
+  function flush() { timers.forEach(clearTimeout); timers = []; if (s) disp = s.a.slice(); if (disp) paint(); }
+  /* 한 알씩 뿌려지는 움직임: 모두 합쳐 250ms 안. 동작 줄이기면 바로 */
+  function animate(before, info, done) {
+    var steps = [], st = S.storeAt(opt.n, info.who), end = s.a.slice(), ms, total;
+    info.path.forEach(function (i) { steps.push(function () { disp[i]++; bump(i); }); });
+    if (info.cap) steps.push(function () { disp[info.cap.at] = 0; disp[info.cap.opp] = 0; disp[st] += info.cap.n; bump(st); });
+    if (info.over) steps.push(function () { disp = end.slice(); });
+    if (calm) { disp = end; paint(); animEnd = performance.now(); if (done) done(); return 0; }
+    disp = before.slice(); disp[info.from] = 0; paint();
+    ms = Math.max(8, Math.min(46, Math.floor(240 / steps.length))); total = ms * steps.length;
+    steps.forEach(function (f, j) { timers.push(setTimeout(function () { f(); if (j === steps.length - 1) { disp = end.slice(); timers = []; } paint(); if (j === steps.length - 1 && done) done(); }, ms * (j + 1))); });
+    animEnd = performance.now() + total; return total;
+  }
+  function bump(i) { if (EL[i]) STDG.fx.anim(EL[i].el, 'stdg-bump'); }
+  /* 손맛: 내 수는 또렷하게, 컴퓨터의 수는 여리게. 한 번 더와 가져오기는 곳간에서 글이 떠오른다 */
+  function feel(info) {
+    var human = mail || opt.lv === 0 || info.who === 0, st = EL[S.storeAt(opt.n, info.who)].el;
+    if (human) STDG.fx.tap(); else STDG.fx.back();
+    return function () {
+      if (info.cap) { if (human) STDG.fx.pop(st, '+' + info.cap.n); else STDG.fx.float(st, '+' + info.cap.n, { info: true }); }
+      else if (info.again && !info.over && human) STDG.fx.good(st, '한 번 더');
+    };
+  }
+  function barn(p) { var w = name(p); return w === '나' ? '내 곳간' : w === '아래' || w === '위' ? w + '쪽 곳간' : w + '의 곳간'; }
+  function where(i) { var v = view(), n = opt.n, sd = sideOf(i); return i === n || i === 2 * n + 1 ? barn(sd) : (sd === v ? '아래' : '위') + ' 줄 ' + ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째'][sd === v ? i - sd * (n + 1) : n - 1 - (i - sd * (n + 1))] + ' 구멍'; }
+  function ui() {
+    var n = opt.n, m = mine(), p = s.turn, v = view(), base = p * (n + 1), i, e;
+    // 고르기
+    Array.prototype.forEach.call($('sizeSeg').children, function (b) { var on = +b.dataset.v === n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.disabled = mail && !!M && (moves.length > 0 || M.me !== 1); }); // 친구와 두는 판의 크기는 첫 수 전에 만든 쪽만 바꾼다
+    var two = mail || opt.lv === 0, seg = $('lvSeg'), had = segTwo !== two && seg.contains(document.activeElement);
+    if (segTwo !== two) { segTwo = two; seg.innerHTML = two ? SEG2 : SEG1; }
+    Array.prototype.forEach.call(seg.children, function (b) { var on = two ? b.dataset.v === (mail ? 'm' : '0') : +b.dataset.v === opt.lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    if (had && seg.querySelector('.on')) seg.querySelector('.on').focus();
+    // 누구 차례
+    $('sideT').innerHTML = sym(1 - v) + name(1 - v); $('sideB').innerHTML = name(v) + sym(v);
+    $('sideT').classList.toggle('on', !s.over && p !== v); $('sideB').classList.toggle('on', !s.over && p === v);
+    $('state').className = busy && !s.over ? 'think' : '';
+    $('state').innerHTML = s.over ? endTitle() : busy ? '생각 중<i>.</i><i>.</i><i>.</i>' : my() >= 0 ? (p === my() ? '내 차례' : '친구 차례') : opt.lv === 0 || mail ? name(p) + ' 차례' : '내 차례';
+    // 미리 보기: 고른 구멍(손가락)이나 올려 둔 구멍(마우스, 자판)을 뿌리면 어떻게 되는가
+    var pk = m ? (sel >= 0 ? sel : hov) : -1; if (pk >= 0 && !s.a[base + pk]) pk = -1;
+    var pre = pk >= 0 ? S.peek(s, pk) : null, was = !pre && run.length && (s.over || run[0].who !== p) ? run : null, infos = [];
+    if (m) for (i = 0; i < n; i++) infos[i] = s.a[base + i] ? S.peek(s, i) : null;
+    for (i = 0; i < EL.length; i++) {
+      e = EL[i]; var isStore = i === n || i === 2 * n + 1, sd = sideOf(i), k = i - sd * (n + 1), can = !isStore && m && sd === p && s.a[i] > 0, chip = '', cw = false, j;
+      if (pre) { var dlt = pre.after.a[i] - s.a[i]; if (i !== pre.from && dlt) chip = (dlt > 0 ? '+' : '−') + Math.abs(dlt); }
+      else if (was) { for (j = 0; j < was.length; j++) if (was[j].from === i) { chip = CIRC[Math.min(j, 8)]; cw = true; } if (!chip && !isStore && was[was.length - 1].last === i) { chip = '끝'; cw = true; } }
+      e.chip.textContent = chip; e.chip.className = 'chip' + (cw ? ' was' : '');
+      e.el.classList.toggle('land', !!pre && pre.last === i);
+      if (isStore) { e.el.setAttribute('aria-label', barn(sd) + ', 씨앗 ' + s.a[i] + '알'); e.el.setAttribute('role', 'img'); continue; }
+      var inf = can ? infos[k] : null, bg = inf && !inf.over ? (inf.again ? '↻' : inf.cap ? '+' + inf.cap.n : '') : '';
+      e.bg.textContent = bg; e.bg.className = 'bg' + (bg ? (inf.again ? ' again' : ' cap') : '');
+      e.el.className = 'pit' + (can ? ' can' : '') + (pre && pre.from === i ? ' sel' : '') + (pre && pre.last === i ? ' land' : '') + (hint && can && hint.k === k ? ' ht' : '') + (disp[i] ? '' : ' zero');
+      e.el.setAttribute('aria-disabled', can ? 'false' : 'true');
+      e.el.setAttribute('aria-label', where(i) + ', 씨앗 ' + s.a[i] + '알' + (bg === '↻' ? ', 뿌리면 한 번 더 둔다' : bg ? ', 뿌리면 ' + inf.cap.n + '알을 가져온다' : ''));
+    }
+    // 단추와 기록 줄
+    $('undoBtn').disabled = !canUndo(); $('hintBtn').disabled = !m || hinting; $('hintBtn').textContent = hinting ? '찾는 중' : '추천 수'; $('firstBtn').textContent = '먼저: ' + name(opt.first);
+    $('hintBtn').hidden = mail; $('firstBtn').hidden = mail; // 친구와 둘 때는 추천 수를 쓰지 않고, 판을 만든 쪽이 먼저 둔다
+    $('sendBtn').hidden = !(my() >= 0 && moves.length && (s.over || p !== my())); $('sendBtn').textContent = s.over ? '결과 보내기' : '수 보내기';
+    var rc = lsGet('rec', {}), x = (rc[n] || {})[opt.lv];
+    $('rec').textContent = mail ? '링크로 한 수씩 둔다. 판을 만든 쪽이 먼저 둔다.' : opt.lv === 0 ? '둘이 번갈아 둔다. 판이 끝나면 먼저 두는 쪽이 바뀐다.' : SN[n] + ' ' + LN[opt.lv] + ': ' + (x ? x[0] + '승 ' + x[1] + '패' + (x[2] ? ' ' + x[2] + '무' : '') : '아직 둔 판이 없다');
+    // 판 아래 한마디
+    var T = '';
+    if (s.over) T = '<b>' + endWhy() + '</b>';
+    else if (note) T = '<span class="hot">' + note + '</span>';
+    else if (hint) T = '<span class="good">추천</span> ' + hint.text;
+    else if (pre) T = preText(pre) + (sel >= 0 ? '<br><span class="sub">같은 구멍을 한 번 더 누르면 뿌린다.</span>' : '');
+    else if (busy) T = (was ? wasText(was) + '<br>' : '') + '<span class="sub">컴퓨터가 생각한다.</span>';
+    else if (mail && my() < 0) T = '<span class="sub">구경하는 판이다. 둘 수 없다.</span>';
+    else if (mail && p !== my()) T = '친구 차례다.<br><span class="sub">수 보내기로 링크를 보내고, 친구의 답 링크를 기다린다.</span>';
+    else if (was) T = wasText(was) + '<br><span class="sub">' + (opt.lv === 0 && !mail ? name(p) + ' 차례. ' : '내 차례. ') + (p === v ? '아래' : '위') + ' 줄에서 고른다.</span>';
+    else if (!moves.length || run.length && run[0].who === p && run[run.length - 1].again) T = (run.length && moves.length ? '<span class="good">한 번 더 둔다.</span> ' : '') + (p === v ? '아래' : '위') + ' 줄에서 씨앗을 뿌릴 구멍을 고른다.<br><span class="sub"><span class="k">↻</span> 한 번 더 두는 수 · <span class="k c">+n</span> 씨앗을 가져오는 수</span>';
+    else T = '<span class="sub">' + (opt.lv === 0 && !mail ? name(p) + ' 차례. ' : '내 차례. ') + (p === v ? '아래' : '위') + ' 줄에서 고른다.</span>';
+    $('tip').innerHTML = T;
+    var tot = 0; for (i = 0; i < s.a.length; i++) tot += s.a[i]; STDG.progress((s.a[n] + s.a[2 * n + 1]) / tot);
+  }
+  function preText(pre) {
+    var t = pre.after, me = S.storeAt(opt.n, pre.who);
+    if (pre.over) return '이렇게 뿌리면 판이 끝난다. 곳간은 ' + name(pre.who) + ' ' + t.a[me] + ' 대 ' + name(1 - pre.who) + ' ' + t.a[S.storeAt(opt.n, 1 - pre.who)] + '.';
+    if (pre.again) return '마지막 알이 내 곳간에 들어간다. <span class="good">한 번 더 둔다.</span>';
+    if (pre.cap) return '마지막 알이 내 빈 구멍에 들어간다. <span class="good">맞은편까지 ' + pre.cap.n + '알을 가져온다.</span>';
+    return '마지막 알은 점선 구멍(' + where(pre.last) + ')에 떨어진다.';
+  }
+  function wasText(w) { // 상대가 방금 둔 수 (한 번 더 두어 여러 번 뿌렸으면 차례대로)
+    var who = name(w[0].who), last = w[w.length - 1], t = (who === '나' ? '내가 ' : who + ((who.charCodeAt(who.length - 1) - 0xAC00) % 28 ? '이 ' : '가 ')) + (w.length > 1 ? w.map(function (x, j) { return CIRC[Math.min(j, 8)]; }).join('→') + ' 차례로 ' + w.length + '번 뿌렸다.' : '① 구멍의 ' + last.took + '알을 뿌렸다.');
+    if (last.cap) t += ' 빈 구멍에 떨어뜨려 ' + (who === '나' ? '맞은편 씨앗 ' : my() >= 0 || opt.lv ? '내 씨앗 ' : '맞은편 씨앗 ') + (last.cap.n - 1) + '알을 ' + (who === '나' ? '가져왔다.' : '가져갔다.');
+    return t;
+  }
+
+  /* ---------- 흐름 ---------- */
+  function begin() {
+    gen++; flush(); busy = hinting = false; hint = note = null; moves = []; whos = []; run = []; undos = hints = 0; counted = false; sel = hov = -1; if (opt.lv) opt.cpu = opt.lv;
+    STDG.hideOverlay();
+    if (mail) { // 한 수씩: 주소에 담겨 온 수를 차례대로 다시 놓는다. 판이 없으면 새로 만든다 (만든 내가 먼저 둔다)
+      if (!M) M = STDG.mail.create('n' + opt.n);
+      opt.n = M.opts === 'n6' ? 6 : 4; opt.first = 0;
+    }
+    STDG.setMode(String(opt.n)); STDG.goal(null, !mail && opt.lv ? { vs: opt.lv } : null); /* 맞수: 컴퓨터 쉬움·보통·어려움이 거북·토끼·여우다 */
+    E = S.Engine(opt.n); s = S.create(opt.n, S.SIZES[opt.n].seeds, mail ? 0 : opt.first);
+    if (mail) {
+      var bad = false;
+      M.moves.forEach(function (t) { var k = untk(t); if (bad || S.legal(s).indexOf(k) < 0) bad = true; else go(k, true); });
+      if (M.isNew) STDG.start(); build(); flush(); ui();
+      if (bad) STDG.toast('링크의 수가 맞지 않는다. 맞는 데까지만 놓았다.'); else if (!s.over && M.fresh && s.turn === my() && moves.length) STDG.toast('친구의 수가 왔다. 내 차례다.');
+      if (s.over) finish(); return;
+    }
+    STDG.start(); saveOpt(); build(); flush(); ui(); next();
+  }
+  function ask(fn, title, yes) {
+    if (s.over || moves.length < (mail ? 1 : 4)) { fn(); return; }
+    STDG.overlay(title || '새 판을 시작할까?', mail ? '친구와 두던 판은 링크를 다시 열면 이어진다.' : '두던 판은 사라진다.', [{ label: '계속 두기' }, { label: yes || '새 판', primary: true, onClick: fn }]);
+  }
+  function tally() { if (STDG.mail.done()) STDG.finish({ win: s.winner === my(), draw: s.winner === 2 }); } // 링크로 둔 판은 이 기기에서 한 번만 센다
+  function go(k, quiet) {
+    if (!quiet) flush();
+    var before = s.a.slice(), info = S.play(s, k);
+    moves.push(k); whos.push(info.who); if (run.length && run[0].who !== info.who) run = []; run.push(info);
+    if (quiet) return;
+    sel = hov = -1; hint = note = null;
+    var after = feel(info), g = gen;
+    if (mail) { // 둔 수를 적는다. 차례가 넘어갔으면 '수 보내기' 창이 뜬다 (끝난 판은 결과 창에서 보낸다)
+      STDG.mail.sent(toks(), { turn: s.turn + 1, over: s.over, quiet: s.over, text: moves.length + '번째 수까지 · 곳간 ' + s.a[opt.n] + ' 대 ' + s.a[2 * opt.n + 1] + ' (먼저 둔 쪽이 앞)', undo: undo });
+      M = STDG.mail.now(); if (s.over) tally();
+    }
+    if (s.over) busy = true;
+    var ms = animate(before, info, function () { if (g === gen) after(); });
+    ui();
+    if (s.over) setTimeout(function () { if (g !== gen) return; busy = false; overFx(); finish(); ui(); }, ms + 60);
+    else next();
+  }
+  /* 판이 끝났다: 졌으면 낮은 소리, 한 기기에서 둘이 두면 이긴 쪽 곳간을 알린다 (이긴 축하는 공통 끝 화면이 낸다) */
+  function overFx() {
+    if (s.winner === 2) return;
+    var lost = mail ? my() >= 0 && s.winner !== my() : opt.lv > 0 && s.winner !== 0;
+    if (lost) { STDG.fx.sfx('bad'); STDG.fx.buzz('bad'); }
+    else if (opt.lv === 0 && !mail) STDG.fx.good(EL[S.storeAt(opt.n, s.winner)].el);
+  }
+  function next() { if (!s.over && !mail && opt.lv && s.turn === 1) think(); }
+  var chan = typeof MessageChannel !== 'undefined' ? new MessageChannel() : null, jobs = [];
+  if (chan) chan.port1.onmessage = function () { var j = jobs.shift(); if (j) j(); };
+  function soon(fn) { if (chan) { jobs.push(fn); chan.port2.postMessage(0); } else setTimeout(fn, 0); }
+  // 생각을 10ms씩 잘라 한다. 화면이 멈추지 않는다
+  function runThink(o, done) { var g = gen, it = E.think(S.clone(s), o); (function step() { if (g !== gen) return; var r = E.slice(it, 10); if (r === undefined) soon(step); else done(r); })(); }
+  function think() {
+    busy = true; ui();
+    var g = gen; setTimeout(function () { if (g !== gen) return; // 내 씨앗이 다 뿌려진 뒤에 생각을 시작하고, 둔 것을 볼 틈을 둔다
+      runThink(S.LEVELS[opt.n][opt.lv], function (r) { setTimeout(function () { if (g !== gen) return; busy = false; go(r.move); }, Math.max(0, animEnd + (calm ? 500 : 420) - performance.now())); });
+    }, Math.max(0, animEnd - performance.now()) + 20);
+  }
+  function askHint() {
+    if (!mine() || hinting || mail) return; STDG.fx.tap(); hinting = true; hints++; hint = note = null; sel = hov = -1; ui();
+    runThink(S.ADVICE[opt.n], function (r) { hinting = false; hint = { k: r.move, text: S.explain(s, r.move) }; ui(); STDG.fx.flash($('tip')); });
+  }
+  // 되돌리기: 컴퓨터와 둘 때는 내가 마지막으로 둔 수 앞으로, 둘이서는 한 수, 한 수씩은 방금 둔 내 수만 (친구가 답하기 전까지)
+  function lastMine() { for (var i = whos.length - 1; i >= 0; i--) if (whos[i] === 0) return i; return -1; }
+  function canUndo() {
+    if (!moves.length || hinting) return false;
+    if (mail) return my() >= 0 && !s.over && run.length > 0 && run[run.length - 1].who === my();
+    return opt.lv === 0 ? true : lastMine() >= 0;
+  }
+  function undo() {
+    if (!canUndo()) return; STDG.fx.back(); gen++; flush(); busy = hinting = false; hint = note = null; sel = hov = -1;
+    var keep = mail || opt.lv === 0 ? moves.length - 1 : lastMine(), K = moves.slice(0, keep);
+    if (!mail) undos++;
+    s = S.create(opt.n, S.SIZES[opt.n].seeds, mail ? 0 : opt.first); moves = []; whos = []; run = []; K.forEach(function (k) { go(k, true); });
+    STDG.hideOverlay(); flush();
+    if (mail) { STDG.mail.sent(toks(), { turn: s.turn + 1, quiet: true }); M = STDG.mail.now(); }
+    ui(); next();
+  }
+  function endTitle() { return s.winner === 2 ? '비겼다' : my() >= 0 ? (s.winner === my() ? '이겼다' : '졌다') : opt.lv === 0 || mail ? name(s.winner) + ' 승리' : s.winner === 0 ? '이겼다' : '졌다'; }
+  function endWhy() {
+    var n = opt.n, last = run[run.length - 1], v = view(), sw = last && last.sweep, empty = sw ? 1 - sw.who : last ? last.who : 0;
+    return (empty === v ? '아래' : '위') + ' 줄이 모두 비어 끝났다.' + (sw ? ' 남은 ' + sw.n + '알은 ' + barn(sw.who) + '으로 갔다.' : '') + ' ' + name(v) + ' ' + s.a[S.storeAt(n, v)] + ' 대 ' + name(1 - v) + ' ' + s.a[S.storeAt(n, 1 - v)] + '.';
+  }
+  function finish() {
+    var w = s.winner === 0, lv = opt.lv, n = moves.length, btn, line, g = gen;
+    if (mail) { // 한 수씩 판: 결과를 친구에게 보내거나 새 판을 만든다
+      tally(); btn = [{ label: '판 보기' }]; if (my() >= 0) btn.push({ label: '결과 보내기', onClick: function () { STDG.mail.open(); } });
+      btn.push({ label: '새 판 두기', primary: true, onClick: function () { M = null; begin(); } });
+      setTimeout(function () { if (g === gen) STDG.overlay(endTitle(), endWhy() + '\n' + n + '수 만에 끝났다.', btn); }, 600); return;
+    }
+    if (!counted) { // 되돌려 다시 끝내도 한 판은 한 번만 센다
+      counted = true; if (!lv) STDG.finish({}); else {
+        STDG.finish({ win: w, score: s.a[opt.n], dir: 'high', unit: '알', help: hints });
+        var rc = lsGet('rec', {}), q = rc[opt.n] = rc[opt.n] || {}, x = q[lv] = q[lv] || [0, 0, 0]; x[s.winner]++; lsSet('rec', rc);
+      }
+    }
+    line = (lv ? SN[opt.n] + ' ' + LN[lv] + ' · ' : '') + n + '수 만에 끝났다.' + (lv && (undos || hints) ? '\n' + [undos ? '되돌리기 ' + undos + '번' : '', hints ? '추천 수 ' + hints + '번' : ''].filter(Boolean).join(' · ') : '');
+    var again = { label: '한 판 더', primary: true, onClick: function () { opt.first = 1 - opt.first; begin(); } }; // 먼저 두는 쪽이 유리해서 판마다 바꾼다
+    if (lv && w && lv < 3) { again.primary = false; btn = [{ label: '판 보기' }, again, { label: LN[lv + 1] + '으로', primary: true, onClick: function () { opt.lv = lv + 1; opt.first = 1 - opt.first; begin(); } }]; }
+    else if (lv && !w) btn = [{ label: '판 보기' }, { label: '되돌리기', onClick: undo }, again];
+    else btn = [{ label: '판 보기' }, again];
+    setTimeout(function () { if (g === gen) STDG.overlay(endTitle(), endWhy() + '\n' + line, btn); }, 600);
+  }
+
+  /* ---------- 손대기 ---------- */
+  var bd = $('bd');
+  function say(text, el) { note = text; hint = null; sel = -1; STDG.fx.bad(el || null); ui(); }
+  function tapPit(i, how) {
+    var sd = sideOf(i), k = i - sd * (opt.n + 1), el = EL[i].el, v = view();
+    if (s.over) { STDG.toast('판이 끝났다. 새 판을 누른다.'); return; }
+    if (!mine()) { STDG.toast(busy ? '컴퓨터 차례다.' : my() >= 0 ? '친구 차례다. 답 링크를 기다린다.' : '구경하는 판이다. 둘 수 없다.'); return; }
+    if (sd !== s.turn) { say((opt.lv === 0 && !mail ? name(s.turn) + ' 차례다. ' : '상대 쪽 구멍이다. ') + (s.turn === v ? '아래' : '위') + ' 줄에서 고른다.', el); return; }
+    if (!s.a[i]) { say('빈 구멍은 뿌릴 수 없다. 씨앗이 있는 구멍을 고른다.', el); return; }
+    if ((how === 'touch' || how === 'pen') && sel !== k) { sel = k; hint = note = null; STDG.fx.tap(); ui(); return; } // 손가락: 한 번 눌러 어디까지 가는지 보고, 한 번 더 눌러 뿌린다
+    go(k);
+  }
+  bd.addEventListener('pointerdown', function (e) { lastPT = e.pointerType || ''; }, true);
+  bd.addEventListener('click', function (e) { var b = e.target.closest('.pit'); if (!b) return; tapPit(+b.dataset.i, e.detail === 0 ? 'key' : e.pointerType || lastPT || 'mouse'); });
+  function setHov(i) { var k = i < 0 || sideOf(i) !== s.turn ? -1 : i - s.turn * (opt.n + 1); if (k === hov) return; hov = k; if (sel < 0 && mine()) ui(); }
+  bd.addEventListener('pointerover', function (e) { if (e.pointerType !== 'mouse') return; var b = e.target.closest('.pit'); setHov(b ? +b.dataset.i : -1); });
+  bd.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') setHov(-1); });
+  bd.addEventListener('focusin', function (e) { var b = e.target.closest('.pit'); if (b && b.matches(':focus-visible')) setHov(+b.dataset.i); });
+  bd.addEventListener('focusout', function () { setHov(-1); });
+  document.addEventListener('keydown', function (e) { // 숫자 글쇠: 왼쪽에서 몇째 구멍
+    if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.overlay.show')) return; var m = /^Digit([1-6])$/.exec(e.code || ''); if (!m || !mine() || +m[1] > opt.n) return;
+    var k = s.turn === view() ? m[1] - 1 : opt.n - m[1]; tapPit(s.turn * (opt.n + 1) + k, 'key');
+  });
+
+  $('newBtn').onclick = function () { ask(function () { M = null; begin(); }); }; $('undoBtn').onclick = undo; $('hintBtn').onclick = askHint; // 한 수씩이면 새 판을 만든다
+  $('sendBtn').onclick = function () { STDG.mail.open(); };
+  $('firstBtn').onclick = function () { ask(function () { opt.first = 1 - opt.first; begin(); }); };
+  $('sizeSeg').onclick = function (e) { var b = e.target.closest('button'); if (b && !b.disabled && +b.dataset.v !== opt.n) ask(function () { opt.n = +b.dataset.v; M = null; begin(); }); };
+  $('lvSeg').onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return; var v = b.dataset.v, lv = v === 'c' ? opt.cpu : +v;
+    if (v === 'm') { if (!mail) ask(function () { kept = { n: opt.n, lv: opt.lv, first: opt.first }; mail = true; opt.lv = 0; M = null; begin(); }); }
+    else if (mail) ask(function () { mail = false; M = null; STDG.mail.leave(); opt.first = kept.first; opt.lv = lv; built = ''; begin(); }, '링크로 두기를 그만둘까?', '그만두기');
+    else if (lv !== opt.lv) ask(function () { opt.lv = lv; begin(); });
+  };
+  // 시험이 본다: 둔 수, 다음에 둘 쪽, 둘 수 있는 수, 사람이 둔 것처럼 한 수 두기
+  window.__vs = { opts: function () { return M ? M.opts : 'n' + opt.n; }, moves: toks, turn: function () { return s.turn + 1; }, over: function () { return s.over; }, can: mine, legal: function () { return S.legal(s).map(tk); },
+    play: function (t) { var k = untk(t); if (!mine() || S.legal(s).indexOf(k) < 0) return false; go(k); return true; },
+    state: function () { return { a: Array.prototype.slice.call(s.a), turn: s.turn, over: s.over, winner: s.winner, n: opt.n, lv: opt.lv, first: opt.first, sel: sel, busy: busy }; } };
+
+  begin();
+  if (vs0 === 'two') saveOpt();
+})();
+</script>
+</body>
+</html>

@@ -217,6 +217,10 @@ let C = {}, CS = 20, CW = 300, CH = 340, st = null, phase = 'ready', acc = 0, pa
 const PSTEP = 1 / 30, DT = 1 / 120;
 /* 손맛: streak 는 이어 부순 상자 수 (1.5초 안에 또 부수면 이어진다), open0 은 지난 사건 뒤 먹이로 가는 길이 열려 있었는가 */
 let streak = 0, lastBreak = -9, open0 = true;
+let deadMark = null; // 부딪힌 자리 (끝난 뒤 판에 ✕ 로 남긴다)
+/* 맞수: 거북 30점, 토끼 80점, 여우 250점. 봇으로 잰 값 (판마다 60판; 한 걸음마다 손을 못 쓸 확률과 던질 때를 놓칠 확률로 사람을 흉내 냈다):
+   14%·50%(처음 하는 사람) 가운데 35점·열에 여섯 판이 30점 이상, 5%·15%(익숙한 사람) 가운데 80점, 1.2%·3%(잘하는 사람) 가운데 155점·넷에 한 판이 235점, 0.6%·1% 면 넷에 한 판이 305점 */
+const GOAL = [30, 80, 250];
 function readColors() {
   const cs = getComputedStyle(document.documentElement);
   ['--panel', '--ink', '--muted', '--line', '--bad', '--bg'].forEach(k => C[k.slice(2)] = cs.getPropertyValue(k).trim());
@@ -238,7 +242,8 @@ function newGame() {
   st = TT.create(STDG.rng((Date.now() ^ (Math.random() * 1e9)) >>> 0));
   st.events = [];
   phase = 'ready'; acc = 0; pacc = 0; parts = []; texts = []; shake = 0;
-  streak = 0; lastBreak = -9; open0 = TT.foodOpen(st);
+  streak = 0; lastBreak = -9; open0 = TT.foodOpen(st); deadMark = null;
+  STDG.goal(GOAL, { dir: 'high', unit: '점' });
   STDG.hideOverlay(); hud();
 }
 function hud() {
@@ -248,7 +253,7 @@ function hud() {
   $('throwBtn').disabled = !TT.canThrow(st);
 }
 function begin() {
-  if (phase === 'ready') { phase = 'play'; STDG.start(); acc = 0; }
+  if (phase === 'ready') { phase = 'play'; STDG.start(); STDG.live(0); acc = 0; }
   else if (phase === 'paused') { phase = 'play'; last = 0; }
 }
 // 다른 탭으로 가면 멈춘다. 돌아와서 방향을 누르면 이어 간다
@@ -278,10 +283,11 @@ function handleEvents() {
     else if (e.t === 'crumble') burst(x, y, C.wood, 6, 3, 0.2);
     else if (e.t === 'fizz') burst(x, y, C.muted, 5, 4);
     else if (e.t === 'throw') { burst(x, y, C.snake, 5, 3); STDG.fx.tap(); }
-    else if (e.t === 'die') { shake = 0.8; const h = st.snake[0]; burst(h[0] + 0.5, h[1] + 0.5, C.snake, 22, 9); gameOver(e.why); }
+    else if (e.t === 'die') { shake = 0.8; const h = st.snake[0]; burst(h[0] + 0.5, h[1] + 0.5, C.snake, 22, 9); deadMark = { x: (h[0] + e.x) / 2 + 0.5, y: (h[1] + e.y) / 2 + 0.5 }; gameOver(e.why); }
   }
   st.events = [];
   open0 = TT.foodOpen(st);
+  if (phase === 'play') STDG.live(st.score);
 }
 function gameOver(why) {
   phase = 'over';
@@ -362,6 +368,25 @@ function draw() {
     const x = h0 + d[0] * 0.14 + ex * s * 0.2, y = h1 + d[1] * 0.14 + ey * s * 0.2;
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 0.12, 0, 7); ctx.fill();
     ctx.fillStyle = '#1b1f24'; ctx.beginPath(); ctx.arc(x + d[0] * 0.04, y + d[1] * 0.04, 0.06, 0, 7); ctx.fill();
+  }
+  // 던지면 갈 길: 머리 앞으로 점을 찍고, 맞아 부서질 상자에는 테를 두른다 (던질 수 있을 때만)
+  if (phase !== 'over' && TT.canThrow(st)) {
+    const dd = TT.DIRS[st.dir]; let tx = sn[0][0], ty = sn[0][1], hit = null;
+    ctx.fillStyle = C.snake;
+    for (let k = 0; k < 17; k++) {
+      tx += dd[0]; ty += dd[1];
+      if (tx < 0 || ty < 0 || tx >= TT.W || ty >= TT.H || st.stones.has(TT.key(tx, ty))) break;
+      if (st.crates.has(TT.key(tx, ty))) { hit = [tx, ty]; break; }
+      ctx.globalAlpha = 0.4; ctx.beginPath(); ctx.arc(tx + 0.5, ty + 0.5, 0.09, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (hit) { ctx.strokeStyle = C.snake; ctx.lineWidth = 0.12; rr(hit[0] + 0.03, hit[1] + 0.03, 0.94, 0.94, 0.14); ctx.stroke(); }
+  }
+  // 부딪힌 자리: 끝난 뒤에도 ✕ 로 남는다
+  if (deadMark) {
+    const mx = Math.max(0.25, Math.min(TT.W - 0.25, deadMark.x)), my = Math.max(0.25, Math.min(TT.H - 0.25, deadMark.y));
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.3; ctx.lineCap = 'round';
+    for (let pass = 0; pass < 2; pass++) { ctx.beginPath(); ctx.moveTo(mx - 0.3, my - 0.3); ctx.lineTo(mx + 0.3, my + 0.3); ctx.moveTo(mx + 0.3, my - 0.3); ctx.lineTo(mx - 0.3, my + 0.3); ctx.stroke(); ctx.strokeStyle = C.bad; ctx.lineWidth = 0.16; }
   }
   // 날아가는 마디
   const pa = Math.min(1, pacc / PSTEP);

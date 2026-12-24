@@ -89,7 +89,7 @@
       <li>자리 수보다 상자가 많은 단계도 있습니다. 남는 상자는 다리로 쓰라고 준 것입니다.</li>
       <li>조작: 판을 밀기(스와이프), 키보드 화살표·WASD, 아래 방향 단추. 되돌리기는 Z 또는 Backspace, 처음부터는 R. 되돌리기는 몇 번이든 됩니다.</li>
       <li>힌트는 지금 상태에서 가장 짧게 깨는 길의 다음 한 수를 판 위 화살표로 보여 준다. 더는 깰 수 없으면 그렇다고 알려 준다. (H 키)</li>
-      <li>깨면 그 단계를 가장 적게 움직여 깨는 수(최소 수)를 보여 줍니다. 모든 단계는 컴퓨터로 풀 수 있음을 확인했습니다.</li>
+      <li>‘최소’는 그 단계를 가장 적게 움직여 깨는 수다. 모든 단계는 컴퓨터로 풀 수 있음을 확인했다.</li>
     </ul>
   </details>
 </div>
@@ -210,19 +210,24 @@ function readColors() {
 function loadLevel(i) {
   li = Math.max(0, Math.min(LEVELS.length - 1, i));
   L = CP.parse(LEVELS[li].map);
-  S = L.start; hist = []; moves = 0; done = false; anim = {}; pAnim = null; stopHint(); hintPath = new Map();
+  S = L.start; hist = []; moves = 0; done = false; anim = {}; pAnim = null; stopHint(); hintPath = new Map(); hints = 0; why = '';
   try { localStorage.setItem('stdg:crumble-push:last', li); } catch (e) { }
   $('lvGrid').classList.remove('show');
   STDG.start();
+  /* 맞수: 여우는 최소 수, 토끼는 최소 + 최소의 절반(올림), 거북은 최소의 두 배 + 2. 단계마다 따로 센다 */
+  const o = LEVELS[li].opt; STDG.goal([o * 2 + 2, o + Math.ceil(o / 2), o], { dir: 'low', unit: '수', key: 'L' + (li + 1) });
+  STDG.progress(onTarget());
   resize(); hud(); message();
 }
+// 자리에 오른 상자의 몫 (진행 띠)
+function onTarget() { let t = 0, b = 0; for (let i = 0; i < L.target.length; i++) if (L.target[i]) { t++; if (S.box[i]) b++; } return t ? b / t : 0; }
 function hud() {
   const p = prog();
   $('lv').textContent = (li + 1) + '/' + LEVELS.length;
   $('moves').textContent = moves;
-  $('opt').textContent = p[li] ? LEVELS[li].opt : '?';
+  $('opt').textContent = LEVELS[li].opt;
   $('cleared').textContent = Object.keys(p).length;
-  $('undoBtn').disabled = !hist.length;
+  $('undoBtn').disabled = !hist.length; $('hintBtn').disabled = done;
   $('prevBtn').disabled = li === 0; $('nextBtn').disabled = li === LEVELS.length - 1;
   renderGrid();
 }
@@ -231,18 +236,29 @@ function message() {
   m.className = 'msg';
   if (hintShow && hintShow.s === S) { m.className = 'msg hint'; m.textContent = hintShow.text; return; }
   if (done) { m.textContent = '깼어요!'; return; }
+  if (why) { m.className = 'msg warn'; m.textContent = why; return; }
   const st = CP.stuck(L, S);
   if (st === 'box') { m.className = 'msg warn'; m.textContent = '자리에 올릴 상자가 모자라요. 되돌리기를 써 보세요.'; }
   else if (st === 'move') { m.className = 'msg warn'; m.textContent = '더 갈 곳이 없어요. 되돌리기를 써 보세요.'; }
+  else if (li === 0 && !moves) m.textContent = '방향 단추를 누르거나 판을 밀어 일꾼을 움직인다. 상자를 ◇ 자리로 민다.'; /* 첫 단계의 길잡이 */
   else { const c = CP.counts(L, S); m.textContent = '남은 자리 ' + c.openTargets + ' · 쓸 수 있는 상자 ' + c.freeBoxes; }
+}
+// 그쪽으로 못 가는 까닭 한 문장 (벽은 보이는 그대로라 말하지 않는다)
+let why = '', hints = 0;
+function whyNot(d) {
+  const x = S.p % L.W + CP.DX[d], y = Math.floor(S.p / L.W) + CP.DY[d]; if (x < 0 || y < 0 || x >= L.W || y >= L.H) return '';
+  const n = y * L.W + x; if (L.wall[n]) return '';
+  if (S.hole[n]) return '구멍으로는 못 간다. 상자를 밀어 넣으면 메워진다.';
+  if (S.box[n]) { const mx = x + CP.DX[d], my = y + CP.DY[d], m = my * L.W + mx; return mx >= 0 && my >= 0 && mx < L.W && my < L.H && S.box[m] ? '상자 둘은 한꺼번에 밀 수 없다.' : '상자 뒤가 벽이라 밀 수 없다.'; }
+  return '';
 }
 let lastBump = ''; /* 막힌 자리와 방향: 같은 곳을 이어 밀 때는 한 번만 알린다 */
 const scr = i => { const q = cv.getBoundingClientRect(); return { x: q.left + (i % L.W + .5) * tile, y: q.top + (Math.floor(i / L.W) + .5) * tile }; }; /* 칸 가운데의 화면 자리 */
 function move(d) {
   if (done || !L) return;
   const r = CP.step(L, S, d);
-  if (!r) { const k = S.p + ':' + d; if (k !== lastBump) { lastBump = k; STDG.fx.bad(null); } return; } /* 벽, 구멍, 안 밀리는 상자 */
-  lastBump = ''; const wasStuck = CP.stuck(L, S);
+  if (!r) { const k = S.p + ':' + d; if (k !== lastBump) { lastBump = k; why = whyNot(d); if (why) { message(); STDG.fx.bad($('msg')); } else STDG.fx.bad(null); } return; } /* 벽, 구멍, 안 밀리는 상자: 까닭은 판 아래 글줄에 */
+  lastBump = ''; why = ''; const wasStuck = CP.stuck(L, S);
   hist.push(S); stopHint();
   const from = S.p;
   S = r.s; moves++;
@@ -250,6 +266,7 @@ function move(d) {
   if (r.ev.crumble >= 0) anim[r.ev.crumble] = now;
   if (r.ev.fill >= 0) anim['f' + r.ev.fill] = now;
   pAnim = { from, to: S.p, t: now };
+  STDG.live(moves); STDG.progress(onTarget());
   if (CP.won(L, S)) win();
   hud(); message(); kick();
   /* 손맛: 걸음은 여린 소리, 상자가 자리에 오르면 그 칸에서 ✓, 구멍을 메우면 다른 소리. 더는 깰 수 없게 되면 되돌리기 단추가 흔들린다 */
@@ -260,7 +277,8 @@ function move(d) {
 }
 function undo() {
   if (!hist.length) return;
-  S = hist.pop(); moves--; done = false; pAnim = null; anim = {}; stopHint(); lastBump = ''; STDG.fx.back();
+  S = hist.pop(); moves--; done = false; pAnim = null; anim = {}; stopHint(); lastBump = ''; why = ''; STDG.fx.back();
+  STDG.live(moves); STDG.progress(onTarget());
   hud(); message(); draw();
 }
 function restart() { STDG.fx.back(); loadLevel(li); }
@@ -270,9 +288,9 @@ function win() {
   if (!p[li] || moves < p[li]) p[li] = moves;
   setProg(p);
   STDG.best(Object.keys(p).length, 'high');
-  STDG.finish({ win: true, score: moves, dir: 'low', unit: '수' });
+  STDG.finish({ win: true, score: moves, dir: 'low', unit: '수', help: hints });
   const opt = LEVELS[li].opt;
-  const txt = moves + '수로 깼어요. 최소 ' + opt + '수' + (moves === opt ? ' — 가장 짧은 길!' : '');
+  const txt = moves + '수로 깼어요. 최소 ' + opt + '수' + (moves === opt ? ' — 가장 짧은 길!' : '') + (hints ? '\n힌트 ' + hints + '번' : '');
   setTimeout(() => STDG.overlay(li === LEVELS.length - 1 ? '마지막 단계까지 깼어요!' : (li + 1) + '단계 깸', txt, [
     { label: '다음', primary: true, onClick: () => loadLevel(li === LEVELS.length - 1 ? 0 : li + 1) },
     { label: '다시', onClick: restart }]), 250);
@@ -355,6 +373,15 @@ function drawPlayer(x, y, s) {
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + s * 0.4, y + s * 0.5, s * 0.07, 0, 7); ctx.arc(x + s * 0.6, y + s * 0.5, s * 0.07, 0, 7); ctx.fill();
   ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x + s * 0.41, y + s * 0.52, s * 0.035, 0, 7); ctx.arc(x + s * 0.61, y + s * 0.52, s * 0.035, 0, 7); ctx.fill();
 }
+function drawCrack(x, y, s) {
+  ctx.save(); ctx.strokeStyle = colors.dark ? 'rgba(0,0,0,.6)' : 'rgba(70,40,12,.6)'; ctx.lineWidth = Math.max(1.2, s * 0.04); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x + s * 0.03, y + s * 0.26); ctx.lineTo(x + s * 0.15, y + s * 0.17); ctx.lineTo(x + s * 0.2, y + s * 0.03);
+  ctx.moveTo(x + s * 0.97, y + s * 0.3); ctx.lineTo(x + s * 0.84, y + s * 0.2); ctx.lineTo(x + s * 0.86, y + s * 0.04);
+  ctx.moveTo(x + s * 0.03, y + s * 0.78); ctx.lineTo(x + s * 0.17, y + s * 0.86); ctx.lineTo(x + s * 0.13, y + s * 0.97);
+  ctx.moveTo(x + s * 0.97, y + s * 0.72); ctx.lineTo(x + s * 0.83, y + s * 0.84); ctx.lineTo(x + s * 0.9, y + s * 0.97);
+  ctx.stroke(); ctx.restore();
+}
 let raf = 0;
 function kick() { if (!raf) raf = requestAnimationFrame(frame); }
 function frame() { raf = 0; const busy = draw(); if (busy) kick(); }
@@ -386,6 +413,8 @@ function draw() {
   }
   // 상자
   for (let i = 0; i < L.W * L.H; i++) if (S.box[i]) drawBox((i % L.W) * s, Math.floor(i / L.W) * s, s, L.target[i]);
+  // 일꾼이 선 나무 바닥에는 금이 간다: 떠나면 무너질 칸
+  if (!L.solid[S.p] && !done) drawCrack((S.p % L.W) * s, Math.floor(S.p / L.W) * s, s);
   // 일꾼
   let px = (S.p % L.W) * s, py = Math.floor(S.p / L.W) * s;
   if (pAnim && pAnim.to === S.p) {
@@ -408,7 +437,7 @@ function showHint(dir, left) {
 }
 function hint() {
   if (done || !L) return;
-  STDG.fx.tap();
+  STDG.fx.tap(); hints++; why = '';
   const k0 = CP.key(S);
   if (hintPath.has(k0)) { const h = hintPath.get(k0); showHint(h.dir, h.left); return; }
   const job = ++hintJob, start = S, lv = li;

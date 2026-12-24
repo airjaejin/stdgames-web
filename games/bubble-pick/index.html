@@ -233,6 +233,9 @@ const GLYPH = ['●', '○', '◆', '▲', '✚', '▬'];
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let C = {}, S = 1, CW = 300, CH = 400, dirty = true, st = null, sel = 0, aim = Math.PI / 2, aiming = false, flying = null;
 let parts = [], pops = [], wob = [], shake = 0, slide = 0, time = 0, dead = false;
+/* 맞수: 거북 5000점, 토끼 25000점, 여우 80000점. 봇으로 잰 값 (겨누는 각의 수와 아무 데나 쏠 확률로 사람을 흉내 냈다):
+   각 7개·열에 네댓 발은 아무 데나(처음 하는 사람, 40판) 가운데 7050점·넷에 셋이 4725점 이상, 각 15개·여덟에 한 발(익숙한 사람, 12판) 가운데 4만 점·열두 판에 여덟 판이 25000점 이상, 열두 판에 두 판이 80000점 이상 */
+const GOAL = [5000, 25000, 80000];
 function readColors() {
   const cs = getComputedStyle(document.documentElement);
   ['--panel', '--ink', '--muted', '--line', '--bad', '--bg'].forEach(k => C[k.slice(2)] = cs.getPropertyValue(k).trim());
@@ -251,7 +254,7 @@ function resize() {
 function newGame() {
   st = BP.create(STDG.rng((Date.now() ^ (Math.random() * 1e9)) >>> 0));
   parts = []; pops = []; wob = []; flying = null; dead = false; aim = Math.PI / 2; slide = 0;
-  STDG.hideOverlay(); STDG.start();
+  STDG.hideOverlay(); STDG.goal(GOAL, { dir: 'high', unit: '점' }); STDG.start();
   autoSelect(); hud(); buildPalette(); dirty = true;
 }
 function autoSelect() {
@@ -273,6 +276,7 @@ function buildPalette(gain) {
     btn.className = (k === sel ? 'on' : '') + (st.ammo[k] <= 0 ? ' empty' : '') + (gain && gain[k] ? ' gain' : '');
     btn.innerHTML = '<span class="dot" style="background:' + HUES[k] + ';color:' + STDG.inkOn(HUES[k]) + '">' + GLYPH[k] + '</span><b>' + st.ammo[k] + '</b>';
     btn.setAttribute('aria-label', (i + 1) + '번 색, 남은 구슬 ' + st.ammo[k]);
+    btn.setAttribute('aria-pressed', String(k === sel));
     btn.addEventListener('pointerdown', e => { e.preventDefault(); pick(k); });
     pal.appendChild(btn);
   });
@@ -325,7 +329,7 @@ function land() {
   else if (ev.emergency) STDG.toast('모든 색이 바닥나 천장이 내려왔습니다');
   ev.vanished.forEach(([k, n]) => { if (n) floatText(GLYPH[k] + ' 남은 ' + n + '개 → +' + n * 15, BP.W / 2, BP.DEAD_Y - 2, 1); });
   const g = ev.gain.slice(); if (ev.trickle >= 0) g[ev.trickle]++;
-  autoSelect(); hud(); buildPalette(g);
+  autoSelect(); hud(); buildPalette(g); STDG.live(st.score);
   /* 손맛: 터지면 점수 칸이 튀고, 떨어뜨리면 더 또렷한 소리. 단계를 깨면 작은 축하. 천장이 내려오면 '천장까지' 칸이 흔들리고, 한 발 남으면 테두리가 켜진다 */
   const sEl = $('score').parentNode, dEl = $('drop').parentNode;
   if (ev.cleared) { STDG.fx.good($('level').parentNode); STDG.fx.party(40); }
@@ -402,8 +406,15 @@ function draw() {
   // 천장 막대와 바닥 선
   const ease = slide * slide * (3 - 2 * slide), oy = -ease * BP.ROWH;
   ctx.fillStyle = C.line; ctx.fillRect(0, -1, BP.W, 1.0 + 0.15);
-  ctx.strokeStyle = C.bad; ctx.globalAlpha = 0.6; ctx.lineWidth = 0.08; ctx.setLineDash([0.4, 0.3]);
+  // 붉은 선까지 남은 줄: 두 줄 아래로 남으면 선이 굵어지고 오른쪽 아래에 글로도 알린다 (색만으로 알리지 않는다)
+  let low = -1; if (st) for (let r = BP.NR; r >= 0 && low < 0; r--) if (st.grid[r].some(v => v >= 0)) low = r;
+  const rowsLeft = BP.NR - low, near = !!st && !dead && low >= 0 && rowsLeft <= 2;
+  ctx.strokeStyle = C.bad; ctx.globalAlpha = near ? 1 : 0.6; ctx.lineWidth = near ? 0.16 : 0.08; ctx.setLineDash(near ? [] : [0.4, 0.3]);
   ctx.beginPath(); ctx.moveTo(0, BP.DEAD_Y); ctx.lineTo(BP.W, BP.DEAD_Y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+  if (near || dead) {
+    ctx.fillStyle = C.bad; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.font = '700 0.9px system-ui, sans-serif';
+    ctx.fillText(dead ? '붉은 선을 넘었다' : '위험: 붉은 선까지 ' + rowsLeft + '줄', BP.W - 0.4, BP.DEAD_Y + 0.85);
+  }
   // 판의 구슬
   if (st) {
     for (let r = 0; r <= BP.NR; r++) for (let c = 0; c < BP.rowLen(st, r); c++) {
@@ -439,6 +450,13 @@ function draw() {
         ctx.beginPath(); ctx.arc(gx, gy, 0.9, 0, 7); ctx.stroke(); ctx.setLineDash([]);
       }
     }
+  }
+  // 첫 판 첫 발 전: 무엇을 누를지 한 줄씩 (겨누기 시작하면 사라진다)
+  if (st && st.shots === 0 && st.level === 1 && !flying && !dead && !aiming && !keyAim) {
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.ink; ctx.font = '700 0.95px system-ui, sans-serif';
+    ctx.fillText('판을 끌어 겨누고, 떼면 쏜다', BP.W / 2, 14.2);
+    ctx.fillStyle = C.muted; ctx.font = '500 0.88px system-ui, sans-serif';
+    ctx.fillText('쏠 색은 아래 단추에서 고른다', BP.W / 2, 15.7);
   }
   // 터지는 구슬, 떨어지는 구슬
   for (const p of pops) {

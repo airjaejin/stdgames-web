@@ -86,6 +86,9 @@
   .lost { animation: lost .25s ease-in; transform-box: fill-box; transform-origin: center; }
   .status { display: flex; align-items: center; justify-content: space-between; font-size: 14px; height: 28px; margin: 4px 2px 5px; font-variant-numeric: tabular-nums; }
   .status > span:last-child { text-align: right; }
+  .status .over { color: var(--bad); font-weight: 700; }
+  /* 깃발 고르기가 켜져 있으면 판 둘레에 깃발 빛 점선 */
+  .board-area svg.flagging { outline: 2px dashed var(--flag); outline-offset: 2px; border-radius: 8px; }
   .tip { font-size: 13px; color: var(--muted); text-align: center; margin: 7px 0 0; word-break: keep-all; min-height: 20px; }
   .donecard { display: flex; align-items: center; gap: 8px; min-height: 44px; }
   .donecard[hidden] { display: none; }
@@ -551,9 +554,11 @@ const stars = () => lsGet('stars', {}) || {};
 function begin(d, meta, keep) {
   const N = d.b.w * d.b.w, sv = keep && lsGet('save:' + meta.id, null); closeHint(); look = null; cur = null; press = null; fresh = {};
   G = { b: d.b, d, meta, first: d.open, open: d.open.slice(), flag: new Array(N).fill(0), hit: new Array(N).fill(0), hearts: 3, hints: 0, done: 0, n: new Array(N).fill(0), undo: 0 };
-  if (sv && sv.o && sv.o.length === N) { G.open = [...sv.o].map(Number); G.flag = [...sv.f].map(Number); G.hit = [...sv.m].map(Number); G.hearts = sv.h; G.hints = sv.k; } else STDG.start();
   for (let a = 0; a < N; a++) if (!d.b.mine[a]) G.n[a] = MINE.value(d.b, a);
-  if (!sv) G.open.forEach((o, a) => { if (o) spread(a); }); lsSet('last', meta.id); drawCard(); sync(); draw(); tips();
+  G.open.forEach((o, a) => { if (o) spread(a); }); G.pre = G.open.reduce((a, b) => a + b, 0); /* 처음부터 열려 있는 칸 수: 진행 띠는 여기서 0 */
+  STDG.goal([1, 2, 3], { dir: 'high', unit: '개', key: meta.t === 'stage' ? 'S' + meta.id : meta.t === 'daily' ? 'D' : 'F' }); /* 맞수: 별 하나(끝까지 풀기) → 둘 → 셋(하트도 힌트도 그대로). 판마다 따로 센다 */
+  if (sv && sv.o && sv.o.length === N) { G.open = [...sv.o].map(Number); G.flag = [...sv.f].map(Number); G.hit = [...sv.m].map(Number); G.hearts = sv.h; G.hints = sv.k; fresh = {}; } else STDG.start();
+  lsSet('last', meta.id); drawCard(); sync(); draw(); tips();
 }
 const decodeStage = (ri, k) => MR.decode(MR_STAGE[ri][k]);
 function stage(ri, k, keep) { begin(decodeStage(ri, k), { t: 'stage', ri, k, id: ri + '-' + k }, keep !== false); }
@@ -632,7 +637,7 @@ function closeHint() { const had = H || !hintEl.hidden; hintEl.hidden = true; H 
 function next() { const m = G.meta; if (m.t !== 'stage') return m.t === 'daily' ? openBook() : free(); if (m.ri < 8) stage(m.ri + 1, m.k); else if (m.k < N6 - 1) stage(0, m.k + 1); else openBook(); }
 function nextLabel() { const m = G.meta; if (m.t === 'daily') return '판 고르기'; if (m.t === 'free') return '다른 판'; if (m.ri < 8) return '다음 규칙'; return m.k < N6 - 1 ? m.k + 2 + '단계로' : '판 고르기'; }
 function win() {
-  G.done = 1; const st = 1 + (G.hearts === 3 ? 1 : 0) + (G.hints === 0 ? 1 : 0); G.star = st; G.b.mine.forEach((m, c) => { if (m && !G.hit[c]) G.flag[c] = 1; }); save(); STDG.finish({ win: true, score: st, dir: 'high', unit: '개' });
+  G.done = 1; const st = 1 + (G.hearts === 3 ? 1 : 0) + (G.hints === 0 ? 1 : 0); G.star = st; G.b.mine.forEach((m, c) => { if (m && !G.hit[c]) G.flag[c] = 1; }); save(); STDG.finish({ win: true, score: st, dir: 'high', unit: '개', help: G.hints });
   const lines = []; if (G.meta.t === 'stage') { const s = stars(); s[G.meta.id] = Math.max(s[G.meta.id] || 0, st); lsSet('stars', s); }
   if (G.meta.t === 'daily' && !dayDone()) { const d = lsGet('daily', { date: '', streak: 0 }), y = new Date(Date.now() - 864e5), p = v => String(v).padStart(2, '0'), ys = y.getFullYear() + '-' + p(y.getMonth() + 1) + '-' + p(y.getDate()); lsSet('daily', { date: G.meta.day, streak: d.date === ys ? d.streak + 1 : 1 }); if (d.date === ys) lines.push(d.streak + 1 + '일째 이어 풀었다'); }
   lines.push(G.hearts === 3 ? '하트를 하나도 잃지 않았다' : '하트 ' + G.hearts + '개가 남았다'); lines.push(G.hints ? '힌트 ' + G.hints + '번' : '힌트 없이 풀었다');
@@ -640,7 +645,7 @@ function win() {
 }
 function starRow(n) { const c = document.querySelector('.overlay .card'); c.querySelectorAll('.srow0').forEach(x => x.remove()); if (n !== null) c.querySelector('h2').insertAdjacentHTML('beforebegin', `<div class="srow0">${starsHtml(n)}</div>`); }
 function lose(text) {
-  G.done = 2; save(); STDG.finish({ win: false }); sync(); doneUI(); const me = G; card(text, [['닫기', closeHint]]);
+  G.done = 2; save(); STDG.finish({ win: false }); sync(); doneUI(); const me = G; card(text, [['닫기', closeHint]]); setTimeout(() => { if (G === me) draw(); }, calm() ? 0 : 260); /* 흔들림이 끝나면 숨은 지뢰를 판에 남긴다 */
   setTimeout(() => { if (G !== me) return; STDG.overlay('하트를 다 잃었다', text, [{ label: '판 보기' }, { label: '다시 풀기', primary: true, onClick: again }]); starRow(null); }, calm() ? 300 : 1100);
 }
 function again() { const m = G.meta, d = G.d; lsDel('save:' + m.id); STDG.fx.back(); begin(d, m, false); }
@@ -657,8 +662,9 @@ function drawCard() {
 }
 function sync() {
   const m = G.meta, f = G.flag.reduce((a, b) => a + b, 0) + G.hit.reduce((a, b) => a + b, 0), all = stars(); $('hearts').innerHTML = heartsHtml(G.hearts, 3); $('hearts').setAttribute('aria-label', '하트 ' + G.hearts + '개');
-  $('where').textContent = m.t === 'daily' ? '오늘의 판' : m.t === 'free' ? '연습 판 · ' + G.b.w + '×' + G.b.w : m.k + 1 + '단계 · 규칙 ' + (m.ri + 1) + '/9'; $('left').textContent = '지뢰 ' + G.b.M + '개 · 깃발 ' + f;
-  const safeLeft = G.b.mine.filter((x, a) => !x && !G.open[a]).length; if (!G.done && safeLeft > 0 && safeLeft <= 3) $('where').textContent = '안전한 칸 ' + safeLeft + '개'; /* 거의 다 됐다 (칸 수와 지뢰 수로 누구나 셀 수 있는 값) */
+  $('where').textContent = m.t === 'daily' ? '오늘의 판' : m.t === 'free' ? '연습 판 · ' + G.b.w + '×' + G.b.w : m.k + 1 + '단계 · 규칙 ' + (m.ri + 1) + '/9'; { const lm = G.b.M - f, el = $('left'); el.textContent = lm >= 0 ? '남은 지뢰 ' + lm + '개' : '깃발이 ' + -lm + '개 많다'; el.classList.toggle('over', lm < 0); el.title = '지뢰 ' + G.b.M + '개, 깃발 ' + f + '개'; } /* 지뢰 수에서 깃발을 뺀 값. 깃발이 더 많으면 그렇다고 알린다 */
+  const safeLeft = G.b.mine.filter((x, a) => !x && !G.open[a]).length; { const all = G.b.mine.filter(x => !x).length - G.pre; STDG.progress(all > 0 ? 1 - safeLeft / all : 1); } /* 진행 띠: 열어야 할 칸 가운데 연 칸 */
+  bd.classList.toggle('flagging', tool === 'flag' && !G.done); $('againBtn').disabled = G.open.join('') === G.first.join('') && !G.flag.some(Boolean) && !G.hit.some(Boolean); if (!G.done && safeLeft > 0 && safeLeft <= 3) $('where').textContent = '안전한 칸 ' + safeLeft + '개'; /* 거의 다 됐다 (칸 수와 지뢰 수로 누구나 셀 수 있는 값) */
   $('starN').textContent = '★ ' + Object.values(all).reduce((a, b) => a + b, 0); $('dayBtn').textContent = dayDone() ? '오늘의 판 ✓' : '오늘의 판'; $('dayBtn').classList.toggle('on', m.t === 'daily');
   document.querySelectorAll('#tool button').forEach(b => { b.classList.toggle('on', b.dataset.k === tool); b.setAttribute('aria-pressed', b.dataset.k === tool); }); doneUI();
 }
