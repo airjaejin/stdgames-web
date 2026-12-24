@@ -33,12 +33,24 @@
   .tip, .who-table span { word-break: keep-all; overflow-wrap: anywhere; } .rule span { display: inline-block; } .tip { text-wrap: balance; }
   @media (max-width: 400px) { .rule { font-size: 13px; } } @media (max-width: 374px) { .rule span { display: inline; } }
   .overlay .btn { padding: 0 13px; }
-  .opts { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 0 0 8px; }
+  .opts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; margin: 0 0 8px; }
   .opts .seg button { padding: 6px 11px; font-size: 14px; }
+  .opts .seg button:disabled { opacity: .45; cursor: default; }
+  /* 누구와 둘지 고르기. 컴퓨터와 둘 때는 단계 고르기와 한 줄에 들게 '컴퓨터와' 폭만 쓴다 */
+  .opts select { height: 46px; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); font: inherit; font-size: 14px; padding: 0 22px 0 9px; cursor: pointer; -webkit-appearance: none; appearance: none;
+    background: linear-gradient(45deg, transparent 50%, var(--muted) 50%) calc(100% - 11px) 52% / 5px 5px no-repeat, linear-gradient(135deg, var(--muted) 50%, transparent 50%) calc(100% - 6px) 52% / 5px 5px no-repeat, var(--panel); }
+  .opts.cpu select { width: calc(4em + 33px); }
   .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; }
   .stepper button { border: 0; background: transparent; width: 44px; height: 44px; font-size: 20px; line-height: 1; cursor: pointer; }
   .stepper button:disabled { opacity: .3; cursor: default; }
   .stepper b { min-width: 58px; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .stepper[hidden], .controls .btn[hidden] { display: none; }
+  @media (max-width: 460px) { /* 폰: 고르기 셋이 한 줄에 들게 조금씩 줄인다 */
+    .opts { gap: 4px 6px; margin-left: -8px; margin-right: -8px; }
+    .opts .seg button { padding: 6px; font-size: 13px; }
+    .opts select { font-size: 13px; padding: 0 19px 0 7px; } .opts.cpu select { width: calc(4em + 30px); }
+    .stepper button { width: 40px; } .stepper b { min-width: 46px; font-size: 14px; }
+  }
 
   /* 판의 너비: 작은 화면에서도 아래 단추까지 한눈에 들어오게 높이를 보고 줄인다 */
   .play { --bs: min(100%, 520px, max(320px, calc(100vh - 336px))); width: var(--bs); margin: 0 auto; }
@@ -46,6 +58,7 @@
   .bar { display: flex; align-items: center; gap: 6px; height: 28px; font-size: 14px; padding: 0 2px; }
   .bar .who { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; white-space: nowrap; }
   .bar .who svg { width: 22px; height: 22px; }
+  .bar .who .now { font-style: normal; font-size: 13px; line-height: 18px; color: var(--accent-text); border: 1.5px solid currentColor; border-radius: 6px; padding: 0 5px; margin-left: 3px; } /* 둘이서 둘 때: 둘 차례인 쪽 */
   .bar b { font-variant-numeric: tabular-nums; font-size: 16px; }
   .bar .think { color: var(--accent-text); font-weight: 600; white-space: nowrap; }
   .bar .think i { animation: blink 1s infinite; font-style: normal; } .bar .think i:nth-child(2) { animation-delay: .2s; } .bar .think i:nth-child(3) { animation-delay: .4s; }
@@ -127,12 +140,13 @@
 </div>
 <div class="wrap">
   <p class="rule"><span>체스와 같지만, 왕 말고 어떤 말을 받을지는 판마다 다르다.</span> <span>상대 왕을 꼼짝 못 하게 하면 이긴다.</span></p>
-  <div class="opts">
+  <div class="opts cpu" id="opts">
+    <select id="vsSel" aria-label="누구와 둘까"><option value="cpu">컴퓨터와</option><option value="two">둘이서 · 한 기기</option><option value="mail">둘이서 · 링크로 한 수씩</option></select>
     <div class="seg" id="ruleSeg"><button data-v="new">새 규칙</button><button data-v="old">원래 규칙</button></div>
-    <div class="stepper"><button id="stDown" aria-label="단계 내리기">‹</button><b id="stNow">단계 1</b><button id="stUp" aria-label="단계 올리기">›</button></div>
+    <div class="stepper" id="stepper"><button id="stDown" aria-label="단계 내리기">‹</button><b id="stNow">단계 1</b><button id="stUp" aria-label="단계 올리기">›</button></div>
   </div>
   <div class="play">
-    <div class="bar"><span class="who"><svg class="pc b"><use href="#pc6"/></svg>상대</span><b id="ptB">0</b><span class="think" id="think" hidden>생각 중<i>.</i><i>.</i><i>.</i></span><span class="caps" id="capB"></span></div>
+    <div class="bar"><span class="who" id="whoT"><svg class="pc b"><use href="#pc6"/></svg>상대</span><b id="ptB">0</b><span class="think" id="think" hidden>생각 중<i>.</i><i>.</i><i>.</i></span><span class="caps" id="capB"></span></div>
     <div class="bd" id="bd" aria-label="체스판">
       <div class="grid" id="grid"></div>
       <div class="layer" id="layer"></div>
@@ -140,13 +154,14 @@
       <svg class="arrow" id="arrow" viewBox="0 0 8 8" style="display:none"></svg>
       <div class="promo" id="promo"><div class="box"><p>폰을 무엇으로 바꿀까?</p><div class="row" id="promoRow"></div></div></div>
     </div>
-    <div class="bar"><span class="who"><svg class="pc w"><use href="#pc6"/></svg>내 군대</span><b id="ptW">0</b><span class="caps" id="capW"></span></div>
+    <div class="bar"><span class="who" id="whoB"><svg class="pc w"><use href="#pc6"/></svg>내 군대</span><b id="ptW">0</b><span class="caps" id="capW"></span></div>
   </div>
   <p class="tip" id="tip" aria-live="polite"></p>
   <div class="controls">
     <button class="btn" id="undoBtn">되돌리기</button>
     <button class="btn" id="hintBtn">힌트</button>
     <button class="btn tog" id="helpBtn" aria-pressed="true">도움 켬</button>
+    <button class="btn" id="sendBtn" hidden>수 보내기</button>
   </div>
   <p class="rec" id="rec"></p>
   <details class="help">
@@ -161,6 +176,8 @@
       <li>같은 모양이 세 번 나오거나, 쉰 수 동안 잡은 말도 움직인 폰도 없거나, 둘 다 왕만 남으면 비긴다.</li>
       <li>새 규칙의 군대 점수는 폰 1, 나이트·비숍 3, 룩 5, 퀸 9로 센다. 1단계는 처음 하는 사람도 이기도록 일부러 내 군대를 크게 준다(49 대 25). 단계마다 차이가 줄어 9단계는 같고, 10단계는 상대가 더 세다.</li>
       <li>단계가 오르면 내 군대는 약해지고 컴퓨터는 더 깊이 읽는다. 이기면 다음 단계로 가고, 져도 내려가지 않는다. 원래 규칙은 군대가 똑같고 컴퓨터 실력만 달라진다.</li>
+      <li><b>둘이서 · 한 기기</b>는 한 기기를 번갈아 잡고 둔다. 흰 쪽이 먼저 둔다. 둘이서 둘 때는 새 규칙에서도 두 군대의 점수가 같다(39 대 39).</li>
+      <li><b>둘이서 · 링크로 한 수씩</b>은 멀리 있는 친구와 두는 방식이다. 내가 두면 판이 담긴 링크가 만들어진다. 그 링크를 친구에게 보내고, 친구가 두고 보낸 답 링크를 누르면 판이 이어진다. 판을 만든 사람이 흰 말로 먼저 둔다.</li>
     </ul>
   </details>
 </div>
@@ -761,6 +778,34 @@ var Chess = (function () {
   }
   function standard() { return boardOf(STANDARD, STANDARD); }
 
+  /* ---------- 링크에 담기 (둘이서 한 수씩) ----------
+   * 처음 배치: 왕을 뺀 열다섯 칸의 말을 5진수로 보고 한 군대를 36진수 일곱 글자로 적는다 (흰 군대, 검은 군대 차례로 열네 글자).
+   * 군대를 뽑는 식이 바뀌어도 예전 링크의 판은 그대로 열린다.
+   * 한 수: 나온 칸과 갈 칸, 폰이 바뀌면 바뀔 말 (e2e4, e7e8q). 길목잡기는 칸만으로 알 수 있다. */
+  var EVEN = 9, ARMIES = 30517578125; // 둘이서 둘 때는 두 군대의 점수가 같은 단계로 뽑는다. 5의 15제곱
+  function pack(pos) {
+    var out = '';
+    for (var c = 0; c < 2; c++) {
+      for (var i = 0, v = 0; i < 16; i++) if (i !== 4) v = v * 5 + (pos.b[c ? (7 - (i >> 3)) * 16 + (i & 7) : (i >> 3) * 16 + (i & 7)] & 7) - 1;
+      out += ('000000' + v.toString(36)).slice(-7);
+    }
+    return out;
+  }
+  function unpack(str) {
+    if (!/^[0-9a-z]{14}$/.test(str)) return null;
+    var army = [];
+    for (var c = 0; c < 2; c++) {
+      var v = parseInt(str.slice(c * 7, c * 7 + 7), 36), a = new Int8Array(16); if (v >= ARMIES) return null;
+      for (var i = 15; i >= 0; i--) if (i === 4) a[i] = K; else { a[i] = v % 5 + 1; v = Math.floor(v / 5); }
+      army.push(a);
+    }
+    return boardOf(army[0], army[1]);
+  }
+  function sqName(s) { return 'abcdefgh'.charAt(s & 7) + (1 + (s >> 4)); }
+  function tok(m) { return sqName(mFrom(m)) + sqName(mTo(m)) + (mPromo(m) ? LETTER.charAt(mPromo(m)) : ''); }
+  // 글자로 적힌 수를 지금 판에서 둘 수 있는 수 가운데서 찾는다. 없으면 0
+  function fromTok(e, t) { var L = e.legal(); for (var i = 0; i < L.length; i++) if (tok(L[i]) === t) return L[i]; return 0; }
+
   /* ---------- 사람에게 보여 줄 것 ---------- */
   var NAME = ['', '폰', '나이트', '비숍', '룩', '퀸', '왕'];
   function bat(w) { return (w.charCodeAt(w.length - 1) - 0xAC00) % 28 !== 0; }
@@ -839,7 +884,8 @@ var Chess = (function () {
     NAME: NAME, threats: threats, danger: danger, calm: calm, explain: explain,
     STAGES: STAGES, LEVELS: LEVELS, deal: deal, standard: standard, drawArmy: drawArmy, placeArmy: placeArmy, boardOf: boardOf,
     P: P, N: N, B: B, R: R, Q: Q, K: K, BL: BL, POINT: POINT, MATE: MATE, WINS: WINS, Engine: Engine,
-    from: mFrom, to: mTo, promo: mPromo, isEp: mEp
+    from: mFrom, to: mTo, promo: mPromo, isEp: mEp,
+    EVEN: EVEN, pack: pack, unpack: unpack, tok: tok, fromTok: fromTok, sqName: sqName
   };
 })();
 if (typeof module !== 'undefined') module.exports = Chess;
@@ -863,19 +909,37 @@ if (typeof module !== 'undefined') module.exports = Chess;
 
   var opt = lsGet('opt', null) || {}; opt.rule = opt.rule === 'old' ? 'old' : 'new'; opt.help = opt.help !== false;
   opt.stage = opt.stage || {}; ['new', 'old'].forEach(function (r) { var s = opt.stage[r] | 0; opt.stage[r] = s >= 1 && s <= 10 ? s : 1; });
+  // 누구와 두는가 (opt.vs): cpu 컴퓨터와, two 한 기기에서 둘이, mail 링크로 한 수씩. M 은 한 수씩 두는 판 (STDG.mail).
+  // 한 수씩 방식과 그 판의 규칙은 고르기에 저장하지 않는다 (keepVs, keepRule 이 저장되는 값)
+  var M = STDG.mail.load(), keepVs = opt.vs === 'two' ? 'two' : 'cpu', keepRule = opt.rule;
+  opt.vs = M || STDG.vsMode() === 'mail' ? 'mail' : STDG.vsMode() === 'two' ? 'two' : keepVs;
+  function saveOpt() { lsSet('opt', { rule: keepRule, help: opt.help, stage: opt.stage, vs: keepVs }); }
+  function slot() { return opt.vs === 'two' ? 'game2' : 'game'; } // 두던 판을 적어 두는 자리: 컴퓨터와 둔 판, 둘이서 둔 판을 따로 둔다
   // U는 화면이 쓰는 판, A는 컴퓨터가 생각하는 판. 생각하는 동안에도 화면이 제 판을 볼 수 있게 나눈다.
   var U = C.Engine(8), A = C.Engine(17);
   var start = null, hist = [], seq = [], last = null, st = { over: false }, lost = { w: [], b: [] };
   var sel = -1, moves = [], foe = -1, hint = null, busy = false, hinting = false, gen = 0, undos = 0, hints = 0, counted = false, warn = { at: [], mate: 0 };
+  // 이 기기가 맡은 쪽: 0 흰, 8 검은. 한 기기에서 둘이 두거나 구경하는 판이면 -1
+  function home() { return opt.vs === 'cpu' ? 0 : opt.vs === 'mail' && M && M.me ? (M.me === 2 ? 8 : 0) : -1; }
+  function myTurn() { return opt.vs === 'two' || U.turn() === home(); }
+  function canPlay() { return !st.over && !busy && myTurn(); }  // 지금 사람이 둘 수 있는가
+  function turnNo() { return U.turn() ? 2 : 1; }                  // 다음에 둘 쪽: 1 흰 (먼저 둔다, 한 수씩 판을 만든 기기), 2 검은
+  function side(c) { return c ? '검은 쪽' : '흰 쪽'; }
+  function who(c) { var h = home(); return h < 0 ? side(c) : c === h ? '내 군대' : opt.vs === 'mail' ? '친구' : '상대'; }
+  function toks() { return seq.map(C.tok); }
 
   /* ---------- 판 그리기 ---------- */
-  var SQ = {}, MK = {}, pcs = {}, layer = $('layer');
+  var SQ = {}, MK = {}, pcs = {}, layer = $('layer'), flip = false; // flip: 검은 쪽이 아래 (한 수씩 판에서 내가 검은 말일 때)
   for (var r = 7; r >= 0; r--) for (var f = 0; f < 8; f++) {
     var a = document.createElement('div'), b = document.createElement('div'), s = r * 16 + f;
     a.className = 'sq ' + ((r + f) & 1 ? 'l' : 'd'); b.className = 'mk'; $('grid').appendChild(a); $('marks').appendChild(b); SQ[s] = a; MK[s] = b;
   }
+  function col(s) { return flip ? 7 - (s & 7) : s & 7; }           // 화면에서의 자리: 왼쪽 위가 0, 0
+  function row(s) { return flip ? s >> 4 : 7 - (s >> 4); }
+  function sqOf(r, c) { return flip ? r * 16 + 7 - c : (7 - r) * 16 + c; }
+  function orient() { for (var k in SQ) SQ[k].style.gridArea = MK[k].style.gridArea = (row(+k) + 1) + ' / ' + (col(+k) + 1); }
   function art(pc) { return '<svg class="pc ' + (pc & 8 ? 'b' : 'w') + '"><use href="#pc' + (pc & 7) + '"/></svg>'; }
-  function place(el, s) { el.style.transform = 'translate(' + (s & 7) * 100 + '%,' + (7 - (s >> 4)) * 100 + '%)'; }
+  function place(el, s) { el.style.transform = 'translate(' + col(s) * 100 + '%,' + row(s) * 100 + '%)'; }
   function addPiece(pc, s) { var el = document.createElement('div'); el.className = 'pz'; el.innerHTML = art(pc); place(el, s); layer.appendChild(el); pcs[s] = el; }
   function drawAll() { layer.textContent = ''; pcs = {}; for (var s = 0; s < 120; s++) if (!(s & 0x88) && U.at(s)) addPiece(U.at(s), s); }
   // 한 수를 움직여 보인다
@@ -892,7 +956,7 @@ if (typeof module !== 'undefined') module.exports = Chess;
     for (k in SQ) { SQ[k].className = SQ[k].className.slice(0, 4); MK[k].className = 'mk'; }
     if (last) { SQ[last[0]].classList.add('last'); SQ[last[1]].classList.add('last'); }
     if (U.inCheck()) SQ[U.kingAt(U.turn() >> 3)].classList.add('chk');
-    if (opt.help && !st.over && U.turn() === 0 && !busy) warn.at.forEach(function (s) { MK[s].classList.add('thr'); });
+    if (opt.help && canPlay()) warn.at.forEach(function (s) { MK[s].classList.add('thr'); });
     if (sel >= 0) {
       SQ[sel].classList.add('sel');
       for (i = 0; i < moves.length; i++) {
@@ -904,69 +968,113 @@ if (typeof module !== 'undefined') module.exports = Chess;
     var ar = $('arrow');
     if (hint) {
       SQ[hint.to].classList.add('ht'); hint.at.forEach(function (s) { if (s !== hint.to && s !== hint.from) SQ[s].classList.add('why'); });
-      var x1 = (hint.from & 7) + .5, y1 = 7.5 - (hint.from >> 4), x2 = (hint.to & 7) + .5, y2 = 7.5 - (hint.to >> 4), d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+      var x1 = col(hint.from) + .5, y1 = row(hint.from) + .5, x2 = col(hint.to) + .5, y2 = row(hint.to) + .5, d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d;
       var hx = x2 - ux * .12, hy = y2 - uy * .12, bx = hx - ux * .36, by = hy - uy * .36;
       ar.innerHTML = '<line x1="' + (x1 + ux * .3) + '" y1="' + (y1 + uy * .3) + '" x2="' + bx + '" y2="' + by + '"/><path d="M' + hx + ' ' + hy + 'L' + (bx - uy * .24) + ' ' + (by + ux * .24) + 'L' + (bx + uy * .24) + ' ' + (by - ux * .24) + 'z"/>';
     }
     ar.style.display = hint ? '' : 'none';
     return risky;
   }
-  // 상대 말이 지금 갈 수 있는 칸 (상대 차례라고 치고)
+  // 상대 말이 지금 갈 수 있는 칸 (상대 차례라고 치고). 내가 둘 수 없을 때(친구 차례, 구경)는 둘 차례인 쪽의 말도 이렇게 본다
   function foeMoves(s) {
-    var out = []; if (U.inCheck()) return out;
-    U.nullMake(); U.legal().forEach(function (m) { if (C.from(m) === s) out.push(C.to(m)); }); U.nullUnmake(); return out;
+    var out = [], now = (U.at(s) & 8) === U.turn(); if (!now && U.inCheck()) return out;
+    if (!now) U.nullMake(); U.legal().forEach(function (m) { if (C.from(m) === s) out.push(C.to(m)); }); if (!now) U.nullUnmake(); return out;
   }
 
   function tip(html) { $('tip').innerHTML = html; }
   function ui() {
-    var risky = paint(), mine = U.turn() === 0;
-    $('ptB').textContent = U.points(8); $('ptW').textContent = U.points(0);
-    caps($('capB'), lost.w); caps($('capW'), lost.b);
+    var risky = paint(), mine = myTurn(), two = opt.vs === 'two', mail = opt.vs === 'mail', h = home(), top = flip ? 0 : 8, bot = top ^ 8;
+    // 위 줄은 판 위쪽 군대, 아래 줄은 아래쪽 군대. 둘이서 둘 때는 둘 차례인 쪽에 '차례'를 붙인다
+    var now = (two || mail) && !st.over ? '<i class="now">차례</i>' : '';
+    $('whoT').innerHTML = art(6 | top) + who(top) + (U.turn() === top ? now : ''); $('whoB').innerHTML = art(6 | bot) + who(bot) + (U.turn() === bot ? now : '');
+    $('ptB').textContent = U.points(top); $('ptW').textContent = U.points(bot);
+    caps($('capB'), top ? lost.w : lost.b); caps($('capW'), top ? lost.b : lost.w);
     $('think').hidden = !busy;
+    $('vsSel').value = opt.vs; $('opts').className = 'opts ' + opt.vs; $('stepper').hidden = opt.vs !== 'cpu';
     $('stNow').textContent = '단계 ' + opt.stage[opt.rule]; $('stDown').disabled = opt.stage[opt.rule] <= 1; $('stUp').disabled = opt.stage[opt.rule] >= 10;
-    Array.prototype.forEach.call($('ruleSeg').children, function (b) { b.classList.toggle('on', b.dataset.v === opt.rule); });
-    $('undoBtn').disabled = !hist.length; $('hintBtn').disabled = st.over || busy || hinting;
+    var lock = mail && !!M && (seq.length > 0 || M.me !== 1); // 한 수씩: 규칙은 판을 만든 사람이 첫 수를 두기 전에만 바꾼다
+    Array.prototype.forEach.call($('ruleSeg').children, function (b) { b.classList.toggle('on', b.dataset.v === opt.rule); b.disabled = lock && b.dataset.v !== opt.rule; });
+    $('undoBtn').disabled = !hist.length || (mail && (st.over || h < 0 || mine)); // 한 수씩: 방금 둔 내 수만 바꿀 수 있다 (친구가 답하기 전까지)
+    $('hintBtn').disabled = st.over || busy || hinting; $('hintBtn').hidden = mail; // 친구와 둘 때는 힌트를 쓰지 않는다
     $('hintBtn').textContent = hinting ? '찾는 중' : '힌트';
     $('helpBtn').textContent = opt.help ? '도움 켬' : '도움 끔'; $('helpBtn').setAttribute('aria-pressed', opt.help);
+    $('sendBtn').hidden = !(mail && h >= 0 && seq.length && (st.over || !mine)); $('sendBtn').textContent = st.over ? '결과 보내기' : '수 보내기';
     var rc = lsGet('rec', {}), x = rc[opt.rule] || { w: 0, l: 0, d: 0, top: 0 };
-    $('rec').textContent = (opt.rule === 'new' ? '새 규칙' : '원래 규칙') + ' 기록: ' + x.w + '승 ' + x.l + '패' + (x.d ? ' ' + x.d + '무' : '') + (x.top ? ' · 이긴 가장 높은 단계 ' + x.top : '');
+    $('rec').textContent = opt.vs !== 'cpu' ? '' : (opt.rule === 'new' ? '새 규칙' : '원래 규칙') + ' 기록: ' + x.w + '승 ' + x.l + '패' + (x.d ? ' ' + x.d + '무' : '') + (x.top ? ' · 이긴 가장 높은 단계 ' + x.top : '');
+    var say = two ? side(U.turn()) + ' 차례. ' : '내 차례. ';
     if (st.over) tip('<b>' + endTitle() + '</b><br><span class="sub">' + endWhy() + '</span>');
     else if (hint) tip('<span class="good">힌트</span> ' + C.NAME[U.at(hint.from) & 7] + (U.at(hint.from) & 7 ? ': ' : '') + hint.text);
     else if (sel >= 0) {
       var t = U.at(sel) & 7;
       tip('<b>' + C.NAME[t] + '</b>' + (t < 6 ? ' <span class="sub">' + C.POINT[t] + '점</span> ' : ' ') + HOW[t] +
         (!moves.length ? '<br><span class="sub">지금은 갈 수 있는 칸이 없다.</span>' : risky ? '<br><span class="sub"><span class="ring"></span> 여기로 가면 잡힐 수 있다.</span>' : ''));
-    } else if (foe >= 0) { t = U.at(foe) & 7; tip('<b>상대 ' + C.NAME[t] + '</b>' + (t < 6 ? ' <span class="sub">' + C.POINT[t] + '점</span> ' : ' ') + HOW[t] + (foeMoves(foe).length ? '<br><span class="sub"><span class="dia"></span> 이 말이 갈 수 있는 칸</span>' : '')); }
-    else if (!mine) tip('<span class="sub">상대가 둘 차례다.</span>');
-    else if (U.inCheck()) tip('<span class="hot">장군!</span> 왕이 공격받고 있다. 피하거나, 막거나, 공격한 말을 잡는다.');
-    else if (opt.help && warn.mate) tip('<span class="hot">조심!</span> 그냥 두면 상대가 다음 수에 왕을 잡는다.');
-    else if (opt.help && warn.at.length) tip('내 차례. <span class="bang">!</span> 붙은 말은 지금 잡힐 수 있다.');
-    else if (!seq.length) tip('흰 말이 내 군대다. 말을 누르면 갈 수 있는 칸이 보인다.' + (opt.rule === 'new' ? '<br><span class="sub">군대 점수 ' + U.points(0) + ' 대 ' + U.points(8) + '</span>' : ''));
-    else tip('<span class="sub">내 차례. 움직일 말을 누른다.</span>');
+    } else if (foe >= 0) {
+      t = U.at(foe) & 7; var own = h < 0 ? (U.at(foe) & 8 ? '검은 ' : '흰 ') : (U.at(foe) & 8) === h ? '내 ' : '상대 ';
+      tip('<b>' + own + C.NAME[t] + '</b>' + (t < 6 ? ' <span class="sub">' + C.POINT[t] + '점</span> ' : ' ') + HOW[t] + (foeMoves(foe).length ? '<br><span class="sub"><span class="dia"></span> 이 말이 갈 수 있는 칸</span>' : ''));
+    }
+    else if (!mine) tip('<span class="sub">' + (!mail ? '상대가 둘 차례다.' : h < 0 ? '구경하는 판이다. ' + side(U.turn()) + '이 둘 차례다.' : '친구가 둘 차례다. 답 링크를 기다린다.') + '</span>');
+    else if (U.inCheck()) tip((two ? say : '') + '<span class="hot">장군!</span> 왕이 공격받고 있다. 피하거나, 막거나, 공격한 말을 잡는다.');
+    else if (opt.help && warn.mate) tip((two ? say : '') + '<span class="hot">조심!</span> 그냥 두면 상대가 다음 수에 왕을 잡는다.');
+    else if (opt.help && warn.at.length) tip(say + '<span class="bang">!</span> 붙은 말은 지금 잡힐 수 있다.');
+    else if (two ? !seq.length : seq.length < 2) // 첫 수: 어느 말이 내 군대인지 알려 준다
+      tip((two ? '흰 쪽이 먼저 둔다.' : (h ? '검은' : '흰') + ' 말이 내 군대다.') + (mail ? ' 수를 두면 친구에게 보낼 링크가 만들어진다.' : ' 말을 누르면 갈 수 있는 칸이 보인다.') + (opt.rule === 'new' ? '<br><span class="sub">군대 점수 ' + U.points(h > 0 ? 8 : 0) + ' 대 ' + U.points(h > 0 ? 0 : 8) + '</span>' : ''));
+    else tip('<span class="sub">' + say + '움직일 말을 누른다.</span>');
   }
 
   /* ---------- 흐름 ---------- */
-  function save() { lsSet('game', { v: 1, rule: opt.rule, stage: opt.stage[opt.rule], b: Array.from(start.b), seq: seq, undos: undos, hints: hints, counted: counted }); }
+  function save() { if (opt.vs !== 'mail') lsSet(slot(), { v: 1, rule: opt.rule, stage: opt.stage[opt.rule], b: Array.from(start.b), seq: seq, undos: undos, hints: hints, counted: counted }); } // 한 수씩 판은 주소와 STDG.mail 이 기억한다
   function begin(pos, keep) {
     gen++; busy = hinting = false; start = pos; hist = []; seq = []; last = null; sel = foe = -1; moves = []; hint = null; lost = { w: [], b: [] }; undos = hints = 0; counted = false;
+    var f = opt.vs === 'mail' && !!M && M.me === 2; if (f !== flip) { flip = f; orient(); } // 한 수씩 판에서 내가 검은 말이면 검은 쪽이 아래로 온다
     U.load({ b: Int8Array.from(pos.b), side: 0, ep: -1, half: 0, L: [], H: [] }); A.wipe(); st = U.status(); closePromo();
     if (!keep) { STDG.start(); STDG.hideOverlay(); save(); }
     drawAll(); look(); ui();
   }
-  function newGame() { begin(opt.rule === 'old' ? C.standard() : C.deal(opt.stage.new, Math.random, U)); }
-  function look() { warn = st.over || U.turn() !== 0 ? { at: [], mate: 0 } : C.threats(U); }
+  // 새 군대. 둘이서 둘 때는 두 군대의 점수가 같게 뽑는다
+  function fresh() { return opt.rule === 'old' ? C.standard() : C.deal(opt.vs === 'cpu' ? opt.stage.new : C.EVEN, Math.random, U); }
+  function newGame() { if (opt.vs === 'mail') { M = null; mailGame(); } else begin(fresh()); }
+  /* 링크로 한 수씩: 주소에 담겨 온 판(M)이 있으면 처음 배치와 둔 수를 그대로 다시 놓는다. 없으면 새 판을 만든다 (만든 기기가 흰 말).
+   * 고르기 글(opts)은 규칙 한 글자(n 새 규칙, o 원래 규칙)와 처음 배치다. 두 기기의 판은 이것과 둔 수만으로 똑같이 만들어진다. */
+  function mailGame() {
+    var o = M ? String(M.opts) : '', pos = !M ? null : o.charAt(0) === 'o' ? C.standard() : o.charAt(0) === 'n' ? C.unpack(o.slice(1)) : null, bad = false;
+    if (M && !pos) { // 주소의 판을 읽을 수 없다: 한 수씩 두기를 그만두고 하던 방식으로 돌아간다
+      STDG.mail.leave(); M = null; opt.vs = keepVs; opt.rule = keepRule; if (!resume()) newGame();
+      STDG.toast('링크가 깨져서 판을 열 수 없다.'); return;
+    }
+    if (M) opt.rule = o.charAt(0) === 'o' ? 'old' : 'new';
+    else { pos = fresh(); M = STDG.mail.create(opt.rule === 'old' ? 'o' : 'n' + C.pack(pos)); }
+    begin(pos, true); STDG.hideOverlay();
+    M.moves.forEach(function (t) { var m = bad || st.over ? 0 : C.fromTok(U, t); if (m) play(m, true); else bad = true; }); // 링크에 담겨 온 수를 차례대로 둔다
+    if (M.isNew) STDG.start();
+    drawAll(); look(); ui();
+    if (bad) STDG.toast('링크의 수가 맞지 않는다. 맞는 데까지만 놓았다.');
+    else if (!st.over && M.fresh && seq.length && myTurn()) STDG.toast('친구의 수가 왔다. 내 차례다.');
+    if (st.over) finish();
+  }
+  function look() { warn = st.over || !myTurn() ? { at: [], mate: 0 } : C.threats(U); }
   function ask(go) {
     if (seq.length < 8 || st.over) { go(); return; }
-    STDG.overlay('새 판을 시작할까?', '두던 판은 사라진다.', [{ label: '계속 두기' }, { label: '새 판', primary: true, onClick: go }]);
+    STDG.overlay('새 판을 시작할까?', opt.vs === 'mail' ? '두던 판은 주고받은 링크를 누르면 다시 열린다.' : '두던 판은 사라진다.', [{ label: '계속 두기' }, { label: '새 판', primary: true, onClick: go }]);
+  }
+  // 보내기 창과 보내는 글에 붙는 한 줄: 어느 쪽의 몇 번째 수인가, 무슨 말이 어디서 어디로 갔는가
+  function moveText(m, by, pc, dead) {
+    var t = C.tok(m), pr = C.promo(m);
+    return side(by) + ' ' + Math.ceil(seq.length / 2) + '번째 수: ' + C.NAME[pc & 7] + ' ' + t.slice(0, 2) + '→' + t.slice(2, 4) +
+      (dead ? ', ' + C.NAME[dead & 7] + ((dead & 7) === C.N ? '를' : '을') + ' 잡았다' : '') + (pr ? ', ' + C.NAME[pr] + (pr === C.N ? '로' : '으로') + ' 바뀌었다' : '') +
+      (st.over ? ' · ' + (st.winner === 3 ? '비겼다' : side(st.winner === 1 ? 0 : 8) + '이 이겼다') : U.inCheck() ? ' · 장군' : '');
   }
   function play(m, quiet) {
-    var by = U.turn(), f = C.from(m), t = C.to(m), cs = C.isEp(m) ? (by ? t + 16 : t - 16) : t, dead = U.at(cs);
+    var by = U.turn(), f = C.from(m), t = C.to(m), cs = C.isEp(m) ? (by ? t + 16 : t - 16) : t, dead = U.at(cs), pc = U.at(f);
     hist.push({ snap: U.snapshot(), last: last, lw: lost.w.slice(), lb: lost.b.slice() });
     if (dead) lost[dead & 8 ? 'b' : 'w'].push(dead);
     U.make(m); seq.push(m); last = [f, t]; sel = foe = -1; moves = []; hint = null; st = U.status();
     if (quiet) return;
     slide(m, by); look(); save();
-    if (st.over) { finish(); ui(); } else if (U.turn() === 8) think(); else ui();
+    if (opt.vs === 'mail') { // 둔 수를 적는다. 차례가 친구에게 넘어갔으니 '수 보내기' 창이 뜬다 (끝난 판은 결과 창에서 보낸다)
+      STDG.mail.sent(toks(), { turn: turnNo(), over: st.over, quiet: st.over, text: moveText(m, by, pc, dead), undo: undo });
+      M = STDG.mail.now();
+    }
+    if (st.over) { finish(); ui(); } else if (opt.vs === 'cpu' && U.turn() === 8) think(); else ui();
   }
   var chan = typeof MessageChannel !== 'undefined' ? new MessageChannel() : null, jobs = [];
   if (chan) chan.port1.onmessage = function () { var j = jobs.shift(); if (j) j(); };
@@ -983,7 +1091,7 @@ if (typeof module !== 'undefined') module.exports = Chess;
     });
   }
   function askHint() {
-    if (st.over || busy || hinting || U.turn() !== 0) return;
+    if (opt.vs === 'mail' || !canPlay() || hinting) return;
     hinting = true; hints++; sel = foe = -1; moves = []; hint = null; ui();
     function tell(r) { hinting = false; var x = C.explain(U, r.move, r.score); hint = { from: C.from(r.move), to: C.to(r.move), text: x.text, at: x.at }; save(); ui(); }
     run({ time: 340, full: true }, function (r) {
@@ -994,19 +1102,34 @@ if (typeof module !== 'undefined') module.exports = Chess;
     });
   }
   function undo() {
-    if (!hist.length) return;
+    var mail = opt.vs === 'mail';
+    if (!hist.length || (mail && (st.over || home() < 0 || myTurn()))) return; // 한 수씩: 방금 둔 내 수만 바꾼다 (친구 차례일 때만)
     gen++; busy = hinting = false; var h;
-    do { h = hist.pop(); seq.pop(); } while (h.snap.side !== 0 && hist.length);
+    do { h = hist.pop(); seq.pop(); } while (opt.vs === 'cpu' && h.snap.side !== 0 && hist.length); // 컴퓨터와 둘 때는 내 차례였던 때까지, 둘이서 둘 때는 한 수만
     U.load(h.snap); last = h.last; lost = { w: h.lw, b: h.lb }; st = U.status(); sel = foe = -1; moves = []; hint = null; undos++;
-    closePromo(); STDG.hideOverlay(); drawAll(); look(); save(); ui();
+    closePromo(); STDG.hideOverlay(); drawAll(); look(); save();
+    if (mail) { STDG.mail.sent(toks(), { turn: turnNo(), quiet: true }); M = STDG.mail.now(); }
+    ui();
   }
-  function endTitle() { return st.winner === 1 ? '이겼다' : st.winner === 2 ? '졌다' : '비겼다'; }
+  // 이긴 쪽과 까닭. 내 쪽이 있으면(컴퓨터와, 한 수씩) 내 쪽에서 본 말로, 없으면(한 기기에서 둘이, 구경) 흰 쪽·검은 쪽으로 적는다
+  function endTitle() { var h = home(); return st.winner === 3 ? '비겼다' : h < 0 ? side(st.winner === 1 ? 0 : 8) + '이 이겼다' : (st.winner === 1) === (h === 0) ? '이겼다' : '졌다'; }
   function endWhy() {
-    if (st.why === 'mate') return st.winner === 1 ? '상대 왕이 꼼짝 못 한다.' : '내 왕이 빠져나갈 곳이 없다.';
-    if (st.why === 'stuck') return st.winner === 1 ? '상대가 움직일 수 있는 말이 없다.' : '내가 움직일 수 있는 말이 없다.';
+    var h = home(), won = (st.winner === 1) === (h === 0), loser = st.winner === 1 ? 8 : 0;
+    if (st.why === 'mate') return h < 0 ? (loser ? '검은' : '흰') + ' 왕이 꼼짝 못 한다.' : won ? '상대 왕이 꼼짝 못 한다.' : '내 왕이 빠져나갈 곳이 없다.';
+    if (st.why === 'stuck') return h < 0 ? side(loser) + '이 움직일 수 있는 말이 없다.' : won ? '상대가 움직일 수 있는 말이 없다.' : '내가 움직일 수 있는 말이 없다.';
     return st.why === 'bare' ? '둘 다 왕만 남았다.' : st.why === 'repeat' ? '같은 모양이 세 번 나왔다.' : '쉰 수 동안 잡은 말도, 움직인 폰도 없었다.';
   }
+  // 둘이서 둔 판의 끝. 한 수씩 판은 이 기기에서 한 번만 센다 (링크를 다시 열어도)
+  function finishVs() {
+    var mail = opt.vs === 'mail', h = home(), win = h >= 0 && st.winner !== 3 && (st.winner === 1) === (h === 0), btn = [{ label: '판 보기' }];
+    if (mail) { if (STDG.mail.done()) STDG.finish({ win: win }); }
+    else { if (!counted) { counted = true; STDG.finish({ win: false }); } lsDel(slot()); }
+    if (mail) { if (h >= 0) btn.push({ label: '결과 보내기', onClick: function () { STDG.mail.open(); } }); btn.push({ label: '새 판 두기', primary: true, onClick: newGame }); }
+    else { if (opt.rule === 'new') btn.push({ label: '같은 군대', onClick: function () { begin(start); } }); btn.push({ label: opt.rule === 'old' ? '다시' : '새 군대', primary: true, onClick: newGame }); }
+    var g = gen; setTimeout(function () { if (g === gen) STDG.overlay(endTitle(), endWhy() + '\n' + Math.ceil(seq.length / 2) + '수', btn); }, 450);
+  }
   function finish() {
+    if (opt.vs !== 'cpu') { finishVs(); return; }
     var win = st.winner === 1, stage = opt.stage[opt.rule], top = false;
     if (!counted) { // 되돌려 다시 끝내도 한 판은 한 번만 센다
       counted = true; STDG.finish({ win: win, score: stage, dir: 'high', unit: '단계' });
@@ -1023,10 +1146,19 @@ if (typeof module !== 'undefined') module.exports = Chess;
     if (!win && opt.rule === 'old') btn.splice(1, 1);
     var g = gen; setTimeout(function () { if (g === gen) STDG.overlay(endTitle(), endWhy() + '\n' + line + (top && stage > 1 ? '\n가장 높이 이긴 단계다.' : ''), btn); }, 450);
   }
-  function setStage(n) { opt.stage[opt.rule] = n; lsSet('opt', opt); newGame(); }
+  function setStage(n) { opt.stage[opt.rule] = n; saveOpt(); newGame(); }
+  // 누구와 둘지 바꾼다. 두던 판은 방식마다 따로 남아서(한 수씩 판은 링크에) 돌아오면 이어진다
+  function setVs(v) {
+    if (v === opt.vs) return;
+    if (opt.vs === 'mail') { STDG.mail.leave(); M = null; opt.rule = keepRule; }
+    opt.vs = v; STDG.hideOverlay();
+    try { var u = new URL(location.href); if (u.searchParams.has('vs')) { u.searchParams.delete('vs'); history.replaceState(null, '', u.toString()); } } catch (e) { /* 주소를 못 바꾸는 브라우저 */ } // 첫 화면에서 골라 온 방식은 주소에서 지운다 (다시 열면 여기서 고른 방식으로)
+    if (v === 'mail') newGame(); else { keepVs = v; saveOpt(); if (!resume()) newGame(); }
+  }
 
   /* ---------- 손대기 ---------- */
-  function sqAt(e) { var q = $('bd').getBoundingClientRect(), f = Math.floor((e.clientX - q.left) / q.width * 8), r = 7 - Math.floor((e.clientY - q.top) / q.height * 8); return f < 0 || f > 7 || r < 0 || r > 7 ? -1 : r * 16 + f; }
+  function sqAt(e) { var q = $('bd').getBoundingClientRect(), c = Math.floor((e.clientX - q.left) / q.width * 8), r = Math.floor((e.clientY - q.top) / q.height * 8); return c < 0 || c > 7 || r < 0 || r > 7 ? -1 : sqOf(r, c); }
+  function movable(p) { return myTurn() && (p & 8) === U.turn(); } // 지금 사람이 들 수 있는 말: 둘 차례인 쪽의 말이고, 그쪽을 이 기기가 둔다
   function pickUp(s) { sel = s; foe = -1; hint = null; moves = U.legal().filter(function (m) { return C.from(m) === s; }).map(function (m) { return { m: m, risk: opt.help && C.danger(U, m) }; }); }
   function tryTo(s) {
     var L = moves.filter(function (x) { return C.to(x.m) === s; }); if (!L.length) return false;
@@ -1036,12 +1168,12 @@ if (typeof module !== 'undefined') module.exports = Chess;
   STDG.kbGrid($('bd'), { rows: function () { return 8; }, cols: function () { return 8; },
     rect: function (r, c) { var w = $('bd').clientWidth / 8, h = $('bd').clientHeight / 8; return { x: c * w, y: r * h, w: w, h: h }; },
     act: function (r, c) {
-      if ($('promo').classList.contains('show') || st.over || busy) return; var s = (7 - r) * 16 + c;
+      if ($('promo').classList.contains('show') || st.over || busy) return; var s = sqOf(r, c);
       if (sel >= 0 && s !== sel && tryTo(s)) return;
       var p = U.at(s);
-      if (p && !(p & 8)) { if (sel === s) { sel = -1; moves = []; } else pickUp(s); ui(); }
+      if (p && movable(p)) { if (sel === s) { sel = -1; moves = []; } else pickUp(s); ui(); }
       else { sel = -1; moves = []; hint = null; foe = p && foe !== s ? s : -1; ui(); } },
-    say: function (r, c) { return 'abcdefgh'[c] + (8 - r) + (sel === (7 - r) * 16 + c ? ', 든 말' : ''); },
+    say: function (r, c) { return C.sqName(sqOf(r, c)) + (sel === sqOf(r, c) ? ', 든 말' : ''); },
     help: '방향키로 칸을 고르고 Enter 나 Space 로 내 말을 든다. 갈 칸으로 가서 다시 누르면 둔다.' });
   var drag = null;
   $('bd').addEventListener('pointerdown', function (e) {
@@ -1049,7 +1181,7 @@ if (typeof module !== 'undefined') module.exports = Chess;
     var s = sqAt(e); if (s < 0 || st.over || busy) return;
     if (sel >= 0 && s !== sel && tryTo(s)) return;
     var p = U.at(s);
-    if (p && !(p & 8)) { var again = sel === s; pickUp(s); ui(); drag = { id: e.pointerId, s: s, x: e.clientX, y: e.clientY, on: false, again: again, el: pcs[s] }; try { $('bd').setPointerCapture(e.pointerId); } catch (x) { /* 흉내 낸 손가락 */ } }
+    if (p && movable(p)) { var again = sel === s; pickUp(s); ui(); drag = { id: e.pointerId, s: s, x: e.clientX, y: e.clientY, on: false, again: again, el: pcs[s] }; try { $('bd').setPointerCapture(e.pointerId); } catch (x) { /* 흉내 낸 손가락 */ } }
     else { sel = -1; moves = []; hint = null; foe = p && foe !== s ? s : -1; ui(); }
   });
   $('bd').addEventListener('pointermove', function (e) {
@@ -1070,7 +1202,7 @@ if (typeof module !== 'undefined') module.exports = Chess;
   function openPromo(L) {
     var row = $('promoRow'); row.textContent = '';
     L.sort(function (a, b) { return C.promo(b.m) - C.promo(a.m); }).forEach(function (x) {
-      var b = document.createElement('button'); b.innerHTML = art(C.promo(x.m)) + C.NAME[C.promo(x.m)];
+      var b = document.createElement('button'); b.innerHTML = art(U.turn() | C.promo(x.m)) + C.NAME[C.promo(x.m)];
       b.onclick = function () { closePromo(); play(x.m); }; row.appendChild(b);
     });
     $('promo').classList.add('show');
@@ -1080,25 +1212,35 @@ if (typeof module !== 'undefined') module.exports = Chess;
 
   $('newBtn').onclick = function () { ask(newGame); };
   $('undoBtn').onclick = undo; $('hintBtn').onclick = askHint;
-  $('helpBtn').onclick = function () { opt.help = !opt.help; lsSet('opt', opt); if (sel >= 0) pickUp(sel); ui(); };
+  $('helpBtn').onclick = function () { opt.help = !opt.help; saveOpt(); if (sel >= 0) pickUp(sel); ui(); };
+  $('sendBtn').onclick = function () { STDG.mail.open(); };
+  $('vsSel').onchange = function () { setVs($('vsSel').value); };
   $('stDown').onclick = function () { ask(function () { setStage(opt.stage[opt.rule] - 1); }); };
   $('stUp').onclick = function () { ask(function () { setStage(opt.stage[opt.rule] + 1); }); };
-  $('ruleSeg').onclick = function (e) { var b = e.target.closest('button'); if (!b || b.dataset.v === opt.rule) return; ask(function () { opt.rule = b.dataset.v; lsSet('opt', opt); newGame(); }); };
+  $('ruleSeg').onclick = function (e) { var b = e.target.closest('button'); if (!b || b.disabled || b.dataset.v === opt.rule) return; ask(function () { opt.rule = keepRule = b.dataset.v; saveOpt(); newGame(); }); };
   $('whoTable').innerHTML = [6, 5, 4, 3, 2, 1].map(function (t) { return art(t) + '<span><b>' + C.NAME[t] + '</b>' + (t < 6 ? ' ' + C.POINT[t] + '점' : '') + ' · ' + HOW[t] + '</span>'; }).join('');
 
-  // 두던 판이 남아 있으면 이어서 둔다
-  (function () {
-    var g = lsGet('game', null), ok = false;
+  // 두던 판이 남아 있으면 이어서 둔다 (컴퓨터와 둔 판, 한 기기에서 둘이 둔 판을 따로 기억한다). 이었으면 true
+  function resume() {
+    var g = lsGet(slot(), null), ok = false;
     if (g && g.v === 1 && g.seq && g.seq.length && g.b && g.b.length === 128) {
       try {
-        opt.rule = g.rule === 'old' ? 'old' : 'new'; opt.stage[opt.rule] = g.stage;
+        opt.rule = keepRule = g.rule === 'old' ? 'old' : 'new'; if (opt.vs === 'cpu') opt.stage[opt.rule] = g.stage;
         begin({ b: Int8Array.from(g.b) }, true); ok = true;
         for (var i = 0; i < g.seq.length && ok; i++) { if (U.legal().indexOf(g.seq[i]) < 0) ok = false; else play(g.seq[i], true); }
-        if (ok) { undos = g.undos | 0; hints = g.hints | 0; counted = !!g.counted; drawAll(); look(); ui(); if (st.over) ok = false; else if (U.turn() === 8) think(); }
+        if (ok) { undos = g.undos | 0; hints = g.hints | 0; counted = !!g.counted; drawAll(); look(); ui(); if (st.over) ok = false; else if (opt.vs === 'cpu' && U.turn() === 8) think(); }
       } catch (e) { ok = false; }
     }
-    if (!ok) newGame();
-  })();
+    return ok;
+  }
+  // 시험이 본다: 둔 수, 다음에 둘 쪽, 끝났는가, 사람이 둘 수 있는가, 둘 수 있는 수, 사람이 둔 것처럼 한 수 두기
+  window.__vs = { moves: toks, turn: turnNo, over: function () { return !!st.over; }, can: canPlay,
+    legal: function () { return st.over ? [] : U.legal().map(C.tok); },
+    play: function (t) { var m = canPlay() ? C.fromTok(U, String(t)) : 0; if (!m) return false; closePromo(); play(m); return true; },
+    // 시험이 판을 빨리 끝내려고 쓴다: 세 수 앞을 본 컴퓨터의 수
+    smart: function () { if (st.over) return null; A.load(U.snapshot()); var r = A.thinkSync({ depth: 3, noise: 0, miss: 0, time: 400 }); return r && r.move ? C.tok(r.move) : null; } };
+  // 주소에 한 수씩 판이 있거나 첫 화면에서 그 방식을 골라 왔으면 그 판을 열고, 아니면 두던 판을 잇거나 새 판을 연다
+  if (opt.vs === 'mail') mailGame(); else if (!resume()) newGame();
 })();
 </script>
 </body>

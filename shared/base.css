@@ -232,3 +232,19 @@ canvas:focus-visible { outline-offset: -3px; }
 .stdg-count.done { animation: stdgBump .3s ease-out; }
 .stdg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .stdg-count.done { animation: none; } }
+
+/* 초대 창: 단추 두 칸, QR(늘 흰 바탕), 누르면 복사되는 방 코드 */
+.overlay.stdg-inv .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.overlay button.stdg-code { display: block; width: 100%; min-height: 44px; color: var(--ink); cursor: pointer; }
+.stdg-qrbox { margin: 0 0 10px; }
+.stdg-qrbox canvas { display: block; margin: 0 auto 6px; max-width: 100%; height: auto; border-radius: 8px; image-rendering: pixelated; }
+.overlay .stdg-qrbox .stdg-qrsay { margin: 0; font-size: 13px; }
+@media (max-width: 300px) { .overlay.stdg-inv .controls { grid-template-columns: 1fr; } }
+/* 같이 시작: 정한 시각까지 함께 세는 가림막 */
+.stdg-gate { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; text-align: center; }
+.stdg-gate .card { max-width: 340px; width: 100%; }
+.stdg-gate h2 { margin: 0 0 6px; font-size: 22px; }
+.stdg-gate .n { font-size: 96px; font-weight: 800; line-height: 1; margin: 10px 0; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.stdg-gate .t { font-weight: 700; margin: 0 0 6px; }
+.stdg-gate .s { color: var(--muted); font-size: 14px; margin: 0 0 16px; word-break: keep-all; }
+.stdg-gate .btn { min-height: 44px; }

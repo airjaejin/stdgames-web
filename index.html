@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STDGames · 생각하는 작은 게임</title>
 <meta name="claude:search" content="생각하는 작은 게임 70개를 그림 카드로 골라 바로 하는 목록 화면이다. 퍼즐, 숫자, 손 빠르기 게임, 컴퓨터와 두는 판 놀이가 있다. 무료이고 가입과 광고가 없다. 기록은 이 기기의 브라우저에만 남는다. 미니게임 모음이다.">
-<meta name="description" content="생각하는 작은 게임 70개. 무료, 가입 없음, 광고 없음. 카드를 누르면 바로 시작한다.">
+<meta name="description" content="생각하는 작은 게임 70개. 혼자 풀고, 친구와 겨룬다. 무료, 가입 없음, 광고 없음. 카드를 누르면 바로 시작한다.">
 <meta name="theme-color" content="#2f6fde">
 <meta property="og:type" content="website">
 <meta property="og:title" content="STDGames · 생각하는 작은 게임 70개">
-<meta property="og:description" content="무료 · 가입 없음 · 광고 없음. 퍼즐, 숫자, 판 놀이를 브라우저에서 바로 한다.">
+<meta property="og:description" content="혼자 풀고, 친구와 겨룬다. 무료 · 가입 없음 · 광고 없음. 퍼즐, 숫자, 판 놀이를 브라우저에서 바로 한다.">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
@@ -58,6 +58,7 @@
   .overlay .stc[aria-pressed="true"] { outline: 2px solid var(--accent); }
   .overlay .stInfo { min-height: 2.8em; margin: 8px 0 0; font-size: 14px; color: var(--ink); text-align: left; word-break: keep-all; }
   .overlay .yr { text-align: left; margin: 0; font-size: 15px; color: var(--ink); white-space: pre-line; line-height: 1.7; }
+  .overlay .pls { margin: 0 0 10px; font-size: 13px; line-height: 1.5; color: var(--ink); word-break: keep-all; }
   .overlay .keep { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; text-align: left; }
   .overlay .keep p { margin: 0 0 6px; font-size: 13px; line-height: 1.5; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
   .overlay .keep .btn { width: 100%; min-height: 44px; margin-top: 4px; }
@@ -84,8 +85,30 @@
   a.card.mini .s.done { color: var(--free); font-weight: 700; }
   .tag { font-size: 13px; font-weight: 600; padding: 0 5px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); line-height: 1.6; white-space: nowrap; }
   .tag.new { color: var(--accent-text); border-color: var(--accent); }
-  .randRow { margin-top: 16px; }
-  .randRow .btn { width: 100%; min-height: 52px; font-size: 18px; font-weight: 700; }
+  .randRow { margin-top: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .randRow .btn { width: 100%; min-height: 52px; font-size: 16px; font-weight: 700; line-height: 1.25; padding: 4px 8px; word-break: keep-all; }
+  @media (max-width: 300px) { .randRow { grid-template-columns: 1fr; } }
+  /* 카드 그림 위의 갈래 표시: 친구와 겨룰 수 있는 게임 (기록 겨루기, 턴 겨루기) */
+  a.card.mini { position: relative; }
+  a.card.mini .pl { position: absolute; top: 4px; left: 4px; padding: 1px 6px; border-radius: 8px; font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--ink); background: color-mix(in srgb, var(--panel) 90%, transparent); border: 1px solid var(--line); }
+  /* 친구와 겨루기 창 */
+  .overlay .vs { text-align: left; }
+  .overlay .vs h3 { margin: 12px 0 2px; font-size: 16px; color: var(--ink); }
+  .overlay .vs h3:first-child { margin-top: 0; }
+  .overlay .vs h3 small { font-weight: 400; font-size: 13px; color: var(--muted); }
+  .overlay .vs .vsd { margin: 0 0 6px; font-size: 13px; line-height: 1.45; color: var(--muted); word-break: keep-all; }
+  .overlay .vs .vsr { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 2px 0; border-top: 1px solid var(--line); }
+  .overlay .vs .vsr picture { flex: none; display: block; line-height: 0; }
+  .overlay .vs .vsr img { flex: none; width: 44px; height: 33px; border-radius: 6px; object-fit: cover; background: var(--bg); }
+  .overlay .vs .vsr .t { flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.3; word-break: keep-all; }
+  .overlay .vs .vsr .t small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
+  .overlay .vs .vsr .btn { flex: none; min-height: 40px; padding: 0 10px; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+  .overlay .vs a.vsr { text-decoration: none; color: inherit; }
+  .overlay .vs a.vsr .go { flex: none; font-size: 13px; font-weight: 700; color: var(--accent-text); }
+  .overlay .vs .join { margin: 4px 0 12px; }
+  .overlay .vs .join input::placeholder { font-size: 14px; }
+  .overlay .card:has(.vs) > .controls { position: sticky; bottom: -16px; background: var(--panel); padding: 8px 0 16px; margin-bottom: -16px !important; } /* 목록이 길어도 닫기는 늘 보인다 */
+  .overlay .vs .vslock { margin: 8px 0 0; font-size: 13px; color: var(--muted); word-break: keep-all; }
   /* 열린 수, 열쇠, 다음 열쇠 */
   #openBar { margin-top: 10px; }
   #openBar:empty { display: none; }
@@ -161,7 +184,7 @@
   <div class="more" id="moreRow" hidden><button class="btn" id="moreBtn" type="button" aria-controls="startGrid"></button></div>
   <div id="openBar" aria-live="polite"></div>
 </section>
-<div class="randRow"><button class="btn primary" id="randBtn" type="button">🎲 아무거나 한 판</button></div>
+<div class="randRow"><button class="btn primary" id="randBtn" type="button">🎲 아무거나 한 판</button><button class="btn" id="vsBtn" type="button">⚔️ 친구와 겨루기</button></div>
 <div id="duelWrap"></div>
 </main>
 <footer>
@@ -171,6 +194,8 @@
 <script src="games.js"></script>
 <script>
   const KIND = { think: '머리 쓰기', hand: '손 빠르기', board: '컴퓨터와 두기', luck: '운' };
+  // QR·짧은 주소: 첫 화면 주소에 r=<방 코드> (at=<같이 시작할 시각>) 가 붙어 오면 그 방으로 바로 간다
+  { const q = new URLSearchParams(location.search), u = q.get('r') && STDG.room.url(q.get('r')), at = q.get('at'); if (u) location.replace(u + (at && /^[0-9a-z]{1,8}$/.test(at) ? '&at=' + at : '')); }
   const MINTXT = m => m >= 10 ? '10분 넘게' : '약 ' + m + '분';
   const TODAY = STDG.todaySeed(), fmt = v => typeof v === 'number' ? (Number.isInteger(v) ? v.toLocaleString('ko-KR') : String(Math.round(v * 100) / 100)) : String(v);
   const dayOf = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
@@ -182,6 +207,7 @@
     a.querySelector('.t').textContent = g.title;
     if (tag) { const b = document.createElement('span'); b.className = 'tag new'; b.textContent = tag; a.querySelector('.t').append(' ', b); }
     a.querySelector('.s').textContent = sub || '';
+    if (g.vs && window.STDG_PLAYS) { const b = document.createElement('span'), P = STDG_PLAYS[g.vs]; b.className = 'pl'; b.textContent = P[0] + ' ' + (g.vs === 'rec' ? '기록' : '턴'); b.title = P[1] + ': ' + P[2]; a.prepend(b); } // 친구와 겨룰 수 있는 게임
     return a;
   }
   // 오늘의 게임: 날짜로 정한 세 게임. 오늘 이 기기에서 연 모든 사람이 같은 세 게임, 같은 판을 받는다
@@ -337,7 +363,7 @@
       for (const { g, why } of suggest(open)) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'pkc';
         b.innerHTML = '<span class="im">' + pic(g) + '</span><span class="tx"><span class="why"></span><span class="t"></span><span class="r"></span></span>';
-        b.querySelector('.why').textContent = why; b.querySelector('.t').textContent = g.title; b.querySelector('.r').textContent = g.rule;
+        { const P = STDG_PLAYS[g.vs || 'solo']; b.querySelector('.why').textContent = why + ' · ' + P[0] + ' ' + P[1].split(' ')[0]; } /* 카드 딱지와 같은 짧은 말: 풀기 · 기록 · 턴 */ b.querySelector('.t').textContent = g.title; b.querySelector('.r').textContent = g.rule;
         b.onclick = () => { STDG.hideOverlay(); pickGame(g); };
         ex.firstChild.appendChild(b);
       }
@@ -385,8 +411,46 @@
     document.getElementById('moreBtn').setAttribute('aria-expanded', String(showAll));
     openBar(open);
     const dw = document.getElementById('duelWrap'); dw.innerHTML = ''; dw.appendChild(duelBox());
-    meBtn();
+    meBtn(); vsBtn();
   }
+  // 친구와 겨루기 창: 기록 겨루기(같은 판을 하고 기록으로)와 턴 겨루기(한 판에서 번갈아). 방을 만들어 부르거나, 받은 방 코드를 넣는다.
+  // 열린 게임만 나온다 (턴 겨루기 맛보기 둘은 처음부터). 친구의 초대로 한 게임은 그때 열린다
+  function vsOpen() {
+    const open = openSet(), P = STDG_PLAYS, by = Object.fromEntries(STDG_GAMES.map(g => [g.slug, g]));
+    const rec = STDG_GAMES.filter(g => g.vs === 'rec' && open.has(g.slug)), turn = STDG_GAMES.filter(g => g.vs === 'turn' && (open.has(g.slug) || g.vsFirst));
+    const locked = STDG_GAMES.filter(g => g.vs && !rec.includes(g) && !turn.includes(g)).length;
+    STDG.overlay('친구와 겨루기', '', [{ label: '닫기', primary: true }]);
+    const ex = document.querySelector('.overlay .stdg-extra'), box = document.createElement('div'); box.className = 'vs'; ex.appendChild(box);
+    const h = (ic, name, n, desc) => { const e = document.createElement('h3'); e.textContent = ic + ' ' + name + ' '; if (n !== null) { const sm = document.createElement('small'); sm.textContent = n + '개'; e.appendChild(sm); } box.appendChild(e); if (desc) { const d = document.createElement('p'); d.className = 'vsd'; d.textContent = desc; box.appendChild(d); } };
+    const row = (g, tag) => { const r = document.createElement(tag || 'div'); r.className = 'vsr'; r.innerHTML = '<picture><source media="(prefers-color-scheme: dark)" srcset="games/' + g.slug + '/thumb-dark.webp"><img src="games/' + g.slug + '/thumb.webp" alt="" width="44" height="33" decoding="async"></picture><span class="t"></span>'; r.querySelector('.t').textContent = g.title; return r; };
+    const sub = (r, txt) => { const sm = document.createElement('small'); sm.textContent = txt; r.querySelector('.t').appendChild(sm); };
+    // 친구가 보낸 방 코드 넣기 (맨 위)
+    const f = document.createElement('form'); f.className = 'join'; f.innerHTML = '<input id="roomIn2" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="받은 방 코드 8글자" aria-label="친구가 보낸 방 코드"><button class="btn" type="submit">들어가기</button>';
+    f.onsubmit = e => { e.preventDefault(); const u = STDG.room.url(f.querySelector('input').value); if (u) location.href = u; else STDG.toast('방 코드가 맞지 않다. 8글자(예: 8242-82WN)를 다시 본다.'); };
+    box.appendChild(f);
+    // 링크로 두고 있는 판 (내 차례 먼저)
+    const mails = STDG.mail.list().filter(m => by[m.slug] && m.me && !m.over).sort((a, b) => (b.turn === b.me) - (a.turn === a.me) || b.t - a.t).slice(0, 4);
+    if (mails.length) {
+      h('📮', '두고 있는 판', mails.length, '');
+      for (const m of mails) { const r = row(by[m.slug], 'a'); r.href = m.url; sub(r, m.other + '와 · ' + m.count + '수'); const go = document.createElement('span'); go.className = 'go'; go.textContent = m.turn === m.me ? '내 차례 ›' : '친구 차례 ›'; r.appendChild(go); box.appendChild(r); }
+    }
+    h(P.rec[0], P.rec[1], rec.length, P.rec[2] + '. 같이 시작하면 같은 순간에 같은 판이 열린다.');
+    for (const g of rec) {
+      const r = row(g), b = document.createElement('button'); sub(r, MINTXT(g.min || 3));
+      b.type = 'button'; b.className = 'btn'; b.textContent = '방 만들기'; b.setAttribute('aria-label', g.title + ' 방 만들기');
+      b.onclick = () => { const code = STDG.room.make(g.slug); if (code) STDG.room.invite(code, g.title, vsOpen); };
+      r.appendChild(b); box.appendChild(r);
+    }
+    h(P.turn[0], P.turn[1], turn.length, P.turn[2] + '. 한 기기를 번갈아 잡거나, 링크로 한 수씩 주고받는다.');
+    for (const g of turn) {
+      const r = row(g); sub(r, MINTXT(g.min || 3));
+      for (const [k, label, say] of [['two', '한 기기', '한 기기에서 둘이'], ['mail', '링크로', '링크로 한 수씩']]) { const a = document.createElement('a'); a.className = 'btn'; a.href = 'games/' + g.slug + '/index.html?vs=' + k; a.textContent = label; a.setAttribute('aria-label', g.title + ' ' + say); r.appendChild(a); }
+      box.appendChild(r);
+    }
+    if (locked) { const p = document.createElement('p'); p.className = 'vslock'; p.textContent = '🔒 아직 안 연 겨루기 게임 ' + locked + '개. 열쇠로 열거나 친구의 초대로 한 판 하면 열린다.'; box.appendChild(p); }
+  }
+  function vsBtn() { const n = STDG.mail.list().filter(m => m.me && !m.over && m.turn === m.me).length, b = document.getElementById('vsBtn'); b.textContent = '⚔️ 친구와 겨루기' + (n ? ' · 내 차례 ' + n : ''); }
+  document.getElementById('vsBtn').onclick = vsOpen;
   // 아무거나 한 판: 주사위를 굴리듯 열린 게임 이름이 돌다가 멈춘 게임으로 간다 (동작 줄이기면 바로)
   document.getElementById('randBtn').onclick = e => {
     const btn = e.currentTarget, op = [...openSet()], s = op[Math.floor(Math.random() * op.length)], go = () => { location.href = 'games/' + s + '/index.html'; };
@@ -449,6 +513,8 @@
     for (const [k, v, steps, u] of tiers) { const n = steps.find(x => v < x); if (n === undefined) continue; const s = st.find(x => x.id === (k === 'b' && n === 1 ? 'b1' : k === 'b' ? 'b10' : k + n)); if (s && !s.got) near.push([s, v, n, u]); }
     near.sort((a, b) => b[1] / b[2] - a[1] / a[2]);
     let h = '<div class="mst"><div><b>' + fmt(f.fin) + '</b><span>끝낸 판</span></div><div><b>' + f.games + '</b><span>해 본 게임</span></div><div><b>' + f.streak + '일</b><span>지금 연속' + (f.rest ? ' (쉼표 ' + f.rest + ')' : '') + '</span></div><div><b>' + f.longest + '일</b><span>가장 긴 연속</span></div></div>';
+    // 갈래별 끝낸 판: 혼자 풀기, 기록 겨루기, 턴 겨루기
+    if (f.fin) { const by = { solo: 0, rec: 0, turn: 0 }; for (const g of STDG_GAMES) by[g.vs || 'solo'] += STDG.statsFor(g.slug).finishes || 0; h += '<p class="pls">' + ['solo', 'rec', 'turn'].map(k => STDG_PLAYS[k][0] + ' ' + STDG_PLAYS[k][1] + ' <b>' + fmt(by[k]) + '</b>판').join(' · ') + '</p>'; }
     if (near.length) h += '<div class="nxt">' + near.slice(0, 2).map(([s, v, n, u]) => '<div><span aria-hidden="true">' + s.icon + '</span><span>' + s.name + '</span><span class="bar" aria-hidden="true"><i style="width:' + Math.round(v / n * 100) + '%"></i></span><small>' + v + '/' + n + u + '</small></div>').join('') + '</div>';
     h += '<div class="stg" role="group" aria-label="도장">' + st.map((x, i) => '<button type="button" class="stc ' + (x.got ? 'got' : 'no') + '" data-i="' + i + '"><span class="ic" aria-hidden="true">' + (x.got || !x.hidden ? x.icon : '❔') + '</span><span class="nm">' + (x.got || !x.hidden ? x.name : '숨은 도장') + '</span></button>').join('') + '</div><p class="stInfo" aria-live="polite">도장을 누르면 얻는 법이 나온다. 쉼표: 주에 하루는 오늘의 게임을 쉬어도 연속이 이어진다.</p>';
     ex.innerHTML = h;

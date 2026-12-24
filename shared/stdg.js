@@ -11,7 +11,7 @@
  *   STDG.emojiText()             마지막 판의 결과 그림 문자 (날, 🎯 기록, ⏱ 걸린 시간, ★ 새 최고, 최근 판 막대). 보내기 글에 붙는다
  *
  * 대결방 (서버 없음): 방 코드 8글자에 게임·고르기·판 번호(또는 날짜)가 담기고, 기록표는 링크(?room=&r=)에 실려 오가며 이 기기(stdg:rooms)에 합쳐진다.
- *   끝 알림에 '친구 부르기'(자유 판) 또는 '기록표 보내기'(대결방 판), '같은 판 다시' 가 저절로 붙는다. STDG.room.{decode, encode, list, url} 은 첫 화면용.
+ *   끝 알림에 '친구 부르기'(자유 판) 또는 '기록표 보내기'(대결방 판), '같은 판 다시' 가 저절로 붙는다. STDG.room.{decode, encode, list, url, has, make, invite} 는 첫 화면용.
  * 같은 판 대결 (예전 꼴 ?seed=&target=&by= 링크도 그대로 연다):
  *   STDG.round()                 새 판을 만들 때마다 부른다. 이 판의 씨앗(32비트 정수)을 돌려준다.
  *                                주소에 ?seed= 이 있으면 첫 판은 그 씨앗 (친구의 도전장), ?day=YYYY-MM-DD 이면 그날 모두 같은 씨앗 (오늘의 대결).
@@ -23,6 +23,19 @@
  *                                받는 쪽은 STDG.challenge().mode 를 읽어 같은 고르기로 첫 판을 만든다.
  *   판이 끝난 뒤의 알림에는 '도전장 보내기', '같은 판 다시' 단추와 도전 결과가 저절로 붙는다.
  *   round() 를 쓰지 않는 게임은 '결과 공유' 단추만 붙는다.
+ *
+ * 겨루기 (games.js 의 vs: 'rec' 기록 겨루기 / 'turn' 턴 겨루기):
+ *   STDG.invite()                초대 창: 링크 보내기, QR, 방 코드(누르면 복사), 내 이름, ⏱ 같이 시작. round() 를 쓰는 게임이면 따로 할 일이 없다
+ *                                (결과 창의 '친구 부르기', 도움말의 '👥 친구 부르기'가 이것을 연다). 같이 시작은 주소의 at= 시각까지 함께 센 뒤 같은 순간에 판을 연다.
+ *   STDG.mail                    턴 게임의 '링크로 한 수씩': 판 전체(둔 수의 차례)를 링크에 담아 주고받는다. 본보기는 games/shrink-omok
+ *     .load()                    주소에 판이 있으면 { id, opts, moves[], me(1|2, 구경 0), turn, over, names, isNew, fresh }, 없으면 null
+ *     .create(opts)              새 판 (만든 기기가 1 = 먼저 두는 쪽). opts: 판을 바꾸는 고르기 (영문·숫자·-_ 24자까지)
+ *     .sent(moves, {turn, over, text, undo, quiet})  둔 뒤에 부른다. 차례가 넘어갔으면 '수 보내기' 창이 뜬다. 수 글자는 영문·숫자 1~8자
+ *     .done()                    끝난 판을 이 기기에서 처음 세는 때만 true (그때만 STDG.finish 를 부른다)
+ *     .open() / .now() / .leave() / .list()   창 다시 열기 / 지금 판 / 그만두기 / 두고 있는 판들 (첫 화면용)
+ *   STDG.vsMode()                주소의 vs= : 'two' 한 기기에서 둘이, 'mail' 링크로 한 수씩 (첫 화면의 겨루기 창이 붙여 보낸다)
+ *   STDG.qr(text, px)            QR 그림 (canvas, 흰 바탕). 바깥 도구 없이 만든다. 너무 길면 null
+ *   시험: tools/invite.mjs (초대 창, QR, 같이 시작, 첫 화면), tools/vs.mjs (한 수씩 주고받기). 턴 게임은 window.__vs 를 둔다.
  *
  * 화면 도구:
  *   STDG.overlay(title, text, buttons)  buttons: [{label, primary, onClick}]
@@ -88,7 +101,7 @@
     [null], /* 지운 게임 자리 (20장 1분 카드) */ ['quick-math'], ['number-hunt', ['4', '5', '6'], '5'], ['reaction'], ['memory-cards', ['4x4', '4x5', '6x6'], '4x4'], ['one-stroke'],
     [null, ['new', 'old']], /* 지운 게임 자리 (쏠리는 블록 놓기). 번호를 지키려고 남긴다 */ ['planet-merge'], ['tower-stack'], ['gap-flyer'], ['ball-bricks'], ['match3-rush'],
     [null], /* 지운 게임 자리 (낱말 맞히기) */ ['liar-baseball', ['lie', 'plain']], ['mix-pour', range(200, i => 'new-' + i).concat(range(100, i => 'old-' + i))],
-    ['budget-merge', ['64', '128', '256']], ['pattern-iq'],
+    ['budget-merge', ['64', '128', '256']], ['pattern-iq'], ['light-bend', ['5', '6'], '5'], ['mobile-balance', ['1', '2', '3', '4', 'm'], 'm'],
   ];
   const SEEDS = 2097152; // 2^21 판
   const DAY0 = Date.UTC(2026, 0, 1);
@@ -125,6 +138,107 @@
   function mergeRows(a, b, dir) {
     const m = new Map(); for (const [n, v] of a.concat(b)) if (!m.has(n) || better(v, m.get(n), dir)) m.set(n, v);
     return sortRows([...m.entries()], dir);
+  }
+  // QR 코드 (바이트 방식, 오류 정정 L·M, 20판까지). 바깥 도구 없이 만든다. 돌려주는 것: { n, at(x, y) }, 너무 길면 null
+  function qrMake(text) {
+    const bytes = [], s = unescape(encodeURIComponent(String(text))); for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i));
+    const EC = [[7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28], [10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26]];
+    const NB = [[1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8], [1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16]];
+    const raw = v => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const a = Math.floor(v / 7) + 2; r -= (25 * a - 10) * a - 55; if (v >= 7) r -= 36; } return Math.floor(r / 8); };
+    const room = (v, l) => raw(v) - EC[l][v - 1] * NB[l][v - 1], need = v => 4 + (v < 10 ? 8 : 16) + bytes.length * 8;
+    let ver = 0, lv = 0;
+    for (let v = 1; v <= 20 && !ver; v++) if (need(v) <= room(v, 0) * 8) ver = v;
+    if (!ver) return null;
+    if (need(ver) <= room(ver, 1) * 8) lv = 1; // 같은 크기에 들어가면 더 튼튼한 M
+    // 자료 비트 → 코드워드
+    const bits = [], put = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    put(4, 4); put(bytes.length, ver < 10 ? 8 : 16); bytes.forEach(b => put(b, 8));
+    const cap = room(ver, lv) * 8; put(0, Math.min(4, cap - bits.length)); put(0, (8 - bits.length % 8) % 8);
+    for (let pad = 0xEC; bits.length < cap; pad ^= 0xEC ^ 0x11) put(pad, 8);
+    const cw = []; for (let i = 0; i < bits.length; i += 8) cw.push(bits.slice(i, i + 8).reduce((a, b) => a * 2 + b, 0));
+    // 리드 솔로몬
+    const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+    const ec = EC[lv][ver - 1], nb = NB[lv][ver - 1], tot = raw(ver), nShort = nb - tot % nb, shortLen = Math.floor(tot / nb);
+    const div = new Array(ec).fill(0); div[ec - 1] = 1;
+    for (let i = 0, root = 1; i < ec; i++, root = mul(root, 2)) for (let j = 0; j < ec; j++) { div[j] = mul(div[j], root); if (j + 1 < ec) div[j] ^= div[j + 1]; }
+    const blocks = [];
+    for (let i = 0, k = 0; i < nb; i++) {
+      const dat = cw.slice(k, k + shortLen - ec + (i < nShort ? 0 : 1)); k += dat.length;
+      const rem = new Array(ec).fill(0);
+      for (const b of dat) { const f = b ^ rem.shift(); rem.push(0); div.forEach((c, j) => { rem[j] ^= mul(c, f); }); }
+      if (i < nShort) dat.push(0);
+      blocks.push(dat.concat(rem));
+    }
+    const all = [];
+    for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b, j) => { if (i !== shortLen - ec || j >= nShort) all.push(b[i]); });
+    // 판: 정해진 무늬
+    const n = ver * 4 + 17, m = new Uint8Array(n * n), fn = new Uint8Array(n * n);
+    const setF = (x, y, d) => { if (x < 0 || y < 0 || x >= n || y >= n) return; m[y * n + x] = d ? 1 : 0; fn[y * n + x] = 1; };
+    for (let i = 0; i < n; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+    for (const [cx, cy] of [[3, 3], [n - 4, 3], [3, n - 4]]) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const d = Math.max(Math.abs(dx), Math.abs(dy)); setF(cx + dx, cy + dy, d !== 2 && d !== 4); }
+    const al = [];
+    if (ver > 1) { const na = Math.floor(ver / 7) + 2, step = Math.ceil((n - 13) / (na * 2 - 2)) * 2; al.push(6); for (let p = n - 7; al.length < na; p -= step) al.splice(1, 0, p); }
+    al.forEach((ax, i) => al.forEach((ay, j) => {
+      if ((i === 0 && j === 0) || (i === 0 && j === al.length - 1) || (i === al.length - 1 && j === 0)) return;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) setF(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }));
+    const fmt = mask => {
+      const d = ((lv ? 0 : 1) << 3) | mask; let rem = d; for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      const b = ((d << 10) | rem) ^ 0x5412, bit = i => (b >>> i) & 1;
+      for (let i = 0; i <= 5; i++) setF(8, i, bit(i));
+      setF(8, 7, bit(6)); setF(8, 8, bit(7)); setF(7, 8, bit(8));
+      for (let i = 9; i < 15; i++) setF(14 - i, 8, bit(i));
+      for (let i = 0; i < 8; i++) setF(n - 1 - i, 8, bit(i));
+      for (let i = 8; i < 15; i++) setF(8, n - 15 + i, bit(i));
+      setF(8, n - 8, 1);
+    };
+    fmt(0);
+    if (ver >= 7) { let rem = ver; for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25); const b = (ver << 12) | rem; for (let i = 0; i < 18; i++) { const a = n - 11 + i % 3, c = Math.floor(i / 3), d = (b >>> i) & 1; setF(a, c, d); setF(c, a, d); } }
+    // 자료 놓기 (오른쪽 아래에서 두 줄씩 지그재그)
+    let k = 0;
+    for (let right = n - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let v = 0; v < n; v++) for (let j = 0; j < 2; j++) {
+        const x = right - j, y = ((right + 1) & 2) === 0 ? n - 1 - v : v;
+        if (!fn[y * n + x] && k < all.length * 8) { m[y * n + x] = (all[k >>> 3] >>> (7 - (k & 7))) & 1; k++; }
+      }
+    }
+    // 가리개 여덟 가지 가운데 벌점이 가장 낮은 것
+    const MASK = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x, y) => x % 3 === 0, (x, y) => (x + y) % 3 === 0, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0, (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+    const flip = k2 => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!fn[y * n + x] && MASK[k2](x, y)) m[y * n + x] ^= 1; };
+    const score = () => {
+      let p = 0, dark = 0;
+      const line = get => { // 같은 색 다섯 이상, 찾기 무늬 닮은 줄
+        for (let a = 0; a < n; a++) {
+          let run = 1, h = 0;
+          for (let b = 0; b < n; b++) {
+            const c = get(a, b);
+            if (b && c === get(a, b - 1)) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1;
+            h = ((h << 1) | c) & 0x7FF;
+            if (b >= 10 && (h === 0x5D0 || h === 0x05D)) p += 40;
+          }
+        }
+      };
+      line((y, x) => m[y * n + x]); line((x, y) => m[y * n + x]);
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const c = m[y * n + x]; dark += c;
+        if (x + 1 < n && y + 1 < n && c === m[y * n + x + 1] && c === m[(y + 1) * n + x] && c === m[(y + 1) * n + x + 1]) p += 3;
+      }
+      return p + Math.floor(Math.abs(dark * 20 - n * n * 10) / (n * n)) * 10;
+    };
+    let best = 0, bestP = Infinity;
+    for (let k2 = 0; k2 < 8; k2++) { flip(k2); fmt(k2); const p = score(); if (p < bestP) { bestP = p; best = k2; } flip(k2); }
+    flip(best); fmt(best);
+    return { n, ver, lv, mask: best, at: (x, y) => x >= 0 && y >= 0 && x < n && y < n && m[y * n + x] === 1 };
+  }
+  // QR 그림 (늘 흰 바탕에 검은 점, 둘레 여백 4칸). 너무 길어 점이 잘아지면 null
+  function qrCanvas(text, px) {
+    const q = HAS_DOM ? qrMake(text) : null; if (!q || q.n > 81) return null;
+    const c = document.createElement('canvas'), dpr = Math.min(3, window.devicePixelRatio || 1), sc = Math.max(2, Math.floor(px * dpr / (q.n + 8)));
+    c.width = c.height = (q.n + 8) * sc; c.className = 'stdg-qr'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'QR 코드'); c.style.width = Math.round(c.width / dpr) + 'px';
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+    for (let y = 0; y < q.n; y++) for (let x = 0; x < q.n; x++) if (q.at(x, y)) g.fillRect((x + 4) * sc, (y + 4) * sc, sc, sc);
+    return c;
   }
   // 조금씩 열기: 게임을 처음 끝낼 때마다 열쇠 하나 (많아야 3개). 열쇠로 목록에서 새 게임 하나를 연다
   let newKeyAt = 0, keyFullAt = 0;
@@ -428,6 +542,8 @@
     ['late', '⏪', '지난 날', '지난 날의 게임을 한 판 한다'],
     ['room2', '🤝', '함께 한 판', '대결방 기록표에 두 사람 이상이 오른다'],
     ['room1', '🥇', '방에서 1위', '두 사람 이상인 대결방에서 1위를 한다'],
+    ['sync1', '⏱️', '같이 시작', '친구와 같이 시작한 판을 끝낸다'],
+    ['mail1', '📮', '한 수씩 한 판', '링크로 한 수씩 두는 판을 끝까지 둔다'],
     ['owl', '🦉', '올빼미', '자정부터 새벽 4시 사이에 한 판 끝낸다', 1],
     ['dawn', '🌅', '이른 아침', '새벽 5시부터 7시 사이에 한 판 끝낸다', 1],
     ['fan', '🎯', '단골', '한 게임을 열 판 끝낸다', 1],
@@ -455,6 +571,7 @@
       d1: Object.keys(m).length > 0, d3: full.length > 0, d3x7: full.length >= 7,
       s3: st.n >= 3, s7: st.n >= 7, s30: st.n >= 30, b1: s.bests >= 1, b10: s.bests >= 10, late,
       room2: rs.length > 0, room1: rs.some(x => x.rows[0] && x.rows[0][0] === x.me),
+      sync1: ev.fin && syncOn, mail1: Object.values(mails()).some(x => x && x.done),
       owl: ev.fin && hr < 4, dawn: ev.fin && hr >= 5 && hr < 7, fan, same5,
       weekend: full.some(d => { const w = new Date(d + 'T12:00:00').getDay(); return w === 0 || w === 6; }),
       luck: ev.fin && fin >= 3 && Math.random() < 1 / 25,
@@ -517,7 +634,7 @@
     const mode = (Q.get('mode') || '').replace(/[^\w.-]/g, '').slice(0, 20) || null;
     return seed !== null || day ? { seed, target, by, day, mode, unit, dir, room: null, rows: [] } : null;
   })();
-  let curMode = null, cur = null, firstRound = true, lastFinish = 0, lastResult = null, lastBestAt = 0, recBestAt = 0, startAt = 0;
+  let curMode = null, cur = null, firstRound = true, lastFinish = 0, lastResult = null, lastCur = null, lastBestAt = 0, recBestAt = 0, startAt = 0;
   const mdTxt = day => { const [, m, dd] = String(day).split('-').map(Number); return m + '월 ' + dd + '일'; };
   const timeTxt = s => s < 60 ? s + '초' : Math.floor(s / 60) + '분' + (s % 60 ? ' ' + (s % 60) + '초' : '');
   // 최근 판 막대 (왼쪽이 오래된 판, 오른쪽이 이번 판). 높을수록 잘한 판이다 (낮을수록 좋은 기록은 뒤집는다)
@@ -590,6 +707,7 @@
   // 대결 중이면 맨 위 제목 아래에 대결 내용을 짧게 한 줄 둔다. 규칙 줄은 그대로 두고, 판 높이도 늘지 않는다
   function banner() {
     if (!HAS_DOM) return;
+    if (mailNow) { mailBanner(); return; } // 한 수씩 두는 판은 그 줄을 쓴다
     const bar = document.querySelector('.topbar'), rule = document.querySelector('.rule:not(.stdg-vs)');
     const on = cur && cur.kind !== 'free';
     let r = document.querySelector('.stdg-vs');
@@ -650,7 +768,7 @@
     if (cur && r && r.score !== undefined && r.score !== null) {
       add(cur.kind === 'free' ? '친구 부르기' : roomCode() ? '기록표 보내기' : '도전장 보내기', () => STDG.sendChallenge());
       add('같은 판 다시', () => { location.href = sameBoardUrl(); });
-    } else {
+    } else if (!(mailNow && mailNow.me)) { // 링크로 한 수씩 두는 판은 게임이 '결과 보내기'를 붙인다. 같은 일을 하는 단추를 둘 두지 않는다
       add('결과 공유', () => STDG.share(el.querySelector('h2').textContent + (p.textContent ? '\n' + p.textContent : '') + (r && r.secs ? '\n⏱ ' + timeTxt(r.secs) : '')));
     }
   }
@@ -744,6 +862,7 @@
     };
     box.append(mk('sound', '🔊 소리 켬', '🔇 소리 끔'));
     if (HAS_DOM && navigator.vibrate) box.append(mk('buzz', '📳 진동 켬', '📴 진동 끔'));
+    if ((slug || pathSlug) && ROOM_GAMES.some(g => g[0] === (slug || pathSlug))) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '👥 친구 부르기'; b.onclick = () => invite(); box.append(b); } // 기록 겨루기 게임: 지금 판에 친구를 부른다
     return box;
   }
   function labelCanvases() {
@@ -854,6 +973,253 @@
     return api;
   }
 
+  // ── 초대 창 ── 링크 보내기 · QR · 방 코드 · 내 이름을 한 창에 둔다. 기록 겨루기, 턴 겨루기, 첫 화면이 함께 쓴다
+  // o: { title, text, code, emo, name, make(name) → { url, qr, text }, more: [{ label, onClick(name) }], back, backLabel, sent, qrSay, game }
+  function inviteSheet(o) {
+    const back = o.back || (() => {});
+    const btns = [{ label: '링크 보내기', primary: true, keep: true, onClick: () => send() }, { label: 'QR 보이기', keep: true, onClick: () => qrShow() }]
+      .concat((o.more || []).map(b => ({ label: b.label, keep: true, onClick: () => b.onClick(nameNow()) })), [{ label: o.backLabel || '닫기', onClick: back }]);
+    STDG.overlay(o.title, o.text, btns, { onEsc: back, keepResult: true });
+    const el = overlayEl, ex = el.querySelector('.stdg-extra'), p = el.querySelector('p'); el.classList.add('stdg-inv');
+    ex.innerHTML = '<div class="stdg-qrbox" hidden><p class="stdg-qrsay"></p></div>' + (o.code ? '<button type="button" class="stdg-code"></button>' : '') + '<input class="stdg-nick" maxlength="12" placeholder="내 이름 (별명)" aria-label="내 이름">';
+    if (o.code) { const cb = ex.querySelector('.stdg-code'); cb.textContent = '방 코드 ' + o.code; cb.setAttribute('aria-label', '방 코드 ' + o.code + ' 복사'); cb.onclick = async () => STDG.toast(await copyText(o.code) ? '방 코드를 복사했다.' : '복사가 막혔다.'); }
+    if (o.emo) { const pre = document.createElement('pre'); pre.className = 'stdg-emo'; pre.setAttribute('aria-label', '함께 보낼 결과: ' + o.emo.replace(/\n/g, ', ')); pre.textContent = o.emo; ex.prepend(pre); }
+    const inp = ex.querySelector('input'), box = ex.querySelector('.stdg-qrbox'), qb = el.querySelectorAll('.controls .btn')[1];
+    inp.value = o.name || nickNow() || anonName();
+    const nameNow = () => { const n = cleanName(inp.value); try { if (n) localStorage.setItem(PREFIX + 'nick', n); } catch (e) { /* 막힘 */ } return n; };
+    function qrShow(force) {
+      const on = force !== undefined ? force : box.hidden;
+      if (on) {
+        const m = o.make(nameNow()), c = qrCanvas(m.qr || m.url, 184);
+        box.querySelectorAll('canvas').forEach(x => x.remove());
+        if (!c) { STDG.toast('링크가 길어 QR에 못 담는다. 링크로 보낸다.'); return; }
+        c.setAttribute('aria-label', '초대 QR 코드'); box.prepend(c);
+        box.querySelector('.stdg-qrsay').textContent = (typeof o.qrSay === 'function' ? o.qrSay() : o.qrSay) || '친구가 카메라로 찍으면 같은 판이 열린다.';
+      }
+      box.hidden = !on; p.hidden = on; const emo = ex.querySelector('.stdg-emo'); if (emo) emo.hidden = on; // QR 자리를 내려고 설명과 결과 미리 보기를 접는다
+      qb.textContent = on ? 'QR 숨기기' : 'QR 보이기';
+    }
+    async function send() {
+      const m = o.make(nameNow());
+      if (navigator.share) { try { await navigator.share({ title: o.game || gameName() || 'STDGames', text: m.text, url: m.url }); if (o.sent) o.sent(); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      STDG.toast(await copyText(m.text + '\n' + m.url) ? '링크를 복사했다. 단톡방에 붙여 넣는다.' : '복사가 막혔다.');
+      if (o.sent) o.sent();
+    }
+    inp.onchange = () => { if (!box.hidden) qrShow(true); };
+    return { el, p, nameNow, refresh() { if (!box.hidden) qrShow(true); }, title(t) { el.querySelector('h2').textContent = t; }, button: k => el.querySelectorAll('.controls .btn')[k] };
+  }
+  const clockTxt = at => { const d = new Date(at * 1000); return d.getHours() + '시 ' + d.getMinutes() + '분' + (d.getSeconds() ? ' ' + d.getSeconds() + '초' : ''); };
+  const linkOf = (sl, params) => { const u = new URL(PUBLIC + 'games/' + sl + '/index.html'); for (const [k, v] of Object.entries(params)) if (v !== null && v !== undefined && v !== '') u.searchParams.set(k, v); return u.toString(); };
+  // 대결방 초대 창. x: { slug, game(이름), code, r(이 판의 결과, 없으면 null), emo, back, backLabel, enter(at36) → 내가 들어갈 주소, inRoom }
+  function roomSheet(x) {
+    const code = x.code, r = x.r, room0 = roomGet(code) || {};
+    const u = r ? r.unit : room0.u || null, dir = r ? r.dir : room0.d || null;
+    let at = 0, iv = null, sh = null; // at: 같이 시작할 시각 (초). 0이면 저마다 따로 한다
+    const stop = () => { clearInterval(iv); iv = null; at = 0; };
+    const back = () => { stop(); if (x.back) x.back(); };
+    const make = n => {
+      const room = roomGet(code) || {}, old = room.me, me = n || myName(room);
+      let rows = (room.rows || []).map(y => y[0] === old && old !== me ? [me, y[1]] : y);
+      if (r) rows = mergeRows(rows, [[me, r.score]], r.dir);
+      const sv = roomPut(code, Object.assign({ s: x.slug, me, rows }, u ? { u } : {}, dir ? { d: dir } : {})), has = sv.rows.length > 0, atq = at ? at.toString(36) : null;
+      return {
+        url: linkOf(x.slug, { room: code, r: has ? rowsStr(sv.rows) : null, u: has ? u : null, d: has && dir === 'low' ? 'l' : null, at: atq }),
+        qr: PUBLIC + '?r=' + code.replace('-', '') + (atq ? '&at=' + atq : ''),
+        text: '[' + x.game + ' 대결방 ' + code + ']\n' + (at ? '⏱ ' + clockTxt(at) + '에 같이 시작한다. 그 전에 들어온다.\n' : x.emo ? x.emo + '\n' : '')
+          + (has ? tableText(sv, null, u || '', 3).replace(/ ← 나/g, '') + (sv.rows.length > 3 ? '\n외 ' + (sv.rows.length - 3) + '명' : '') + '\n' : '') + '같은 판으로 겨룬다. 링크를 누르거나 첫 화면에서 방 코드를 넣는다 👇',
+      };
+    };
+    const enter = () => { const q = at ? at.toString(36) : null; make(sh.nameNow()); clearInterval(iv); location.href = x.enter(q); };
+    // 같이 시작: 1분 뒤 (10초 단위로 올림) 같은 순간에 판이 열린다. 링크와 QR에 그 시각이 담긴다
+    function together() {
+      if (at) return enter();
+      at = Math.ceil((Date.now() + 60e3) / 10e3) * 10;
+      const say = () => {
+        const left = Math.ceil(at - Date.now() / 1000);
+        if (overlayEl !== sh.el || !sh.el.classList.contains('show') || !sh.el.classList.contains('stdg-inv')) { stop(); return; }
+        if (left <= 3) return enter();
+        sh.title('같이 시작 · ' + left + '초');
+      };
+      sh.p.textContent = '⏱ ' + clockTxt(at) + '에 같이 시작한다. 친구가 그 전에 이 링크나 QR로 들어오면 같은 순간에 같은 판이 열린다.';
+      sh.button(2).textContent = '지금 들어가기';
+      say(); iv = setInterval(say, 250); sh.refresh();
+    }
+    async function image(n) {
+      const m = make(n), c = cardImage(r, n, code);
+      const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+      const file = blob && new File([blob], 'stdgames-' + x.slug + '.png', { type: 'image/png' });
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: m.text + '\n' + m.url }); back(); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { /* 막힘 */ }
+      STDG.toast((await copyText(m.text + '\n' + m.url)) ? '그림을 저장하고 링크를 복사했다.' : '그림을 저장했다.');
+      back();
+    }
+    sh = inviteSheet({
+      title: x.inRoom ? '기록표 보내기' : '친구 부르기', game: x.game, code, emo: x.emo, name: room0.me && room0.me !== '나' ? room0.me : '',
+      text: '친구가 링크를 누르거나 QR을 찍거나 첫 화면에 방 코드를 넣으면 같은 판에서 겨룬다.' + (r ? ' 기록표가 링크에 실려 오가며 쌓인다.' : '') + ' 기록표에 적힐 내 이름을 적는다.',
+      make, back, backLabel: x.backLabel, sent: () => { if (!at && pathSlug) back(); }, // 첫 화면에서는 보낸 뒤에도 창을 둔다 (방에 들어가야 하니까)
+      qrSay: () => at ? '⏱ ' + clockTxt(at) + '에 같이 시작한다. 친구가 카메라로 찍는다.' : '',
+      more: [{ label: '⏱ 같이 시작', onClick: together }].concat(r ? [{ label: '그림으로 저장', onClick: image }] : !pathSlug ? [{ label: '방에 들어가기', onClick: enter }] : []),
+    });
+    return sh;
+  }
+  // 친구 부르기 / 기록표 보내기 (게임 화면): 지금 판의 방 코드와 기록표가 담긴 링크, QR, 같이 시작
+  function invite() {
+    if (!cur) { STDG.toast('판을 시작하면 친구를 부를 수 있다.'); return; }
+    const r = lastResult && lastCur === cur && lastResult.score !== undefined && lastResult.score !== null ? lastResult : null;
+    const code = roomCode(), saved = r ? resultSaved : null;
+    const back = () => { if (saved) STDG.overlay(saved[0], saved[1], saved[2] || [{ label: '닫기', primary: true }], { result: true }); if (code) banner(); }; // 이름을 바꿔 보냈으면 게임 위 대결방 줄도 새 이름으로
+    const emo = r ? emojiText(r) : '';
+    if (code) return roomSheet({ slug: slugNow(), game: gameName(), code, r, emo, back, backLabel: saved ? '결과로 돌아가기' : '닫기', inRoom: cur.kind !== 'free', enter: q => link({ room: code, at: q }, true) });
+    if (!r) { STDG.toast('이 판은 끝낸 뒤에 도전장으로 보낼 수 있다.'); return; }
+    // 방 코드를 못 만드는 판 (예전 꼴 링크의 큰 판 번호 등): 같은 판 1:1 도전장
+    inviteSheet({
+      title: '친구 부르기', text: '친구가 같은 판으로 ' + fmt(r.score) + r.unit + '에 도전한다. 링크에 적힐 내 이름을 적는다.', emo, back, backLabel: saved ? '결과로 돌아가기' : '닫기', sent: back,
+      make: n => ({
+        url: link(cur.kind === 'day' ? { day: CH.day, target: r.score, by: n, mode: curMode, unit: r.unit } : { seed: cur.seed, target: r.score, by: n, mode: curMode, unit: r.unit }),
+        text: '[' + gameName() + ']\n' + (emo || fmt(r.score) + r.unit) + '\n' + (n ? n + '의 ' : '') + '도전장이다 (같은 판 그대로 대결)\n넘을 수 있으면 눌러 봐 👇',
+      }),
+    });
+  }
+  // ── 같이 시작 ── 주소의 at= (초, 36진수) 까지 함께 센 뒤 같은 순간에 판을 연다. 서버 없이 두 기기의 시계로 맞춘다
+  let syncOn = false; // 이 쪽이 같이 시작으로 열렸다 (도장에 쓴다)
+  function gate() {
+    const raw = Q.get('at'), went = Q.get('go');
+    const strip = () => { const u = new URL(location.href); u.searchParams.delete('at'); u.searchParams.delete('go'); return u; };
+    if (went !== null && raw === null) { try { history.replaceState(null, '', strip().toString()); } catch (e) { /* 막힘 */ } if (went === '1') { syncOn = true; setTimeout(() => STDG.toast('시작! 친구와 같은 판이다.'), 300); } return; }
+    if (raw === null || !pathSlug) return;
+    const at = parseInt(raw, 36), left = at - Date.now() / 1000;
+    if (!(left > 0 && left < 900)) {
+      try { history.replaceState(null, '', strip().toString()); } catch (e) { /* 막힘 */ }
+      if (left <= 0 && left > -600) setTimeout(() => STDG.toast('친구가 ' + timeTxt(Math.max(1, Math.round(-left))) + ' 먼저 시작했다. 바로 시작한다.'), 300);
+      return;
+    }
+    const el = document.createElement('div'); el.className = 'stdg-gate'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'stdgGateT');
+    el.innerHTML = '<div class="card"><h2 id="stdgGateT">같이 시작</h2><p class="n" aria-hidden="true"></p><p class="t"></p><p class="s">친구도 이 화면이면 같은 순간에 같은 판이 열린다.</p><button type="button" class="btn">기다리지 않고 시작</button></div>';
+    document.body.appendChild(el);
+    el.querySelector('.t').textContent = clockTxt(at) + '에 시작한다';
+    const num = el.querySelector('.n'), btn = el.querySelector('.btn'); let last = -1, iv = 0;
+    const go = on => { clearInterval(iv); const u = strip(); u.searchParams.set('go', on ? '1' : '0'); location.replace(u.toString()); };
+    const tick = () => {
+      const s = Math.ceil(at - Date.now() / 1000);
+      if (s <= 0) return go(true);
+      if (s !== last) { last = s; num.textContent = s; num.classList.remove('stdg-bump'); void num.offsetWidth; num.classList.add('stdg-bump'); if (s <= 3) { sfx('tap'); buzz('tap'); } if (s % 10 === 0 || s <= 3) say('시작까지 ' + s + '초'); }
+    };
+    btn.onclick = () => go(false);
+    el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Tab') { e.preventDefault(); btn.focus(); } }, true);
+    tick(); iv = setInterval(tick, 100); wakeOn();
+    try { btn.focus({ preventScroll: true }); } catch (e) { /* 옛 브라우저 */ }
+  }
+  if (HAS_DOM) { if (document.body) gate(); else document.addEventListener('DOMContentLoaded', gate); }
+
+  // ── 한 수씩 보내기 (턴 겨루기) ──
+  // 서버가 없으니 판 전체(둔 수를 차례대로)를 링크에 담아 주고받는다. 친구가 두고 보낸 답 링크를 누르면 이어진다.
+  // 주소: ?m=<판 이름 5글자>~<고르기>~<수.수.수>~<다음에 둘 쪽 1|2, 끝났으면 0>&mn=<먼저 둔 사람>~<나중 사람>
+  // 이 기기가 어느 쪽인지는 처음 연 때 정해 적어 둔다 (stdg-mail): 판을 만든 기기가 1, 그 링크를 처음 연 기기가 2
+  const MAILKEY = 'stdg-mail';
+  let mailNow = null;
+  function mails() { try { const o = JSON.parse(localStorage.getItem(MAILKEY)); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+  function mailPut(key, o) {
+    const all = mails(); all[key] = Object.assign({}, all[key] || {}, o, { t: Date.now() });
+    const keys = Object.keys(all).sort((a, b) => (all[b].t || 0) - (all[a].t || 0)); for (const k of keys.slice(20)) delete all[k];
+    try { localStorage.setItem(MAILKEY, JSON.stringify(all)); } catch (e) { /* 막힘 */ }
+  }
+  const mailTok = s => String(s === undefined || s === null ? '' : s).replace(/[^0-9A-Za-z]/g, '').slice(0, 8);
+  const mailStr = g => g.id + '~' + g.opts + '~' + g.moves.join('.') + '~' + (g.over ? 0 : g.turn);
+  const mailQuery = g => ({ m: mailStr(g), mn: g.names[0] || g.names[1] ? cleanName(g.names[0]) + '~' + cleanName(g.names[1]) : null });
+  function mailParse(str) {
+    const p = String(str || '').split('~'); if (p.length < 4) return null;
+    const id = p[0].toUpperCase().replace(/[^0-9A-Z]/g, ''); if (id.length !== 5) return null;
+    const t = +p[3];
+    return { id, opts: p[1].replace(/[^0-9A-Za-z_-]/g, '').slice(0, 24), moves: p[2] ? p[2].split('.').map(mailTok).filter(Boolean).slice(0, 600) : [], turn: t === 1 || t === 2 ? t : 0 };
+  }
+  function mailSave() {
+    const g = mailNow; if (!g) return;
+    mailPut(g.key, { me: g.me, mv: g.moves.join('.'), o: g.opts, turn: g.over ? 0 : g.turn, n: g.names.slice(0, 2), done: g.counted ? 1 : 0 });
+    try { history.replaceState(null, '', link(mailQuery(g), true)); } catch (e) { /* 막힘 */ }
+    mailBanner();
+  }
+  const mailView = () => mailNow ? { id: mailNow.id, opts: mailNow.opts, moves: mailNow.moves.slice(), me: mailNow.me, turn: mailNow.turn, over: mailNow.over, names: mailNow.names.slice(), isNew: mailNow.isNew, fresh: mailNow.fresh } : null;
+  const mailOther = g => (g.me ? g.names[g.me === 1 ? 1 : 0] : '') || '친구';
+  // 게임 위 한 줄: 누구와 두는지, 누구 차례인지
+  function mailBanner() {
+    if (!HAS_DOM) return;
+    const g = mailNow, bar = document.querySelector('.topbar'); let r = document.querySelector('.stdg-vs');
+    if (bar) bar.classList.toggle('stdg-hasvs', !!g);
+    if (!g) { if (r) r.remove(); return; }
+    if (!r) { r = document.createElement('p'); r.className = 'rule stdg-vs'; r.setAttribute('aria-live', 'polite'); const rule = document.querySelector('.rule:not(.stdg-vs)'); if (bar) bar.appendChild(r); else if (rule) rule.before(r); else return; }
+    const s = '한 수씩 · ' + (g.over ? '끝난 판' : !g.me ? '구경' : g.turn === g.me ? '내 차례' : mailOther(g) + ' 차례');
+    r.textContent = s; r.title = s; r.setAttribute('aria-label', s + (g.me ? '. ' + mailOther(g) + '와 링크로 한 수씩 둔다.' : ''));
+  }
+  function mailSheet(info) {
+    const g = mailNow; if (!g) return;
+    info = g.info = info || g.info || {};
+    inviteSheet({
+      title: g.over ? '결과 보내기' : '수 보내기', name: g.me ? g.names[g.me - 1] : '', qrSay: '친구가 카메라로 찍으면 이 판이 열린다.',
+      text: (info.text ? info.text + '\n' : '') + (g.over ? '끝난 판을 친구에게 보낸다.' : '이 링크를 친구에게 보낸다. 친구가 두고 보낸 답 링크를 누르면 판이 이어진다.'),
+      make: n => {
+        if (n && g.me && g.names[g.me - 1] !== n) { g.names[g.me - 1] = n; mailSave(); }
+        return { url: linkOf(slugNow(), mailQuery(g)), text: '[' + gameName() + ' · 한 수씩 두기]\n' + (info.text ? info.text + '\n' : '') + (g.over ? '판이 끝났다. 눌러서 결과를 본다 👇' : (n || '친구') + '의 수가 왔다. 눌러서 이어 둔다 👇') };
+      },
+      more: info.undo && !g.over ? [{ label: '수 바꾸기', onClick: () => { STDG.hideOverlay(); info.undo(); } }] : [],
+    });
+  }
+  const mailApi = {
+    // 주소에 판이 있으면 그 판, 없으면 null. 게임이 열릴 때 한 번 부른다
+    // 돌려주는 것: { id, opts, moves[], me(1|2, 구경이면 0), turn(1|2), over, names[2], isNew(이 기기에서 처음 본 판), fresh(새 수가 온 링크) }
+    load() {
+      if (mailNow) return mailView();
+      const g = mailParse(Q.get('m')); if (!g || !pathSlug) return null;
+      const key = slugNow() + ':' + g.id, old = mails()[key], nm = String(Q.get('mn') || '').split('~').map(cleanName);
+      // 처음 여는 기기: 지금 둘 차례인 쪽이 나다 (끝난 판이면 구경). 아직 한 수도 없는 판이면 만든 쪽(1)이 따로 있으니 나는 2다
+      let me = g.moves.length ? g.turn : 2, moves = g.moves, turn = g.turn, fresh = true;
+      const names = [nm[0] || '', nm[1] || ''];
+      if (old && typeof old === 'object') {
+        me = old.me === 1 || old.me === 2 ? old.me : 0;
+        const om = String(old.mv || '').split('.').map(mailTok).filter(Boolean);
+        if (om.length >= moves.length) { moves = om; turn = old.turn === 1 || old.turn === 2 ? old.turn : 0; fresh = false; } // 이미 본 수이거나 내가 더 둔 판: 이 기기의 판을 쓴다
+        (Array.isArray(old.n) ? old.n : []).slice(0, 2).forEach((x, i) => { if (!names[i]) names[i] = cleanName(x); });
+      }
+      if (me) names[me - 1] = nickNow() || names[me - 1] || '';
+      mailNow = { key, id: g.id, opts: g.opts, moves, turn: turn || 1, over: turn === 0, me, names, isNew: !old, fresh, counted: !!(old && old.done) };
+      mailSave();
+      return mailView();
+    },
+    // 새 판: 만든 기기가 먼저 둔다 (1). opts: 게임이 정한 고르기 글 (영문·숫자)
+    create(opts) {
+      let id = ''; for (let i = 0; i < 5; i++) id += ALPH[Math.floor(Math.random() * 32)];
+      mailNow = { key: slugNow() + ':' + id, id, opts: String(opts || '').replace(/[^0-9A-Za-z_-]/g, '').slice(0, 24), moves: [], turn: 1, over: false, me: 1, names: [nickNow() || '', ''], isNew: true, fresh: false, counted: false };
+      mailSave();
+      return mailView();
+    },
+    // 수를 둔 뒤 (또는 물린 뒤): 둔 수 전체, 다음에 둘 쪽, 끝났는가. 차례가 넘어갔거나 끝났으면 '수 보내기' 창을 연다
+    // info: { turn: 1|2, over, text: 한 줄 설명, undo: 수 바꾸기를 누르면 부를 함수, quiet: 창을 열지 않는다 }
+    sent(moves, info) {
+      const g = mailNow; if (!g) return;
+      info = info || {};
+      g.moves = (moves || []).map(mailTok).filter(Boolean); g.over = !!info.over; g.turn = info.turn === 2 ? 2 : 1; g.fresh = false; g.info = info; // 창을 나중에 다시 열 때도 이 수의 설명을 쓴다
+      mailSave();
+      if (!info.quiet && g.me && (g.over || g.turn !== g.me)) mailSheet(info);
+    },
+    open() { mailSheet(); },
+    now: mailView,
+    // 끝난 판을 이 기기의 기록에 한 번만 센다: 처음 부르면 true
+    done() { const g = mailNow; if (!g || !g.me || g.counted) return false; g.counted = true; mailSave(); return true; }, // 구경한 기기는 세지 않는다
+    // 한 수씩 두기를 그만두고 다른 방식(컴퓨터, 한 기기)으로 갈 때
+    leave() {
+      if (!mailNow) return; mailNow = null; mailBanner();
+      try { const u = new URL(location.href); u.searchParams.delete('m'); u.searchParams.delete('mn'); u.searchParams.delete('vs'); history.replaceState(null, '', u.toString()); } catch (e) { /* 막힘 */ }
+    },
+    // 첫 화면용: 이 기기에서 두고 있는 판들 (최근 것부터)
+    list() {
+      const all = mails();
+      return Object.keys(all).filter(k => all[k] && typeof all[k] === 'object' && k.includes(':')).map(k => {
+        const o = all[k], sl = k.split(':')[0], id = k.split(':')[1], n = Array.isArray(o.n) ? o.n.map(cleanName) : ['', ''], me = o.me === 1 || o.me === 2 ? o.me : 0, turn = o.turn === 1 || o.turn === 2 ? o.turn : 0;
+        const mv = String(o.mv || '').split('.').map(mailTok).filter(Boolean);
+        return { slug: sl, id, me, turn, over: turn === 0, t: o.t || 0, count: mv.length, other: (me ? n[me === 1 ? 1 : 0] : '') || '친구', url: 'games/' + sl + '/index.html?m=' + encodeURIComponent(id + '~' + String(o.o || '').replace(/[^0-9A-Za-z_-]/g, '') + '~' + mv.join('.') + '~' + turn) + (n[0] || n[1] ? '&mn=' + encodeURIComponent((n[0] || '') + '~' + (n[1] || '')) : '') };
+      }).filter(x => x.count > 0).sort((a, b) => b.t - a.t); // 아직 한 수도 안 둔 판은 빼고
+    },
+  };
+
   window.STDG = {
     kbGrid,
     // 결과를 알림 창 대신 판 아래에 보이는 게임: 그 자리(box)에 공통 줄(기록, 대결방 기록표, 열쇠, 취향, 다른 게임 고르기)을 채운다.
@@ -946,7 +1312,7 @@
       const ok = d.finishes === 1 ? openGet() : null; // 저장 전에 읽어야 처음 상태(열쇠 수)를 이 판 빼고 센다
       save(d);
       if (ok && !ok.all) { if (ok.keys < 3) { ok.keys++; openPut(ok); newKeyAt = Date.now(); } else keyFullAt = Date.now(); }
-      lastFinish = Date.now(); lastResult = r;
+      lastFinish = Date.now(); lastResult = r; lastCur = cur;
       if (HAS_DOM) celebrate(r);
       say('판이 끝났다.' + (r.score !== null && r.score !== undefined ? ' 기록 ' + fmt(r.score) + (r.unit || '') + '.' : '') + (Date.now() - recBestAt < 3000 ? ' 새 최고 기록.' : ''));
       banner(); // 대결방 줄도 이 판 기록으로 새로 쓴다;
@@ -978,58 +1344,26 @@
     roundInfo() { return cur ? Object.assign({}, cur) : null; },
     sameBoardUrl,
     resultText: r => resultLine(Object.assign({}, r)),
-    // 친구 부르기 / 기록표 보내기: 방 코드와 기록표가 담긴 링크를 보낸다
-    sendChallenge() {
-      const r = lastResult; if (!r || !cur) return;
-      const code = roomCode(), inRoom = cur.kind !== 'free' && !!code, room0 = code ? roomGet(code) : null;
-      const saved = resultSaved, back = () => { if (saved) { STDG.overlay(saved[0], saved[1], saved[2] || [{ label: '닫기', primary: true }], { result: true }); } };
-      STDG.overlay(inRoom ? '기록표 보내기' : '친구 부르기', code
-        ? '친구가 링크를 누르거나 첫 화면에 방 코드를 넣으면 같은 판에서 겨룬다. 기록표가 링크에 실려 오가며 쌓인다. 기록표에 적힐 내 이름을 적는다.'
-        : '친구가 같은 판으로 ' + fmt(r.score) + r.unit + '에 도전한다. 링크에 적힐 내 이름을 적는다.', [
-        { label: '링크 보내기', primary: true, onClick: () => go(false).then(back) },
-        { label: '그림으로 저장', onClick: () => go(true).then(back) },
-        { label: '결과로 돌아가기', onClick: back },
-      ], { onEsc: back, keepResult: true });
-      const ex = overlayEl.querySelector('.stdg-extra');
-      ex.innerHTML = (code ? '<div class="stdg-code" aria-label="방 코드"></div>' : '') + '<input class="stdg-nick" maxlength="12" placeholder="내 이름 (별명)" aria-label="내 이름">';
-      if (code) ex.querySelector('.stdg-code').textContent = '방 코드 ' + code;
-      const emo = emojiText(r);
-      if (emo) { const pre = document.createElement('pre'); pre.className = 'stdg-emo'; pre.setAttribute('aria-label', '함께 보낼 결과: ' + emo.replace(/\n/g, ', ')); pre.textContent = emo; ex.prepend(pre); }
-      const inp = ex.querySelector('input'); inp.value = (room0 && room0.me && room0.me !== '나') ? room0.me : nickNow() || anonName();
-      async function go(asImage) {
-        const n = cleanName(inp.value);
-        try { if (n) localStorage.setItem(PREFIX + 'nick', n); } catch (e) { /* 막힘 */ }
-        let url, text;
-        if (code) {
-          const room = roomGet(code) || {}, old = room.me, me = n || myName(room);
-          let rows = (room.rows || []).map(x => x[0] === old && old !== me ? [me, x[1]] : x);
-          rows = mergeRows(rows, [[me, r.score]], r.dir);
-          const saved = roomPut(code, { s: slugNow(), me, u: r.unit, d: r.dir, rows });
-          url = link({ room: code, r: rowsStr(saved.rows), u: r.unit, d: r.dir === 'low' ? 'l' : null });
-          text = '[' + gameName() + ' 대결방 ' + code + ']\n' + (emo ? emo + '\n' : '') + tableText(saved, null, r.unit, 3).replace(/ ← 나/g, '') + (saved.rows.length > 3 ? '\n외 ' + (saved.rows.length - 3) + '명' : '') + '\n같은 판으로 겨룬다. 링크를 누르거나 첫 화면에서 방 코드를 넣는다 👇';
-        } else {
-          url = link(cur.kind === 'day' ? { day: CH.day, target: r.score, by: n, mode: curMode, unit: r.unit } : { seed: cur.seed, target: r.score, by: n, mode: curMode, unit: r.unit });
-          text = '[' + gameName() + ']\n' + (emo || fmt(r.score) + r.unit) + '\n' + (n ? n + '의 ' : '') + '도전장이다 (같은 판 그대로 대결)\n넘을 수 있으면 눌러 봐 👇';
-        }
-        if (asImage) {
-          const c = cardImage(r, n, code);
-          const blob = await new Promise(res => c.toBlob(res, 'image/png'));
-          const file = blob && new File([blob], 'stdgames-' + slugNow() + '.png', { type: 'image/png' });
-          if (file && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: text + '\n' + url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-          try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { /* 막힘 */ }
-          STDG.toast((await copyText(text + '\n' + url)) ? '그림을 저장하고 링크를 복사했다.' : '그림을 저장했다.');
-          return;
-        }
-        if (navigator.share) { try { await navigator.share({ title: gameName(), text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-        STDG.toast(await copyText(text + '\n' + url) ? '링크를 복사했다. 단톡방에 붙여 넣는다.' : '복사가 막혔다.');
-      }
-      // 이름을 바꿔 보냈으면 게임 위 대결방 줄도 새 이름으로 (보내기를 마치면 다시 쓴다)
-      const go0 = go; go = async a => { try { await go0(a); } finally { if (code) banner(); } };
-    },
+    // 친구 부르기 / 기록표 보내기: 방 코드와 기록표가 담긴 링크, QR, 같이 시작 (초대 창)
+    sendChallenge() { invite(); },
+    invite,
+    // 턴 겨루기: 링크로 한 수씩 (STDG.mail.load / create / sent / done / leave / open / now / list)
+    mail: mailApi,
+    // 첫 화면의 겨루기 창이 고른 방식: 주소의 vs= 가 two 면 한 기기에서 둘이, mail 이면 링크로 한 수씩
+    vsMode() { const v = Q.get('vs'); return v === 'two' || v === 'mail' ? v : null; },
+    qr: qrCanvas, qrMake,
     // 첫 화면용: 방 코드 풀기, 이 기기의 대결방 목록, 방 주소
     room: {
       decode: decodeRoom,
       encode: encodeRoom,
+      has: sl => !!sl && ROOM_GAMES.some(g => g[0] === sl),
+      // 새 방 (첫 화면의 겨루기 창): 아무 판 하나를 골라 방 코드를 만든다
+      make(sl) { const g = sl && ROOM_GAMES.find(x => x[0] === sl); return g ? encodeRoom(sl, g[2] || null, null, Math.floor(Math.random() * SEEDS)) : null; },
+      // 첫 화면에서 초대 창을 띄운다 (기록 없이 방만). name: 게임 이름
+      invite(code, name, back) {
+        const rm = decodeRoom(code); if (!rm) return null;
+        return roomSheet({ slug: rm.slug, game: name || rm.slug, code: rm.code, r: null, emo: '', back, backLabel: back ? '뒤로' : '닫기', enter: q => 'games/' + rm.slug + '/index.html?room=' + rm.code + (q ? '&at=' + q : '') });
+      },
       dayMode: s => (ROOM_GAMES.find(g => g[0] === s) || [])[2] || null, // 오늘의 게임 방에 담을 기본 고르기
       list() { const all = rooms(); return Object.keys(all).map(k => Object.assign({ code: k }, all[k])).sort((a, b) => b.t - a.t); },
       url(code) { const rm = decodeRoom(code); if (!rm) return null; const room = roomGet(rm.code); return 'games/' + rm.slug + '/index.html?room=' + rm.code + (room && room.rows && room.rows.length ? '&r=' + encodeURIComponent(rowsStr(room.rows)) + (room.d === 'low' ? '&d=l' : '') + (room.u ? '&u=' + encodeURIComponent(room.u) : '') : ''); },
@@ -1041,6 +1375,7 @@
       el.querySelector('p').textContent = text || '';
       el.querySelector('.stdg-extra').innerHTML = '';
       el.querySelector('.stdg-foot').innerHTML = '';
+      el.classList.remove('stdg-inv'); el.querySelector('p').hidden = false;
       onEsc = (opt && opt.onEsc) || null;
       const isResult = (opt && opt.result) || Date.now() - lastFinish < 5000;
       resultSaved = isResult ? [title, text, buttons] : (opt && opt.keepResult ? resultSaved : null);

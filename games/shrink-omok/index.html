@@ -22,6 +22,7 @@
   .opts { display: flex; gap: 6px; justify-content: center; margin: 0 0 6px; }
   .opts select { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 15px; padding: 0 6px; cursor: pointer; min-width: 0; }
   .opts select:disabled { opacity: .45; }
+  .opts.duo #lvSel { display: none; } /* 둘이서 둘 때는 컴퓨터 수준 고르기를 접어 상대 고르기 글이 다 보이게 한다 */
   .warnline { text-align: center; font-size: 14px; margin: 0 0 6px; color: var(--muted); min-height: 21px; font-variant-numeric: tabular-nums; }
   .warnline.hot { color: var(--warn); font-weight: 700; }
   .status { text-align: center; font-size: 15px; font-weight: 600; margin: 6px 0 0; min-height: 42px; line-height: 21px; display: flex; align-items: center; justify-content: center; word-break: keep-all; font-variant-numeric: tabular-nums; }
@@ -41,7 +42,7 @@
 <div class="wrap">
   <p class="rule">다섯 줄을 먼저 만든다. 몇 수마다 판 가장자리가 닫힌다.</p>
   <div class="opts">
-    <select id="modeSel" aria-label="상대와 내 돌"><option value="cpu1">컴퓨터와 · 내가 흑</option><option value="cpu2">컴퓨터와 · 내가 백</option><option value="pvp">둘이서</option></select>
+    <select id="modeSel" aria-label="상대와 내 돌"><option value="cpu1">컴퓨터와 · 내가 흑</option><option value="cpu2">컴퓨터와 · 내가 백</option><option value="pvp">둘이서 · 한 기기</option><option value="mail">둘이서 · 링크로 한 수씩</option></select>
     <select id="lvSel" aria-label="컴퓨터 수준"><option value="1">쉬움</option><option value="2">보통</option><option value="3">어려움</option></select>
     <select id="ivSel" aria-label="닫히는 간격"><option value="8">8수마다</option><option value="10">10수마다</option><option value="12">12수마다</option></select>
   </div>
@@ -51,6 +52,7 @@
   <div class="controls">
     <button class="btn" id="undoBtn">되돌리기</button>
     <button class="btn" id="advBtn">추천 수</button>
+    <button class="btn" id="sendBtn" hidden>수 보내기</button>
   </div>
   <p class="rec" id="rec"></p>
   <details class="help">
@@ -63,6 +65,7 @@
       <li>금수(렌주 규칙: 삼삼, 사사, 장목 금지)는 <b>없습니다</b>. 흑이 조금 유리할 수 있습니다.</li>
       <li>추천 수는 둘 곳 하나를 판에 표시하고 까닭을 한 줄로 알려 준다 (이기는 자리, 막아야 할 자리, 그 밖에는 보통 수준 컴퓨터의 수).</li>
       <li>조작: 마우스는 누르면 바로 놓입니다. 손가락은 한 번 눌러 자리를 고르고, 같은 자리를 한 번 더 누르면 놓입니다.</li>
+      <li><b>둘이서 · 링크로 한 수씩</b>은 멀리 있는 친구와 두는 방식이다. 내가 두면 판이 담긴 링크가 만들어진다. 그 링크를 친구에게 보내고, 친구가 두고 보낸 답 링크를 누르면 판이 이어진다. 판을 만든 사람이 흑이다.</li>
       <li>되돌리기는 내 마지막 수 앞으로 돌아갑니다 (닫힘과 사라진 돌도 되돌아옵니다). 설정을 바꾸면 새 판이 시작됩니다.</li>
     </ul>
   </details>
@@ -297,6 +300,14 @@ if (typeof module !== 'undefined') module.exports = Omok;
   function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} }
   var opt = lsGet('opt', { mode: 'cpu', side: 1, level: 2, interval: 10 });
   var st, hist, busy = false, gen = 0, sel = -1, hover = -1, fades = [], ended = false;
+  // 링크로 한 수씩: M 은 지금 두는 판 (STDG.mail), mv 는 둔 칸의 차례. 이 방식은 고르기에 저장하지 않는다
+  var M = STDG.mail.load(), mv = [], keepMode = opt.mode === 'pvp' ? 'pvp' : 'cpu';
+  if (opt.mode !== 'cpu' && opt.mode !== 'pvp') opt.mode = 'cpu';
+  if (M) { opt.mode = 'mail'; var iv0 = +String(M.opts).slice(1); if (iv0 === 8 || iv0 === 10 || iv0 === 12) opt.interval = iv0; }
+  else if (STDG.vsMode() === 'two') opt.mode = 'pvp';
+  else if (STDG.vsMode() === 'mail') opt.mode = 'mail';
+  function saveOpt() { var o = { mode: opt.mode === 'mail' ? keepMode : opt.mode, side: opt.side, level: opt.level, interval: opt.interval }; lsSet('opt', o); }
+  function tok() { return mv.map(function (i) { return i.toString(36); }); }
   var C = {};
   function readColors() {
     var cs = getComputedStyle(document.documentElement);
@@ -306,10 +317,10 @@ if (typeof module !== 'undefined') module.exports = Omok;
   if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); (mq.addEventListener ? mq.addEventListener('change', function () { readColors(); draw(); }) : mq.addListener(function () { readColors(); draw(); })); }
 
   var modeSel = $('modeSel'), lvSel = $('lvSel'), ivSel = $('ivSel');
-  function syncOpts() { modeSel.value = opt.mode === 'pvp' ? 'pvp' : 'cpu' + opt.side; lvSel.value = String(opt.level); ivSel.value = String(opt.interval); lvSel.disabled = opt.mode !== 'cpu'; }
-  modeSel.addEventListener('change', function () { var v = modeSel.value; if (v === 'pvp') opt.mode = 'pvp'; else { opt.mode = 'cpu'; opt.side = +v.slice(3); } lsSet('opt', opt); syncOpts(); newGame(); });
-  lvSel.addEventListener('change', function () { opt.level = +lvSel.value; lsSet('opt', opt); syncOpts(); newGame(); });
-  ivSel.addEventListener('change', function () { opt.interval = +ivSel.value; lsSet('opt', opt); syncOpts(); newGame(); });
+  function syncOpts() { modeSel.value = opt.mode === 'cpu' ? 'cpu' + opt.side : opt.mode; lvSel.value = String(opt.level); ivSel.value = String(opt.interval); lvSel.disabled = opt.mode !== 'cpu'; document.querySelector('.opts').classList.toggle('duo', opt.mode !== 'cpu'); ivSel.disabled = opt.mode === 'mail' && !!M && (mv.length > 0 || M.me !== 1); }
+  modeSel.addEventListener('change', function () { var v = modeSel.value; if (v === 'pvp' || v === 'mail') opt.mode = v; else { opt.mode = 'cpu'; opt.side = +v.slice(3); } if (v !== 'mail') { keepMode = opt.mode; STDG.mail.leave(); } M = null; saveOpt(); syncOpts(); newGame(); });
+  lvSel.addEventListener('change', function () { opt.level = +lvSel.value; saveOpt(); syncOpts(); newGame(); });
+  ivSel.addEventListener('change', function () { opt.interval = +ivSel.value; saveOpt(); M = null; syncOpts(); newGame(); });
   syncOpts();
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, FADE_MS = reduce ? 1 : 240;
 
@@ -381,7 +392,8 @@ if (typeof module !== 'undefined') module.exports = Omok;
     if (fades.length) requestAnimationFrame(draw);
   }
 
-  function humanCanPlay() { return st && !st.over && !busy && (opt.mode === 'pvp' || st.turn === opt.side); }
+  function myTurn() { return opt.mode === 'mail' ? !!M && M.me === st.turn : opt.mode === 'pvp' || st.turn === opt.side; }
+  function humanCanPlay() { return st && !st.over && !busy && myTurn(); }
   function name(p) { return p === 1 ? '흑' : '백'; }
   function updateUI() {
     var m = Omok.movesToClose(st);
@@ -393,14 +405,18 @@ if (typeof module !== 'undefined') module.exports = Omok;
     if (st.over) s = st.winner === 3 ? '비김' : name(st.winner) + ' 승';
     else if (busy) s = '컴퓨터가 생각 중…';
     else if (opt.mode === 'cpu') s = st.turn === opt.side ? '내 차례 (' + name(st.turn) + ')' : '컴퓨터 차례';
+    else if (opt.mode === 'mail') s = !M || !M.me ? name(st.turn) + ' 차례 (구경)' : st.turn === M.me ? '내 차례 (' + name(st.turn) + ')' : '친구 차례 (' + name(st.turn) + ') · 답 링크를 기다린다';
     else s = name(st.turn) + ' 차례';
     var ic = '<span class="stone-ic ' + (st.turn === 1 ? 'b' : 'w') + '"></span>&nbsp;';
     var showWhy = adv && adv.st === st;
     if (showWhy) $('status').textContent = adv.why;
     else $('status').innerHTML = (st.over ? '' : ic) + s + ' · 놓은 수 ' + st.placed;
     $('status').classList.toggle('why', !!showWhy);
-    $('advBtn').disabled = !humanCanPlay();
-    $('undoBtn').disabled = !hist.length || busy;
+    var mail = opt.mode === 'mail';
+    $('advBtn').disabled = !humanCanPlay(); $('advBtn').hidden = mail; // 친구와 둘 때는 추천 수를 쓰지 않는다
+    $('sendBtn').hidden = !(mail && M && M.me && mv.length && (st.over || st.turn !== M.me)); $('sendBtn').textContent = st.over ? '결과 보내기' : '수 보내기';
+    $('undoBtn').disabled = !hist.length || busy || (mail && (st.over || !M || !M.me || st.turn === M.me)); // 한 수씩: 방금 둔 내 수만 바꿀 수 있다
+    syncOpts();
     var rec = lsGet('rec', {}), parts = [];
     ['1', '2', '3'].forEach(function (lv) { var x = rec[lv]; if (x) parts.push(['쉬움', '보통', '어려움'][lv - 1] + ' ' + x.w + '승 ' + x.l + '패' + (x.d ? ' ' + x.d + '무' : '')); });
     $('rec').textContent = parts.length ? '컴퓨터 상대 기록: ' + parts.join(' · ') : '';
@@ -409,8 +425,24 @@ if (typeof module !== 'undefined') module.exports = Omok;
 
   function newGame() {
     gen++; busy = false; sel = -1; ended = false; fades = []; adv = null;
-    st = Omok.create(opt.interval); hist = [];
-    STDG.start(); STDG.hideOverlay();
+    st = Omok.create(opt.interval); hist = []; mv = [];
+    STDG.hideOverlay();
+    if (opt.mode === 'mail') {
+      if (!M) M = STDG.mail.create('i' + opt.interval); // 새 판: 만든 내가 흑
+      var bad = false;
+      M.moves.forEach(function (t) { // 링크에 담겨 온 수를 차례대로 놓는다
+        var i = parseInt(t, 36);
+        if (bad || !(i >= 0) || st.over || !Omok.legal(st, i)) { bad = true; return; }
+        hist.push(Omok.clone(st)); Omok.play(st, i); mv.push(i);
+      });
+      if (M.isNew) STDG.start();
+      if (bad) STDG.toast('링크의 수가 맞지 않는다. 맞는 데까지만 놓았다.');
+      else if (!st.over && M.fresh && M.me === st.turn && mv.length) STDG.toast('친구의 수가 왔다. 내 차례다.');
+      updateUI();
+      if (st.over) finish();
+      return;
+    }
+    STDG.start();
     updateUI();
     if (opt.mode === 'cpu' && st.turn !== opt.side) aiTurn();
   }
@@ -422,6 +454,11 @@ if (typeof module !== 'undefined') module.exports = Omok;
     if (st.ring > hist[hist.length - 1].ring) {
       removed.forEach(function (f) { fades.push({ i: f.i, p: f.p, t0: now }); });
       STDG.toast('판이 ' + Omok.size(st) + '×' + Omok.size(st) + '로 좁아졌습니다' + (removed.length ? ' · 돌 ' + removed.length + '개 사라짐' : ''));
+    }
+    if (opt.mode === 'mail') { // 둔 수를 적고, 차례가 넘어갔으면 '수 보내기' 창을 연다 (끝난 판은 결과 창에서 보낸다)
+      mv.push(i);
+      STDG.mail.sent(tok(), { turn: st.turn, over: st.over, quiet: st.over, text: name(who) + ' ' + mv.length + '번째 수', undo: undo });
+      M = STDG.mail.now();
     }
     updateUI();
     if (st.over) { finish(); return; }
@@ -447,18 +484,28 @@ if (typeof module !== 'undefined') module.exports = Omok;
       else if (st.winner === opt.side) { title = '이겼습니다'; win = true; x.w++; }
       else { title = '졌습니다'; x.l++; }
       rec[opt.level] = x; lsSet('rec', rec);
-    } else title = st.winner === 3 ? '비겼습니다' : name(st.winner) + '이 이겼습니다';
-    STDG.finish({ win: win, score: win ? st.placed : undefined, dir: 'low', unit: '수' });
+    } else if (opt.mode === 'mail' && M && M.me) { title = st.winner === 3 ? '비겼다' : st.winner === M.me ? '이겼다' : '졌다'; win = st.winner === M.me; }
+    else title = st.winner === 3 ? '비겼습니다' : name(st.winner) + '이 이겼습니다';
+    var mail = opt.mode === 'mail';
+    if (!mail) STDG.finish({ win: win, score: win ? st.placed : undefined, dir: 'low', unit: '수' });
+    else if (STDG.mail.done()) STDG.finish({ win: win }); // 링크로 둔 판은 이 기기에서 한 번만 센다
     updateUI();
     setTimeout(function () {
-      STDG.overlay(title, why + '\n둔 수: ' + st.placed + '수 · 판 ' + Omok.size(st) + '×' + Omok.size(st), [
-        { label: '판 보기' }, { label: '다시', primary: true, onClick: newGame }]);
+      var btns = [{ label: '판 보기' }];
+      if (mail && M && M.me) btns.push({ label: '결과 보내기', onClick: function () { STDG.mail.open(); } });
+      btns.push({ label: mail ? '새 판 두기' : '다시', primary: true, onClick: mail ? function () { M = null; newGame(); } : newGame });
+      STDG.overlay(title, why + '\n둔 수: ' + st.placed + '수 · 판 ' + Omok.size(st) + '×' + Omok.size(st), btns);
     }, 600);
   }
   function undo() {
     if (busy || !hist.length) return;
     gen++;
     var back = 1;
+    if (opt.mode === 'mail') { // 방금 둔 내 수를 바꾼다 (친구가 답하기 전까지)
+      if (!M || !M.me || st.over || st.turn === M.me) return;
+      st = hist.pop(); mv.pop(); fades = []; sel = -1; adv = null; STDG.hideOverlay();
+      STDG.mail.sent(tok(), { turn: st.turn, quiet: true }); M = STDG.mail.now(); updateUI(); return;
+    }
     if (opt.mode === 'cpu') {
       // 내가 둘 차례였던 마지막 상태로
       back = 0;
@@ -510,7 +557,12 @@ if (typeof module !== 'undefined') module.exports = Omok;
     adv = { st: st, i: i, why: why }; updateUI();
   }
   $('advBtn').onclick = advise;
-  $('newBtn').onclick = newGame; $('undoBtn').onclick = undo;
+  $('newBtn').onclick = function () { if (opt.mode === 'mail') M = null; newGame(); }; $('undoBtn').onclick = undo;
+  $('sendBtn').onclick = function () { STDG.mail.open(); };
+  // 시험이 본다: 둔 수, 둘 수 있는 수, 사람이 둔 것처럼 한 수 두기
+  window.__vs = { moves: tok, turn: function () { return st.turn; }, over: function () { return st.over; }, can: humanCanPlay,
+    legal: function () { var o = []; for (var i = 0; i < N * N; i++) if (Omok.legal(st, i)) o.push(i.toString(36)); return o; },
+    play: function (t) { if (!humanCanPlay()) return false; doMove(parseInt(t, 36)); return true; } };
   newGame(); resize();
 })();
 </script>
