@@ -69,7 +69,6 @@ window.STDG_GAMES = [
   { slug: 'bubble-pick',  title: '구슬 골라 쏘기',   kind: 'hand',  group: '손 빠르기', min: 3, rule: '쏠 구슬의 색을 직접 골라 같은 색 셋 이상을 맞춰 터뜨린다.', alias: '구슬 버블' },
   { slug: 'ball-bricks',  title: '공 쏘아 숫자 벽돌',kind: 'hand',  group: '손 빠르기', min: 3, rule: '공 여러 개를 쏘아 숫자만큼 맞혀 벽돌을 깬다. 벽돌이 바닥에 닿으면 끝.', duel: 1, alias: '벽돌깨기 공 쏘기', vs: 'rec' },
   { slug: 'spin-breaker', title: '판 돌리는 벽돌깨기',kind: 'hand', group: '손 빠르기', min: 3, rule: '받침 대신 판 전체를 돌려 공을 받아 벽돌을 깬다.', alias: '벽돌깨기' },
-  { slug: 'drop-blocks',  title: '돌려 떨어뜨리기',  kind: 'hand',  group: '손 빠르기', min: 3, rule: '떨어지는 조각을 돌려 가로줄을 채우면 그 줄이 사라진다.', alias: '블록 퍼즐 블록 쌓기' },
   { slug: 'tail-throw',   title: '꼬리 던지는 뱀',   kind: 'hand',  group: '손 빠르기', min: 3, rule: '먹이를 먹어 길어지고, 꼬리를 떼어 던져 장애물을 부순다.', alias: '뱀 스네이크 snake' },
   { slug: 'twin-snakes',  title: '거울 뱀 둘',       kind: 'hand',  group: '손 빠르기', min: 3, rule: '두 뱀이 거울처럼 함께 움직인다. 둘 다 살아남게 먹이를 먹는다.', alias: '뱀 스네이크 snake' },
   { slug: 'omok-puzzle',  title: '오목 묘수',        kind: 'think', group: '판 놀이와 묘수', min: 3, rule: '흑을 두어 정해진 수 안에 다섯 줄을 만든다. 백은 가장 오래 버티는 수로 막는다.', mix: '오목 + 정해진 수 안에 이기기', daily: 1, alias: '오목 gomoku 렌주 바둑돌' },
