@@ -54,7 +54,9 @@
  *   추천      STDG.reco.list(games, {open, skip, today}) [{g, why 까닭, k, href, top}] 까닭이 있는 것이 앞에 (top 은 셋까지),
  *             STDG.reco.open(games, extra) 열린 게임, STDG.reco.next() 결과 창의 '다음 추천' (게임 화면은 games.js 를 뒤늦게 읽는다),
  *             STDG.reco.pick(games, {open}) 아무거나 한 판: 열린 게임에서 권하는 점수가 높을수록 잘 뽑힌다
- *   시험: tools/rank.mjs
+ *   열기      STDG.open.get() {keys 열쇠(셋까지), picked 열쇠로 연 게임, like 취향 답, wish 찜(잠긴 게임, 다섯까지), all 모두 열기},
+ *             .pick(slug) 열쇠 하나로 연다, .like(slug, ±1), .wish(slug, 켬/끔), .all(). 첫 화면의 '전체 게임' 창이 쓴다 (잠긴 게임은 이름만)
+ *   시험: tools/rank.mjs, tools/open.mjs
  *
  * 화면 도구:
  *   STDG.overlay(title, text, buttons)  buttons: [{label, primary, onClick}]
@@ -269,6 +271,7 @@
       o = { picked: [], keys: played ? 1 : 0, all: false };
     }
     o.picked = o.picked || []; o.like = o.like || {}; o.keys = Math.max(0, Math.min(3, o.keys || 0));
+    o.wish = Array.isArray(o.wish) ? o.wish.filter(x => typeof x === 'string' && !o.picked.includes(x)).slice(0, 5) : []; /* 찜: 잠긴 게임 가운데 다음에 열고 싶은 것 (다섯까지). 열면 빠진다 */
     if (window.STDG_GAMES) { // 열쇠로 연 게임이 지워졌으면 열쇠를 돌려준다
       const gone = o.picked.filter(s => !STDG_GAMES.some(g => g.slug === s));
       if (gone.length) { o.picked = o.picked.filter(s => !gone.includes(s)); o.keys = Math.min(3, o.keys + gone.length); openPut(o); }
@@ -1567,6 +1570,7 @@
       get: openGet,
       pick(s) { const o = openGet(); if (o.keys < 1 || o.picked.includes(s)) return false; o.picked.push(s); o.keys--; openPut(o); return true; },
       like(s, v) { const o = openGet(); if (v) o.like[s] = v > 0 ? 1 : -1; else delete o.like[s]; openPut(o); },
+      wish(s, on) { const o = openGet(), i = o.wish.indexOf(s); if (on && i < 0) { if (o.wish.length >= 5) return false; o.wish.push(s); } else if (!on && i >= 0) o.wish.splice(i, 1); openPut(o); return true; }, /* 찜하기·풀기. 다섯이 찼으면 false */
       all() { const o = openGet(); o.all = true; openPut(o); },
     },
     // inkOn(배경색): 그 위에 쓸 무늬 색. 흰색과 검은색 가운데 대비가 큰 쪽
