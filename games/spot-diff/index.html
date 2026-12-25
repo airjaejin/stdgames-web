@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>다른 그림 찾기 · STDGames</title>
+<meta name="claude:search" content="다른 그림 찾기: 눈썰미 게임. 규칙: 두 그림에서 다른 곳 다섯을 찾아 누른다. 빨리 찾을수록 좋다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<!-- og -->
+<meta name="description" content="두 그림에서 다른 곳 다섯을 찾아 누른다. 빨리 찾을수록 좋다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/spot-diff/index.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STDGames">
+<meta property="og:title" content="다른 그림 찾기 · STDGames">
+<meta property="og:description" content="두 그림에서 다른 곳 다섯을 찾아 누른다. 빨리 찾을수록 좋다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/spot-diff/index.html">
+<meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/spot-diff/og.jpg">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="540">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"다른 그림 찾기","description":"두 그림에서 다른 곳 다섯을 찾아 누른다. 빨리 찾을수록 좋다.","url":"https://airjaejin.github.io/stdgames-web/games/spot-diff/index.html","image":"https://airjaejin.github.io/stdgames-web/games/spot-diff/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<!-- /og -->
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .rule { margin-bottom: 4px; }
+  .sdbar { display: flex; align-items: center; gap: 8px; height: 40px; margin: 0 0 4px; font-size: 14px; }
+  .sdbar .where { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .sdbar .where b { color: var(--ink); }
+  .pips { display: flex; gap: 4px; }
+  .pips i { width: 20px; height: 20px; border-radius: 50%; border: 2px dashed var(--muted); display: flex; align-items: center; justify-content: center; font: 800 13px/1 system-ui, sans-serif; color: transparent; }
+  .pips i.on { border: 2px solid var(--good); background: var(--good); color: #fff; }
+  .sdbar .time { min-width: 54px; text-align: right; font-variant-numeric: tabular-nums; }
+  .sdbar .time b { font-size: 18px; }
+  .sdbar button { flex: none; width: 44px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; }
+  .sdbar button:disabled { opacity: .4; cursor: default; }
+  .sdbar button svg { width: 16px; height: 16px; fill: currentColor; }
+  .board-area { position: relative; flex-direction: column; gap: 4px; }
+  .pic { position: relative; width: 100%; aspect-ratio: 360 / 212; border-radius: 10px; overflow: hidden; background: var(--line); cursor: pointer; touch-action: none; isolation: isolate; }
+  .pic svg { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; display: block; pointer-events: none; }
+  .pic:focus-visible { outline-offset: -3px; }
+  /* 시작 전과 멈춘 동안: 두 곳 모두 같은 그림을 흐리게 깐다 (다른 곳이 새지 않는다) */
+  .art { position: absolute; inset: 0; }
+  .veil .art { filter: blur(9px) saturate(.8); }
+  .cover { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .cover[hidden] { display: none; }
+  .cover .box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 14px 18px; text-align: center; max-width: 290px; }
+  .cover p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; word-break: keep-all; }
+  .cover p b { display: block; font-size: 17px; margin-bottom: 2px; }
+  .cover .btn { min-width: 140px; }
+  .mk circle { fill: none; } .mk text { font: 800 15.5px/1 system-ui, sans-serif; text-anchor: middle; }
+  @keyframes sdpop { from { transform: scale(1.5); opacity: 0; } }
+  .mk g.new { animation: sdpop .2s ease-out; transform-box: fill-box; transform-origin: center; }
+  @keyframes sdmiss { 70% { opacity: 1; } to { opacity: 0; } }
+  .x { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: none; animation: sdmiss .7s linear forwards; }
+  .kb2 { position: absolute; pointer-events: none; border: 3px solid var(--accent); border-radius: 6px; box-shadow: 0 0 0 2px var(--bg); display: none; }
+  .sdfoot { display: flex; align-items: center; gap: 8px; min-height: 58px; margin-top: 4px; }
+  .sdfoot p { flex: 1; margin: 0; font-size: 14px; line-height: 1.36; word-break: keep-all; }
+  .sdfoot p b { color: var(--accent-text); }
+  .sdfoot .btn { flex: none; padding: 0 14px; }
+  @media (max-width: 340px) { .sdfoot p { font-size: 13px; } .sdbar { gap: 5px; } .pips { gap: 2px; } }
+  /* 글씨를 두 배로 키운 폰 */
+  @media (max-width: 300px) {
+    .sdbar { flex-wrap: wrap; height: auto; } .sdbar .where { flex: 1 1 60px; } .sdbar .time { min-width: 0; } .sdbar .pips { order: 1; flex: 1; } .sdbar button { order: 2; }
+    .cover p span { display: none; } .cover p b { font-size: 14px; } .cover .box { padding: 8px 10px; } .cover .btn { min-width: 0; }
+    .sdfoot { flex-wrap: wrap; } .sdfoot p { flex: 1 1 100%; }
+  }
+  @media (min-width: 700px), (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+    .topbar, .wrap { max-width: min(1120px, calc((100vh - 210px) * 3.5)); }
+    .board-area { flex-direction: row; }
+    .pic { width: auto; flex: 1; }
+  }
+  @media (orientation: landscape) and (max-height: 520px) { .topbar, .wrap { max-width: 1120px; } }
+  @media (prefers-reduced-motion: reduce) { .mk g.new { animation: none; } }
+  /* 목록 카드에 쓰는 그림: 두 그림의 아랫부분만 */
+  .sdcard .pic { aspect-ratio: 360 / 134; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>다른 그림 찾기</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">두 그림에서 다른 곳 다섯을 찾아 누른다. 빨리 찾을수록 좋다.</p>
+  <div class="sdbar">
+    <span class="where" id="where"></span>
+    <span class="pips" id="pips" role="img" aria-label="찾은 곳 0 / 5"></span>
+    <span class="time"><b id="time">0</b>초</span>
+    <button id="pauseBtn" aria-label="멈춤" disabled></button>
+  </div>
+  <div class="board-area veil" id="area">
+    <div class="pic" id="picA"><div class="art"></div><svg class="mk" viewBox="0 0 360 212" aria-hidden="true"></svg></div>
+    <div class="pic" id="picB"><div class="art"></div><svg class="mk" viewBox="0 0 360 212" aria-hidden="true"></svg><div class="kb2" id="kb2"></div></div>
+    <div class="cover" id="cover"><div class="box"><p id="coverTxt"></p><button class="btn primary" id="startBtn">시작</button></div></div>
+  </div>
+  <div class="sdfoot"><p id="msg" aria-live="polite"></p><button class="btn" id="hintBtn" disabled>힌트</button></div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>두 그림은 다섯 곳만 다르다. 다른 곳을 찾으면 어느 그림에서든 그 자리를 누른다.</li>
+      <li>있고 없음, 크기, 개수, 모양, 방향, 자리가 다르다. 색만 다른 곳은 없다.</li>
+      <li>다섯을 다 찾으면 다음 그림으로 넘어간다. 한 판은 그림 셋이고, 뒤로 갈수록 작은 것이 다르다.</li>
+      <li>다른 곳이 아닌 자리를 누르면 2초가 더해진다. 이미 찾은 곳은 다시 눌러도 괜찮다.</li>
+      <li>힌트는 공짜다. 남은 것 하나가 있는 넓은 자리를 보여 주고, 다시 누르면 자리를 좁힌다.</li>
+      <li>멈추거나 화면을 떠나면 시계가 서고 그림이 가려진다. H 는 힌트, P 는 멈춤이다.</li>
+    </ul>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 다른 그림 찾기의 셈과 그림: 장면 짜기, 물건 그리기, 다른 곳 고르기, 누른 자리 판정.
+ * 화면(DOM)과 떨어져 있어 Node 에서 그대로 시험할 수 있다. 그림은 모두 SVG 글이다.
+ *   물건 갈래 T[이름] = { n 부르는 말, o(난수) 생김새, b 차지하는 네모, d(생김새) 그림, g/m/z/f 1 이면 없애기·옮기기·크기·뒤집기를 낼 수 있다,
+ *                        v [[종류, 바꾸기(p, 난수) → 바뀐 생김새, 바뀌는 네모, 한마디(a, b, S)]…] }
+ *   물건 자리는 발밑 가운데가 (0, 0) 이고 위가 음수다 (매단 것은 매단 점, 벽에 건 것은 가운데).
+ * 색: 그림은 낮 색으로 적고, 어두운 화면에서는 tone() 이 모든 색을 밤빛으로 가라앉힌다. 불빛처럼 밤에 다른 색은 X(낮, 밤) 으로 적는다. NI() 안의 것은 밤에만 그린다. */
+const SD = (function () {
+  const W = 360, H = 212, O = '#4a3226';
+  const n1 = v => Math.round(v * 10) / 10;
+  const st = (s, w) => s === 0 ? '' : ' stroke="' + (s || O) + '" stroke-width="' + (w || 1.2) + '"';
+  const R = (x, y, w, h, f, r, s, sw) => '<rect x="' + n1(x) + '" y="' + n1(y) + '" width="' + n1(w) + '" height="' + n1(h) + '"' + (r ? ' rx="' + r + '"' : '') + ' fill="' + f + '"' + st(s, sw) + '/>';
+  const C = (x, y, r, f, s, sw) => '<circle cx="' + n1(x) + '" cy="' + n1(y) + '" r="' + n1(r) + '" fill="' + f + '"' + st(s, sw) + '/>';
+  const E = (x, y, a, b, f, s, sw) => '<ellipse cx="' + n1(x) + '" cy="' + n1(y) + '" rx="' + n1(a) + '" ry="' + n1(b) + '" fill="' + f + '"' + st(s, sw) + '/>';
+  const P = (d, f, s, sw) => '<path d="' + d + '" fill="' + f + '"' + st(s, sw) + '/>';
+  const L = (d, c, w) => '<path d="' + d + '" fill="none" stroke="' + (c || O) + '" stroke-width="' + (w || 1.2) + '" stroke-linecap="round"/>';
+  const tube = (d, c, w) => L(d, O, w + 2.2) + L(d, c, w); // 테두리가 있는 굵은 선 (꼬리, 팔, 손잡이)
+  const G = (t, s) => '<g transform="' + t + '">' + s + '</g>';
+  const X = (day, night) => '~' + day.slice(1) + night.slice(1); // 낮과 밤의 색이 따로인 것
+  const NI = s => '\u0001' + s + '\u0002';
+  const glow = (x, y, r, a) => NI('<circle cx="' + n1(x) + '" cy="' + n1(y) + '" r="' + r + '" fill="url(#\u00a7g)" fill-opacity="' + (a || .8) + '"/>');
+  const LIT = X('#fff0b8', '#ffd873'), GLASS = X('#cfe8ef', '#ffd776'), PAPER = X('#ffd9a0', '#ffc765');
+  // 여러 동그라미를 한 덩어리로 (나무 머리, 구름): 테두리를 먼저 깔고 속을 덮는다
+  const blob = (a, f, s) => a.map(c => C(c[0], c[1], c[2] + 1.2, s || O, 0)).join('') + a.map(c => C(c[0], c[1], c[2], f, 0)).join('');
+  const star = (x, y, r, f, s, sw) => { let p = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .46 : r; p += (i ? 'L' : 'M') + n1(x + Math.cos(a) * q) + ' ' + n1(y + Math.sin(a) * q); } return P(p + 'z', f, s, sw); };
+  const heart = (x, y, r, f, s) => P('M' + n1(x) + ' ' + n1(y + r) + 'C' + n1(x - r * 1.7) + ' ' + n1(y - r * .2) + ' ' + n1(x - r * .8) + ' ' + n1(y - r * 1.4) + ' ' + n1(x) + ' ' + n1(y - r * .4) + 'C' + n1(x + r * .8) + ' ' + n1(y - r * 1.4) + ' ' + n1(x + r * 1.7) + ' ' + n1(y - r * .2) + ' ' + n1(x) + ' ' + n1(y + r) + 'z', f, s);
+  // 무늬: 네모 안에 줄(1)이나 점(2)
+  function pat(k, x0, y0, x1, y1, c, g) {
+    g = g || 5; let s = '';
+    if (k === 1) for (let x = x0 + g / 2; x < x1; x += g) s += 'M' + n1(x) + ' ' + n1(y0) + 'V' + n1(y1);
+    if (k === 1) return L(s, c, g * .42);
+    if (k === 2) for (let y = y0 + g * .5, r = 0; y < y1; y += g * .9, r++) for (let x = x0 + (r % 2 ? g : g / 2); x < x1 - .5; x += g) s += C(x, y, g * .28, c, 0);
+    return s;
+  }
+  const PATN = ['민무늬', '줄무늬', '점무늬'];
+
+  // ---------- 난수와 말 ----------
+  const pick = (r, a) => a[(r() * a.length) | 0], int = (r, a, b) => a + ((r() * (b - a + 1)) | 0), chance = (r, p) => r() < p;
+  const shuffle = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  const other = (r, a, v) => pick(r, a.filter(x => x !== v));
+  const has = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 > 0; };
+  const jo = (w, a, b) => w + (has(w) ? a : b);
+  const NUM = ['없', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'];
+  const da = w => w + (has(w) ? '이다' : '다');
+  // 'X가 위는 A, 아래는 B다'
+  const two = (nm, a, b, S) => jo(nm, '이', '가') + ' ' + jo(S.a, '은', '는') + ' ' + a + ', ' + jo(S.b, '은', '는') + ' ' + da(b) + '.';
+  const cnt = (what, key) => (a, b, S) => two(S.nm + '의 ' + what, NUM[a[key || 'n']], NUM[b[key || 'n']], S);
+  const kinds = (what, names, key) => (a, b, S) => two(what ? S.nm + '의 ' + what : S.nm + S.one, names[a[key]], names[b[key]], S);
+  const set = (key, vals) => (p, r) => Object.assign({}, p, { [key]: other(r, vals, p[key]) });
+  const step = (key, lo, hi) => (p, r) => { const v = p[key] + (p[key] <= lo ? 1 : p[key] >= hi ? -1 : chance(r, .5) ? 1 : -1); return v < lo || v > hi ? null : Object.assign({}, p, { [key]: v }); };
+  const LR = { '-1': '왼쪽', 1: '오른쪽' };
+  const flipKey = key => p => Object.assign({}, p, { [key]: -p[key] });
+  const only = (f, ok) => (p, r) => ok(p) ? f(p, r) : null;
+
+  // ---------- 마을 사람과 동물 ----------
+  const WHO = { bear: '곰', rabbit: '토끼', cat: '고양이 아이', fox: '여우', squirrel: '다람쥐', duck: '오리', owl: '부엉이' };
+  const FUR = { bear: '#b07a50', rabbit: '#fbf4ea', cat: '#9aa3b2', fox: '#ee8a48', squirrel: '#c98550', duck: '#fbe08a', owl: '#9a7553' };
+  const eye = (x, y) => C(x, y, 1.5, '#2b1c14', 0) + C(x + .5, y - .5, .5, '#ffffff', 0);
+  const cheek = (x, y) => C(x, y, 1.7, '#f4a08c', 0);
+  // 얼굴: 가운데 (0, 0), 폭 23, 높이 20
+  const HEAD = {
+    bear: () => C(-8, -7.5, 4.2, FUR.bear) + C(8, -7.5, 4.2, FUR.bear) + C(-8, -7.5, 2, '#e8c29a', 0) + C(8, -7.5, 2, '#e8c29a', 0) + E(0, 0, 11.5, 10, FUR.bear) + E(0, 4, 5.2, 4, '#f3dcbc', 0) + eye(-4.6, -.8) + eye(4.6, -.8) + E(0, 2, 1.9, 1.4, '#2b1c14', 0) + L('M-2 5.2q2 1.6 4 0', '#2b1c14', 1) + cheek(-7.6, 3) + cheek(7.6, 3),
+    rabbit: () => G('rotate(-10)', E(-4.6, -16, 3.3, 9, FUR.rabbit) + E(-4.6, -15, 1.5, 6, '#f4b2ae', 0)) + G('rotate(10)', E(4.6, -16, 3.3, 9, FUR.rabbit) + E(4.6, -15, 1.5, 6, '#f4b2ae', 0)) + E(0, 0, 11, 9.6, FUR.rabbit) + eye(-4.4, -1) + eye(4.4, -1) + P('M-1.5 2h3L0 3.8z', '#e07f86', 0) + L('M-2.2 5.2q1.2 1 2.2-.6q1 1.6 2.2.6', '#7a5a50', 1) + cheek(-7.3, 3) + cheek(7.3, 3),
+    cat: () => P('M-10.5 -2L-10.5 -14L-2.5 -8.5z', FUR.cat) + P('M10.5 -2L10.5 -14L2.5 -8.5z', FUR.cat) + P('M-9 -6V-11L-5 -8.4z', '#f0b4b0', 0) + P('M9 -6V-11L5 -8.4z', '#f0b4b0', 0) + E(0, 0, 11.5, 9.6, FUR.cat) + L('M0 -9v3.4M-3 -8.6l.6 2.6M3 -8.6l-.6 2.6', '#5f6776', 1.3) + E(0, 4, 5, 3.4, '#f2f4f6', 0) + eye(-4.6, -.6) + eye(4.6, -.6) + P('M-1.4 2h2.8L0 3.7z', '#e07f86', 0) + L('M-2 5q1.2 1 2-.6q.8 1.6 2 .6', '#4a3a36', 1) + L('M-8 3.4h-5M8 3.4h5M-8 5l-4.6 1M8 5l4.6 1', '#5f6776', .7),
+    fox: () => P('M-10.8 -1L-10.5 -14.5L-2 -8.5z', FUR.fox) + P('M10.8 -1L10.5 -14.5L2 -8.5z', FUR.fox) + P('M-9.4 -7L-9.3 -12L-5.4 -9z', '#5e3220', 0) + P('M9.4 -7L9.3 -12L5.4 -9z', '#5e3220', 0) + P('M-11.6 -2C-10 -11 10 -11 11.6 -2C10 5 4 9 0 9.8C-4 9 -10 5 -11.6 -2z', FUR.fox) + P('M-11 .4C-6 0 -2.6 3 0 7.4C2.6 3 6 0 11 .4C9 5.6 4 8.8 0 9.2C-4 8.8 -9 5.6 -11 .4z', '#fff4e4', 0) + eye(-4.6, -1.4) + eye(4.6, -1.4) + E(0, 7.4, 1.8, 1.5, '#2b1c14', 0),
+    squirrel: () => P('M-9.5 -4L-9 -14L-3 -8.5z', FUR.squirrel) + P('M9.5 -4L9 -14L3 -8.5z', FUR.squirrel) + E(0, 0, 11, 9.6, FUR.squirrel) + L('M0 -9v4', '#8a5530', 1.6) + E(-4.4, 3.6, 4.4, 4, '#fbe8cc', 0) + E(4.4, 3.6, 4.4, 4, '#fbe8cc', 0) + eye(-4.4, -1.2) + eye(4.4, -1.2) + E(0, 1.8, 1.7, 1.2, '#2b1c14', 0) + R(-1.5, 4, 3, 2.8, '#ffffff', .6, '#a98d74', .7),
+    duck: () => L('M0 -9q-3 -5 -5 -4M0 -9q1 -5 4 -5', '#d9b23c', 2) + E(0, 0, 10.5, 9.8, FUR.duck) + eye(-4.6, -2) + eye(4.6, -2) + E(0, 3.4, 5.6, 2.8, '#f0903a') + L('M-4.6 3.6h9.2', '#a85a1c', .9) + cheek(-7.6, 2) + cheek(7.6, 2),
+    owl: () => P('M-10 -3L-11 -13L-3 -8.6z', FUR.owl) + P('M10 -3L11 -13L3 -8.6z', FUR.owl) + E(0, 0, 11.6, 10.2, FUR.owl) + C(-4.7, -1, 4.9, '#fdf3de') + C(4.7, -1, 4.9, '#fdf3de') + C(-4.3, -.8, 2.3, '#2b1c14', 0) + C(4.3, -.8, 2.3, '#2b1c14', 0) + C(-3.6, -1.6, .8, '#ffffff', 0) + C(5, -1.6, .8, '#ffffff', 0) + P('M-1.7 2.2h3.4L0 5.6z', '#f0a53a'),
+  };
+  // 모자: 얼굴 가운데를 (0, 0) 으로
+  const HATN = ['맨머리', '요리사 모자', '털모자', '밀짚모자', '고깔'];
+  const HAT = [() => '',
+    () => blob([[-5.6, -14.5, 4.6], [0, -16.4, 5.4], [5.6, -14.5, 4.6]], '#ffffff') + R(-7, -12.4, 14, 5, '#ffffff', 1.4),
+    () => P('M-9.4 -7C-9.4 -19 9.4 -19 9.4 -7z', '#4f8fa8') + L('M-6.6 -12.4h13.2', '#ffffff', 2.2) + R(-10.4, -9, 20.8, 4.4, '#ffffff', 2.2) + C(0, -17.6, 3, '#ffffff'),
+    () => E(0, -7, 15.5, 3.4, '#edc56a') + P('M-8 -7.6C-8 -17 8 -17 8 -7.6z', '#edc56a') + L('M-7.8 -9.4h15.6', '#c9503c', 2.4),
+    () => P('M-8 -7L0 -24L8 -7Q0 -4.4 -8 -7z', '#8a6fb8') + star(0, -11.6, 3.2, '#ffe08a', 0) + C(0, -23.6, 2.4, '#ffe08a')];
+  const HOLDN = ['빈손', '꽃', '깃발', '사탕'];
+  const HOLD = [() => '',
+    () => L('M0 4V-9', '#5a9a52', 1.8) + [0, 1, 2, 3, 4].map(i => { const a = i * 1.2566; return C(Math.sin(a) * 3.7, -12 - Math.cos(a) * 3.7, 2.8, '#f27f8a', O, .8); }).join('') + C(0, -12, 2.4, '#ffe08a', O, .8),
+    () => L('M0 5V-17', '#8a5c3a', 1.8) + P('M.6 -17.4L13 -13L.6 -8.4z', '#4f8fa8'),
+    () => L('M0 5V-6', '#ffffff', 2) + C(0, -11, 5.8, '#f27f8a') + L('M0 -11m-3.4 0a3.4 3.4 0 1 1 3.4 3.2a1.6 1.6 0 1 1 0 -3', '#ffffff', 1.5)];
+  const CLOTH = ['#d9664a', '#4f8fa8', '#6d9e5c', '#e0a43e', '#9273b4', '#d9748c'];
+  const T = {};
+  T.kid = {
+    n: p => WHO[p.who],
+    o: r => ({ who: pick(r, ['bear', 'rabbit', 'cat', 'fox', 'squirrel', 'duck']), c: pick(r, CLOTH), pt: int(r, 0, 2), hat: pick(r, [0, 0, 2, 3, 4]), al: 0, ar: int(r, 0, 1), h: 0, sc: chance(r, .3) ? 1 : 0 }),
+    b: p => [p.hat === 3 ? -16.4 : -16, p.hat === 4 ? -58.4 : p.who === 'rabbit' ? -58 : p.hat ? -56 : -48, p.h ? 27 : p.who === 'squirrel' || p.who === 'fox' ? 22 : p.who === 'cat' ? 19.6 : 16.4, .7],
+    d: p => {
+      const f = FUR[p.who], arm = (x, up) => tube(up ? 'M' + 7 * x + ' -19Q' + 13 * x + ' -21 ' + 13.4 * x + ' -28' : 'M' + 7 * x + ' -19Q' + 12.6 * x + ' -17 ' + 12 * x + ' -10', p.c, 4) + C((up ? 13.4 : 12) * x, up ? -29.4 : -8.6, 2.9, f);
+      let s = p.who === 'squirrel' ? P('M6 -4C22 -2 24 -20 18 -28C12 -34 6 -26 11 -22C15 -18 12 -10 5 -11z', '#a9683a') : p.who === 'fox' ? P('M6 -4C16 0 25 -8 21 -20C17 -14 12 -13 6 -11z', f) + P('M21 -20C22.6 -15 21 -11 18.4 -8.6C17.6 -12 18.6 -16 21 -20z', '#fff4e4', 0) : p.who === 'cat' ? tube('M6 -5C16 -3 19 -10 17 -18', f, 3) : '';
+      s += R(-7.2, -7, 5.4, 7, f, 1.6) + R(1.8, -7, 5.4, 7, f, 1.6) + (p.h ? G('translate(13.4 -31)', HOLD[p.h]()) : '') + arm(-1, p.al) + arm(1, p.ar || p.h);
+      s += P('M-9.6 -5C-10.6 -19 -7 -24 0 -24C7 -24 10.6 -19 9.6 -5Q0 -2.6 -9.6 -5z', p.c) + pat(p.pt, -9.3, p.pt === 1 ? -20.4 : -20, 8.6, p.pt === 1 ? -5 : -5.6, '#fff6e6', p.pt === 1 ? 4.7 : 6.2);
+      if (p.ap) s += P('M-6.4 -18H6.4L7.4 -4.4Q0 -2.6 -7.4 -4.4z', '#ffffff') + L('M-6.4 -18L-8 -21.6M6.4 -18L8 -21.6', O, 1.2) + (p.pt === 1 ? L('M-4 -8h8M-4 -11h8M-4 -14h8', '#d9664a', 1.5) : p.pt === 2 ? heart(0, -11, 5, '#d9664a', 0) : '');
+      return s + G('translate(0 -33)', HEAD[p.who]() + (p.sc ? R(-8.4, 7, 16.8, 5, '#d9483c', 2.5) + R(3, 9.6, 5, 10, '#d9483c', 1.6) : '') + HAT[p.hat]());
+    },
+    v: [['turn', only(p => Object.assign({}, p, { al: 1 - p.al }), p => !p.busy), [-18, -34, -5, -5], (a, b, S) => two(S.nm + '의 왼쪽 팔', a.al ? '든 것' : '내린 것', b.al ? '든 것' : '내린 것', S)],
+      ['shape', only((p, r) => Object.assign({}, p, { hat: other(r, [1, 2, 3, 4], p.hat) }), p => p.hat), [-16.4, -60, 16.4, -35.8], kinds('모자', HATN, 'hat')],
+      ['shape', only((p, r) => Object.assign({}, p, { h: other(r, [1, 2, 3], p.h) }), p => p.h), [6.6, -52, 27.4, -25], (a, b, S) => two(S.nm + '의 손에 든 것', HOLDN[a.h], HOLDN[b.h], S)],
+      ['shape', only((p, r) => Object.assign({}, p, { pt: other(r, [0, 1, 2], p.pt) }), p => !p.sc && !p.ap), [-10, -21.6, 10, -4], (a, b, S) => two(S.nm + '의 옷', PATN[a.pt], PATN[b.pt], S)],
+      ['gone', only(p => Object.assign({}, p, { sc: 1 - p.sc }), p => !p.ap), [-10, -28, 10, -12], (a, b, S) => (a.sc ? S.b : S.a) + '에는 ' + S.nm + '의 목도리가 없다.']],
+    g: 1, m: 1,
+  };
+  const CATC = ['#f0a04e', '#9aa3b2', '#fbf4ea', '#5c5560'];
+  T.cat = { n: '고양이', o: r => ({ c: pick(r, CATC), t: pick(r, [-1, 1]), rb: chance(r, .6) ? 1 : 0 }), b: [-18.7, -38, 18.7, 1.3], g: 1, m: 1, z: 1,
+    d: p => G('scale(' + p.t + ' 1)', tube('M6 -3C13 1 18 -5 14.6 -11C13 -14 11.4 -17 14 -20', p.c, 3.6)) + P('M-9.6 0C-12 -12 -7 -21 0 -21C7 -21 12 -12 9.6 0z', p.c) + E(0, -6, 4.8, 5.6, '#fff6ea', 0) + E(-4, -1.2, 3.4, 2, p.c, O, 1) + E(4, -1.2, 3.4, 2, p.c, O, 1) +
+      G('translate(0 -25)', P('M-9.6 -2L-9.6 -12.4L-2.4 -8z', p.c) + P('M9.6 -2L9.6 -12.4L2.4 -8z', p.c) + E(0, 0, 10.4, 8.8, p.c) + L('M0 -8.2v3M-2.8 -7.8l.5 2.4M2.8 -7.8l-.5 2.4', p.c === '#fbf4ea' ? '#d9b48c' : '#5a4038', 1.2) + (p.c === '#5c5560' ? C(-4, -.6, 2.4, '#ffe48a', 0) + C(4, -.6, 2.4, '#ffe48a', 0) : '') + eye(-4, -.6) + eye(4, -.6) + E(0, 3.6, 4, 2.6, '#fff6ea', 0) + P('M-1.3 1.8h2.6L0 3.4z', '#e07f86', 0) + L('M-1.8 4.6q1 .9 1.8 -.5q.8 1.4 1.8 .5', '#4a3a36', .9)) +
+      (p.rb ? P('M0 -16.4L-7 -20.4V-12.6zM0 -16.4L7 -20.4V-12.6z', '#d9483c') + C(0, -16.4, 2, '#ffd257', O, 1) : ''),
+    v: [['turn', flipKey('t'), [-18.8, -23, 18.8, 1.4], (a, b, S) => two(S.nm + ' 꼬리', LR[a.t], LR[b.t], S)], ['gone', p => Object.assign({}, p, { rb: 1 - p.rb }), [-8, -22, 8, -11.5], (a, b, S) => (a.rb ? S.b : S.a) + '에는 ' + S.nm + ' 목의 리본이 없다.']] };
+  T.nap = { n: '자는 고양이', o: r => ({ c: pick(r, CATC) }), b: [-19, -19, 19, 2.7], g: 1, m: 1, f: 1,
+    d: p => P('M-17 -2C-20 -14 -6 -17 4 -16C16 -15 20 -7 17 -1Q0 1.4 -17 -2z', p.c) + L('M2 -15.6q2 3 1 5M7 -15q2 3 1 5', '#5a4038', 1.2) + tube('M15 -3C10 .4 0 .2 -5 -2', p.c, 3.4) +
+      G('translate(-9 -8)', P('M-8 -2L-7.4 -10.6L-1.6 -7z', p.c) + P('M8 -2L7.4 -10.6L1.6 -7z', p.c) + E(0, 0, 8.6, 7.2, p.c) + L('M-5 -.4q1.6 1.6 3.2 0M1.8 -.4q1.6 1.6 3.2 0', '#2b1c14', 1.2) + P('M-1.2 1.8h2.4L0 3.2z', '#e07f86', 0)) };
+  T.hedgehog = { n: '고슴도치', o: () => ({}), b: [-15.7, -16.7, 16.7, 1.3], g: 1, m: 1, f: 1, z: 1,
+    d: () => P('M-13 -1L-15 -5L-11.6 -6L-12.6 -10L-8.6 -10L-8 -14L-4.4 -12.4L-2 -16L1 -13L4.6 -15L6 -11L9 -10L8 -1z', '#8a6a52') + P('M2 -1C2 -9 9 -11 11 -7Q13 -4.4 15.4 -3.6Q13 0 8 -.4z', '#f0d3a8') + C(15, -3.6, 1.4, '#2b1c14', 0) + eye(8.6, -5.6) + E(-4, -.6, 2.4, 1.4, '#f0d3a8', O, .8) + E(5, -.6, 2.4, 1.4, '#f0d3a8', O, .8) };
+  T.mouse = { n: '생쥐', o: () => ({}), b: [-17, -14, 12, 0], g: 1, m: 1, f: 1, z: 1,
+    d: () => L('M-8 -2C-14 0 -17 -4 -15 -9', O, 2.2) + L('M-8 -2C-14 0 -17 -4 -15 -9', '#eeb0ac', 1) + P('M-10 0C-11 -9 -2 -12 4 -9Q10 -7 12 -2.6Q11 0 8 0z', '#b9bcc6') + C(1.4, -10, 3.6, '#b9bcc6') + C(1.4, -10, 1.8, '#f4b2ae', 0) + eye(6.6, -5) + C(12, -2.8, 1.2, '#e07f86', 0) };
+  T.birdy = { n: '작은 새', o: r => ({ c: pick(r, ['#e2654c', '#5b9bc0', '#e8b040']) }), b: [-13.7, -17.7, 13.7, .7], g: 1, m: 1, f: 1,
+    d: p => L('M-1 -3v3M2.4 -3v3', '#a86a2c', 1.4) + P('M-6 -8L-13 -11L-10 -5z', p.c) + E(0, -8.4, 7.8, 6.6, p.c) + E(2, -6.4, 4.4, 4, '#fff3dc', 0) + C(4.6, -12.4, 4.6, p.c) + P('M8.6 -13L13 -11.4L8.4 -10.4z', '#f0a53a') + eye(5.6, -13) + P('M-4.6 -10Q1 -9 1.6 -5Q-4 -4.4 -4.6 -10z', '#fff3dc', O, .9) };
+  T.duck = { n: '물오리', o: () => ({}), b: [-15, -21, 18.7, 1], g: 1, m: 1, f: 1,
+    d: () => P('M-13 -8Q-16 -12 -11 -11Q-4 -8 1 -10H9Q12 -2 5 0H-7Q-13 -1 -13 -8z', '#f3ede2') + P('M-7 -7.6Q0 -10 4 -6Q-1 -1.4 -6 -3.6z', '#cfc6b4') + P('M3 -9Q2 -20 8.6 -20Q14 -19.4 12.6 -13Q11.6 -9 9 -8.4z', '#3d8a66') + L('M3.6 -9.6Q7 -7.6 10 -9', '#ffffff', 1.6) + P('M12.6 -16.6L18 -14.6L12.4 -13z', '#f0a53a') + eye(9, -16) };
+  T.duckling = { n: '아기 오리', o: () => ({}), b: [-9.4, -15.7, 12.4, 1], g: 1, m: 1, f: 1,
+    d: () => P('M-8 -5Q-10 -8 -6 -7.4H5Q7 -1 2 0H-4Q-8 -.6 -8 -5z', '#fbdc74') + C(3.6, -10, 4.8, '#fbdc74') + P('M7.8 -11L11.6 -9.4L7.6 -8z', '#f0903a') + eye(4.6, -11) + L('M-4 -5q3 1.6 5 0', '#d9a93c', 1.2) };
+  T.pigeon = { n: '비둘기', o: r => ({ dn: chance(r, .4) ? 1 : 0 }), b: [-14.7, -17.7, 15, .7], g: 1, m: 1, f: 1,
+    d: p => L('M-1 -3v3M2.4 -3v3', '#d0605a', 1.4) + P('M-5 -8L-14 -7L-11 -3L-4 -4z', '#77839a') + E(0, -7.6, 7.6, 5.6, '#a5b0c4') + (p.dn ? P('M4 -10Q10 -10 9.4 -4L6 -4z', '#6f8fa3') + C(9, -3.4, 3.4, '#77839a') + P('M11.4 -2.6L14 0L10 -.6z', '#f0a53a', O, .9) + C(9.8, -4, .9, '#2b1c14', 0) : P('M3 -9Q3 -17 7.4 -17Q12 -16.4 10.6 -12Q10 -7 6 -5.6z', '#6f8fa3') + P('M10.8 -14.4L14.4 -12.8L10.4 -12z', '#f0a53a', O, .9) + C(8.4, -14, .9, '#2b1c14', 0)) + L('M-6 -8Q-1 -6.6 3 -9M-6 -5.6Q-1 -4.6 2 -6.4', '#5f6b82', 1.4) };
+  T.gull = { n: '갈매기', o: r => ({ w: int(r, 0, 1) }), b: [-15.8, -13, 15.8, 6], g: 1, m: 1, z: 1,
+    d: p => (p.w ? P('M-14 -10Q-6 -12 -1.4 -2Q-6 -2 -14 -10zM14 -10Q6 -12 1.4 -2Q6 -2 14 -10z', '#ffffff') : P('M-15 3Q-9 -7 -1 -3Q-6 1 -15 3zM15 3Q9 -7 1 -3Q6 1 15 3z', '#ffffff')) + E(0, -1, 3, 5, '#ffffff') + C(0, -5, 2.6, '#ffffff') + P('M-1 -6.6h2L0 -9.6z', '#f0a53a', O, .8),
+    v: [['turn', p => Object.assign({}, p, { w: 1 - p.w }), [-15.8, -12, 15.8, 4], (a, b, S) => two(S.nm + ' 날개', a.w ? '올린 것' : '내린 것', b.w ? '올린 것' : '내린 것', S)]] };
+  T.owl = { n: '부엉이', o: () => ({}), b: [-11, -27.7, 11, 2.3], g: 1, z: 1, d: () => G('scale(.82)', E(0, -10, 9.6, 10, FUR.owl) + E(0, -7, 5.6, 6.6, '#f0dcb8', 0) + L('M-3 -10l3 2l3 -2M-3 -6l3 2l3 -2', '#a88660', 1.2) + L('M-4 0v1.4M4 0v1.4', '#f0a53a', 2.4) + G('translate(0 -20)', HEAD.owl())) };
+  T.frog = { n: '개구리', o: () => ({}), b: [-12, -14, 12, 1], g: 1, m: 1, z: 1, d: () => E(-7, -2.4, 4.4, 2.6, '#6fae55') + E(7, -2.4, 4.4, 2.6, '#6fae55') + E(0, -5, 8.6, 5.4, '#7fc063') + C(-4, -10.4, 3, '#7fc063') + C(4, -10.4, 3, '#7fc063') + eye(-4, -10.6) + eye(4, -10.6) + L('M-4 -5q4 3 8 0', '#2f5a28', 1.2) + E(0, -2.4, 4, 1.8, '#dff0bc', 0) };
+  T.fishjump = { n: '뛰는 물고기', o: r => ({ c: pick(r, ['#e8854c', '#6fa6c4', '#d9b04a']) }), b: [-17, -26, 15, 1.3], g: 1, m: 1, f: 1,
+    d: p => L('M-8 0q-3 -4 -5 -3M8 0q3 -4 5 -3M0 0v-3', '#ffffff', 1.6) + G('translate(0 -13) rotate(-34)', P('M-9 0L-16 -5.6L-14.6 0L-16 5.6z', p.c) + P('M-10 0C-5 -8 6 -8 12 0C6 8 -5 8 -10 0z', p.c) + P('M-3 -5.4L2 -9L4 -5.6z', p.c) + P('M-6 3.4Q2 7.6 9 3Q2 3 -6 3.4z', '#fff0d8', 0) + eye(7, -1.2) + L('M3 -4q-2 4 0 8', O, 1)) };
+
+  // ---------- 집 안의 물건 ----------
+  const WD = '#b98452', WD2 = '#8f5f3c', WD3 = '#d9ac74';
+  T.bread = { n: '식빵', o: r => ({ n: int(r, 2, 4) }), b: [-16, -21, 16, 0], g: 1, m: 1, z: 1,
+    d: p => { let s = P('M-13 0V-9C-19 -20 -8 -21 0 -21C8 -21 19 -20 13 -9V0z', '#dd9a4c') + P('M-13 0V-3Q0 -1 13 -3V0z', '#c17f38', 0); for (let i = 0; i < p.n; i++) { const x = (i - (p.n - 1) / 2) * 20 / p.n; s += L('M' + n1(x + 1.6) + ' -18L' + n1(x - 1.6) + ' -10', '#ffe9bd', 2.4); } return s; },
+    v: [['count', step('n', 1, 5), [-13, -20, 13, -8], cnt('칼집')]] };
+  T.boule = { n: '둥근 빵', o: r => ({ k: int(r, 0, 2) }), b: [-16, -18, 16, 0], g: 1, m: 1, z: 1,
+    d: p => P('M-15 -3C-18 -14 -8 -18 0 -18C8 -18 18 -14 15 -3Q0 2 -15 -3z', '#cf8c46') + (p.k === 0 ? L('M-7 -13L7 -6M7 -13L-7 -6', '#ffe9bd', 2.4) : p.k === 1 ? L('M-8 -14V-7M0 -15V-6M8 -14V-7', '#ffe9bd', 2.4) : L('M0 -14.4V-6M0 -7Q-6 -8 -7 -12M0 -7Q6 -8 7 -12', '#ffe9bd', 2.2)),
+    v: [['shape', set('k', [0, 1, 2]), [-9, -16, 9, -4], (a, b, S) => two(S.nm + '의 칼집', ['엑스 꼴', '세 줄', '잎 꼴'][a.k], ['엑스 꼴', '세 줄', '잎 꼴'][b.k], S)]] };
+  const weave = (x0, y0, x1, y1) => { let s = ''; for (let y = y0 + 3; y < y1 - 1; y += 4) s += 'M' + n1(x0 + 1) + ' ' + n1(y) + 'H' + n1(x1 - 1); for (let x = x0 + 4, i = 0; x < x1 - 2; x += 5, i++) s += 'M' + n1(x) + ' ' + n1(y0 + 1) + 'V' + n1(y1 - 1); return L(s, '#9a6737', 1); };
+  T.sticks = { n: '긴 빵 바구니', o: r => ({ n: int(r, 2, 4) }), b: p => p.n > 3 ? [-21, -39, 21, 0] : [-17.5, -39, 17.5, 0], g: 1, m: 1, z: 1,
+    d: p => { let s = ''; for (let i = 0; i < p.n; i++) { const t = i - (p.n - 1) / 2, x = t * 7.4, d = t * 3.4; s += tube('M' + n1(x) + ' -10L' + n1(x + d) + ' -34', '#e2a14e', 6) + L('M' + n1(x + d * .5 - 2) + ' -21l3.4 -2M' + n1(x + d * .8 - 2) + ' -28l3.4 -2', '#ffe9bd', 1.8); } return s + P('M-15 -15H15L12 0H-12z', '#d3a05f') + weave(-13, -14, 13, 0) + R(-16.4, -17, 32.8, 4, '#c48f4f', 1.6); },
+    v: [['count', step('n', 2, 5), (p, q) => { const n = Math.max(p.n, q.n), w = n > 4 ? 27 : n > 3 ? 21.4 : 17.4; return [-w, -40, w, -5]; }, (a, b, S) => two('바구니의 긴 빵', NUM[a.n], NUM[b.n], S)]] };
+  const BUN = [
+    (x, y) => C(x, y - 5.6, 5.8, '#d9934a') + L('M' + n1(x - 3) + ' ' + n1(y - 8.4) + 'q2.6 -1.8 5 -.6', '#ffe2ae', 1.6) + C(x, y - 5.4, 1, '#6d3b1e', 0),
+    (x, y) => C(x, y - 5.6, 5.8, '#e8b56c') + C(x, y - 5.6, 4.8, '#f08ba0', 0) + C(x, y - 5.6, 1.9, '#fff4dc', O, .9) + L('M' + n1(x - 3) + ' ' + n1(y - 8) + 'l1 .6M' + n1(x + 2) + ' ' + n1(y - 8.4) + 'l.6 .9M' + n1(x + 2.8) + ' ' + n1(y - 3.6) + 'l.8 -.8', '#ffffff', 1.2),
+    (x, y) => P('M' + n1(x - 4) + ' ' + n1(y) + 'L' + n1(x - 5) + ' ' + n1(y - 5) + 'h10l-1 5z', '#c9503c') + blob([[x - 2.6, y - 6.4, 3], [x + 2.6, y - 6.4, 3], [x, y - 8.8, 2.8]], '#fff4dc') + C(x, y - 11.4, 1.7, '#d9483c', O, .8)];
+  T.plate = { n: p => ['단팥빵', '도넛', '컵케이크'][p.k], o: r => ({ k: int(r, 0, 2), n: int(r, 2, 4) }), b: p => [-19.5, p.n > 3 ? -28 : p.k === 2 ? -19 : -17, 19.5, 2], g: 1, m: 1, z: 1,
+    d: p => { const q = p.n === 4 ? [[-11, 0], [0, 0], [11, 0], [0, -8]] : p.n === 5 ? [[-11, 0], [0, 0], [11, 0], [-5.5, -8], [5.5, -8]] : p.n === 3 ? [[-11, 0], [0, 0], [11, 0]] : p.n === 2 ? [[-6, 0], [6, 0]] : [[0, 0]]; return E(0, -2, 18.5, 3.2, '#ffffff') + P('M-7 0Q0 1.6 7 0L6 1H-6z', '#e6ded0') + q.map(a => G('translate(' + n1(a[0] * 1.1) + ' ' + n1(a[1] * 1.1 - 2) + ') scale(1.16)', BUN[p.k](0, 0))).join(''); },
+    v: [['count', step('n', 1, 5), (p, q) => [-19.4, Math.max(p.n, q.n) > 3 ? -28 : -19, 19.4, -.4], (a, b, S) => two('접시의 ' + S.nw, NUM[a.n], NUM[b.n], S)], ['shape', set('k', [0, 1, 2]), p => [-19.4, p.n > 3 ? -28 : -19, 19.4, -.4], kinds('', ['단팥빵', '도넛', '컵케이크'], 'k')]] };
+  T.croissant = { n: '초승달 빵', o: () => ({}), b: [-16, -17, 16, 0], g: 1, m: 1, z: 1,
+    d: () => P('M-15 -1.6C-19 -9 -9 -17 0 -17C9 -17 19 -9 15 -1.6C12 -6 6 -7.4 0 -7.4C-6 -7.4 -12 -6 -15 -1.6z', '#e0a04a') + L('M-9.6 -5.6L-12 -12M-3.6 -7.4L-5 -16.4M3.6 -7.4L5 -16.4M9.6 -5.6L12 -12', '#a9692a', 1.4) + L('M-2 -14.6h4M-9 -12l2.6 -1.4', '#ffe2ae', 1.6) };
+  T.cake = { n: '케이크', o: r => ({ t: int(r, 1, 2), k: int(r, 0, 2), pt: int(r, 0, 1) }), b: p => [-17, p.t > 1 ? -47 : -37, 17, 0], g: 1, m: 1, z: 1,
+    d: p => { const top = p.t > 1 ? -33 : -23;
+      let s = P('M-2.4 -9H2.4L3.4 -2H-3.4z', '#f6efe2') + E(0, -1.8, 8, 2, '#f6efe2') + E(0, -9.4, 16.5, 2.8, '#ffffff') + R(-13, -23, 26, 13, '#f7cf9a', 2) + P('M-13 -23H13V-18Q10.8 -14.4 8.6 -18Q6.4 -13.4 4.2 -18Q2 -14.6 0 -18Q-2.2 -13.4 -4.4 -18Q-6.4 -14.6 -8.6 -18Q-10.8 -13.6 -13 -18z', '#ffffff');
+      if (p.t > 1) s += R(-8.6, -33, 17.2, 10, '#f7b6bd', 2) + (p.pt ? pat(2, -8, -32, 8, -23.6, '#ffffff', 5) : L('M-7.6 -28h15.2', '#ffffff', 2));
+      return s + (p.k === 0 ? C(-5, top - 3, 3.4, '#d9483c') + C(5, top - 3, 3.4, '#d9483c') + C(0, top - 4.4, 3.4, '#d9483c') : p.k === 1 ? star(0, top - 6.4, 8, '#ffcf4a') : [-5, 0, 5].map(x => R(x - 1.3, top - 8, 2.6, 8, '#7fbdd0', 0, O, .9) + E(x, top - 10.6, 1.6, 2.6, X('#ffb23e', '#ffd257'), O, .7)).join('')); },
+    v: [['count', p => Object.assign({}, p, { t: 3 - p.t }), [-14, -48, 14, -22], (a, b, S) => two(S.nm + S.one, ['', '한 층', '두 층'][a.t], ['', '한 층', '두 층'][b.t], S)], ['shape', set('k', [0, 1, 2]), p => [-9, p.t > 1 ? -48 : -38, 9, p.t > 1 ? -32 : -22], kinds('꼭대기', ['체리', '별', '초'], 'k')]] };
+  const JAM = ['#d9483c', '#e8a03a', '#7a4d9a', '#7fae52', '#8a5230'];
+  T.jar = { n: '유리병', o: r => ({ c: pick(r, JAM), lid: int(r, 0, 2), lv: chance(r, .7) ? 2 : 1, k: int(r, 0, 1) }), b: [-11, -31, 11, 0], g: 1, m: 1, z: 1,
+    d: p => { const h = p.lv === 2 ? 18 : 9; return R(-9.4, -23, 18.8, 23, X('#e2f0ee', '#cfe0e6'), 4.5) + (p.k ? R(-7.8, -h - 1.6, 15.6, h, p.c, 3.4, 0) : (() => { let s = ''; for (let y = 0, i = 0; y < h - 3; y += 4.4, i++) for (let x = -5.4 + (i % 2) * 2; x < 7; x += 4.6) s += C(x, -4 - y, 2.3, i % 2 ? '#fff0d0' : p.c, O, .5); return s; })()) + L('M-6.4 -19v9', '#ffffff', 1.6) +
+      (p.lid === 0 ? R(-8.4, -27.4, 16.8, 5.6, '#b5583c', 1.6) : p.lid === 1 ? P('M-8 -22.4C-8 -29 8 -29 8 -22.4z', '#7fbdd0') + C(0, -28.6, 2.6, '#7fbdd0') : P('M-11 -19.6Q-10 -23 -7.6 -23.4Q-8 -29 0 -29Q8 -29 7.6 -23.4Q10 -23 11 -19.6Q8 -21.4 5.6 -19.4Q2.8 -21.6 0 -19.4Q-2.8 -21.6 -5.6 -19.4Q-8 -21.4 -11 -19.6z', '#f7e3dd') + pat(2, -6, -28, 6, -23, '#d9483c', 4) + L('M-7.6 -23.2H7.6', '#d9483c', 1.6)); },
+    v: [['shape', set('lid', [0, 1, 2]), [-12, -32, 12, -18.6], kinds('뚜껑', ['납작한 뚜껑', '둥근 뚜껑', '천 뚜껑'], 'lid')], ['size', p => Object.assign({}, p, { lv: 3 - p.lv }), [-9, -20.6, 9, -7.4], (a, b, S) => two(S.nm + '에 든 것', a.lv === 2 ? '가득' : '절반', b.lv === 2 ? '가득' : '절반', S)]] };
+  T.bottle = { n: '병', o: r => ({ k: int(r, 0, 1), c: pick(r, ['#6d9e5c', '#5b8fb0', '#c98a3a', '#a0567a']) }), b: [-11, -35, 11, 0], g: 1, m: 1, z: 1,
+    d: p => (p.k ? P('M-2.8 -30V-21C-13 -18 -13 0 -4 0H4C13 0 13 -18 2.8 -21V-30z', p.c) + L('M-6.6 -13q.6 -3.6 4 -4.8', '#ffffff', 1.6) : P('M-6.6 0V-17Q-6.4 -20.6 -2.8 -23V-30H2.8V-23Q6.4 -20.6 6.6 -17V0z', p.c) + L('M-3.6 -15v7', '#ffffff', 1.6)) + R(-3.4, -34, 6.8, 5, '#d9ac74', 1.4) + (p.k ? E(1, -8.4, 5.4, 4, '#fff3dc', O, .9) : R(-6, -13.4, 12, 7.6, '#fff3dc', 0, O, .9)) + (p.k ? star(1, -8.2, 2.8, '#d9664a', 0) : L('M-3 -10.8h6M-3 -8.4h4', '#d9664a', 1.1)),
+    v: [['shape', p => Object.assign({}, p, { k: 1 - p.k }), [-11, -35, 11, 0], (a, b, S) => two(S.nm + S.one, ['길쭉한 병', '둥근 병'][a.k], ['길쭉한 병', '둥근 병'][b.k], S)]] };
+  const PLANT = ['튤립', '데이지', '선인장', '잎'];
+  const flower = (k, x, y, c) => k === 1 ? [0, 1, 2, 3, 4, 5].map(i => C(x + Math.sin(i * 1.0472) * 3.5, y - Math.cos(i * 1.0472) * 3.5, 2.3, '#ffffff', O, .7)).join('') + C(x, y, 2.2, '#f0b03a', O, .7) : P('M' + n1(x - 4.4) + ' ' + n1(y - 4) + 'Q' + n1(x - 5) + ' ' + n1(y + 4) + ' ' + n1(x) + ' ' + n1(y + 4) + 'Q' + n1(x + 5) + ' ' + n1(y + 4) + ' ' + n1(x + 4.4) + ' ' + n1(y - 4) + 'L' + n1(x + 1.8) + ' ' + n1(y - 1.6) + 'L' + n1(x) + ' ' + n1(y - 4.8) + 'L' + n1(x - 1.8) + ' ' + n1(y - 1.6) + 'z', c, O, 1);
+  T.pot = { n: '화분', o: r => ({ k: pick(r, [0, 0, 1, 1, 2, 3]), n: int(r, 1, 3), pt: int(r, 0, 2), c: pick(r, ['#cf7448', '#6f9fb0', '#e0b050']), fc: pick(r, ['#e8584a', '#f08ba0', '#f0b03a']) }), b: [-15, -40, 15, 0], g: 1, m: 1, z: 1,
+    d: p => { let s = '';
+      if (p.k < 2) for (let i = 0; i < p.n; i++) { const t = i - (p.n - 1) / 2, x = t * 9, y = -30 - (i % 2 ? 4 : 0); s += L('M' + n1(t * 2.4) + ' -14Q' + n1(x * .4) + ' -20 ' + n1(x) + ' ' + y, '#5a9a52', 2) + flower(p.k, x, y - 1, p.fc); }
+      if (p.k < 2) s += P('M0 -14C-8 -14 -11 -18 -11 -21.6C-5 -21.6 -1 -19 0 -14zM0 -14C8 -14 11 -18 11 -21.6C5 -21.6 1 -19 0 -14z', '#6bab5c', O, 1);
+      if (p.k === 2) s += tube('M-4 -20H-9V-26M4 -24H9V-31', '#6bab5c', 4) + R(-5, -36, 10, 24, '#6bab5c', 5) + L('M-1.8 -32v2M1.8 -28v2M-1.8 -24v2M1.8 -20v2', '#ffffff', 1.1) + C(0, -36, 3, '#f08ba0', O, .9);
+      if (p.k === 3) s += [[-34, .6], [34, .6], [-14, .95], [14, .95], [0, 1]].map(a => G('translate(0 -13) rotate(' + a[0] + ') scale(' + a[1] + ')', P('M0 0C-7 -8 -5 -20 0 -24C5 -20 7 -8 0 0z', '#6bab5c') + L('M0 -4V-18', '#3f7a3a', 1))).join('');
+      return s + P('M-9 -12H9L7 0H-7z', p.c) + pat(p.pt, -7, p.pt === 1 ? -9.4 : -11, 7, p.pt === 1 ? -2 : -.6, '#fff3dc', 4.8) + R(-10.6, -15.6, 21.2, 4.6, p.c, 1.4); },
+    v: [['count', only(step('n', 1, 3), p => p.k < 2), [-15, -41, 15, -16.4], (a, b, S) => two('화분의 꽃', NUM[a.n], NUM[b.n], S)], ['shape', (p, r) => Object.assign({}, p, { k: p.k < 2 ? int(r, 2, 3) : other(r, [0, 1, 2, 3], p.k) }), [-15, -41, 15, -13], (a, b, S) => two('화분에 심은 것', PLANT[a.k], PLANT[b.k], S)]] };
+
+  const TEA = ['#d9664a', '#5b8fb0', '#f3ead8', '#7fae72'];
+  T.teapot = { n: '찻주전자', o: r => ({ c: pick(r, TEA), pt: int(r, 0, 2) }), b: [-19, -25, 20, 0], g: 1, m: 1, z: 1, f: 1,
+    d: p => { const l = p.c === '#f3ead8' ? '#d9664a' : '#fff3dc'; return tube('M-9 -14.6C-20 -18 -20 -2 -9 -4', p.c, 2.6) + P('M8 -4.4C15 -5 14 -13 20 -17L15.6 -19.6C12 -17 12 -11 7 -12z', p.c) + E(0, -9, 12.4, 9.2, p.c) + (p.pt === 1 ? L('M-11 -10.6Q0 -7.6 11 -10.6M-10.6 -6.4Q0 -3.4 10.6 -6.4', l, 1.8) : p.pt === 2 ? [[-7, -9], [0, -7.6], [7, -9], [-3.6, -12.4], [3.6, -12.4], [-3.6, -3.4], [3.6, -3.4]].map(a => C(a[0], a[1], 1.4, l, 0)).join('') : heart(0, -8.6, 4, l, 0)) + P('M-7.6 -16.4Q0 -22.6 7.6 -16.4Q0 -14 -7.6 -16.4z', p.c) + C(0, -21.4, 2.5, l); },
+    v: [['shape', set('pt', [0, 1, 2]), [-12, -15, 12, -1], (a, b, S) => two(S.nm + S.one, ['하트 무늬', '줄무늬', '점무늬'][a.pt], ['하트 무늬', '줄무늬', '점무늬'][b.pt], S)]] };
+  T.cup = { n: '찻잔', o: r => ({ c: pick(r, TEA), k: int(r, 0, 1) }), b: [-9, -27, 14, 0], g: 1, m: 1, f: 1, z: 1,
+    d: p => L('M-3 -17q-3 -3 0 -5t0 -4M3 -17q-3 -3 0 -5t0 -4', X('#ffffff', '#d8def0'), 1.5) + tube('M7 -11.4C14.6 -13 13.6 -3 5.6 -4', p.c, 2.2) + P('M-8.4 -14H8.4L6.4 -1Q0 .8 -6.4 -1z', p.c) + E(0, -14, 8.4, 2, '#7a4a2a') + (p.k ? star(-1, -7, 3.6, '#fff3dc', 0) : L('M-6.8 -7.6h12.8', '#fff3dc', 2)) };
+  T.bowls = { n: '그릇', o: r => ({ n: int(r, 2, 4), c: pick(r, TEA) }), b: p => [-13, -7 - 5.4 * p.n, 13, 0], g: 1, m: 1,
+    d: p => { let s = ''; for (let i = 0; i < p.n; i++) { const y = -5.4 * i, c = i % 2 ? '#ffffff' : p.c; s += P('M-12 ' + n1(y - 7.6) + 'H12Q11 ' + n1(y - .6) + ' 5 ' + n1(y - .4) + 'H-5Q-11 ' + n1(y - .6) + ' -12 ' + n1(y - 7.6) + 'z', c); } return s; },
+    v: [['count', step('n', 2, 5), (p, q) => [-13, -8 - 5.4 * Math.max(p.n, q.n), 13, 1 - 5.4 * Math.min(p.n, q.n)], (a, b, S) => two('쌓은 그릇', NUM[a.n], NUM[b.n], S)]] };
+  const DISH = ['꽃무늬', '별무늬', '점무늬', '줄무늬'];
+  T.dish = { n: '세운 접시', o: r => ({ k: int(r, 0, 3), c: pick(r, ['#4f7fb5', '#d9664a', '#5a9a62']) }), b: [-13, -25, 13, 0], g: 1, m: 1, z: 1,
+    d: p => L('M-8 0L-5 -5M8 0L5 -5', '#8f5f3c', 2.4) + C(0, -12.4, 12, '#ffffff') + C(0, -12.4, 9.6, 'none', p.c, 1.4) + (p.k === 0 ? [0, 1, 2, 3, 4].map(i => C(Math.sin(i * 1.2566) * 4.6, -12.4 - Math.cos(i * 1.2566) * 4.6, 3.2, p.c, 0)).join('') + C(0, -12.4, 2.3, '#ffe08a', 0) : p.k === 1 ? star(0, -12, 8.4, p.c, 0) : p.k === 2 ? [[0, -12.4], [-6, -12.4], [6, -12.4], [-3, -17.6], [3, -17.6], [-3, -7.2], [3, -7.2]].map(a => C(a[0], a[1], 1.9, p.c, 0)).join('') : L('M-6.8 -16H6.8M-8 -12.4H8M-6.8 -8.8H6.8', p.c, 2)),
+    v: [['shape', set('k', [0, 1, 2, 3]), [-9.6, -21.6, 9.6, -3.2], (a, b, S) => two('접시' + S.one, DISH[a.k], DISH[b.k], S)]] };
+  T.cookpot = { n: '냄비', o: r => ({ op: int(r, 0, 1), c: pick(r, ['#d9664a', '#5b8fb0', '#6f7a86', '#e0a43e']) }), b: [-21, -38, 21, 0], g: 1, m: 1,
+    d: p => (p.op ? L('M-9 -21q-3.4 -4 0 -7t0 -7M-1 -20q-3.4 -4 0 -7t0 -7', X('#ffffff', '#d8def0'), 2) : '') + tube('M-14 -11h-5M14 -11h5', p.c, 2.6) + P('M-15 -16H15V-5Q15 0 9 0H-9Q-15 0 -15 -5z', p.c) + L('M-11 -11.6v5', '#ffffff', 1.8) + (p.op ? E(0, -16, 15, 2.6, '#7a4a2a') + G('translate(14 -20) rotate(38)', P('M-13 2Q0 -7 13 2z', p.c) + C(0, -4.6, 2.4, '#fff3dc')) : P('M-16 -15.6Q0 -26 16 -15.6z', p.c) + C(0, -22, 2.8, '#fff3dc')),
+    v: [['turn', p => Object.assign({}, p, { op: 1 - p.op }), [-17.6, -38, 27.4, -9], (a, b, S) => two(S.nm + ' 뚜껑', a.op ? '열린 것' : '닫힌 것', b.op ? '열린 것' : '닫힌 것', S)]] };
+  T.cookpot.b = p => [-21, p.op ? -38 : -26, p.op ? 27 : 21, 0];
+  const TOOLN = ['국자', '뒤집개', '거품기', '프라이팬'];
+  T.tool = { n: p => TOOLN[p.k], o: r => ({ k: int(r, 0, 3) }), b: p => [p.k === 3 ? -12 : -8, -1, p.k === 3 ? 12 : 8, 38], g: 1,
+    d: p => C(0, 1.6, 2.4, 'none', O, 1.4) + (p.k === 3 ? R(-2, 3.4, 4, 13, '#3f4650', 1.6) + C(0, 26, 11, '#4c5561') + C(0, 26, 8, '#6a7583', 0) + L('M-5 23q1.6 -3.4 5 -3.6', '#aab4c0', 1.5) : p.k === 2 ? R(-2, 3.4, 4, 13, WD, 1.6) + E(0, 26, 7, 10, 'none', '#7d8894', 1.7) + E(0, 26, 3.4, 10, 'none', '#7d8894', 1.7) + L('M0 16v20', '#7d8894', 1.4) : p.k === 1 ? R(-2, 3.4, 4, 17, WD, 1.6) + P('M-3 20H3L7 24V37H-7V24z', '#c3ccd4') + L('M-3 27v6.4M0 27v6.4M3 27v6.4', O, 1.6) : R(-1.8, 3.4, 3.6, 21, WD, 1.6) + P('M-8 24H8Q8 35 0 35T-8 24z', '#c3ccd4') + E(0, 24, 8, 2.2, '#8f9aa6')),
+    v: [['shape', set('k', [0, 1, 2, 3]), [-12, 0, 12, 38], (a, b, S) => two('걸어 둔 것', TOOLN[a.k], TOOLN[b.k], S)]] };
+  T.string = { n: p => p.k ? '고추 엮음' : '마늘 엮음', o: r => ({ k: int(r, 0, 1), n: int(r, 4, 6) }), b: p => [-10, -2, 10, 12 + p.n * 6.4], g: 1,
+    d: p => { let s = L('M0 0V' + n1(7 + p.n * 6), '#b98452', 2) + L('M-4 1L0 6L4 1', '#8fae5c', 2); for (let i = 0; i < p.n; i++) { const x = i % 2 ? 4.2 : -4.2, y = 9 + i * 6.4; s += p.k ? P('M' + n1(x * .3) + ' ' + n1(y - 4) + 'C' + n1(x * 1.6) + ' ' + n1(y - 5) + ' ' + n1(x * 2.2) + ' ' + n1(y) + ' ' + n1(x * 1.7) + ' ' + n1(y + 7) + 'C' + n1(x * 1.1) + ' ' + n1(y + 4) + ' ' + n1(x * .3) + ' ' + n1(y + 2) + ' ' + n1(x * .3) + ' ' + n1(y - 4) + 'z', '#d9412f', O, 1) : P('M' + n1(x) + ' ' + n1(y - 5.6) + 'Q' + n1(x + 1) + ' ' + n1(y - 3) + ' ' + n1(x + 5) + ' ' + n1(y) + 'Q' + n1(x + 5) + ' ' + n1(y + 4.6) + ' ' + n1(x) + ' ' + n1(y + 4.6) + 'Q' + n1(x - 5) + ' ' + n1(y + 4.6) + ' ' + n1(x - 5) + ' ' + n1(y) + 'Q' + n1(x - 1) + ' ' + n1(y - 3) + ' ' + n1(x) + ' ' + n1(y - 5.6) + 'z', '#fbf4ea', O, 1) + L('M' + n1(x) + ' ' + n1(y - 2) + 'v5', '#cdbfae', .9); } return s; },
+    v: [['shape', p => Object.assign({}, p, { k: 1 - p.k }), p => [-11, -2, 11, 13 + p.n * 6.4], (a, b, S) => two('엮어 건 것', ['마늘', '고추'][a.k], ['마늘', '고추'][b.k], S)], ['count', (p, r) => { const n = p.n + (p.n > 5 ? -2 : 2); return Object.assign({}, p, { n }); }, (p, q) => [-11, 2 + Math.min(p.n, q.n) * 6.4, 11, 13 + Math.max(p.n, q.n) * 6.4], (a, b, S) => two(S.nm + S.one, NUM[a.n] + ' 알', NUM[b.n] + ' 알', S)]] };
+  T.string.v[1][3] = (a, b, S) => two(S.nm + '의 ' + (a.k ? '고추' : '마늘'), NUM[a.n], NUM[b.n], S);
+  T.mitten = { n: '오븐 장갑', o: r => ({ pt: int(r, 1, 2), c: pick(r, CLOTH) }), b: [-10, -1, 14, 33], g: 1, f: 1,
+    d: p => C(0, 1.4, 2.2, 'none', O, 1.4) + P('M4 11Q8 11 12.4 17Q15.6 22.6 12 24.4Q8.6 25 5 19z', p.c) + P('M-8 8H7V24Q7 32 -.5 32T-8 24z', p.c) + pat(p.pt, -6.6, 11, 5.6, 28, '#fff3dc', 4.6) + R(-9, 3.6, 17, 6, '#fff3dc', 2),
+    v: [['shape', set('pt', [1, 2]), [-9, 9, 8, 32], kinds('', PATN, 'pt')]] };
+  T.towel = { n: '행주', o: r => ({ pt: int(r, 0, 2), c: pick(r, ['#d9664a', '#4f8fa8', '#5a9a62']) }), b: [-11, -2, 11, 31], g: 1,
+    d: p => P('M-10 -1H10V27H-10z', '#ffffff') + (p.pt === 0 ? L('M-6 0V26M0 0V26M6 0V26M-9.4 6H9.4M-9.4 13H9.4M-9.4 20H9.4', p.c, 1.5) : p.pt === 1 ? L('M-9 18.6H9M-9 22.6H9', p.c, 2.2) + heart(0, 10, 4.6, p.c, 0) : pat(2, -9, 2, 9, 25, p.c, 6)) + L('M-8 27v3M-4 27v3M0 27v3M4 27v3M8 27v3', O, 1.1),
+    v: [['shape', set('pt', [0, 1, 2]), [-11, -2, 11, 28], (a, b, S) => two(S.nm + S.one, ['체크무늬', '하트 무늬', '점무늬'][a.pt], ['체크무늬', '하트 무늬', '점무늬'][b.pt], S)]] };
+  T.eggs = { n: '달걀 바구니', o: r => ({ n: int(r, 3, 5) }), b: [-17, -22, 17, 0], g: 1, m: 1, z: 1,
+    d: p => { let s = ''; for (let i = 0; i < p.n; i++) { const t = i - (p.n - 1) / 2; s += E(t * 23 / Math.max(3, p.n - .4), -14.6 - (i % 2 ? 2 : 0), 4.4, 5.6, i % 2 ? '#f6dcc0' : '#fffaf0', O, 1); } return s + P('M-15 -12H15Q13 0 8 0H-8Q-13 0 -15 -12z', '#d3a05f') + weave(-11, -11, 11, 0) + R(-16.4, -14, 32.8, 3.6, '#c48f4f', 1.6); },
+    v: [['count', step('n', 2, 5), [-15, -23, 15, -13.6], (a, b, S) => two('바구니의 달걀', NUM[a.n], NUM[b.n], S)]] };
+  const VEG = ['당근', '무', '호박', '배추'];
+  T.veg = { n: p => VEG[p.k], o: r => ({ k: int(r, 0, 3) }), b: [-19, -19, 19, 0], g: 1, m: 1, z: 1, f: 1, nf: p => p.k > 1,
+    d: p => R(-18, -3, 36, 3, WD3, 1) + (p.k === 0 ? L('M9 -9l7 -5M9 -8l8 0M9 -7l6 4', '#5a9a52', 2.4) + P('M-15 -6Q-4 -13 9 -12Q12 -8 9 -4Q-4 -3 -15 -6z', '#ef8636') + L('M-4 -10.6v2.4M2 -11v3M-1 -4.6v-2', '#b85a1c', 1.1) : p.k === 1 ? L('M8 -10l7 -6M8 -9l9 -2M8 -8l8 3', '#5a9a52', 2.6) + P('M-16 -5Q-8 -13 4 -15Q10 -14 10 -9Q10 -3.6 4 -3Q-8 -2.4 -16 -5z', '#fbf4ea') + P('M4 -15Q10 -14 10 -9Q10 -3.6 4 -3Q7 -9 4 -15z', '#c5dca0', 0) : p.k === 2 ? tube('M0 -15q1 -4 5 -4', '#5a9a52', 2) + E(-7, -9, 6, 6.4, '#ef9a3a') + E(7, -9, 6, 6.4, '#ef9a3a') + E(0, -9, 6.4, 7, '#f4ab4c') : P('M-13 -3Q-17 -12 -6 -15Q0 -20 7 -15Q16 -12 12 -3z', '#8fc46a') + P('M-6 -3Q-10 -11 0 -15Q9 -11 6 -3z', '#dff0bc') + L('M0 -3V-12M-3 -4Q-4.4 -8 -4 -10M3 -4Q4.4 -8 4 -10', '#8fae5c', 1)),
+    v: [['shape', set('k', [0, 1, 2, 3]), [-18.6, -21.6, 18.6, -1], (a, b, S) => two('도마에 놓인 것', VEG[a.k], VEG[b.k], S)]] };
+  T.veg.b = [-19, -20, 19, 0];
+  T.scale = { n: '저울', o: r => ({ a: pick(r, [-1, 1]) }), b: [-23.4, -35, 23.4, 0], g: 1, m: 1,
+    d: p => { const t = 13 * p.a, q = t * Math.PI / 180, ex = 16 * Math.cos(q), ey = 16 * Math.sin(q), pan = (x, y, on) => L('M' + n1(x) + ' ' + n1(y) + 'L' + n1(x - 5.4) + ' ' + n1(y + 9) + 'M' + n1(x) + ' ' + n1(y) + 'L' + n1(x + 5.4) + ' ' + n1(y + 9), O, 1) + (on ? C(x, y + 6.8, 3.2, '#d9934a', O, 1) : '') + P('M' + n1(x - 6.6) + ' ' + n1(y + 9) + 'h13.2q-1 4.6 -6.6 4.6t-6.6 -4.6z', '#e8c35a'); return P('M-9 0Q-8 -5 -3 -5H3Q8 -5 9 0z', '#c99b3a') + R(-1.6, -29, 3.2, 25, '#e8c35a', 1) + pan(-ex, -28 - ey, p.a < 0) + pan(ex, -28 + ey, p.a > 0) + tube('M' + n1(-ex) + ' ' + n1(-28 - ey) + 'L' + n1(ex) + ' ' + n1(-28 + ey), '#e8c35a', 1.8) + C(0, -30, 2.8, '#d9664a'); },
+    v: [['turn', flipKey('a'), [-23.4, -34, 23.4, -9], (a, b, S) => two(S.nm + ' 기운 쪽', LR[a.a], LR[b.a], S)]] };
+  const MARK = ['밀', '별', '하트'];
+  T.sack = { n: '자루', o: r => ({ k: int(r, 0, 2) }), b: [-15, -32, 15, 1.6], g: 1, m: 1, z: 1,
+    d: p => P('M-12 0Q-17 -12 -9 -21Q-5 -23.6 -7 -31Q0 -28 7 -31Q5 -23.6 9 -21Q17 -12 12 0Q0 1.6 -12 0z', '#ecd7ac') + L('M-6 -23.4H6', '#d9664a', 2.6) + (p.k === 0 ? G('translate(0 2.6) scale(1.28)', L('M0 -3.4V-17M0 -8q-4 -.6 -4.6 -4M0 -8q4 -.6 4.6 -4M0 -12.4q-4 -.6 -4.6 -4M0 -12.4q4 -.6 4.6 -4', '#b07a2c', 1.6)) : p.k === 1 ? star(0, -10.4, 9, '#4f8fa8', 0) : heart(0, -11, 7.6, '#d9664a', 0)),
+    v: [['shape', set('k', [0, 1, 2]), [-10.4, -21, 10.4, -.8], kinds('그림', MARK, 'k')]] };
+  T.pin = { n: '밀대', o: () => ({}), b: [-18, -8, 18, 0], g: 1, m: 1, d: () => tube('M-16 -4H16', WD, 2.6) + R(-10.6, -7.6, 21.2, 7.4, WD3, 2.6) + L('M-7.6 -5.2h12', '#f4d6a6', 1.2) };
+  T.clock = { n: '벽시계', o: r => ({ k: int(r, 0, 2), h: pick(r, [1, 2, 4, 5, 7, 8, 10, 11]) }), b: [-16, -17, 16, 16], g: 1,
+    d: p => { const a = p.h * Math.PI / 6, f = '#fffaf0', c = '#d9664a'; return (p.k === 0 ? C(0, 0, 15, c) + C(0, 0, 11.6, f) : p.k === 1 ? R(-14, -14, 28, 28, '#4f8fa8', 3) + R(-11, -11, 22, 22, f, 2) : P('M-14 13V-3L0 -16.4L14 -3V13z', '#6d9e5c') + C(0, 1, 10.4, f)) + G('translate(0 ' + (p.k === 2 ? 1 : 0) + ')', L('M0 -8.6v1.4M0 8.6v-1.4M-8.6 0h1.4M8.6 0h-1.4', O, 1.2) + L('M0 0V-8.4', O, 1.6) + L('M0 0L' + n1(Math.sin(a) * 8) + ' ' + n1(-Math.cos(a) * 8), '#c9402c', 3.8) + C(0, 0, 1.6, O, 0)); },
+    v: [['turn', (p, r) => Object.assign({}, p, { h: (p.h + int(r, 5, 7) - 1) % 12 + 1 }), [-10.4, -10, 10.4, 11.4], (a, b, S) => two(S.nm + ' 바늘', a.h + '시', b.h + '시', S)], ['shape', set('k', [0, 1, 2]), [-16, -17, 16, 16], (a, b, S) => two(S.nm + S.one, ['동그란 시계', '네모난 시계', '집 모양 시계'][a.k], ['동그란 시계', '네모난 시계', '집 모양 시계'][b.k], S)]] };
+  T.lamp = { n: '천장 등', o: r => ({ k: int(r, 0, 2), l: int(r, 10, 22), c: pick(r, CLOTH) }), b: p => [-15, 0, 15, p.l + 21], g: 0,
+    d: p => { const y = p.l; return glow(0, y + 14, 30, .75) + L('M0 0V' + y, O, 1.6) + (p.k === 0 ? E(0, y + 13, 5, 4.4, LIT, O, 1) + P('M-4 ' + y + 'H4L14 ' + (y + 12) + 'H-14z', p.c) : p.k === 1 ? C(0, y + 9, 10, LIT) + R(-4, y - 1.6, 8, 4, '#8a6a4c', 1) : E(0, y + 14, 5, 4.4, LIT, O, 1) + P('M-13 ' + (y + 13) + 'C-13 ' + (y - 4) + ' 13 ' + (y - 4) + ' 13 ' + (y + 13) + 'Q8.6 ' + (y + 9.6) + ' 4.4 ' + (y + 13) + 'Q0 ' + (y + 9.6) + ' -4.4 ' + (y + 13) + 'Q-8.6 ' + (y + 9.6) + ' -13 ' + (y + 13) + 'z', p.c)); },
+    v: [['shape', set('k', [0, 1, 2]), p => [-15, p.l - 2, 15, p.l + 21], (a, b, S) => two(S.nm + S.one, ['고깔 등', '둥근 등', '꽃 등'][a.k], ['고깔 등', '둥근 등', '꽃 등'][b.k], S)]] };
+  T.lantern = { n: '종이등', o: r => ({ k: int(r, 0, 2) }), b: [-12, 0, 12, 34], g: 1,
+    d: p => glow(0, 15, 24, .8) + L('M0 0V6M0 24V32', O, 1.4) + (p.k === 0 ? E(0, 15, 10.6, 9, PAPER) + L('M-4 6.8Q-8 15 -4 23.2M4 6.8Q8 15 4 23.2M0 6V24', '#c9823c', 1) : p.k === 1 ? R(-7, 5.4, 14, 20, PAPER, 3) + L('M-6.4 10.4H6.4M-6.4 15.4H6.4M-6.4 20.4H6.4', '#c9823c', 1) : P('M-6 6H6L11 15L6 24H-6L-11 15z', PAPER) + star(0, 15.4, 5, '#d9664a', 0)) + R(-5, 3.6, 10, 3.2, '#b5402f', 1) + R(-5, 23.4, 10, 3.2, '#b5402f', 1) + L('M-1.6 27v5M1.6 27v5', '#d9483c', 1.6),
+    v: [['shape', set('k', [0, 1, 2]), [-12, 3, 12, 28], (a, b, S) => two(S.nm + S.one, ['둥근 등', '길쭉한 등', '별 등'][a.k], ['둥근 등', '길쭉한 등', '별 등'][b.k], S)]] };
+  T.lantern.gb = [-24, -9, 24, 39];
+  T.lampk = 0; delete T.lampk;
+  // 줄에 매단 것 (깃발, 물고기): 왼쪽 끝이 (0, 0)
+  const sagY = (p, t) => 4 * p.sag * t * (1 - t), slotX = (p, i) => p.w * (i + .5) / p.n;
+  const FLAGC = ['#d9664a', '#fff3dc', '#4f8fa8', '#e8b040', '#6d9e5c'];
+  T.bunting = { n: '깃발 줄', o: r => ({ w: 100, sag: 8, n: 7, miss: -1, k: int(r, 0, 2), odd: -1, c0: int(r, 0, 4) }), b: p => [0, -1, p.w, p.sag + 18], base: 1,
+    d: p => { let s = L('M0 0Q' + n1(p.w / 2) + ' ' + n1(p.sag * 2) + ' ' + p.w + ' 0', O, 1.3); for (let i = 0; i < p.n; i++) { if (i === p.miss) continue; const x = slotX(p, i), y = sagY(p, (i + .5) / p.n), k = i === p.odd ? p.ok : p.k, c = FLAGC[(i + p.c0) % 5]; s += G('translate(' + n1(x) + ' ' + n1(y) + ')', k === 0 ? P('M-6.6 0H6.6L0 15z', c) : k === 1 ? P('M-6.6 0H6.6V8Q6.6 14.6 0 14.6T-6.6 8z', c) : P('M-6.6 0H6.6V15L0 9.6L-6.6 15z', c)); } return s; },
+    v: [['gone', (p, r) => Object.assign({}, p, { miss: int(r, 0, p.n - 1) }), (p, q) => { const i = Math.max(p.miss, q.miss), x = slotX(p, i), y = sagY(p, (i + .5) / p.n); return [x - 7.6, y - .5, x + 7.6, y + 16]; }, (a, b, S) => (a.miss < 0 ? S.b : S.a) + '에는 깃발 하나가 없다.'],
+      ['shape', (p, r) => Object.assign({}, p, { odd: int(r, 0, p.n - 1), ok: other(r, [0, 1, 2], p.k) }), (p, q) => { const i = Math.max(p.odd, q.odd), x = slotX(p, i), y = sagY(p, (i + .5) / p.n); return [x - 7.6, y - .5, x + 7.6, y + 16]; }, (a, b, S) => { const N = ['세모', '둥근 꼴', '제비 꼬리 꼴'], q = a.odd < 0 ? b : a; return two('깃발 하나', N[a.odd < 0 ? q.k : a.ok], N[b.odd < 0 ? q.k : b.ok], S); }]] };
+  T.fishline = { n: '말리는 물고기', o: r => ({ w: 70, sag: 4, n: 5, miss: -1, odd: -1 }), b: p => [0, -1, p.w, p.sag + 24], base: 1,
+    d: p => { let s = L('M0 0Q' + n1(p.w / 2) + ' ' + n1(p.sag * 2) + ' ' + p.w + ' 0', O, 1.3); for (let i = 0; i < p.n; i++) { if (i === p.miss) continue; const up = i === p.odd, x = slotX(p, i), y = sagY(p, (i + .5) / p.n); s += G('translate(' + n1(x) + ' ' + n1(y) + ')', L('M0 0v3', O, 1.2) + G(up ? 'translate(0 24) scale(1 -1)' : '', P('M0 8L-5 2.4H5z', '#86a7ba') + E(0, 14, 4.8, 8, '#a9c6d4') + L('M-2.6 11q2.6 2 5.2 0M-2.6 14q2.6 2 5.2 0', '#6b8ea2', 1) + C(-1.4, 19, 1, '#2b1c14', 0))); } return s; },
+    v: [['gone', (p, r) => Object.assign({}, p, { miss: int(r, 0, p.n - 1) }), (p, q) => { const i = Math.max(p.miss, q.miss), x = slotX(p, i), y = sagY(p, (i + .5) / p.n); return [x - 7.6, y - 1, x + 7.6, y + 24]; }, (a, b, S) => (a.miss < 0 ? S.b : S.a) + '에는 줄에 건 물고기 하나가 없다.'],
+      ['turn', (p, r) => Object.assign({}, p, { odd: int(r, 0, p.n - 1) }), (p, q) => { const i = Math.max(p.odd, q.odd), x = slotX(p, i), y = sagY(p, (i + .5) / p.n); return [x - 7, y + 1, x + 7, y + 24]; }, (a, b, S) => (a.odd < 0 ? S.b : S.a) + '에는 물고기 하나가 거꾸로 걸렸다.']] };
+  const OUTN = ['구름', '나무', '산', '새'], SASH = ['열십자 창살', '세로 창살', '마름모 창살'];
+  T.window = { n: '창', o: r => ({ w: 52, h: 46, k: int(r, 0, 2), out: int(r, 0, 3), cl: 1, cr: 1, pt: int(r, 0, 2), c: pick(r, CLOTH) }), b: p => [-p.w / 2 - 10, -p.h / 2 - 7.4, p.w / 2 + 10, p.h / 2 + 8], base: 1,
+    d: p => { const w = p.w / 2, h = p.h / 2; let s = R(-w - 3, -h - 3, p.w + 6, p.h + 6, WD, 2) + R(-w, -h, p.w, p.h, X('#c3e6f2', '#2b4272'), 0) + NI(C(w * .45, -h * .5, 1, '#ffffff', 0) + C(-w * .5, -h * .7, .9, '#ffffff', 0) + C(-w * .1, -h * .3, .8, '#ffffff', 0));
+      s += p.out === 0 ? blob([[-6, -3, 5], [0, -6, 6], [7, -3, 5]], X('#ffffff', '#8ea0cc'), X('#a9c4d2', '#5a6ca0')) : p.out === 1 ? R(-2, -2, 4, h - 2, '#8f5f3c', 0) + blob([[-6, -4, 7], [6, -4, 7], [0, -10, 7]], '#7fae5c') : p.out === 2 ? P('M' + (-w + 1) + ' ' + (h - 1) + 'L-7 -9L2 3L8 -5L' + (w - 1) + ' ' + (h - 1) + 'z', '#8fa6b4') + P('M-10.6 -4L-7 -9L-3 -3.4L-6.6 -5z', '#ffffff', 0) : P('M-12 -5Q-6 -11 0 -4Q6 -11 12 -5Q5 -7.4 0 .6Q-5 -7.4 -12 -5z', '#6b5a68');
+      s += P('M' + -w + ' ' + h + 'V' + (h - 7) + 'Q' + n1(-w / 2) + ' ' + (h - 12) + ' 0 ' + (h - 7) + 'T' + w + ' ' + (h - 8) + 'V' + h + 'z', '#a9c97e', 0);
+      s += L(p.k === 0 ? 'M0 ' + -h + 'V' + h + 'M' + -w + ' 0H' + w : p.k === 1 ? 'M' + n1(-w / 3) + ' ' + -h + 'V' + h + 'M' + n1(w / 3) + ' ' + -h + 'V' + h : 'M' + -w + ' 0L0 ' + -h + 'L' + w + ' 0L0 ' + h + 'z', '#f6e6cc', 2.4) + R(-w, -h, p.w, p.h, 'none', 0);
+      const cu = x => { const y0 = -h - 4, q = w * .56; return G('scale(' + x + ' 1)', P('M' + (w + 5) + ' ' + y0 + 'H' + n1(w - q) + 'Q' + n1(w - q + 2) + ' ' + n1(h * .1) + ' ' + n1(w + 1) + ' ' + n1(h * .55) + 'Q' + n1(w - 1) + ' ' + n1(h * .8) + ' ' + n1(w - 2) + ' ' + (h + 4) + 'H' + (w + 5) + 'z', p.c) + (p.pt === 1 ? L('M' + n1(w - q * .5) + ' ' + (y0 + 1) + 'Q' + n1(w - q * .4) + ' ' + n1(-h * .2) + ' ' + n1(w + 1) + ' ' + n1(h * .24) + 'M' + n1(w + .5) + ' ' + (y0 + 1) + 'Q' + n1(w + 1) + ' ' + n1(-h * .5) + ' ' + n1(w + 3) + ' ' + n1(-h * .1), '#fff3dc', 2) : p.pt === 2 ? [[-.72, -.8], [-.3, -.62], [.06, -.86], [-.5, -.34], [-.06, -.3], [.1, .1]].map(a => C(w + a[0] * q, h * a[1], 1.7, '#fff3dc', 0)).join('') : '') + L('M' + n1(w - 4) + ' ' + n1(h * .62) + 'h7', '#e8b040', 2.4)); };
+      return s + (p.cl ? cu(-1) : '') + (p.cr ? cu(1) : '') + L('M' + (-w - 8) + ' ' + (-h - 5) + 'H' + (w + 8), O, 4) + L('M' + (-w - 8) + ' ' + (-h - 5) + 'H' + (w + 8), WD3, 2) + R(-w - 6, h + 2, p.w + 12, 5, WD3, 1.4); },
+    v: [['shape', (p, r) => Object.assign({}, p, { out: other(r, [0, 1, 2, 3], p.out) }), p => [-p.w * .42, -p.h * .42, p.w * .42, p.h * .5], (a, b, S) => two('창밖에 보이는 것', OUTN[a.out], OUTN[b.out], S)], ['shape', set('k', [0, 1, 2]), p => [-p.w / 2 - 1.4, -p.h / 2 - 2, p.w / 2 + 1.4, p.h / 2 + 2], (a, b, S) => two('창문', SASH[a.k], SASH[b.k], S)],
+      ['gone', p => Object.assign({}, p, { cl: 0 }), p => [-p.w / 2 - 6, -p.h / 2 - 3, -p.w / 2 + p.w * .29, p.h / 2 + 5], (a, b, S) => (a.cl ? S.b : S.a) + '에는 왼쪽 커튼이 없다.'], ['gone', p => Object.assign({}, p, { cr: 0 }), p => [p.w / 2 - p.w * .29, -p.h / 2 - 3, p.w / 2 + 6, p.h / 2 + 5], (a, b, S) => (a.cr ? S.b : S.a) + '에는 오른쪽 커튼이 없다.']] };
+  const PICN = ['산', '돛배', '꽃', '집'];
+  T.frame = { n: '액자', o: r => ({ k: int(r, 0, 3), a: 0 }), b: [-18, -15, 18, 15], g: 1,
+    d: p => G('rotate(' + p.a + ')', R(-17, -14, 34, 28, '#c99b3a', 2) + R(-13.4, -10.4, 26.8, 20.8, p.k === 2 ? '#fff3dc' : '#cfe6ee', 0) + (p.k === 0 ? P('M-13 10L-4 -6L2 3L6 -2L13 10z', '#7f9a8a', O, 1) + P('M-6.4 -1.8L-4 -6L-1.4 -2z', '#ffffff', 0) : p.k === 1 ? P('M-13 5.6Q-6 3 0 5.6T13 5.6V10H-13z', '#5b8fb0', 0) + P('M-8 3H8L5 7H-5z', '#a9683f', O, 1) + P('M-1 2V-8L-7 2zM1.4 2V-7L7 2z', '#ffffff', O, .9) : p.k === 2 ? L('M0 9V-1M0 6q-5 0 -6 -4M0 6q5 0 6 -4', '#5a9a52', 1.8) + flower(1, 0, -4, '') : P('M-13 6H13V10H-13z', '#8fbf74', 0) + R(-6, -1, 12, 9, '#f3dcae', 0, O, 1) + P('M-8.6 -.6L0 -8L8.6 -.6z', '#d9664a', O, 1) + R(-1.8, 2.6, 3.6, 5.4, '#8f5f3c', 0))),
+    v: [['shape', set('k', [0, 1, 2, 3]), [-14, -11, 14, 11], (a, b, S) => two('액자 속 그림', PICN[a.k], PICN[b.k], S)], ['turn', (p, r) => Object.assign({}, p, { a: p.a ? 0 : pick(r, [-13, 13]) }), [-20, -18, 20, 18], (a, b, S) => (a.a ? S.a : S.b) + '에서는 액자가 기울었다.']] };
+  T.frame.b = [-20, -18, 20, 18];
+  // 책
+  const BOOKC = ['#c9503c', '#4f7fa0', '#6d9e5c', '#e0a43e', '#8a6fae', '#d98a5a', '#3f6f6a', '#efe2c6', '#b0566e'];
+  const books = (r, w, h) => { const bs = []; let x = 0; while (x < w - 7) { const q = Math.min(w - x, 7 + ((r() * 4) | 0)); if (w - x - q < 7 && w - x - q > 0) { bs.push({ w: w - x > 11 ? n1((w - x) / 2) : w - x }); if (w - x > 11) bs.push({ w: n1((w - x) / 2) }); x = w; } else { bs.push({ w: q }); x += q; } } let last = -1; for (const b of bs) { b.h = h - ((r() * 4) | 0) * 2; b.c = pick(r, BOOKC.filter((_, i) => i !== last)); last = BOOKC.indexOf(b.c); b.k = int(r, 0, 2); } return bs; };
+  const spine = (b, x) => { const l = b.c === '#efe2c6' ? '#b0566e' : '#ffe9b8', m = x + b.w / 2; return R(x, -b.h, b.w, b.h, b.c, 1) + (b.k === 0 ? L('M' + n1(x + 1.6) + ' ' + n1(-b.h + 4.6) + 'h' + n1(b.w - 3.2) + 'M' + n1(x + 1.6) + ' ' + n1(-b.h + 7.8) + 'h' + n1(b.w - 3.2) + 'M' + n1(x + 1.6) + ' -5h' + n1(b.w - 3.2), l, 1.6) : b.k === 1 ? (b.w > 7.4 ? star(m, -b.h * .6, 4.2, l, 0) : C(m, -b.h * .6, 2.3, l, 0)) + L('M' + n1(x + 1.6) + ' -4.4h' + n1(b.w - 3.2), l, 1.4) : R(m - 1.7, -b.h + 4, 3.4, b.h * .5, l, 1, 0)); };
+  T.books = { n: '책', o: r => ({ bs: books(r, 50, 26), miss: -1, odd: -1 }), b: p => { const w = p.bs.reduce((a, b) => a + b.w, 0); return [-w / 2, -Math.max(...p.bs.map(b => b.h)), w / 2, 0]; }, base: 1,
+    d: p => { let x = -p.bs.reduce((a, b) => a + b.w, 0) / 2, s = ''; p.bs.forEach((b, i) => { if (i !== p.miss) s += spine(i === p.odd ? Object.assign({}, b, p.ob) : b, x); x += b.w; }); return s; },
+    v: [['gone', (p, r) => Object.assign({}, p, { miss: int(r, 1, p.bs.length - 2) }), (p, q) => bookBox(p, Math.max(p.miss, q.miss)), (a, b, S) => (a.miss < 0 ? S.b : S.a) + '에는 책 한 권이 없다.'],
+      ['shape', (p, r) => { const c = p.bs.map((b, i) => i).filter(i => p.bs[i].w >= 8.5); if (!c.length) return null; const i = pick(r, c); return Object.assign({}, p, { odd: i, ob: { k: other(r, [0, 1, 2], p.bs[i].k) } }); }, (p, q) => bookBox(p, Math.max(p.odd, q.odd)), (a, b, S) => { const q = a.odd < 0 ? b : a, N = ['줄', '별', '긴 띠'], k0 = q.bs[q.odd].k; return two('책등 무늬', N[a.odd < 0 ? k0 : a.ob.k], N[b.odd < 0 ? k0 : b.ob.k], S); }],
+      ['size', (p, r) => { const c = p.bs.map((b, i) => i).filter(i => p.bs[i].w >= 8 && p.bs[i].h > 22); if (!c.length) return null; const i = pick(r, c); return Object.assign({}, p, { odd: i, ob: { h: p.bs[i].h - 9 } }); }, (p, q) => { const z = bookBox(p, Math.max(p.odd, q.odd)); return [z[0], z[1], z[2], z[1] + 23]; }, (a, b, S) => two('책 한 권', a.odd < 0 ? '높은 것' : '낮은 것', b.odd < 0 ? '높은 것' : '낮은 것', S)]] };
+  const bookBox = (p, i) => { let x = -p.bs.reduce((a, b) => a + b.w, 0) / 2; for (let j = 0; j < i; j++) x += p.bs[j].w; return [x - .8, -p.bs[i].h - .8, x + p.bs[i].w + .8, .8]; };
+  const TOPN = ['사과', '찻잔', '생쥐 인형'];
+  T.stack = { n: '쌓은 책', o: r => ({ n: int(r, 2, 4), k: int(r, 0, 1), a: [0, 1, 2, 3, 4].map(() => [int(r, 25, 32), int(r, -2, 2), pick(r, BOOKC)]) }), b: p => [-19, -13 - 6.4 * p.n, 19, 0], g: 1, m: 1,
+    d: p => { let s = ''; for (let i = 0; i < p.n; i++) { const [w, dx, c] = p.a[i], y = -6.4 * (i + 1); s += R(dx - w / 2, y, w, 6.4, c, 1.4) + R(dx + w / 2 - 6, y + 1.5, 6, 3.4, '#fff6e2', 0, O, .8) + L('M' + n1(dx - w / 2 + 3.4) + ' ' + n1(y + 1.6) + 'v3.2', '#ffe9b8', 1.5); } return s + G('translate(0 ' + n1(-6.4 * p.n) + ')', p.k === 0 ? C(0, -5, 5.2, '#d9483c') + L('M0 -10q.6 -2.4 2.4 -3', O, 1.4) + P('M1 -10.6q4 -3.4 6 -.6q-3.4 2 -6 .6z', '#6bab5c', O, .8) + L('M-2.8 -6.4q.6 -1.6 1.8 -2', '#ffffff', 1.2) : tube('M5 -7.6C11 -8.6 10 -1.6 4 -2.4', '#7fbdd0', 1.8) + P('M-6 -10H6L4.6 -.4H-4.6z', '#7fbdd0') + L('M-4.6 -5.4h9', '#ffffff', 1.5)); },
+    v: [['count', step('n', 2, 4), (p, q) => [-18, -14 - 6.4 * Math.max(p.n, q.n), 18, .6 - 6.4 * Math.min(p.n, q.n)], (a, b, S) => two('쌓은 책', NUM[a.n], NUM[b.n], S)], ['shape', p => Object.assign({}, p, { k: 1 - p.k }), p => [-9, -14.4 - 6.4 * p.n, 11, .6 - 6.4 * p.n], (a, b, S) => two('책 위에 놓인 것', TOPN[a.k], TOPN[b.k], S)]] };
+  T.globe = { n: '지구본', o: () => ({}), b: [-14, -31, 14, 0], g: 1, m: 1, z: 1, f: 1, d: () => E(0, -1.8, 9, 2.4, WD) + R(-1.4, -6, 2.8, 4.6, WD, 0) + tube('M8 -27C16 -18 11 -5 -3 -5', '#e8b040', 1.4) + C(-.6, -17, 10.6, '#8cc8dc') + P('M-8 -20Q-6 -26 0 -26Q3 -23 -1 -20Q-1 -16 -5 -16Q-6 -19 -8 -20zM2 -17Q7 -19 9 -14Q6 -8 2 -9Q4 -13 2 -17zM-6 -11Q-3 -12 -2 -9L-4 -7.6z', '#7fae5c', O, .8) + L('M5.6 -27.6L8 -30', O, 2) };
+  T.desklamp = { n: '책상 등', o: r => ({ c: pick(r, CLOTH) }), b: [-13, -37, 19, 0], g: 1, m: 1, f: 1, gb: [-13, -37, 27, 0],
+    d: p => glow(10, -17, 17, .9) + E(-4, -2, 9, 2.6, p.c) + tube('M-4 -4L-9 -18L2 -30', p.c, 2) + C(-9, -18, 2.4, '#e8b040') + E(9, -20.6, 4.4, 3.6, LIT, O, 1) + G('translate(4 -28) rotate(-34)', P('M-4 -5H4L9.6 6H-9.6z', p.c)) };
+  T.ink = { n: '깃펜', o: () => ({}), b: [-9, -36, 17, 0], g: 1, m: 1, f: 1, d: () => R(-7.4, -11, 14.8, 11, '#46577f', 3) + R(-4.4, -14, 8.8, 4, '#33415f', 1) + L('M-4.4 -8v4', '#aab8dc', 1.5) + P('M0 -12Q2 -28 16 -35Q17 -24 8 -17Q5 -15 1.4 -12.6z', '#fffaf0') + L('M0 -11Q5 -23 14 -32M6 -21l5 -.4M4 -17l5 0', '#b9a88c', 1.1) };
+  T.hourglass = { n: '모래시계', o: r => ({ u: int(r, 0, 1) }), b: [-10, -29, 10, 0], g: 1, m: 1, z: 1,
+    d: p => R(-9, -3.6, 18, 3.6, WD, 1) + R(-9, -28, 18, 3.6, WD, 1) + P('M-7 -24.4H7Q7 -18 1.4 -14Q7 -10 7 -3.6H-7Q-7 -10 -1.4 -14Q-7 -18 -7 -24.4z', '#eaf5f6') + (p.u ? P('M-5.8 -22.6H5.8Q5 -18 0 -14.6Q-5 -18 -5.8 -22.6z', '#e8a040', 0) : P('M-5.8 -4H5.8Q5 -9 0 -11.6Q-5 -9 -5.8 -4z', '#e8a040', 0)) + L('M0 -14V-6', '#e8a040', 1.1),
+    v: [['turn', p => Object.assign({}, p, { u: 1 - p.u }), [-8, -24, 8, -3.4], (a, b, S) => (a.u ? S.b : S.a) + '에서는 ' + S.nm + '의 모래가 다 떨어졌다.']] };
+  T.armchair = { n: '안락의자', o: r => ({ pt: int(r, 0, 2), c: pick(r, CLOTH), k: int(r, 0, 1) }), b: [-28, -54, 28, 0], base: 1,
+    d: p => R(-20, -4, 5, 4, WD2, 0) + R(15, -4, 5, 4, WD2, 0) + P('M-19 -14V-42Q-19 -53 0 -53T19 -42V-14z', p.c) + pat(p.pt, -15, -46, 15, -22, '#fff3dc', 6.6) + R(-22, -20, 44, 16, p.c, 4) + P('M-27 -4V-24Q-27 -31 -20.6 -31Q-15.6 -31 -15.6 -25V-4zM27 -4V-24Q27 -31 20.6 -31Q15.6 -31 15.6 -25V-4z', p.c) + (p.k ? P('M-10 -20Q0 -23 10 -20Q12 -27 9 -34Q0 -31 -9 -34Q-12 -27 -10 -20z', '#fff3dc') + star(0, -27, 5, '#d9664a', 0) : ''),
+    v: [['shape', only(set('pt', [0, 1, 2]), p => !p.k), [-18, -48, 18, -20.6], kinds('', PATN, 'pt')], ['gone', p => Object.assign({}, p, { k: 1 - p.k }), [-13, -36, 13, -18], (a, b, S) => (a.k ? S.b : S.a) + '에는 안락의자의 방석이 없다.']] };
+  T.candle = { n: '촛불', o: r => ({ h: pick(r, [9, 18]) }), b: [-9, -34, 9, 0], g: 1, m: 1, gb: [-14, -41, 14, 0],
+    d: p => glow(0, -p.h - 8, 13, .9) + tube('M7 -3C13 -6 11 0 6 -1', '#c99b3a', 1.6) + E(0, -2.4, 8.4, 2.6, '#c99b3a') + R(-3.6, -p.h - 3, 7.2, p.h, '#fffaf0', 1) + L('M-1.4 ' + (-p.h - 1) + 'v3', '#d8cbb4', 1.4) + P('M0 ' + (-p.h - 13) + 'q4.6 5.4 0 9q-4.6 -3.6 0 -9z', X('#ffb23e', '#ffd257')),
+    v: [['size', p => Object.assign({}, p, { h: p.h > 12 ? 9 : 18 }), p => [-7, -34, 7, -6], (a, b, S) => two('초', a.h > 12 ? '긴 초' : '짧은 초', b.h > 12 ? '긴 초' : '짧은 초', S)]] };
+  T.candle.b = p => [-9, -p.h - 14, 12, 1];
+  T.oven = { n: '화덕', o: r => ({ n: pick(r, [3, 5]), k: int(r, 0, 1), f: int(r, 0, 1) }), b: [-43, -131, 43, 0], base: 1,
+    d: p => { let s = R(-12, -130, 24, 56, '#c9835f', 0) + L('M-12 -112H12M-12 -98H12M0 -130v18M-6 -112v14M6 -98v12', '#a8643f', 1.2) + P('M-40 -34C-42 -90 42 -90 40 -34z', '#d98f68') + L('M-34 -50h10M-30 -62h9M22 -50h12M22 -62h9M-16 -74h10M8 -74h10M-38 -40h8M30 -40h8', '#b56d49', 1.5) + R(-42, -34, 84, 34, '#c27a55', 2) + L('M-41 -17H41M-26 -34v17M26 -34v17M-34 -17V0M34 -17V0', '#a35f3f', 1.2);
+      const op = p.k ? 'M-20 -36V-62H20V-36z' : 'M-20 -36V-48C-20 -66 20 -66 20 -48V-36z';
+      s += P(op, '#f0c79a', O, 5) + P(op, X('#4a2a20', '#5a2a16')) + glow(0, -44, 26, .7) + (p.f ? P('M-13 -37Q-16 -46 -9 -51Q-8 -46 -5 -45Q-6 -54 1 -59Q1 -51 6 -48Q8 -50 8 -53Q15 -46 12 -37z', X('#f0803a', '#ff9a3e')) + P('M-6 -37Q-8 -43 -2 -48Q0 -43 4 -42Q7 -40 5 -37z', X('#ffd257', '#ffe48a'), 0) : P('M-10 -37Q-11 -42 -6 -45Q-4 -42 0 -47Q5 -43 8 -44Q11 -40 9 -37z', X('#f0803a', '#ff9a3e'))) + L('M-15 -37.4H15', '#7a4a2a', 3.4);
+      s += R(-23, -26, 46, 22, '#4a2a20', 2); const q = p.n === 5 ? [[-13, 0], [0, 0], [13, 0], [-6.5, -9], [6.5, -9]] : p.n === 4 ? [[-13, 0], [0, 0], [13, 0], [-6.5, -9]] : p.n === 3 ? [[-13, 0], [0, 0], [13, 0]] : [[-7, 0], [6, 0]]; return s + q.map(a => C(a[0], a[1] - 9.4, 5, WD3) + C(a[0], a[1] - 9.4, 2.4, 'none', WD2, 1.1)).join(''); },
+    v: [['count', p => Object.assign({}, p, { n: 8 - p.n }), [-13, -25, 13, -9], (a, b, S) => two('화덕의 장작', NUM[a.n], NUM[b.n], S)], ['shape', p => Object.assign({}, p, { k: 1 - p.k }), [-24, -66, 24, -33], (a, b, S) => two('화덕 입구', ['둥근 입구', '네모난 입구'][a.k], ['둥근 입구', '네모난 입구'][b.k], S)], ['size', p => Object.assign({}, p, { f: 1 - p.f }), [-16, -60, 16, -36], (a, b, S) => two('화덕의 불', a.f ? '큰 불' : '작은 불', b.f ? '큰 불' : '작은 불', S)]] };
+
+  // ---------- 바깥의 물건 ----------
+  const LEAF = '#7fb05c', LEAF2 = '#a3cc78', STONE = '#b7bcc4', SNOW = '#ffffff';
+  const SM = (x, y, d) => { let s = ''; const a = [[0, 0, 2.6], [d * 4, -6, 3.4], [d * 10, -11, 4.2], [d * 18, -14, 4.8]]; for (const c of a) s += C(x + c[0], y + c[1], c[2], X('#ffffff', '#c3cbe6'), X('#b9b2ac', '#6d779e'), 1); return s; };
+  const winShape = (k, x, y, w, h) => { const f = GLASS; return k === 1 ? C(x, y - h / 2, w * .56, f, O, 1.4) + L('M' + n1(x) + ' ' + n1(y - h / 2 - w * .5) + 'v' + n1(w) + 'M' + n1(x - w * .5) + ' ' + n1(y - h / 2) + 'h' + w, O, 1) : k === 2 ? P('M' + n1(x - w / 2) + ' ' + n1(y) + 'V' + n1(y - h + w / 2) + 'A' + n1(w / 2) + ' ' + n1(w / 2) + ' 0 0 1 ' + n1(x + w / 2) + ' ' + n1(y - h + w / 2) + 'V' + n1(y) + 'z', f, O, 1.4) + L('M' + n1(x) + ' ' + n1(y - h + .6) + 'V' + n1(y) + 'M' + n1(x - w / 2) + ' ' + n1(y - h * .42) + 'h' + w, O, 1) : R(x - w / 2, y - h, w, h, f, 0, O, 1.4) + L('M' + n1(x) + ' ' + n1(y - h) + 'v' + h + 'M' + n1(x - w / 2) + ' ' + n1(y - h / 2) + 'h' + w, O, 1); };
+  const WINN = ['네모난 창', '둥근 창', '아치 창'], DOORN = ['네모난 문', '둥근 문'];
+  const ROOFC = ['#d9664a', '#4f7fa0', '#6d8f56', '#9273b4', '#c98a3a'], WALLC = ['#fbe8c6', '#f3d3b0', '#e9e4d6', '#f6dcd0', '#dfe6d2'];
+  /* 집: 자리는 몇 칸으로 나눠 문 하나와 창을 놓는다. slots 는 창이 있는 칸들 */
+  T.house = { n: '집', o: r => { const w = pick(r, [62, 70, 78]), m = w > 66 ? 3 : 3, door = int(r, 0, m - 1); return { w, h: int(r, 40, 48), rc: pick(r, ROOFC), wc: pick(r, WALLC), k: int(r, 0, 2), dk: int(r, 0, 1), door, off: -1, odd: -1, ok: 0, ch: pick(r, [-1, 1]), sm: pick(r, [-1, 1]), sn: 0, g: int(r, 0, 2), m }; },
+    b: p => [-p.w / 2 - 7, -p.h - p.w * .42 - 26, p.w / 2 + 7, 0], base: 1,
+    d: p => { const w = p.w / 2, rh = p.w * .42, y = -p.h, cx = p.ch * p.w * .24;
+      let s = SM(cx, y - rh * .62 - 15, p.sm) + R(cx - 5, y - rh * .62 - 10, 10, 24, '#c27a55') + R(cx - 6.4, y - rh * .62 - 12, 12.8, 4, p.sn ? SNOW : '#a35f3f', 1);
+      s += R(-w, y, p.w, p.h, p.wc) + P('M' + -w + ' 0h' + p.w + 'v-6h' + -p.w + 'z', '#c9b49a', O, 1) + L('M' + (-w + 1) + ' ' + (y + 5) + 'H' + (w - 1), '#c9a27a', 2);
+      s += P('M' + (-w - 6) + ' ' + (y + 2) + 'L' + n1(-w * .1) + ' ' + n1(y - rh) + 'H' + n1(w * .1) + 'L' + (w + 6) + ' ' + (y + 2) + 'z', p.rc) + L([.3, .55, .8].map(t => 'M' + n1(-(w + 6) * t + 3) + ' ' + n1(y + 2 - rh * (1 - t) - .6) + 'H' + n1((w + 6) * t - 3)).join(''), 'rgba(60,30,20,.28)', 1.2);
+      if (p.sn) s += P('M' + (-w - 7) + ' ' + (y + 2.6) + 'L' + n1(-w * .1) + ' ' + n1(y - rh - 2) + 'H' + n1(w * .1) + 'L' + (w + 7) + ' ' + (y + 2.6) + 'Q' + n1(w * .8) + ' ' + n1(y + 5) + ' ' + n1(w * .7) + ' ' + n1(y - 3) + 'Q' + n1(w * .5) + ' ' + n1(y + 1) + ' ' + n1(w * .42) + ' ' + n1(y - 6) + 'Q' + n1(w * .2) + ' ' + n1(y - 1) + ' 0 ' + n1(y - 7) + 'Q' + n1(-w * .22) + ' ' + n1(y - 1) + ' ' + n1(-w * .42) + ' ' + n1(y - 6) + 'Q' + n1(-w * .5) + ' ' + n1(y + 1) + ' ' + n1(-w * .7) + ' ' + n1(y - 3) + 'Q' + n1(-w * .8) + ' ' + n1(y + 5) + ' ' + (-w - 7) + ' ' + n1(y + 2.6) + 'z', SNOW);
+      s += C(0, y - rh * .42, 5.6, GLASS, O, 1.4) + (p.g === 0 ? L('M0 ' + n1(y - rh * .42 - 5) + 'v10M-5 ' + n1(y - rh * .42) + 'h10', O, 1) : p.g === 1 ? star(0, y - rh * .42, 4, '#d9664a', 0) : heart(0, y - rh * .42, 3.2, '#d9664a', 0));
+      for (let i = 0; i < p.m; i++) { const x = slotH(p, i);
+        if (i === p.door) s += (p.dk ? P('M' + n1(x - 7.4) + ' 0V-17A7.4 7.4 0 0 1 ' + n1(x + 7.4) + ' -17V0z', '#a9683f') : R(x - 7.4, -25, 14.8, 25, '#a9683f')) + (p.dk ? L('M' + n1(x) + ' -21V-1', '#8a4f2c', 1.2) : R(x - 4.4, -21.6, 8.8, 7, GLASS, 0, O, 1)) + C(x + 4.4, -11, 1.4, '#ffd257', O, .8);
+        else if (i !== p.off) { const k = i === p.odd ? p.ok : p.k; s += winShape(k, x, -13, 13, 15) + R(x - 8, -13.4, 16, 3.4, WD3, 1, O, 1) + (p.fl ? C(x - 4, -14.6, 2.2, '#f27f8a', O, .7) + C(x, -15.4, 2.2, '#ffd257', O, .7) + C(x + 4, -14.6, 2.2, '#f27f8a', O, .7) : ''); } }
+      return s; },
+    v: [['gone', (p, r) => Object.assign({}, p, { off: pick(r, winsOf(p)) }), (p, q) => { const x = slotH(p, Math.max(p.off, q.off)); return [x - 9, -30, x + 9, -9]; }, (a, b, S) => (a.off < 0 ? S.b : S.a) + '에는 ' + S.nm + '의 창 하나가 없다.'],
+      ['shape', (p, r) => Object.assign({}, p, { odd: pick(r, winsOf(p)), ok: other(r, [0, 1, 2], p.k) }), (p, q) => { const x = slotH(p, Math.max(p.odd, q.odd)); return [x - 9, -30, x + 9, -9]; }, (a, b, S) => two(S.nm + '의 창 하나', WINN[a.odd < 0 ? a.k : a.ok], WINN[b.odd < 0 ? b.k : b.ok], S)],
+      ['shape', p => Object.assign({}, p, { dk: 1 - p.dk }), p => { const x = slotH(p, p.door); return [x - 9, -27, x + 9, 0]; }, (a, b, S) => two(S.nm + S.one, DOORN[a.dk], DOORN[b.dk], S)],
+      ['turn', p => Object.assign({}, p, { sm: -p.sm }), p => { const cx = p.ch * p.w * .24, y = -p.h - p.w * .42 * .62 - 15; return [cx - 24, y - 20, cx + 24, y + 3]; }, (a, b, S) => two('굴뚝 연기가 날리는 쪽', LR[a.sm], LR[b.sm], S)],
+      ['turn', p => Object.assign({}, p, { ch: -p.ch }), p => { const y = -p.h - p.w * .42; return [-p.w * .24 - 24, y - 26, p.w * .24 + 24, y + 26]; }, (a, b, S) => two('굴뚝 자리', LR[a.ch], LR[b.ch], S)]] };
+  const slotH = (p, i) => (i - (p.m - 1) / 2) * (p.w - 8) / p.m;
+  const winsOf = p => [0, 1, 2, 3].filter(i => i < p.m && i !== p.door);
+  T.tree = { n: '나무', o: r => ({ n: pick(r, [0, 5, 7]), c: pick(r, ['#d9483c', '#f0a03a']), h: int(r, 0, 1), sn: 0 }), b: [-24, -68, 24, 0], g: 1, z: 1, m: 1,
+    d: p => P('M-5 0Q-3 -10 -4 -26H4Q3 -10 5 0z', '#9a6840') + (p.h ? E(0, -14, 2.8, 4, '#5c3a22', O, 1) : L('M-1 -20v8M1.6 -10v5', '#7a4f30', 1.1)) + blob([[-12, -34, 11.5], [12, -34, 11.5], [-7, -48, 11.5], [8, -48, 11.5], [0, -56, 10], [0, -40, 12]], LEAF) + blob([[-9, -50, 5], [2, -59, 5.4], [-14, -38, 4]], LEAF2, LEAF2) + L('M4 -44q3 2 6 0M-6 -32q3 2 6 0M10 -34q3 2 5 0', '#5d8f42', 1.4) + FRUIT.slice(0, p.n).map(a => C(a[0], a[1], 3.6, p.c, O, 1)).join(''),
+    v: [['count', only(p => Object.assign({}, p, { n: p.n > 5 ? 5 : 7 }), p => p.n), [-19, -43, -1, -25], (a, b, S) => two('나무의 열매', NUM[a.n], NUM[b.n], S)]] };
+  const FRUIT = [[-2, -55], [9, -50], [15, -36], [4, -33], [-9, -47], [-15, -37], [-6, -31]];
+  // 잎이 진 감나무: 가지 끝에 감이 남아 있다
+  const PERS = [[-28, -47], [3, -74], [29, -58], [-20, -64], [17, -71], [-9, -53], [9, -41]];
+  T.persim = { n: '감나무', o: r => ({ n: pick(r, [5, 7]), sn: 0 }), b: [-35, -88, 36, 5], g: 0,
+    d: p => { const a = [['M0 0Q-4 -20 0 -40', 7], ['M-1 -32Q-14 -46 -29 -53', 3.6], ['M0 -38Q5 -58 3 -82', 4], ['M1 -42Q14 -54 30 -65', 3.4], ['M-11 -43Q-14 -58 -21 -72', 2.6], ['M12 -52Q18 -64 17 -79', 2.6]]; return a.map(q => L(q[0], O, q[1] + 2.4)).join('') + a.map(q => L(q[0], '#9a6840', q[1])).join('') + (p.sn ? L('M-26 -54Q-16 -50 -10 -44M5 -48Q16 -58 28 -66M1 -78V-66', SNOW, 2.4) : '') + PERS.slice(0, p.n).map(c => C(c[0], c[1], 4.6, '#f0802e', O, 1.1) + P('M' + (c[0] - 2.6) + ' ' + (c[1] - 3.6) + 'l2.6 1.4l2.6 -1.4l-2.6 -1.6z', '#6d8f3c', O, .7)).join(''); },
+    v: [['count', p => Object.assign({}, p, { n: p.n > 5 ? 5 : 7 }), [-15, -59, 15, -35], (a, b, S) => two('감나무의 감', NUM[a.n], NUM[b.n], S)]] };
+  T.pine = { n: '전나무', o: r => ({ n: int(r, 2, 3), sn: 0 }), b: p => [-21, -26 - 13 * p.n, 21, 0], g: 1, z: 1, m: 1,
+    d: p => { let s = R(-3.4, -10, 6.8, 10, '#8f5f3c'); for (let i = 0; i < p.n; i++) { const y = -8 - i * 13, w = 20 - i * 4.4; s += P('M' + -w + ' ' + y + 'L0 ' + (y - 24) + 'L' + w + ' ' + y + 'Q' + n1(w * .5) + ' ' + (y + 4) + ' 0 ' + y + 'T' + -w + ' ' + y + 'z', i % 2 ? '#6fa06a' : '#5a8f60') + (p.sn ? P('M0 ' + (y - 24) + 'L' + n1(w * .62) + ' ' + n1(y - 9) + 'Q' + n1(w * .3) + ' ' + n1(y - 5) + ' ' + n1(w * .16) + ' ' + n1(y - 11) + 'Q0 ' + n1(y - 5) + ' ' + n1(-w * .2) + ' ' + n1(y - 11) + 'Q' + n1(-w * .36) + ' ' + n1(y - 5) + ' ' + n1(-w * .62) + ' ' + n1(y - 9) + 'z', SNOW, O, .9) : L('M-5 ' + (y - 6) + 'q3 2 5 0', '#3f7048', 1.3)); } return s; },
+    v: [['count', step('n', 2, 4), (p, q) => [-17, -26 - 13 * Math.max(p.n, q.n), 17, -5 - 13 * Math.min(p.n, q.n)], (a, b, S) => two(S.nm + S.one, NUM[a.n].replace('둘', '두').replace('셋', '세').replace('넷', '네') + ' 층', NUM[b.n].replace('둘', '두').replace('셋', '세').replace('넷', '네') + ' 층', S)]] };
+  T.bush = { n: '덤불', o: r => ({ n: pick(r, [0, 3, 5]), sn: 0 }), b: [-22, -22, 22, 0], g: 1, m: 1, z: 1,
+    d: p => blob([[-13, -8, 7.4], [13, -8, 7.4], [0, -12, 9.4], [-6, -6, 6], [7, -6, 6]], LEAF) + R(-18, -2, 36, 2, LEAF, 1, 0) + blob([[-3, -15, 4], [-15, -10, 3]], LEAF2, LEAF2) + (p.sn ? blob([[-12, -13, 4], [0, -18, 5], [11, -13, 4], [-6, -16, 4], [6, -16, 4]], SNOW, SNOW) : '') + [[-13, -8], [0, -13], [13, -8], [-6, -4.4], [7, -5]].slice(0, p.n).map(a => C(a[0], a[1], 3, '#f27f8a', O, .9) + C(a[0], a[1], 1, '#ffe08a', 0)).join(''),
+    v: [['count', only(p => Object.assign({}, p, { n: p.n > 3 ? 3 : 5 }), p => p.n), [-10.6, -9, 11.6, 0], (a, b, S) => two('덤불의 꽃', NUM[a.n], NUM[b.n], S)]] };
+  T.streetlamp = { n: '가로등', o: r => ({ k: int(r, 0, 1), s: pick(r, [-1, 1]), pt: int(r, 0, 1) }), b: [-17, -84, 17, 0], g: 0,
+    d: p => glow(0, -72, 30, .9) + R(-5, -5, 10, 5, '#4c5561', 1) + R(-2, -62, 4, 58, '#5d6875', 0) + L('M-10 -56H10', '#4c5561', 2.4) + G('scale(' + p.s + ' 1)', P('M2 -54H16V-32L9 -37L2 -32z', '#d9664a') + (p.pt ? star(9, -45, 4.6, '#fff3dc', 0) : L('M3.6 -47h10.8M3.6 -42h10.8', '#fff3dc', 2))) + (p.k ? C(0, -72, 9.4, LIT) + R(-5, -64, 10, 4, '#4c5561', 1) + R(-3, -84, 6, 4, '#4c5561', 1) : P('M-6.4 -62H6.4L9 -76H-9z', LIT) + P('M-11 -76H11L4 -83H-4z', '#4c5561') + L('M0 -75V-63', '#4c5561', 1.3)),
+    v: [['turn', flipKey('s'), [-17, -58, 17, -31], (a, b, S) => two('가로등 깃발', LR[a.s], LR[b.s], S)], ['shape', p => Object.assign({}, p, { k: 1 - p.k }), [-12, -85, 12, -59], (a, b, S) => two(S.nm + S.one, ['각진 등', '둥근 등'][a.k], ['각진 등', '둥근 등'][b.k], S)]] };
+  T.bench = { n: '긴 의자', o: () => ({}), b: [-27, -26, 27, 0], g: 1, m: 1, d: () => R(-22, -12, 4, 12, '#5d6875', 0) + R(18, -12, 4, 12, '#5d6875', 0) + R(-26, -25, 52, 5, WD, 1.4) + R(-26, -19, 52, 5, WD, 1.4) + R(-27, -12.6, 54, 4.6, WD3, 1.4) };
+  const FRU = [(x, y) => C(x, y, 4.2, '#d9483c', O, 1) + L('M' + n1(x) + ' ' + n1(y - 4) + 'l1 -1.6', O, 1.1) + L('M' + n1(x - 2) + ' ' + n1(y - 1.4) + 'l.8 -1', '#ffffff', 1), (x, y) => C(x, y, 4.2, '#f4a03a', O, 1) + C(x, y - 1.6, .9, '#5a9a52', 0), (x, y) => P('M' + n1(x - 3.8) + ' ' + n1(y - 3) + 'H' + n1(x + 3.8) + 'L' + n1(x) + ' ' + n1(y + 7) + 'z', '#ef8636', O, 1) + L('M' + n1(x - 2) + ' ' + n1(y - 6) + 'l1.6 3M' + n1(x + 2) + ' ' + n1(y - 6) + 'l-1.6 3', '#5a9a52', 2.2), (x, y) => C(x, y, 4.6, '#8fc46a', O, 1) + L('M' + n1(x) + ' ' + n1(y + 3.6) + 'v-6M' + n1(x - 2.6) + ' ' + n1(y + 1.4) + 'q-.6 -3 .6 -4.4M' + n1(x + 2.6) + ' ' + n1(y + 1.4) + 'q.6 -3 -.6 -4.4', '#e4f3c8', 1)];
+  const FRUN = ['사과', '귤', '당근', '배추'];
+  T.crate = { n: '상자', o: r => ({ k: int(r, 0, 3), n: int(r, 1, 3) }), b: [-18, -28, 18, 0], g: 1, m: 1, z: 1,
+    d: p => { let s = ''; for (let i = 0; i < p.n; i++) s += FRU[p.k]((i - (p.n - 1) / 2) * 8.8, -21.4); for (let i = 0; i < 4; i++) s += FRU[p.k]((i - 1.5) * 8.6, -14.6); return s + R(-17, -12, 34, 12, WD3, 1) + L('M-16 -6H16', WD2, 1.3) + R(-17, -12, 4, 12, WD, 0, O, 1) + R(13, -12, 4, 12, WD, 0, O, 1); },
+    v: [['shape', set('k', [0, 1, 2, 3]), [-18, -30, 18, -10.6], (a, b, S) => two('상자' + S.one + '에 든 것', FRUN[a.k], FRUN[b.k], S)], ['count', only(p => Object.assign({}, p, { n: p.n > 2 ? p.n - 2 : p.n + 2 }), p => p.k !== 2), [-18, -30, 18, -16.4], (a, b, S) => two('위에 더 쌓은 ' + FRUN[a.k], NUM[a.n] + (a.n ? '' : '음'), NUM[b.n] + (b.n ? '' : '음'), S)]] };
+  const INN = ['뚜껑', '물고기', '긴 빵', '우산'];
+  T.barrel = { n: '나무통', o: r => ({ k: int(r, 0, 3) }), b: p => [-14, p.k ? -44 : -31, 14, 1.7], g: 1, m: 1, z: 1,
+    d: p => (p.k === 1 ? [[-5, -10], [4, 12]].map(a => G('translate(' + a[0] + ' -26) rotate(' + a[1] + ')', P('M-3.6 4C-5 -4 -3 -8 0 -10C3 -8 5 -4 3.6 4z', '#a9c6d4') + P('M0 -9L-5.4 -16H5.4z', '#86a7ba'))).join('') : p.k === 2 ? tube('M-5 -24L-7 -39M1 -24L1.6 -41M7 -24L9 -38', '#e2a14e', 4.6) : p.k === 3 ? L('M-4 -26V-38q0 -4 4 -4', O, 2.2) + P('M3 -26L1 -40L4 -43L9 -39L8 -26z', '#8a6fae') + L('M5 -27L4.4 -41', '#6b5290', 1) : '') + P('M-10 0Q-15 -13 -11 -28H11Q15 -13 10 0Q0 2 -10 0z', '#b98452') + L('M-4 -27Q-6 -13 -4 0M4 -27Q6 -13 4 0', '#8f5f3c', 1.2) + L('M-12 -22Q0 -19.6 12 -22M-11.6 -6Q0 -3.6 11.6 -6', '#5d6875', 2.4) + E(0, -28, 11, 2.6, p.k ? '#6d4527' : '#d9ac74'),
+    v: [['shape', set('k', [1, 2, 3]), p => [-14, -45, 13.4, -24.6], (a, b, S) => two('나무통' + S.one + '에 꽂힌 것', INN[a.k], INN[b.k], S)]] };
+  T.barrel.v[0][1] = only(set('k', [1, 2, 3]), p => p.k);
+  // 바구니: 손잡이가 있고 든 것이 다르다
+  const BASK = ['빵', '사과', '꽃'];
+  T.basket = { n: '바구니', o: r => ({ k: int(r, 0, 2) }), b: [-16, -30, 16, 0], g: 1, m: 1, z: 1,
+    d: p => tube('M-13 -13C-13 -33 13 -33 13 -13', '#b98452', 2) + (p.k === 0 ? E(-5, -14, 6, 5, '#d9934a') + E(5, -14, 6, 5, '#d9934a') + L('M-7 -16l2 3M4 -16l2 3', '#ffe9bd', 1.4) : p.k === 1 ? C(-7, -14, 4.6, '#d9483c') + C(7, -14, 4.6, '#d9483c') + C(0, -16, 4.8, '#d9483c') + L('M0 -21l1.4 -2', O, 1.2) : flower(1, -6, -17, '') + flower(1, 6, -17, '') + flower(1, 0, -21, '')) + P('M-15 -12H15L12 0H-12z', '#d3a05f') + weave(-13, -11, 13, 0) + R(-16, -14, 32, 3.8, '#c48f4f', 1.6),
+    v: [['shape', set('k', [0, 1, 2]), [-13, -28, 13, -13], (a, b, S) => two('바구니' + S.one + '에 든 것', BASK[a.k], BASK[b.k], S)]] };
+  T.cart = { n: '수레', o: r => ({ n: int(r, 2, 4), k: int(r, 0, 1) }), b: [-34, -40, 38, 0], g: 1, m: 1, f: 1,
+    d: p => { let s = tube('M24 -18L37 -25', WD, 2); const pk = (x, y) => E(x - 4, y, 4.4, 5, '#ef9a3a', O, 1) + E(x + 4, y, 4.4, 5, '#ef9a3a', O, 1) + E(x, y, 4.6, 5.6, '#f4ab4c', O, 1) + L('M' + n1(x) + ' ' + n1(y - 5) + 'q.4 -3 3 -3', '#5a9a52', 1.8), wm = (x, y) => C(x, y - 1, 7, '#6fae55') + L('M' + n1(x - 3.4) + ' ' + n1(y - 6) + 'q-1.4 5 0 10M' + n1(x + 3.4) + ' ' + n1(y - 6) + 'q1.4 5 0 10M' + n1(x) + ' ' + n1(y - 7) + 'v12', '#3f7a3a', 1.4);
+      const f = p.k ? wm : pk, q = p.n === 5 ? [[-15, 0], [0, 0], [15, 0], [-7.5, -10], [7.5, -10]] : p.n === 4 ? [[-15, 0], [0, 0], [15, 0], [-7.5, -10]] : p.n === 3 ? [[-15, 0], [0, 0], [15, 0]] : p.n === 2 ? [[-9, 0], [9, 0]] : [[0, 0]]; s += q.map(a => f(a[0], a[1] - 25)).join('');
+      return s + P('M-29 -22H27L23 -8H-25z', '#c98a52') + L('M-27 -15H25', WD2, 1.4) + C(-9, -9, 9, '#e9cfa0') + C(-9, -9, 6.4, 'none', WD2, 1) + L('M-9 -17V-1M-17 -9H-1M-14.6 -14.6L-3.4 -3.4M-3.4 -14.6L-14.6 -3.4', WD2, 1.4) + C(-9, -9, 2.2, WD2) + L('M19 -8V-1', O, 3); },
+    v: [['count', step('n', 1, 5), [-25, -47, 25, -21], (a, b, S) => two('수레의 ' + (a.k ? '수박' : '호박'), NUM[a.n], NUM[b.n], S)], ['shape', p => Object.assign({}, p, { k: 1 - p.k }), [-25, -47, 25, -21], (a, b, S) => two('수레에 실은 것', a.k ? '수박' : '호박', b.k ? '수박' : '호박', S)]] };
+  T.cart.b = [-34, -46, 38, 0];
+  const SIGNN = ['물고기', '빵', '사과', '찻잔'];
+  const signPic = (k, y) => k === 0 ? P('M-9 ' + (y - 5) + 'L-4 ' + y + 'L-9 ' + (y + 5) + 'z', '#6fa6c4') + P('M-6 ' + y + 'Q2 ' + (y - 8) + ' 9 ' + y + 'Q2 ' + (y + 8) + ' -6 ' + y + 'z', '#6fa6c4') + C(5, y - 1, 1, O, 0) : k === 1 ? P('M-8 ' + (y + 5) + 'V' + (y - 1) + 'Q-11 ' + (y - 7) + ' 0 ' + (y - 7) + 'Q11 ' + (y - 7) + ' 8 ' + (y - 1) + 'V' + (y + 5) + 'z', '#dd9a4c') + L('M-3 ' + (y - 4) + 'l-1.4 4M3 ' + (y - 4) + 'l-1.4 4', '#ffe9bd', 1.8) : k === 2 ? C(0, y + .6, 6, '#d9483c') + L('M0 ' + (y - 5) + 'q.4 -2.4 2 -3', O, 1.4) + P('M1 ' + (y - 5.4) + 'q4 -3 6 -.4q-3.4 2 -6 .4z', '#6bab5c', O, .8) : tube('M4 ' + (y - 3) + 'q7 -1 5.6 3q-1 2.4 -6 2', '#4f8fa8', 1.6) + P('M-7 ' + (y - 5) + 'H5L3.6 ' + (y + 6) + 'H-5.6z', '#4f8fa8');
+  T.stall = { n: '가게', o: r => ({ w: 92, k: int(r, 0, 3), e: int(r, 0, 1), c: pick(r, ROOFC) }), b: p => [-p.w / 2 - 4, -124, p.w / 2 + 4, 0], base: 1,
+    d: p => { const w = p.w / 2, n = 8, q = p.w / n; let s = R(-w + 3, -88, 4, 88, WD) + R(w - 7, -88, 4, 88, WD) + R(-w, -27, p.w, 27, '#c98a52', 1) + L('M' + n1(-w + 1) + ' -14H' + n1(w - 1) + 'M' + n1(-w / 2) + ' -27V0M0 -27V0M' + n1(w / 2) + ' -27V0', WD2, 1.2) + R(-w - 3, -30, p.w + 6, 5, WD3, 1.4), a = '';
+      for (let i = 0; i < n; i++) { const x0 = -w + i * q, x1 = x0 + q, t0 = x0 * .84, t1 = x1 * .84, c = i % 2 ? '#fff6ea' : p.c; a += P('M' + n1(t0) + ' -100H' + n1(t1) + 'L' + n1(x1) + ' -78' + (p.e ? 'L' + n1((x0 + x1) / 2) + ' -68L' + n1(x0) + ' -78z' : 'Q' + n1(x1) + ' -69 ' + n1((x0 + x1) / 2) + ' -69T' + n1(x0) + ' -78z'), c); }
+      return s + a + L('M' + n1(-w) + ' -78H' + n1(w), 'rgba(60,30,20,.25)', 1.2) + L('M-9 -106V-100M9 -106V-100', O, 1.6) + R(-17, -124, 34, 20, '#fff3dc', 3) + signPic(p.k, -114); },
+    v: [['shape', set('k', [0, 1, 2, 3]), [-13, -123.4, 13, -104.6], (a, b, S) => two('가게 간판', SIGNN[a.k], SIGNN[b.k], S)]] };
+  // ---------- 물가 ----------
+  const EMB = ['별', '달', '물고기', '줄'];
+  T.boat = { n: '돛배', o: r => ({ k: int(r, 0, 3), n: int(r, 2, 4), f: pick(r, [-1, 1]), s: pick(r, [-1, 1]), c: pick(r, ['#c9603f', '#4f7fa0', '#6d8f56']) }), b: [-44, -96, 44, 3], base: 1,
+    d: p => { let s = R(-1.8, -90, 3.6, 74, WD2, 1) + G('translate(0 -90) scale(' + p.f + ' 1)', P('M1 -1L17 4L1 10z', '#d9483c')) + G('scale(' + p.s + ' 1)', P('M4 -84Q36 -58 35 -26H4z', '#fff6e2') + P('M-4 -72Q-24 -48 -26 -26H-4z', '#fbdcae') + L('M-4 -44Q-14 -42 -20 -42M4 -36H34', '#dcc7a2', 1.2));
+      const cx = 16 * p.s; s += p.k === 0 ? star(cx, -47, 9, '#e0a43e') : p.k === 1 ? P('M' + n1(cx + 3) + ' -56A9 9 0 1 0 ' + n1(cx + 6) + ' -41A7.4 7.4 0 1 1 ' + n1(cx + 3) + ' -56z', '#e0a43e') : p.k === 2 ? G('translate(' + n1(cx - .5) + ' 0)', signPic(0, -46)) : L('M' + n1(cx - 9) + ' -52h14M' + n1(cx - 9) + ' -46h18M' + n1(cx - 9) + ' -40h18', p.c, 3);
+      s += P('M-42 -18H42Q40 -2 28 2H-28Q-39 -2 -42 -18z', p.c) + P('M-42 -18H42L40.6 -12.4H-40.6z', '#fff3dc') + L('M-34 -4H34', 'rgba(60,30,20,.3)', 1.3);
+      for (let i = 0; i < p.n; i++) s += C((i - (p.n - 1) / 2) * 13, -6, 3.8, GLASS); return s; },
+    v: [['shape', set('k', [0, 1, 2, 3]), p => p.s > 0 ? [5, -58, 28, -36] : [-28, -58, -5, -36], (a, b, S) => two('돛의 그림', EMB[a.k], EMB[b.k], S)], ['turn', flipKey('f'), [-18, -93, 18, -78], (a, b, S) => two('돛대 깃발', LR[a.f], LR[b.f], S)], ['count', step('n', 2, 5), [-31, -11, 31, -1], (a, b, S) => two('배의 둥근 창', NUM[a.n], NUM[b.n], S)]] };
+  T.rowboat = { n: '나룻배', o: r => ({ who: pick(r, ['bear', 'fox', 'duck', 'rabbit']), c: pick(r, CLOTH), pt: int(r, 0, 2), hat: int(r, 1, 4) }), b: p => [-32, p.hat === 4 || p.who === 'rabbit' ? -56 : -53, 32, 5.7], g: 1, m: 1, f: 1,
+    d: p => P('M-13 -9C-14 -22 -9 -24 -4 -24C1 -24 6 -22 5 -9z', p.c) + pat(p.pt, -11, -20, 3, -10, '#fff6e6', 4.6) + G('translate(-4 -31) scale(.92)', HEAD[p.who]() + HAT[p.hat]()) + tube('M2 -19Q9 -18 11 -14', p.c, 3.4) + tube('M6 -21L24 2', WD3, 1.8) + P('M21 -3L28 0L27 5L22 3z', WD3) + P('M-30 -12Q-20 -8 0 -8T30 -12Q27 0 18 2H-18Q-27 0 -30 -12z', '#a9683f') + L('M-26 -5Q0 -1 26 -5', '#7d4a2a', 1.3),
+    v: [['shape', set('hat', [1, 2, 3, 4]), [-19.2, -56, 11.2, -33.4], (a, b, S) => two('사공 ' + WHO[a.who] + '의 모자', HATN[a.hat], HATN[b.hat], S)]] };
+  T.reeds = { n: '부들', o: r => ({ n: int(r, 3, 5), l: pick(r, [-1, 1]) }), b: [-21.7, -47, 21.7, 1], g: 1, m: 1, z: 1,
+    d: p => { let s = ''; for (let i = 0; i < p.n; i++) { const x = (i - (p.n - 1) / 2) * 5.6, h = 36 - Math.abs(i - (p.n - 1) / 2) * 5 - (i % 2) * 3, tx = x + p.l * 6; s += L('M' + n1(x) + ' 0Q' + n1(x) + ' ' + n1(-h * .6) + ' ' + n1(tx) + ' ' + n1(-h), '#6d9e4c', 1.8) + G('translate(' + n1(tx) + ' ' + n1(-h) + ') rotate(' + p.l * 14 + ')', R(-2.4, -9, 4.8, 11, '#9a5f38', 2.4, O, 1)); } return s + P('M-10 0Q-14 -14 -17 -20Q-6 -14 -4 0zM10 0Q14 -14 17 -18Q6 -13 4 0z', '#8fbf62'); },
+    v: [['turn', flipKey('l'), [-21.8, -47, 21.8, 0], (a, b, S) => two('부들이 누운 쪽', LR[a.l], LR[b.l], S)], ['count', step('n', 2, 5), [-21.8, -47, 21.8, 1], (a, b, S) => two('부들', NUM[a.n] + ' 대', NUM[b.n] + ' 대', S)]] };
+  T.reeds.v[1][3] = (a, b, S) => two('부들', NUM[a.n], NUM[b.n], S);
+  const ONLILY = ['빈 잎', '연꽃', '개구리'];
+  T.lily = { n: '연잎', o: r => ({ k: int(r, 0, 2) }), b: p => [-16, p.k === 2 ? -15 : p.k ? -15 : -4, 16, 4], g: 1, m: 1,
+    d: p => P('M0 0L15 -2.6Q14 4 0 4T-15 0Q-13 -4 0 -4T11 -3z', '#7fb35c') + (p.k === 1 ? P('M0 -1Q-11 -2 -10 -8Q-5 -8 -3 -4Q-5 -10 0 -14Q5 -10 3 -4Q5 -8 10 -8Q11 -2 0 -1z', '#f7a8bb') + C(0, -4, 1.8, '#ffe08a', 0) : p.k === 2 ? G('translate(-1 -.6) scale(.92)', T.frog.d()) : L('M-9 0h10', '#5d8f42', 1.2)),
+    v: [['shape', set('k', [0, 1, 2]), [-12, -16, 12, 1], (a, b, S) => two('연잎' + S.one + ' 위', ONLILY[a.k], ONLILY[b.k], S)]] };
+  T.buoy = { n: '부표', o: r => ({ k: int(r, 0, 1) }), b: [-9, -27, 9, 2], g: 1, m: 1, z: 1, d: () => P('M-8 0L-4 -18H4L8 0Q0 3 -8 0z', '#d9483c') + P('M-6.8 -6L-5.4 -12H5.4L6.8 -6z', '#fff6ea') + C(0, -21, 4, X('#fff0b8', '#ffd873')) + glow(0, -21, 9, .8) };
+  T.rope = { n: '밧줄 뭉치', o: () => ({}), b: [-13, -12, 13, 0], g: 1, m: 1, z: 1, d: () => E(0, -3.6, 12, 3.8, '#dcb77c') + E(0, -6.4, 11, 3.6, '#dcb77c') + E(0, -9, 10, 3.2, '#dcb77c') + E(0, -9, 5, 1.4, '#8f6a3c') };
+  T.crab = { n: '게', o: () => ({}), b: [-15.7, -16.3, 15.7, 1], g: 1, m: 1, d: () => L('M-7 -3L-12 0M-8 -5L-13 -3M7 -3L12 0M8 -5L13 -3', '#b5402f', 1.8) + tube('M-7 -7L-11 -10M7 -7L11 -10', '#e2654c', 1.6) + P('M-15 -11Q-14 -17 -9 -15L-11 -12L-8 -11Q-11 -8 -15 -11zM15 -11Q14 -17 9 -15L11 -12L8 -11Q11 -8 15 -11z', '#e2654c') + E(0, -5, 9, 5.4, '#e2654c') + L('M-3 -9v-3M3 -9v-3', O, 1.4) + eye(-3, -12.6) + eye(3, -12.6) + L('M-2.6 -4q2.6 2 5.2 0', '#7a2a1c', 1.2) };
+  // ---------- 하늘 ----------
+  T.cloud = { n: '구름', o: r => ({ k: int(r, 0, 1) }), b: [-25, -17, 25, 4], g: 1, m: 1, z: 1, f: 0,
+    d: p => { const f = X('#ffffff', '#7f8fbe'), o = X('#a9c0cf', '#54649c'); return p.k ? blob([[-15, -3, 6], [-5, -8, 8], [7, -7, 7], [16, -2, 5]], f, o) + R(-15, -4, 31, 7, f, 3, 0) : blob([[-16, -2, 5], [-7, -5, 7], [5, -9, 8], [16, -3, 6]], f, o) + R(-16, -4, 32, 7, f, 3, 0); } };
+  T.kite = { n: '연', o: r => ({ k: int(r, 0, 1), t: pick(r, [-1, 1]), c: pick(r, ['#d9483c', '#4f7fa0', '#e0a43e']) }), b: [-14, -18, 14, 34], g: 1, m: 1,
+    d: p => (p.k ? P('M0 -17L13 0L0 15L-13 0z', p.c) + L('M0 -17V15M-13 0H13', '#fff3dc', 1.8) : R(-11, -16, 22, 28, '#fff6e6', 0) + R(-11, -16, 22, 8, p.c, 0) + C(0, 0, 5, 'none', p.c, 2.8)) + tube('M0 ' + (p.k ? 15 : 12) + 'Q' + 11 * p.t + ' 18 ' + 5 * p.t + ' 24T' + 10 * p.t + ' 32', '#fff3dc', .8) + P('M' + 2 * p.t + ' 19l5 -3v6zM' + 2 * p.t + ' 19l-5 -3v6z', p.c, O, .9),
+    v: [['shape', p => Object.assign({}, p, { k: 1 - p.k }), [-14, -18, 14, 34], (a, b, S) => two(S.nm + S.one, ['방패연', '마름모 연'][a.k], ['방패연', '마름모 연'][b.k], S)], ['turn', flipKey('t'), [-13, 10, 13, 35], (a, b, S) => two('연 꼬리', LR[a.t], LR[b.t], S)]] };
+  T.balloons = { n: '풍선', o: r => ({ n: int(r, 3, 5), odd: -1, ok: 0, c0: int(r, 0, 4) }), b: [-27, -66, 27, .7], g: 1,
+    d: p => { let s = ''; const c = ['#e2654c', '#f0b03a', '#5b9bc0', '#8fbf62', '#c88ac0']; for (let i = 0; i < p.n; i++) s += L('M' + BALL[i][0] + ' ' + (BALL[i][1] + 9) + 'Q' + n1(BALL[i][0] * .4) + ' -20 0 -5', O, 1); for (let i = 0; i < p.n; i++) { const [x, y] = BALL[i], f = c[(i + p.c0) % 5]; s += i === p.odd ? (p.ok ? star(x, y, 10.6, f) : heart(x, y, 8, f)) : E(x, y, 8, 9.4, f) + P('M' + (x - 2) + ' ' + (y + 11.4) + 'h4l-2 -2.4z', f, O, .9); s += L('M' + (x - 3.6) + ' ' + (y - 3) + 'q.8 -2.6 2.6 -3', '#ffffff', 1.4); } return s + P('M-6 0L-4.6 -7H4.6L6 0z', '#d3a05f'); },
+    v: [['count', step('n', 3, 5), (p, q) => { const a = BALL[Math.min(p.n, q.n)]; return [Math.min(a[0] - 9.4, 0), a[1] - 10.6, Math.max(a[0] + 9.4, 0), a[1] + 47]; }, (a, b, S) => two('풍선', NUM[a.n], NUM[b.n], S)], ['shape', (p, r) => Object.assign({}, p, { odd: int(r, 0, p.n - 1), ok: int(r, 0, 1) }), (p, q) => { const a = BALL[Math.max(p.odd, q.odd)]; return [a[0] - 11, a[1] - 11.6, a[0] + 11, a[1] + 13]; }, (a, b, S) => { const f = z => z.odd < 0 ? '동그란 것' : z.ok ? '별' : '하트'; return two('풍선 하나', f(a), f(b), S); }]] };
+  const BALL = [[-9, -34], [10, -36], [0, -54], [-18, -50], [18, -54]];
+  // ---------- 마당과 언덕 ----------
+  T.signpost = { n: '이정표', o: r => ({ a: pick(r, [-1, 1]), c: pick(r, [-1, 1]), n: int(r, 2, 3), sn: 0 }), b: [-22, -54, 22, 0], g: 0,
+    d: p => { let s = R(-2.4, -52, 4.8, 52, WD2, 1); const bd = (y, d, c) => G('translate(0 ' + y + ') scale(' + d + ' 1)', P('M-14 -5H14L21 0L14 5H-14z', c) + L('M-9 -1.6H9M-9 1.8H4', '#8f5f3c', 1.3)); s += bd(-43, p.a, '#f0cf92') + bd(-30, p.c, '#e3b878') + (p.n > 2 ? bd(-17, p.a, '#f0cf92') : ''); return s + (p.sn ? P('M-15 -48Q0 -55 15 -48Q8 -46 0 -47T-15 -48z', SNOW) : ''); },
+    v: [['turn', flipKey('c'), [-22, -36, 22, -24], (a, b, S) => two('이정표의 둘째 판', LR[a.c], LR[b.c], S)], ['count', p => Object.assign({}, p, { n: 5 - p.n }), [-22, -23, 22, -11], (a, b, S) => two('이정표의 판', NUM[a.n], NUM[b.n], S)]] };
+  T.mailbox = { n: '우체통', o: r => ({ u: int(r, 0, 1) }), b: [-12, -45, 16, 0], g: 1, m: 1, z: 1, f: 1,
+    d: p => R(-2.4, -18, 4.8, 18, WD2) + P('M-11 -18V-34Q-11 -42 -2 -42H4Q11 -42 11 -34V-18z', '#d9483c') + R(-7.4, -33, 11, 3, '#6d1f18', 1, 0) + R(-7, -27, 10, 5, '#fff6ea', 0, O, 1) + (p.u ? P('M10 -28V-45H18V-39H12.6V-28z', '#ffd257') : P('M10 -30H18V-22H12.6V-27H10z', '#ffd257')),
+    v: [['turn', p => Object.assign({}, p, { u: 1 - p.u }), [8.6, -46, 19, -21], (a, b, S) => two('우체통 깃발', a.u ? '올린 것' : '내린 것', b.u ? '올린 것' : '내린 것', S)]] };
+  T.mailbox.b = [-12, -46, 19, 0];
+  T.mushroom = { n: '버섯', o: r => ({ k: int(r, 0, 1) }), b: [-14, -19, 13, 0], g: 1, m: 1, z: 1, f: 1, d: () => P('M4 0V-6H10V0z', '#fff3dc') + P('M0 -5.4C0 -13 13 -13 13 -5.4z', '#e2654c') + C(5, -8.4, 1.3, '#ffffff', 0) + C(9.4, -7.4, 1.1, '#ffffff', 0) + P('M-9 0Q-7 -5 -8 -10H-1Q-2 -5 0 0z', '#fff3dc') + P('M-14 -8.6C-14 -22 4 -22 4 -8.6Q-5 -6 -14 -8.6z', '#e2654c') + C(-9, -12, 1.9, '#ffffff', 0) + C(-3, -15, 2.1, '#ffffff', 0) + C(0, -10.4, 1.5, '#ffffff', 0) };
+  T.rock = { n: '바위', o: r => ({ k: int(r, 0, 1), sn: 0 }), b: [-15, -13, 15, 0], g: 1, m: 1, z: 1, d: p => P('M-14 0Q-15 -7 -8 -9Q-4 -14 3 -12Q9 -11 10 -6Q15 -4 14 0z', STONE) + L('M-6 -8Q-2 -6 -2 -2M4 -11Q7 -8 6 -5', '#8d949e', 1.2) + (p.sn ? P('M-9 -8.4Q-4 -14.6 3 -12.8Q9 -11.6 9.6 -7Q5 -9 1 -6.6Q-4 -9.6 -9 -8.4z', SNOW) : '') };
+  T.flowers = { n: '들꽃', o: r => ({ k: int(r, 0, 1), n: int(r, 2, 4), c: pick(r, ['#e8584a', '#f0b03a', '#c88ac0']) }), b: [-16, -24, 16, 0], g: 1, m: 1, z: 1,
+    d: p => { let s = P('M-10 0Q-12 -8 -15 -10Q-7 -9 -6 0zM10 0Q12 -8 15 -10Q7 -9 6 0z', '#8fbf62', O, .9); for (let i = 0; i < p.n; i++) { const t = i - (p.n - 1) / 2, x = t * 9, y = -14 - (i % 2 ? 4 : 0); s += L('M' + n1(t * 4) + ' 0Q' + n1(t * 5) + ' -8 ' + n1(x) + ' ' + y, '#5a9a52', 1.8) + flower(p.k, x, y, p.c); } return s; },
+    v: [['count', step('n', 1, 4), [-19.6, -25, 19.6, 1], (a, b, S) => two('들꽃', NUM[a.n] + ' 송이', NUM[b.n] + ' 송이', S)], ['shape', p => Object.assign({}, p, { k: 1 - p.k }), [-19, -25, 19, -6], (a, b, S) => two('들꽃' + S.one, ['튤립', '데이지'][a.k], ['튤립', '데이지'][b.k], S)]] };
+  T.flowers.v[0][3] = (a, b, S) => two('들꽃', NUM[a.n], NUM[b.n], S); T.flowers.b = [-19, -25, 19, 0];
+  T.pumpkin = { n: '호박', o: r => ({ t: pick(r, [-1, 1]) }), b: [-14, -22, 14, 0], g: 1, m: 1, z: 1, d: p => tube('M0 -15Q0 -19 ' + 6 * p.t + ' -20', '#5a9a52', 2.6) + E(-7.4, -8, 6.6, 7.6, '#ef9a3a') + E(7.4, -8, 6.6, 7.6, '#ef9a3a') + E(0, -8, 7, 8.4, '#f4ab4c') + L('M-3 -12q-1 4 0 8', '#ffe0a4', 1.4) };
+  T.telescope = { n: '망원경', o: () => ({}), b: [-26, -60, 30, 0], g: 1, m: 1, f: 1,
+    d: () => tube('M0 -34L-14 -1M0 -34L13 -1M0 -34V-2', WD, 2) + G('translate(0 -37) rotate(-32)', R(-25, -4, 13, 8, '#33415f', 2) + R(-15, -6, 26, 12, '#4f7fa0', 2) + R(8, -8, 21, 16, '#5b8fb0', 2) + R(26, -9, 5, 18, '#e8b040', 1.4) + L('M-10 -3H6', '#ffffff', 1.4)) + C(0, -34, 3.8, '#e8b040') };
+  T.tent = { n: '천막', o: r => ({ f: pick(r, [-1, 1]), k: int(r, 0, 1), pt: int(r, 0, 1), c: pick(r, ['#d9664a', '#4f8fa8', '#e0a43e']) }), b: [-37, -70, 37, 0], base: 1,
+    d: p => { const q = [-36, -22, -8, 8, 22, 36]; let s = G('translate(0 -50) scale(' + p.f + ' 1)', L('M0 0V-18', O, 1.8) + P('M1 -19L16 -14L1 -8z', '#8a6fae')); if (p.pt) s += P('M0 -52L-36 0H36z', p.c); else for (let i = 0; i < 5; i++) s += P('M0 -52L' + q[i] + ' 0H' + q[i + 1] + 'z', i % 2 ? '#fff6ea' : p.c, O); s += P('M0 -52L-36 0H36z', 'none') + (p.pt ? [[-21, -8], [20, -8], [-14, -22], [14, -22], [0, -37]].map(a => star(a[0], a[1], 4.2, '#fff3dc', 0)).join('') : '');
+      return s + (p.k ? glow(0, -8, 16, .8) + P('M-11 0L0 -30L11 0z', X('#5c3a2a', '#ffc765')) + P('M-11 0L0 -30L-3 -14Q-8 -8 -15 0zM11 0L0 -30L3 -14Q8 -8 15 0z', '#fff3dc') : P('M-11 0L0 -30L11 0z', '#fff3dc') + L('M0 -28V-1', O, 1.3) + L('M-3 -9h6M-3 -16h6', O, 1.6)); },
+    v: [['turn', flipKey('f'), [-17, -70, 17, -56], (a, b, S) => two('천막 깃발', LR[a.f], LR[b.f], S)], ['shape', p => Object.assign({}, p, { k: 1 - p.k }), [-16, -31, 16, 1], (a, b, S) => two('천막 문', a.k ? '열린 것' : '닫힌 것', b.k ? '열린 것' : '닫힌 것', S)]] };
+  T.campfire = { n: '모닥불', o: r => ({ k: int(r, 0, 1) }), b: [-17, -34, 17, 0], g: 0,
+    d: p => glow(0, -12, 46, .85) + (p.k ? P('M-9 -4Q-13 -14 -6 -21Q-5 -15 -2 -14Q-3 -26 3 -32Q3 -23 8 -19Q13 -12 9 -4z', X('#f0803a', '#ff9a3e')) + P('M-4 -4Q-7 -11 0 -18Q3 -13 5 -11Q7 -7 4 -4z', X('#ffd257', '#ffe48a'), 0) : P('M-11 -4Q-15 -13 -9 -19Q-8 -13 -5 -12Q-6 -18 0 -21Q4 -17 5 -12Q8 -14 9 -18Q15 -11 11 -4z', X('#f0803a', '#ff9a3e')) + P('M-6 -4Q-8 -9 -2 -13Q2 -9 5 -9Q8 -7 6 -4z', X('#ffd257', '#ffe48a'), 0)) + tube('M-12 -1.6L11 -6M12 -1.6L-11 -6', '#9a6840', 3.4),
+    v: [['shape', p => Object.assign({}, p, { k: 1 - p.k }), [-14, -33, 14, -6], (a, b, S) => two('모닥불 불꽃', ['낮은 불꽃', '높은 불꽃'][a.k], ['낮은 불꽃', '높은 불꽃'][b.k], S)]] };
+  T.windmill = { n: '풍차', o: r => ({ a: int(r, 0, 1), k: int(r, 0, 2) }), b: [-24, -66, 24, 0], base: 1,
+    d: p => P('M-12 0L-8 -42H8L12 0z', '#f3dcae') + P('M-10 -42Q0 -56 10 -42z', '#d9664a') + winShape(p.k, 0, -20, 9, 11) + R(-4, -11, 8, 11, '#a9683f', 1) + G('translate(0 -43) rotate(' + (p.a ? 45 : 0) + ')', [0, 90, 180, 270].map(d => G('rotate(' + d + ')', L('M0 0V-22', O, 1.8) + R(1, -22, 6.4, 16, '#fffaf0', 0, O, 1) + L('M1 -14h6M4 -22v16', '#b9a88c', .9))).join('') + C(0, 0, 2.8, '#e8b040')),
+    v: [['turn', p => Object.assign({}, p, { a: 1 - p.a }), [-23, -66, 23, -20], (a, b, S) => two('풍차 날개', a.a ? '엑스 꼴' : '열십자 꼴', b.a ? '엑스 꼴' : '열십자 꼴', S)]] };
+  T.lamphand = { n: '등불', o: r => ({ k: int(r, 0, 1) }), b: [-10, -27, 9, 0], g: 1, m: 1, gb: [-17, -29, 17, 5],
+    d: p => glow(0, -10, 16, .9) + L('M-5 -18C-5 -28 5 -28 5 -18', O, 1.8) + R(-7.4, -4, 14.8, 4, '#5d6875', 1) + (p.k ? E(0, -10.4, 9.4, 6.6, LIT) : R(-5, -16, 10, 12.4, LIT, 1)) + P('M0 -14q3.6 4.4 0 7.4q-3.6 -3 0 -7.4z', X('#ffb23e', '#ff9a3e'), 0) + P('M-7.4 -15.6H7.4L4 -20H-4z', '#5d6875'),
+    v: [['shape', p => Object.assign({}, p, { k: 1 - p.k }), [-11, -18, 11, -2.6], (a, b, S) => two(S.nm + S.one, ['네모난 등불', '둥근 등불'][a.k], ['네모난 등불', '둥근 등불'][b.k], S)]] };
+  T.blanket = { n: '돗자리', o: r => ({ pt: int(r, 0, 1) }), b: [-34, -9, 34, 4], base: 1, d: p => P('M-26 -9H26L34 4H-34z', '#f7e3dd') + (p.pt ? L('M-28 -5H28M-31 -1H31M-13 -9L-17 4M0 -9V4M13 -9L17 4', '#d9664a', 1.4) : L('M-27 -6.4H27M-32 1H32', '#4f8fa8', 1.8)) };
+  // ---------- 눈 온 마당 ----------
+  T.snowman = { n: '눈사람', o: r => ({ hat: int(r, 0, 2), n: int(r, 2, 5), al: int(r, 0, 1), ar: int(r, 0, 1), nd: pick(r, [-1, 1]), s: pick(r, [-1, 1]), c: pick(r, ['#d9483c', '#4f8fa8', '#6d9e5c']) }), b: [-29.4, -68, 29.4, 1.7], g: 0,
+    d: p => { const arm = (x, up) => L(up ? 'M' + 13 * x + ' -21L' + 26 * x + ' -34M' + 21 * x + ' -29l' + 1 * x + ' -7M' + 22 * x + ' -30l' + 6 * x + ' 1' : 'M' + 13 * x + ' -19L' + 26 * x + ' -9M' + 21 * x + ' -13l' + 6 * x + ' -2M' + 22 * x + ' -12l' + 1 * x + ' 6', '#7a5236', 2.2);
+      let s = arm(-1, p.al) + arm(1, p.ar) + C(0, -15, 16, SNOW) + C(0, -39, 12, SNOW) + P('M9 -4Q14 -9 14 -16Q17 -4 5 0z', '#d5e2ee', 0);
+      for (let i = 0; i < p.n; i++) s += C(0, -23.5 + i * 21 / p.n, p.n > 4 ? 2 : 2.7, '#4a3a4a', 0);
+      s += R(-10.6, -31, 21.2, 6, p.c, 3) + G('scale(' + p.s + ' 1)', P('M4 -27H10L12 -12H6z', p.c) + L('M6.4 -16H11', '#fff3dc', 1.6)) + eye(-4.6, -43) + eye(4.6, -43) + L('M-4.6 -36.4Q0 -32.6 4.6 -36.4', '#4a3a4a', 1.3) + P('M0 -42L' + 12 * p.nd + ' -39.4L0 -37.6z', '#ef8636');
+      return s + (p.hat === 0 ? R(-8, -65, 16, 14, '#4a4458', 1.4) + L('M-7 -53.4H7', p.c, 3) + R(-13, -52, 26, 3.4, '#4a4458', 1.4) : p.hat === 1 ? P('M-10.6 -47C-10.6 -62 10.6 -62 10.6 -47z', p.c) + R(-11.6, -50, 23.2, 5, '#fff6ea', 2.4) + C(0, -60, 3.6, '#fff6ea') : P('M-9 -48L-7 -62H7L9 -48z', '#8fa6b4') + E(0, -62, 7, 1.8, '#c3d2dc') + tube('M-8.6 -51Q0 -44 8.6 -51', '#c3d2dc', 1)); },
+    v: [['shape', set('hat', [0, 1, 2]), [-14, -68, 14, -43], (a, b, S) => two('눈사람 모자', ['검은 모자', '털모자', '양동이'][a.hat], ['검은 모자', '털모자', '양동이'][b.hat], S)], ['turn', p => Object.assign({}, p, { ar: 1 - p.ar }), [12, -39, 30, -4], (a, b, S) => two('눈사람의 오른쪽 팔', a.ar ? '든 것' : '내린 것', b.ar ? '든 것' : '내린 것', S)], ['turn', p => Object.assign({}, p, { al: 1 - p.al }), [-30, -39, -12, -4], (a, b, S) => two('눈사람의 왼쪽 팔', a.al ? '든 것' : '내린 것', b.al ? '든 것' : '내린 것', S)],
+      ['turn', flipKey('s'), [-13, -28.6, 13, -11], (a, b, S) => two('눈사람 목도리 끝', LR[a.s], LR[b.s], S)], ['count', p => Object.assign({}, p, { n: p.n > 3 ? p.n - 2 : p.n + 2 }), [-8, -27, 8, -2.4], (a, b, S) => two('눈사람 단추', NUM[a.n], NUM[b.n], S)]] };
+  T.sled = { n: '썰매', o: r => ({ c: pick(r, ['#d9483c', '#4f8fa8']) }), b: [-25, -20, 27, 0], g: 1, m: 1, f: 1, d: p => tube('M-22 -2H17Q26 -3 24 -12Q22 -17 18 -14', '#e8b040', 1.6) + L('M-13 -9V-3M10 -9V-3', O, 2.4) + R(-23, -13, 38, 5, p.c, 1.4) + L('M-19 -10.6H11', '#fff3dc', 1.3) + L('M22 -14Q32 -10 27 -3', '#8f5f3c', 1.4) };
+  T.sled.b = [-25, -18, 31, 0];
+  const JD = ['민무늬', '물결무늬', '꽃무늬'];
+  T.jar2 = { n: '항아리', o: r => ({ k: int(r, 0, 2), sn: 0, w: 1 }), b: [-17, -36, 17, 0], g: 1, m: 1, z: 1,
+    d: p => P('M-9 0C-17 -8 -18 -21 -10 -27H10C18 -21 17 -8 9 0z', '#a0603f') + L('M-10.6 -8Q-13 -15 -9.6 -21', '#d59a72', 2) + (p.k === 1 ? L('M-12 -15q3 -4 6 0t6 0t6 0t6 0M-11 -10q2.8 -4 5.5 0t5.5 0t5.5 0t5.5 0', '#efc79a', 2) : p.k === 2 ? [0, 1, 2, 3, 4].map(i => C(Math.sin(i * 1.2566) * 5.2, -14 - Math.cos(i * 1.2566) * 5.2, 3.4, '#efc79a', 0)).join('') + C(0, -14, 2.4, '#a0603f', 0) : '') + R(-11.4, -29.4, 22.8, 4.4, '#8a4d30', 1.6) + P('M-12.6 -29Q0 -35 12.6 -29z', '#8a4d30') + C(0, -32.6, 2, '#8a4d30') + (p.sn ? P('M-13.4 -28.6Q-12 -36 0 -36T13.4 -28.6Q9 -27 6 -29Q2 -26.6 -2 -29Q-7 -26.4 -13.4 -28.6z', SNOW) : ''),
+    v: [['shape', set('k', [0, 1, 2]), [-13, -23.4, 13, -5.4], (a, b, S) => two('항아리' + S.one, JD[a.k], JD[b.k], S)]] };
+  T.icicles = { n: '고드름', o: r => ({ w: 80, h: [0, 1, 2, 3, 4, 5, 6].map(() => int(r, 14, 22)), miss: -1 }), b: p => [0, -1, p.w, 24], base: 1,
+    d: p => p.h.map((h, i) => { if (i === p.miss) return ''; const x = p.w * (i + .5) / p.h.length; return P('M' + n1(x - 4.4) + ' 0H' + n1(x + 4.4) + 'L' + n1(x) + ' ' + h + 'z', X('#dff2fb', '#c9dcf5'), X('#6f9fb8', '#5d78ac'), 1.1) + L('M' + n1(x - 1.4) + ' 2.4v' + n1(h * .35), '#ffffff', 1.1); }).join(''),
+    v: [['gone', (p, r) => Object.assign({}, p, { miss: int(r, 0, p.h.length - 1) }), (p, q) => { const i = Math.max(p.miss, q.miss), x = p.w * (i + .5) / p.h.length; return [x - 6, -1, x + 6, p.h[i] + 1]; }, (a, b, S) => (a.miss < 0 ? S.b : S.a) + '에는 처마의 고드름 하나가 없다.']] };
+  T.fence = { n: '울타리', o: r => ({ w: 80, n: 8, miss: -1, sn: 0, odd: -1 }), b: p => [0, -30, p.w, .7], base: 1,
+    d: p => { let s = R(0, -19, p.w, 3.6, WD) + R(0, -9, p.w, 3.6, WD); for (let i = 0; i < p.n; i++) { if (i === p.miss) continue; const x = p.w * (i + .5) / p.n, t = i === p.odd ? 15 : 24; s += P('M' + n1(x - 3.4) + ' 0V' + -t + 'L' + n1(x) + ' ' + (-t - 3.6) + 'L' + n1(x + 3.4) + ' ' + -t + 'V0z', WD3) + (p.sn ? P('M' + n1(x - 4.2) + ' ' + (-t + 1) + 'Q' + n1(x) + ' ' + (-t - 7.4) + ' ' + n1(x + 4.2) + ' ' + (-t + 1) + 'Q' + n1(x) + ' ' + (-t + 3) + ' ' + n1(x - 4.2) + ' ' + (-t + 1) + 'z', SNOW, O, .9) : ''); } return s; },
+    v: [['gone', (p, r) => Object.assign({}, p, { miss: int(r, 0, p.n - 1) }), (p, q) => { const i = Math.max(p.miss, q.miss), x = p.w * (i + .5) / p.n; return [x - 5.4, -30, x + 5.4, .8]; }, (a, b, S) => (a.miss < 0 ? S.b : S.a) + '에는 울타리 판자 하나가 없다.']] };
+  // ---------- 마을 광장 ----------
+  T.tower = { n: '시계탑', o: r => ({ h: pick(r, [1, 2, 4, 5, 7, 8, 10, 11]), k: int(r, 0, 2), n: int(r, 1, 2), f: pick(r, [-1, 1]), dk: int(r, 0, 1), c: pick(r, ['#4f7fa0', '#9273b4', '#d9664a']) }), b: [-34, -186, 34, 0], base: 1,
+    d: p => { const a = p.h * Math.PI / 6; let s = G('translate(0 -172) scale(' + p.f + ' 1)', L('M0 4V-14', O, 1.8) + P('M1 -15L18 -9.6L1 -4z', '#d9483c')) + P('M-32 -138L0 -172L32 -138z', p.c) + L('M-20 -146H20M-11 -156H11', 'rgba(60,30,20,.28)', 1.3) + R(-22, -100, 44, 100, '#ecd2a4') + L('M-22 -80h9M-22 -60h7M22 -72h-9M22 -48h-7M-22 -34h9M22 -26h-8M-4 -98h8', '#c9a878', 1.4) + R(-28, -140, 56, 42, '#f6e2bc', 1) + R(-31, -101, 62, 5, WD3, 1) + R(-31, -142, 62, 5, WD3, 1);
+      s += C(0, -119, 18, p.c) + C(0, -119, 15, X('#fffaf0', '#fff0c4')) + glow(0, -119, 28, .5) + L('M0 -132v2.4M0 -106v-2.4M-13 -119h2.4M13 -119h-2.4', O, 1.5) + L('M0 -119V-130', O, 1.8) + L('M0 -119L' + n1(Math.sin(a) * 9.4) + ' ' + n1(-119 - Math.cos(a) * 9.4), '#c9402c', 4) + C(0, -119, 1.9, O, 0);
+      for (let i = 0; i < p.n; i++) s += winShape(p.k, 0, -70 + i * 24 - (p.n < 2 ? -10 : 0), 14, 17);
+      return s + (p.dk ? P('M-10 0V-18A10 10 0 0 1 10 -18V0z', '#a9683f') : R(-10, -28, 20, 28, '#a9683f')) + L('M0 -26V-1', '#7d4a2a', 1.3) + C(-3, -12, 1.4, '#ffd257', O, .8) + C(3, -12, 1.4, '#ffd257', O, .8); },
+    v: [['turn', (p, r) => Object.assign({}, p, { h: (p.h + int(r, 5, 7) - 1) % 12 + 1 }), [-11.6, -130.8, 11.6, -107.4], (a, b, S) => two('시계탑 바늘', a.h + '시', b.h + '시', S)], ['turn', flipKey('f'), [-19, -188, 19, -174], (a, b, S) => two('시계탑 깃발', LR[a.f], LR[b.f], S)], ['shape', only(set('k', [0, 1, 2]), p => p.n > 1), p => p.n > 1 ? [-9, -88.6, 9, -44] : [-9, -79, 9, -58], (a, b, S) => two('시계탑의 창', WINN[a.k], WINN[b.k], S)], ['shape', p => Object.assign({}, p, { dk: 1 - p.dk }), [-11.4, -29.4, 11.4, 0], (a, b, S) => two('시계탑', DOORN[a.dk], DOORN[b.dk], S)]] };
+  T.tower.b = [-34, -188, 34, 0];
+  const TOPF = ['물고기', '별', '새'];
+  T.fountain = { n: '분수', o: r => ({ k: int(r, 0, 2), w: int(r, 0, 1) }), b: [-40, -66, 40, 0], base: 1,
+    d: p => { const wt = X('#bfe6f4', '#9fc4ec'), wd = X('#7fb8d4', '#5f86c4'); let s = E(0, -12, 38, 7, STONE) + E(0, -12.6, 33, 5, wt) + P('M-38 -12Q-36 -1 -30 0H30Q36 -1 38 -12Q30 -5 0 -5T-38 -12z', '#cfd4da') + R(-4.4, -40, 8.8, 28, '#cfd4da') + P('M-18 -40H18Q14 -31 4 -31H-4Q-14 -31 -18 -40z', '#cfd4da') + E(0, -40, 18, 3.4, wt);
+      s += p.w ? L('M-14 -39C-26 -42 -28 -28 -27 -13M14 -39C26 -42 28 -28 27 -13', wd, 3.4) + L('M-14 -39C-26 -42 -28 -28 -27 -13M14 -39C26 -42 28 -28 27 -13', wt, 1.4) : L('M-14 -38C-17 -34 -17 -24 -17 -12M14 -38C17 -34 17 -24 17 -12', wd, 3.4) + L('M-14 -38C-17 -34 -17 -24 -17 -12M14 -38C17 -34 17 -24 17 -12', wt, 1.4);
+      return s + (p.k === 0 ? G('translate(0 -51) rotate(-90)', P('M-8 0L-14 -5V5z', '#e0a43e') + P('M-10 0Q0 -9 11 0Q0 9 -10 0z', '#e0a43e') + C(6, -1.6, 1.2, O, 0)) : p.k === 1 ? R(-1.4, -47, 2.8, 7, '#cfd4da', 0, O, 1) + star(0, -54, 11, '#e0a43e') : G('translate(-1 -40) scale(1.15)', T.birdy.d({ c: '#e0a43e' }))); },
+    v: [['shape', set('k', [0, 1, 2]), [-17, -67, 15, -36.6], (a, b, S) => two('분수 꼭대기', TOPF[a.k], TOPF[b.k], S)]] };
+  // ---------- 우물가 ----------
+  T.well = { n: '우물', o: r => ({ d: int(r, 0, 1), k: int(r, 0, 1) }), b: [-32, -74, 32, 0], base: 1,
+    d: p => R(-22, -58, 5, 40, WD2) + R(17, -58, 5, 40, WD2) + P('M-31 -54L-14 -73H14L31 -54z', '#d9664a') + L('M-22 -62H22', 'rgba(60,30,20,.28)', 1.3) + tube('M-20 -46H20', WD, 2.4) + tube('M22 -46H27V-40', WD, 1.6) + E(0, -24, 24, 5.6, '#3f4c66') + L('M0 -46V' + (p.d ? -26 : -40), O, 1.2) + (p.d ? '' : G('translate(0 -42) scale(1.34) translate(0 42)', P('M-6 -40H6L4.6 -30H-4.6z', '#c98a52') + L('M-6 -40Q0 -47 6 -40', O, 1.2) + L('M-5.4 -35.6H5.4', '#5d6875', 1.6))) + P('M-24 -24Q-24 -18 0 -18T24 -24V-4Q24 0 0 0T-24 -4z', STONE) + L('M-23 -14Q0 -8 23 -14M-23 -6Q0 -1 23 -6M-12 -19V-12M4 -18V-11M15 -20V-13M-18 -13V-5M-4 -10V-3M10 -12V-3', '#8d949e', 1.3),
+    v: [['gone', p => Object.assign({}, p, { d: 1 - p.d }), [-10, -47.4, 10, -24.6], (a, b, S) => (a.d ? S.a : S.b) + '에는 우물의 두레박이 없다.']] };
+  const WASH = ['윗옷', '양말', '이불', '바지'];
+  T.wash = { n: '빨래', o: r => ({ w: 100, sag: 5, n: 4, q: shuffle([0, 1, 2, 3], r), miss: -1, odd: -1, ok: 0, c0: int(r, 0, 4) }), b: p => [0, -2, p.w, p.sag + 29], base: 1,
+    d: p => { let s = L('M0 0Q' + n1(p.w / 2) + ' ' + n1(p.sag * 2) + ' ' + p.w + ' 0', O, 1.3); const cl = ['#4f8fa8', '#e2654c', '#f0b03a', '#6d9e5c', '#9273b4']; for (let i = 0; i < p.n; i++) { if (i === p.miss) continue; const k = i === p.odd ? p.ok : p.q[i], c = cl[(i + p.c0) % 5]; s += G('translate(' + n1(slotX(p, i)) + ' ' + n1(sagY(p, (i + .5) / p.n)) + ')', (k === 0 ? P('M-6 0Q0 4 6 0L13 5L10 11L7 9V24H-7V9L-10 11L-13 5z', c) + L('M-6.4 15H6.4', '#fff3dc', 2) : k === 1 ? P('M-9 0H-3V13Q-1 14 0 17Q0 20 -6 19H-9z', c) + P('M2 0H8V13Q10 14 11 17Q11 20 5 19H2z', c) + L('M-8.4 4h5M2.6 4h5', '#fff3dc', 2) : k === 2 ? R(-11, 0, 22, 25, '#fff6ea', 0) + pat(2, -10, 2, 10, 24, c, 6) : P('M-8 0H8L9 25H2L0 9L-2 25H-9z', c) + L('M-7.6 3.4H7.6', '#fff3dc', 1.6)) + R(-7, -2.4, 2.4, 6, WD3, 0, O, .8) + R(4.6, -2.4, 2.4, 6, WD3, 0, O, .8)); } return s; },
+    v: [['gone', (p, r) => Object.assign({}, p, { miss: int(r, 0, p.n - 1) }), (p, q) => washBox(p, Math.max(p.miss, q.miss)), (a, b, S) => (a.miss < 0 ? S.b : S.a) + '에는 ' + jo(WASH[a.q[Math.max(a.miss, b.miss)]], '이', '가') + ' 널려 있지 않다.'], ['shape', (p, r) => { const i = int(r, 0, p.n - 1); return Object.assign({}, p, { odd: i, ok: other(r, [0, 1, 2, 3], p.q[i]) }); }, (p, q) => washBox(p, Math.max(p.odd, q.odd)), (a, b, S) => { const i = Math.max(a.odd, b.odd); return two('널어 둔 빨래', WASH[a.odd < 0 ? a.q[i] : a.ok], WASH[b.odd < 0 ? b.q[i] : b.ok], S); }]] };
+  const washBox = (p, i) => { const x = slotX(p, i), y = sagY(p, (i + .5) / p.n); return [x - 14, y - 3, x + 14, y + 26]; };
+  T.bucket = { n: '양동이', o: () => ({}), b: [-11, -24, 11, 0], g: 1, m: 1, z: 1, d: () => L('M-9 -14Q0 -28 9 -14', O, 1.6) + P('M-10 -15H10L7.6 0H-7.6z', '#c98a52') + E(0, -15, 10, 2.6, X('#bfe6f4', '#9fc4ec')) + L('M-9 -9.6H9M-8.2 -4H8.2', '#5d6875', 1.8) };
+  const SKYN = ['국자', '지그재그', '집', '물고기'];
+  const CON = [[[-22, -8], [-12, -11], [-3, -8], [6, -4], [8, 7], [21, 8], [23, -4]], [[-22, -7], [-12, 7], [-1, -5], [10, 8], [21, -8]], [[-13, 9], [-14, -4], [0, -14], [14, -4], [13, 9], [-13, 9]], [[-22, -8], [-10, 0], [2, -9], [16, -1], [3, 8], [-10, 0], [-22, 8]]];
+  T.cons = { n: '별자리', o: r => ({ k: int(r, 0, 3), cut: 0 }), b: [-27, -18, 27, 13], g: 0,
+    d: p => { const a = p.cut ? CON[p.k].slice(0, -1) : CON[p.k]; return a.slice(1).map((q, i) => L('M' + a[i].join(' ') + 'L' + q.join(' '), '~fff6d8bcc8f2', 1.4)).join('') + a.map((q, i) => star(q[0], q[1], i % 3 === 0 ? 5 : 4, X('#fffbe6', '#ffe9a0'), X('#b08a4a', '#6a5a3a'), .8)).join(''); },
+    v: [['shape', set('k', [0, 1, 2, 3]), [-27.6, -20, 28.4, 14], (a, b, S) => two('별자리', SKYN[a.k], SKYN[b.k], S)], ['gone', only(p => Object.assign({}, p, { cut: 1 }), p => p.k < 2 || p.k === 3), p => { const a = CON[p.k], u = a[a.length - 1], v = a[a.length - 2]; return [Math.min(u[0], v[0]) - 5.6, Math.min(u[1], v[1]) - 5.6, Math.max(u[0], v[0]) + 5.6, Math.max(u[1], v[1]) + 5.6]; }, (a, b, S) => (a.cut ? S.a : S.b) + '에는 별자리 끝의 별 하나가 없다.']] };
+  T.meteor = { n: '별똥별', o: () => ({}), b: [-26, -13, 11, 12], g: 1, f: 1, d: () => P('M-26 -12L2 -4L-2 5z', X('#ffe9b0', '#8fa4e0'), 0) + L('M-22 -4L-6 2M-16 -12L-2 -6', X('#fff6d8', '#c9d4f6'), 1.4) + star(3, 2, 8, X('#fff3b8', '#ffe07a')) };
+
+  // ---------- 물건 놓기 ----------
+  const boxOf = (it, l) => { const s = it.s, f = it.f, a = l[0] * f, b = l[2] * f; return [it.x + Math.min(a, b) * s, it.y + l[1] * s, it.x + Math.max(a, b) * s, it.y + l[3] * s]; };
+  const local = (it, k) => { const b = T[it.t][k]; return typeof b === 'function' ? b(it.p) : b; };
+  const bb = it => boxOf(it, local(it, 'b'));
+  const uni = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+  const cross = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const drawItem = it => '<g transform="translate(' + n1(it.x) + ' ' + n1(it.y) + ')' + (it.s === 1 && it.f === 1 ? '' : ' scale(' + Math.round(it.s * it.f * 1000) / 1000 + ' ' + Math.round(it.s * 1000) / 1000 + ')') + '">' + T[it.t].d(it.p) + '</g>';
+
+  function stage(r) {
+    const mir = chance(r, .5), items = [], whos = shuffle(['bear', 'rabbit', 'cat', 'fox', 'squirrel', 'duck'], r);
+    const S = {
+      r, mir, items, who: () => whos.pop() || 'bear', X: x => mir ? W - x : x,
+      // 늘 같은 바탕 그림. b 를 주면 뒤의 물건을 가리는 네모로 친다
+      raw(s, b) { items.push({ raw: mir ? G('translate(' + W + ' 0) scale(-1 1)', s) : s, b: b ? (mir ? [W - b[2], b[1], W - b[0], b[3]] : b) : null }); },
+      put(t, x, y, o) {
+        o = o || {}; const Q = T[t], p = Object.assign(Q.o(r), o.p); let f = Q.f && !o.f ? pick(r, [-1, 1]) : o.f || 1; const s = o.s || 1; if (mir && o.f) f = -f;
+        const it = { t, x: mir ? (p.w && LEFT[t] ? W - x - p.w * s : W - x) : x, y, s, f, p, on: o.on || '', no: o.no || '', mh: o.mh || 0, sup: o.sup ? (mir ? [W - o.sup[1], W - o.sup[0]] : o.sup) : null };
+        if (o.side) it.on = it.x < W / 2 ? '왼쪽' : '오른쪽';
+        items.push(it); return it;
+      },
+      /* 한 줄로 늘어놓기: x0~x1 사이에 안 겹치게. list 의 앞에서부터 들어가는 만큼 놓는다. o: { on 자리 이름, n 많아야, h 위로 쓸 수 있는 높이, s 크기, gap 사이 } */
+      row(x0, x1, y, list, o) {
+        o = o || {}; const got = []; let sum = 0;
+        for (const e of list) {
+          if (got.length >= (o.n || 99)) break; const [t, q] = Array.isArray(e) ? e : [e, {}], Q = T[t]; if (!Q) throw Error('없는 물건 ' + t);
+          const p = Object.assign(Q.o(r), q.p), b = typeof Q.b === 'function' ? Q.b(p) : Q.b; let s = (q.s || o.s || 1) * (q.fix ? 1 : .95 + r() * .14); if (o.h && -b[1] * s > o.h) s = o.h / -b[1];
+          const w = (b[2] - b[0]) * s, gap = o.gap === undefined ? 4 : o.gap; if (sum + w + gap > x1 - x0) continue; sum += w + gap; got.push({ t, p, b, s, w, q });
+        }
+        shuffle(got, r); let left = x1 - x0 - sum, x = x0; const cut = got.map(() => r()).concat(r() * .6), tot = cut.reduce((a, c) => a + c, 0);
+        got.forEach((g, i) => { x += left * cut[i] / tot; const gap = o.gap === undefined ? 4 : o.gap, f = T[g.t].f ? g.q.f || pick(r, [-1, 1]) : 1, lx = x + gap / 2 - (f > 0 ? g.b[0] : -g.b[2]) * g.s; const it = { t: g.t, x: mir ? W - (lx + (f > 0 ? (g.b[0] + g.b[2]) : -(g.b[0] + g.b[2])) * g.s) : lx, y: y + (o.dy ? (r() * o.dy) : 0), s: g.s, f, p: g.p, on: o.on || '', no: g.q.no || o.no || '', mh: o.h || 0, sup: mir ? [W - x1, W - x0] : [x0, x1] }; it.x = mir ? W - lx - (f > 0 ? g.b[0] + g.b[2] : -(g.b[0] + g.b[2])) * g.s : lx; items.push(it); x += g.w + gap; });
+      },
+    };
+    return S;
+  }
+  const LEFT = { bunting: 1, fishline: 1, icicles: 1, fence: 1, wash: 1 }; // 왼쪽 끝을 자리로 잡는 것들
+
+  // ---------- 바탕 ----------
+  const sky = (a, b) => '<defs><linearGradient id="\u00a7s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient></defs><rect width="' + W + '" height="' + H + '" fill="url(#\u00a7s)"/>';
+  const DAY = () => sky(X('#aedcf2', '#131d3f'), X('#eef8f4', '#44548c'));
+  const stars = (r, n, y1) => { let s = ''; for (let i = 0; i < n; i++) s += C(r() * W, r() * y1, .7 + r() * .8, '~ffffffe8ecff', 0); return s; };
+  const sun = (x, y) => C(x, y, 19, X('#fff3c4', '#33457e'), 0) + C(x, y, 13, X('#ffdc7a', '#fff0bc'), 0) + NI(C(x - 4, y - 3, 2.6, '~e8cf8ce8cf8c', 0) + C(x + 4, y + 4, 2, '~e8cf8ce8cf8c', 0) + C(x + 5, y - 5, 1.4, '~e8cf8ce8cf8c', 0));
+  const hillPath = (r, y, amp, c, s, sw) => { const p = r() * 6; let d = 'M-4 ' + H; for (let x = -4; x <= W + 4; x += 26) d += 'L' + x + ' ' + n1(y + Math.sin(x / 46 + p) * amp); return P(d + 'V' + H + 'z', c, s === undefined ? 0 : s, sw); };
+  // 먼 마을의 작은 집들
+  const farTown = (r, y, n) => { let s = ''; for (let i = 0; i < n; i++) { const x = 20 + (W - 40) * (i + .2 + r() * .6) / n, w = 11 + r() * 6, h = 7 + r() * 4, c = pick(r, ['#dfb9a0', '#cdbfb0', '#d9c79c']); s += R(x - w / 2, y - h, w, h + 6, c, 0, 0) + P('M' + n1(x - w / 2 - 2) + ' ' + n1(y - h) + 'L' + n1(x) + ' ' + n1(y - h - 6) + 'L' + n1(x + w / 2 + 2) + ' ' + n1(y - h) + 'z', pick(r, ['#b97f6c', '#8ba0b4', '#9d8fb4']), 0) + R(x - 1.6, y - h + 2, 3.2, 3.4, X('#fff0c8', '#ffd873'), 0, 0); } return s; };
+  const planks = (y0, c, l, r) => { let s = R(0, y0, W, H - y0, c, 0, 0), d = ''; for (let y = y0 + 11, i = 0; y < H; y += 11, i++) { d += 'M0 ' + y + 'H' + W; for (let x = 20 + ((i * 47 + r() * 30) % 60); x < W; x += 74) d += 'M' + n1(x) + ' ' + (y - 11) + 'v11'; } return s + L(d, l, 1.1) + L('M0 ' + y0 + 'H' + W, O, 1.4); };
+  const grass = (r, n, y0, c) => { let d = ''; for (let i = 0; i < n; i++) { const x = r() * W, y = y0 + r() * (H - y0 - 3); d += 'M' + n1(x - 3) + ' ' + n1(y) + 'l-1.4 -4M' + n1(x) + ' ' + n1(y) + 'v-5M' + n1(x + 3) + ' ' + n1(y) + 'l1.4 -4'; } return L(d, c, 1.2); };
+  const cobble = (r, y0, c, l) => { let s = R(0, y0, W, H - y0, c, 0, 0), d = ''; for (let y = y0 + 6, i = 0; y < H; y += 9 + i, i++) for (let x = (i % 2) * 13 - 6 + r() * 6; x < W; x += 27) d += 'M' + n1(x) + ' ' + n1(y) + 'q7 -3.4 14 0'; return s + L(d, l, 1.3); };
+  const shelf = (x0, x1, y) => R(x0 - 3, y, x1 - x0 + 6, 5, WD3, 1.4) + P('M' + (x0 + 8) + ' ' + (y + 5) + 'v6h3l5 -6zM' + (x1 - 8) + ' ' + (y + 5) + 'v6h-3l-5 -6z', WD, O, 1);
+
+  const warm = (x, y, q) => glow(x, y, q, .42); // 밤의 방을 데우는 불빛
+
+  // ---------- 장면 아홉 ----------
+  const SCENES = [
+    { id: 'bakery', name: '빵집 안', build(S) {
+      const r = S.r, wall = pick(r, ['#fbe6bf', '#f9dcc4', '#eee6c8']); let d = '';
+      for (let y = 10; y < 128; y += 14) for (let x = (y / 14 | 0) % 2 ? 8 : 17; x < W; x += 18) d += C(x, y, 1.2, 'rgba(180,120,70,.22)', 0);
+      S.raw(R(0, 0, W, 180, wall, 0, 0) + d + R(0, 126, W, 54, '#e3bd90', 0, 0) + L('M0 126H360', '#a9764a', 3) + L(Array.from({ length: 24 }, (_, i) => 'M' + (i * 15 + 7) + ' 130V178').join(''), '#cf9f6e', 1.2) + planks(180, '#cf9f70', '#a87849', r));
+      S.raw(R(300, -4, 24, 70, '#c9835f') + L('M300 14h24M300 30h24M300 46h24M312 -4v18M306 14v16M318 30v16', '#a8643f', 1.2) + warm(238, 40, 150) + warm(310, 150, 120) + shelf(100, 212, 66) + shelf(100, 212, 106));
+      S.put('bunting', 4, 5, { p: { w: 92, n: 5, sag: 7 } }); S.put('bunting', 100, 5, { p: { w: 116, n: 7, sag: 6 } });
+      S.put('window', 50, 64, { p: { w: 54, h: 48 } }); S.put('lamp', 238, 0, { p: { l: int(r, 6, 12) } }); S.put('clock', 238, 62, { s: 1 }); S.put('frame', 278, 32, { s: .86 }); S.put('tool', 342, 12, { s: 1.05 });
+      const goods = ['bread', 'jar', 'boule', 'bottle', 'croissant', 'bread', 'jar', 'cup', 'boule', 'teapot', 'dish'];
+      S.row(100, 212, 66, shuffle(goods.slice(), r), { on: '선반 위', n: 4, h: 33 }); S.row(100, 212, 106, shuffle(goods.slice(), r), { on: '선반 위', n: 4, h: 33 });
+      S.put('oven', 312, 194, { s: 1 });
+      S.put('kid', 238, 166, { s: 1.1, on: '빵집', p: { who: S.who(), hat: 1, ap: 1, pt: int(r, 1, 2), c: pick(r, CLOTH), sc: 0, al: 0, ar: int(r, 0, 1), busy: 0 }, no: 'gm' });
+      S.raw(R(94, 150, 170, 44, '#c98a52', 2) + L('M122 153V193M150 153V193M178 153V193M206 153V193M234 153V193', WD2, 1.2) + R(90, 146, 178, 7, WD3, 2), [90, 146, 268, 194]);
+      S.row(94, 220, 146, shuffle(['cake', 'plate', 'sticks', 'scale', 'eggs', 'cake', 'plate', 'pot'], r), { on: '계산대 위', n: 4, h: 42 });
+      S.row(2, 92, 204, [['kid', { s: 1.08, p: { who: S.who(), h: pick(r, [0, 1, 2, 3]), c: pick(r, CLOTH) } }], 'sack', pick(r, ['cat', 'pot'])], { on: '', n: 3, gap: 1 });
+      S.row(96, 268, 207, shuffle(['cat', 'basket', 'sack', 'crate', 'mouse', 'nap', 'pin', 'barrel'], r), { on: '바닥의', n: 4, h: 34 });
+    } },
+    { id: 'kitchen', name: '부엌 선반', build(S) {
+      const r = S.r, wall = pick(r, ['#e6ecd4', '#f7e7c8', '#dcebea']); let d = '';
+      for (let y = 112; y < 158; y += 11) d += 'M0 ' + y + 'H360'; for (let x = 8; x < W; x += 17) d += 'M' + x + ' 112V158';
+      S.raw(R(0, 0, W, H, wall, 0, 0) + R(0, 112, W, 48, '#f6efe0', 0, 0) + L(d, '#d5c8b0', 1) + L('M0 111H360', '#b99a72', 2.4) + warm(200, 70, 190) + tube('M10 15H156', '#5d6875', 1.8) + shelf(10, 152, 100) + shelf(252, 354, 52) + shelf(252, 354, 98));
+      // 걸개에 매단 것
+      const hang = shuffle([['tool', { p: { k: 0 } }], ['tool', { p: { k: 1 } }], ['tool', { p: { k: 2 } }], ['tool', { p: { k: 3 } }], ['mitten', {}], ['towel', {}], ['string', { p: { n: 5 } }]], r).slice(0, 5);
+      hang.forEach((h, i) => S.put(h[0], 26 + i * 28 + (r() - .5) * 4, 16, { p: h[1].p, on: '걸개의' }));
+      S.put('window', 203, 54, { p: { w: 52, h: 48 } });
+      const cups = ['jar', 'dish', 'bowls', 'cup', 'teapot', 'bottle', 'dish', 'jar', 'pot'];
+      S.row(10, 152, 100, shuffle(cups.slice(), r), { on: '선반 위', n: 5, h: 38 }); S.row(252, 354, 52, shuffle(cups.slice(), r), { on: '선반 위', n: 4, h: 38 }); S.row(252, 354, 98, shuffle(cups.slice(), r), { on: '선반 위', n: 4, h: 36 });
+      let cab = R(0, 160, W, 52, '#c98f5c', 0, 0); for (let i = 0; i < 6; i++) cab += R(i * 60 + 5, 167, 50, 40, '#dba872', 2, O, 1.1) + C(i * 60 + (i % 2 ? 12 : 48), 186, 2.2, '#e8c35a', O, .9);
+      S.raw(cab + R(-4, 155, W + 8, 7, WD3, 0), [0, 156, W, H]);
+      S.row(4, 356, 155, [['cookpot', { s: 1.1 }]].concat(shuffle(['eggs', 'veg', 'teapot', 'scale', 'bread', 'jar', 'cup', 'pin', 'bowls', 'plate', 'veg', 'cookpot'], r)), { on: '조리대 위', n: 9, h: 42 });
+      S.row(6, 354, 209, [['kid', { s: 1.02, p: { who: S.who(), ap: 1, pt: int(r, 1, 2), hat: pick(r, [0, 2]), sc: 0 } }], 'cat', pick(r, ['nap', 'mouse'])].concat(shuffle(['sack', 'basket', 'crate', 'barrel', 'bucket', 'jar2'], r)), { on: '바닥의', n: 7, h: 52 });
+    } },
+    { id: 'books', name: '책방', build(S) {
+      const r = S.r, wall = pick(r, ['#ecd9c6', '#dfe3d6', '#e9d6dc']); let d = ''; for (let x = 6; x < W; x += 16) d += 'M' + x + ' 0V166';
+      S.raw(R(0, 0, W, 170, wall, 0, 0) + L(d, 'rgba(150,100,70,.16)', 3) + R(0, 160, W, 9, '#b98a62', 0, O, 1) + planks(169, '#c4926a', '#9d6d47', r) + warm(290, 90, 170) + warm(90, 60, 150) + E(104, 199, 92, 11, '#c9685a') + E(104, 199, 78, 8, 'none', '#f3d3a0', 2));
+      S.raw(R(6, 6, 214, 152, WD2, 2) + R(12, 12, 202, 42, '#6d4630', 0) + R(12, 59, 202, 41, '#6d4630', 0) + R(12, 105, 202, 41, '#6d4630', 0) + R(3, 2, 220, 7, WD, 1.6) + R(3, 151, 220, 9, WD, 1.6));
+      const orn = shuffle(['globe', 'hourglass', 'jar', 'candle', 'pot', 'stack', 'teapot', 'globe', 'stack', 'hourglass'], r);
+      for (let i = 0; i < 3; i++) { const y = [54, 100, 146][i], bk = () => { const w = int(r, 42, 56), h = 32; return ['books', { fix: 1, p: { bs: books(r, w, h) } }]; }; S.row(13, 213, y, [bk(), bk(), orn[i * 3], orn[i * 3 + 1], bk(), orn[i * 3 + 2]], { on: '책장의', n: 6, h: 38, gap: 2 }); }
+      S.put('window', 300, 52, { p: { w: 60, h: 48 } }); S.put(pick(r, ['clock', 'frame']), 242, 34, { s: .96 });
+      S.raw(R(236, 134, 5, 58, WD2) + R(344, 134, 5, 58, WD2) + R(238, 134, 109, 14, '#b98452', 0) + R(262, 137, 24, 8, WD3, 1, O, 1) + R(300, 137, 24, 8, WD3, 1, O, 1) + C(274, 141, 1.4, '#ffd257', O, .7) + C(312, 141, 1.4, '#ffd257', O, .7) + R(230, 128, 125, 7, WD3, 2));
+      S.row(232, 353, 128, [['desklamp', { s: 1.05 }]].concat(shuffle(['ink', 'stack', 'cup', 'hourglass', 'candle', 'globe', 'teapot'], r)), { on: '책상 위', n: 5, h: 40 });
+      S.row(4, 218, 206, [['armchair', { s: .94, fix: 1 }], ['kid', { s: 1, p: { who: 'owl', hat: 0, c: pick(r, CLOTH), al: 0 } }], ['kid', { s: .95, p: { who: S.who(), hat: pick(r, [0, 2]) } }], pick(r, ['cat', 'nap']), 'stack', 'mouse'], { on: '바닥의', n: 6, h: 53 });
+      S.row(226, 356, 206, shuffle(['basket', 'cat', 'stack', 'mouse', 'pot', 'crate', 'globe'], r), { on: '바닥의', n: 4, h: 40 });
+    } },
+    { id: 'ferry', name: '나루터', build(S) {
+      const r = S.r; let w = '';
+      for (let i = 0; i < 26; i++) { const x = r() * W, y = 116 + r() * 92; w += 'M' + n1(x) + ' ' + n1(y) + 'q5 -3 10 0t10 0'; }
+      S.raw(DAY() + NI(stars(r, 34, 80)) + sun(int(r, 150, 210), 26) + hillPath(r, 88, 8, '#a9cfae') + hillPath(r, 98, 5, '#86b98c') + farTown(r, 101, 7) + R(0, 104, W, 110, X('#8fcfe0', '#22386c'), 0, 0) + R(0, 140, W, 74, X('#6fbcd4', '#1c3060'), 0, 0) + R(0, 178, W, 36, X('#57a9c6', '#182a56'), 0, 0) + L('M0 104H360', X('#4f93ac', '#0e1a3c'), 1.4) + L(w, X('#d9f3f8', '#5a78b8'), 1.4));
+      S.put('cloud', int(r, 40, 110), int(r, 24, 40), { s: .9 + r() * .3 }); S.put('cloud', int(r, 250, 320), int(r, 22, 36), { s: .85 + r() * .3 });
+      S.put('gull', int(r, 126, 160), int(r, 48, 62)); S.put('gull', int(r, 196, 214), int(r, 34, 60)); S.put('gull', int(r, 326, 340), int(r, 56, 80), { s: .95 });
+      S.put('boat', 272, 143, { s: 1 });
+      let dock = ''; for (const x of [10, 66, 122, 166]) dock += R(x - 4, 156, 8, 36, WD2) + E(x, 192, 8, 2.4, X('#d9f3f8', '#5a78b8'), 0); dock += R(-4, 150, 182, 9, WD, 1.4) + L(Array.from({ length: 11 }, (_, i) => 'M' + (i * 16 + 8) + ' 151V158').join(''), WD2, 1.1);
+      S.raw(dock + R(39, 72, 4, 78, WD2) + R(118, 72, 4, 78, WD2), [-4, 150, 178, 159]);
+      S.put('streetlamp', 17, 150, { s: .92 }); S.put('fishline', 42, 76, { p: { w: 77, n: 5, sag: 4 } });
+      S.row(34, 128, 150, shuffle(['barrel', 'crate', 'rope', 'basket', 'crab', 'bucket', 'cat'], r), { on: '나루 위', n: 3, h: 40 });
+      S.put('kid', 148, 150, { s: 1.04, on: '나루의', p: { who: S.who(), al: int(r, 0, 1), ar: 1, h: pick(r, [0, 2, 1]) }, no: 'm' });
+      S.put('rowboat', int(r, 244, 262), 199, { s: 1.08, p: { who: S.who() } }); S.put('buoy', int(r, 308, 318), int(r, 172, 180), { on: '물 위' });
+      S.put('reeds', 338, 211, { s: 1.12, on: '오른쪽' }).on = ''; S.put('fishjump', int(r, 192, 200), int(r, 172, 180), { s: .96 });
+      S.row(6, 190, 206, [['reeds', { s: 1 }], 'duck', 'duckling', 'duckling', ['lily', {}], ['lily', {}]], { on: '물 위', n: 6, h: 44 });
+    } },
+    { id: 'market', name: '시장 골목', build(S) {
+      const r = S.r; S.raw(DAY() + NI(stars(r, 26, 50)) + sun(int(r, 170, 190), 24) + hillPath(r, 96, 7, '#b5d3a2'));
+      S.put('house', 46, 134, { s: .98, side: 1, no: 'g' }); S.put('house', 314, 134, { s: .98, side: 1 }); S.raw(cobble(r, 132, '#e4cfae', '#c4a883') + L('M0 132H360', O, 1.4)); S.put('house', 180, 152, { s: 1, on: '가운데' });
+      S.put('streetlamp', 124, 166, { s: .84 });
+      const rope = t => 10 + 4 * 13 * t * (1 - t); S.raw(L('M-4 10Q180 36 364 10', O, 1.4));
+      for (let i = 0; i < 7; i++) { const t = (i + .5) / 7; S.put('lantern', W * t, rope(t), { s: .82, on: '줄에 건' }); }
+      for (const [x, k] of [[62, 0], [298, 1]]) {
+        S.raw(R(x - 42, 100, 84, 70, X('#8a6048', '#2c2138'), 0));
+        S.put('kid', x, 188, { s: 1, on: '가게 주인', p: { who: S.who(), hat: pick(r, [0, 2, 3]), ap: 1, pt: int(r, 1, 2), al: 0, ar: 0, sc: 0, busy: 1 }, no: 'gm' });
+        S.put('stall', x, 197, { s: 1, side: 1, p: { k: (int(r, 0, 1) + k * 2) } });
+        const a = shuffle([0, 1, 2, 3], r); S.put('crate', x - 28, 167, { s: .84, on: '가게', p: { k: a[0] }, no: 'z' }); S.put('crate', x + 28, 167, { s: .84, on: '가게', p: { k: a[1] }, no: 'z' });
+      }
+      S.row(114, 246, 203, [['cart', { s: 1 }], ['kid', { s: 1, p: { who: S.who(), h: pick(r, [0, 1, 3]) } }], 'cat', 'pigeon'], { n: 4, h: 58 });
+      S.row(2, 114, 210, shuffle(['basket', 'barrel', 'pumpkin', 'cat', 'pigeon', 'bucket'], r), { on: '바닥의', n: 3, h: 36 }); S.row(248, 358, 210, shuffle(['basket', 'barrel', 'pumpkin', 'nap', 'pigeon', 'sack'], r), { on: '바닥의', n: 3, h: 36 });
+    } },
+    { id: 'clock', name: '시계탑 앞', build(S) {
+      const r = S.r; S.raw(DAY() + NI(stars(r, 40, 80)) + sun(int(r, 92, 112), 26) + hillPath(r, 108, 9, '#b9d6a4') + farTown(r, 122, 6) + hillPath(r, 126, 4, '#98c284'));
+      S.put('cloud', int(r, 30, 52), int(r, 28, 40), { s: .95 }); S.put('cloud', int(r, 296, 322), int(r, 26, 40), { s: 1.05 }); S.put('kite', int(r, 244, 258), int(r, 30, 40), { s: .98 }); S.put('gull', int(r, 126, 136), int(r, 54, 70), { s: .95 });
+      S.put('house', 48, 158, { s: .98, side: 1 }); S.put('house', 312, 158, { s: .98, side: 1 }); S.put('tree', 110, 160, { s: .92, on: '왼쪽' }).on = ''; S.put('tree', 250, 160, { s: .9 });
+      S.raw(cobble(r, 158, '#e6d5b8', '#c8b089') + L('M0 158H360', O, 1.4));
+      S.put('tower', 180, 172, { s: .87 });
+      S.put('streetlamp', 138, 178, { s: .84 }); S.put('signpost', 222, 178, { s: .9 });
+      S.put('fountain', 66, 199, { s: .84 });
+      S.row(104, 214, 205, [['kid', { s: 1, p: { who: S.who(), h: pick(r, [1, 2, 3]) } }], ['kid', { s: .96, p: { who: S.who() } }], 'pigeon', 'pigeon'], { n: 4, h: 57 });
+      S.row(216, 358, 207, shuffle([['balloons', { s: .92 }], ['bench', {}], 'mailbox'], r).concat(['cat', 'pigeon']), { n: 4, h: 62 });
+    } },
+    { id: 'snow', name: '눈 온 마당', build(S) {
+      const r = S.r; let fl = ''; for (let i = 0; i < 64; i++) fl += C(r() * W, r() * 150, 1 + r() * 1.5, '~ffffffe4eaff', 0);
+      S.raw(sky(X('#8fbbe0', '#16214a'), X('#e2eef8', '#53669c')) + NI(stars(r, 24, 60)) + fl + hillPath(r, 100, 9, X('#d3e2ee', '#4c5f92')) + farTown(r, 108, 6) + hillPath(r, 116, 5, X('#e4edf5', '#5a6da2')));
+      S.put('pine', 196, 146, { s: 1.12, p: { sn: 1 } }); S.put('pine', 336, 146, { s: 1.05, p: { sn: 1 } }); S.put('pine', 232, 142, { s: .9, p: { sn: 1 } });
+      const hw = 78, hh = 46, hs = 1.12; S.put('cloud', int(r, 300, 322), int(r, 26, 38), { s: 1.05 }); S.put('cloud', int(r, 32, 50), int(r, 26, 36), { s: .95 }); S.put('kite', int(r, 236, 250), int(r, 32, 46), { s: 1.05 });
+      S.raw(P('M0 142Q90 134 180 142T360 140V212H0z', X('#f6fafe', '#8291c2'), 0) + P('M0 176Q80 168 170 178T360 172V212H0z', X('#e9f1f9', '#7483b6'), 0));
+      S.put('fence', 184, 152, { p: { w: 172, n: 15, sn: 1 } });
+      S.put('birdy', int(r, 260, 300), 124, { s: .94, on: '울타리 위' });
+      S.put('house', 74, 158, { s: hs, p: { w: hw, h: hh, sn: 1, m: 3 } }); S.put('icicles', 74 - hw * hs / 2, 158 - hh * hs + 2, { p: { w: hw * hs, h: [0, 1, 2, 3, 4, 5, 6].map(() => int(r, 14, 20)) } });
+      S.raw(P('M206 178L212 168H336L342 178z', STONE) + R(206, 178, 136, 7, '#9da4ae', 1) + L('M232 178v7M262 178v7M290 178v7M318 178v7', '#7d848e', 1.2));
+      S.row(210, 338, 174, [['jar2', { p: { sn: 1 }, s: 1.06, fix: 1 }], ['jar2', { p: { sn: 1 }, s: .92, fix: 1 }], ['jar2', { p: { sn: 1 }, s: .98, fix: 1 }]], { on: '장독대의', h: 37 });
+      S.put('persim', 154, 164, { s: 1.04, p: { sn: 1 } }); S.put('snowman', 160, 203, { s: .92 });
+      S.row(2, 134, 207, [['kid', { s: 1, p: { who: S.who(), hat: 2, sc: 1, pt: 0 } }], ['kid', { s: .96, p: { who: S.who(), hat: 2, sc: 1 } }], ['sled', { s: .96 }], 'rock'], { n: 4, h: 50 });
+      S.row(186, 358, 209, shuffle([['sled', {}], 'cat', ['rock', { p: { sn: 1 } }], 'bucket', ['bush', { p: { sn: 1, n: 0 } }], 'basket', 'lamphand'], r), { on: '눈 위', n: 5, h: 32 });
+    } },
+    { id: 'hill', name: '별 보는 언덕', build(S) {
+      const r = S.r; S.raw(sky(X('#7d86c8', '#0e1736'), X('#ffd9b0', '#3d4f8c')) + stars(r, 60, 104) + C(180, 34, 24, X('#a5a4d2', '#2a3a72'), 0) + P('M188 18A17 17 0 1 0 197 44A14 14 0 1 1 188 18z', X('#fff3c4', '#fff0bc'), 0) + hillPath(r, 116, 8, X('#9c93b8', '#26356a')) + farTown(r, 124, 7) + hillPath(r, 128, 5, X('#8fae8c', '#2f4a62')));
+      S.put('cons', int(r, 60, 84), int(r, 36, 46), { s: 1.12 }); S.put('cons', int(r, 268, 290), int(r, 34, 46), { s: 1.05, p: {} }); S.put('meteor', int(r, 128, 140), int(r, 66, 78), { s: .96 }); S.put('cloud', int(r, 222, 236), int(r, 72, 80), { s: .82 }); S.put('cloud', int(r, 326, 334), int(r, 82, 90), { s: .74 });
+      S.put('windmill', 52, 146, { s: .96 });
+      S.raw(P('M-4 152Q90 128 190 142T364 150V214H-4z', X('#a6c97c', '#3c5a50'), O, 1.4) + P('M-4 182Q120 168 364 184V214H-4z', X('#93bb6a', '#345048'), 0) + grass(r, 26, 156, X('#7ba356', '#56786a')));
+      S.put('tree', 24, 168, { s: .94 }); S.put('pine', 338, 166, { s: 1 }); S.put('signpost', 102, 164, { s: .82 });
+      S.put('tent', 282, 178, { s: .98 }); S.put('telescope', 160, 176, { s: 1.02 });
+      S.put('kid', 200, 178, { s: 1, p: { who: S.who(), hat: pick(r, [2, 4]), h: 0 } }); S.put('campfire', 228, 201, { s: .98 });
+      S.raw(''); S.put('blanket', 62, 203, { s: 1.12 });
+      S.row(26, 98, 202, shuffle(['basket', 'cup', 'lamphand', 'teapot'], r), { on: '돗자리 위', n: 3, h: 34 });
+      S.row(108, 208, 208, [['kid', { s: .95, p: { who: S.who(), hat: pick(r, [0, 2, 4]) } }], 'hedgehog', 'mushroom', 'cat'], { n: 3, h: 48 });
+      S.row(250, 358, 209, shuffle(['mushroom', 'flowers', 'hedgehog', 'rock', 'lamphand', 'pumpkin'], r), { on: '풀밭의', n: 3, h: 30 });
+    } },
+    { id: 'well', name: '우물가', build(S) {
+      const r = S.r; S.raw(DAY() + NI(stars(r, 40, 80)) + sun(int(r, 150, 172), 28) + hillPath(r, 104, 9, '#c0d9a2') + farTown(r, 116, 6) + hillPath(r, 124, 5, '#a5ca84'));
+      S.put('cloud', int(r, 100, 116), int(r, 26, 36), { s: .9 }); S.put('gull', int(r, 184, 194), int(r, 62, 74), { s: .9 });
+      S.put('fence', 176, 142, { p: { w: 184, n: 16 } }); S.put('birdy', int(r, 184, 194), 114, { s: .92, on: '울타리 위' });
+      S.raw(P('M-4 146Q90 138 190 142T364 140V214H-4z', '#b5d389', O, 1.4) + P('M110 214Q150 178 230 168T364 150V172Q270 182 220 214z', '#e8d2a2', 0) + grass(r, 24, 152, '#86ad5c'));
+      S.put('house', 52, 158, { s: 1.06, p: { fl: 1 } }); S.put('tree', 126, 160, { s: 1 });
+      S.raw(tube('M206 40V160M346 40V160', WD2, 3)); S.put('wash', 208, 46, { p: { w: 136, n: 4, sag: 5 }, s: 1 });
+      S.put('well', 170, 196, { s: .94 });
+      S.row(214, 340, 168, [['jar2', { s: 1 }], ['jar2', { s: .92, fix: 1 }], ['kid', { s: 1, p: { who: S.who() } }], 'bucket'], { n: 4, h: 56 });
+      S.row(2, 134, 207, [['kid', { s: 1, p: { who: S.who(), h: pick(r, [0, 1, 3]) } }], ['flowers', {}], 'frog', 'cat'], { n: 4, h: 52 });
+      S.row(206, 358, 209, shuffle(['basket', 'duckling', 'pumpkin', 'flowers', 'frog', 'mushroom', 'nap', 'lamphand', 'bush'], r), { on: '풀밭의', n: 5, h: 32 });
+    } },
+  ];
+
+  // ---------- 다른 곳 고르기 ----------
+  const MANY = { kid: 2, house: 2, books: 2, crate: 2, lantern: 2 }; // 한 그림에서 같은 물건은 한 번만, 이것들은 두 번까지
+  const AN = { nap: 1, hedgehog: 1, mouse: 1, birdy: 1, duck: 1, duckling: 1, pigeon: 1, fishjump: 1, rowboat: 1 };
+  const nameOf = it => { const n = T[it.t].n, w = typeof n === 'function' ? n(it.p) : n; return it.on ? it.on + ' ' + w : w; };
+  const short = it => nameOf(Object.assign({}, it, { on: '' }));
+  const FILL = { gone: .62, move: .7, flip: .42, size: .34, count: .3, shape: .34, turn: .36 }; // 네모 안에서 정말 바뀌는 몫 (어림)
+  // 네모 넓이 가운데 정말 바뀌는 몫이 어림(FILL)과 많이 다른 것들. 그림을 픽셀로 견주어 잰 값
+  const CAL = { 'count:signpost': 2.2, 'count:snowman': .4, 'flip:mushroom': 1.8, 'gone:balloons': .5, 'gone:candle': .3, 'gone:cons': .2, 'gone:fishjump': .5, 'gone:gull': .5, 'gone:lamphand': .4, 'gone:lantern': .3, 'gone:meteor': .5, 'gone:reeds': .5, 'gone:scale': .5, 'gone:string': .5, 'shape:books': .5, 'shape:frame': 1.8, 'shape:oven': .3, 'shape:window': .6, 'size:barrel': 1.6, 'size:basket': 1.8, 'size:boule': 1.6, 'size:bread': 1.6, 'size:bucket': 1.6, 'size:crate': 1.7, 'size:croissant': 1.8, 'size:dish': 1.8, 'size:jar': 1.7, 'size:mushroom': 1.8, 'size:pumpkin': 1.6, 'size:rope': 2, 'turn:clock': .4, 'turn:mailbox': 1.6, 'turn:streetlamp': 1.8 };
+  const RMIN = 25, RMAX = 47, PAD = 1.5; // 누를 동그라미의 반지름 (그림 폭 360 기준. 폰에서는 0.975배)
+  function cands(items, r) {
+    const out = [], B = items.map(it => it.raw !== undefined ? it.b : bb(it));
+    items.forEach((it, i) => {
+      if (it.raw !== undefined) return; const Q = T[it.t], me = B[i];
+      const add = (k, q, reg, say) => {
+        const w = reg[2] - reg[0], h = reg[3] - reg[1]; if (reg[0] < 1.5 || reg[1] < 1.5 || reg[2] > W - 1.5 || reg[3] > H - 1 || Math.max(w, h) < 15.5 || Math.min(w, h) < 8) return;
+        const R0 = Math.hypot(w, h) / 2 + PAD; if (R0 > RMAX) return;
+        for (let j = i + 1; j < items.length; j++) if (B[j] && cross(B[j], reg) > w * h * .06) return; // 앞의 물건이 가리면 내지 않는다
+        const px = Math.sqrt(w * h * FILL[k] * (CAL[k + ':' + it.t] || 1)); out.push({ i, t: it.t, k, q, reg, x: (reg[0] + reg[2]) / 2, y: (reg[1] + reg[3]) / 2, r: Math.max(RMIN, R0), say, px, h: Math.max(0, Math.min(1, 1 - (px - 7) / 20)) });
+      };
+      const twin = items.some((o, j) => j !== i && o.raw === undefined && (nameOf(o) === nameOf(it) || (!o.on || !it.on) && o.t === it.t && short(o) === short(it))) ? ' 하나' : '', nm1 = z => nameOf(z) + twin;
+      const free = b => b[0] >= 2 && b[2] <= W - 2 && b[1] >= 2 && b[3] <= H && items.every((o, j) => j === i || !B[j] || o.raw !== undefined || T[o.t].base || cross(B[j], b) < 1 || cross(B[j], me) > 0);
+      const glowBox = z => Q.gb ? boxOf(z, typeof Q.gb === 'function' ? Q.gb(z.p) : Q.gb) : bb(z), no = it.no;
+      if (Q.g && !no.includes('g')) add('gone', null, glowBox(it), (a, b, S) => (a ? S.b : S.a) + '에는 ' + jo(nm1(a || b), '이', '가') + ' 없다.');
+      if (Q.m && !no.includes('m') && it.sup) for (const dir of shuffle([-19, -14, -11, 11, 14, 19], r)) { const q = Object.assign({}, it, { x: it.x + dir }), nb = bb(q); if (nb[0] < it.sup[0] || nb[2] > it.sup[1] || !free(nb)) continue; add('move', q, uni(glowBox(it), glowBox(q)), (a, b, S) => jo(nm1(a), '이', '가') + ' ' + S.b + '에서는 ' + (b.x > a.x ? '오른쪽' : '왼쪽') + '으로 옮겨 있다.'); break; }
+      if (Q.z && !no.includes('z')) { const q = Object.assign({}, it, { s: it.s * (chance(r, .5) ? 1.32 : .72) }), nb = bb(q); if (free(nb) && !(it.mh && it.y - nb[1] > it.mh + 1)) add('size', q, uni(glowBox(it), glowBox(q)), (a, b, S) => jo(nm1(a), '이', '가') + ' ' + jo(S.a, '은', '는') + ' ' + (a.s > b.s ? '크고' : '작고') + ' ' + jo(S.b, '은', '는') + ' ' + (b.s > a.s ? '크다.' : '작다.')); }
+      if (Q.f && !no.includes('f') && !(Q.nf && Q.nf(it.p))) { const c = (me[0] + me[2]) / 2, q = Object.assign({}, it, { f: -it.f, x: 2 * c - it.x }); add('flip', q, uni(glowBox(it), glowBox(q)), (a, b, S) => AN[it.t] ? jo(nm1(a), '이', '가') + ' 서로 다른 쪽을 본다.' : jo(nm1(a), '은', '는') + ' 왼쪽과 오른쪽이 뒤집혔다.'); }
+      for (const v of Q.v || []) { const p = v[1](it.p, r); if (!p) continue; const q = Object.assign({}, it, { p }), lb = typeof v[2] === 'function' ? v[2](it.p, p) : v[2]; add(v[0], q, boxOf(it, lb), (a, b, S) => v[3](a.p, b.p, Object.assign({ one: twin, nm: nameOf(a), nw: short(a) }, S))); }
+    });
+    return out;
+  }
+  const BAND = [[0, .5], [.22, .8], [.46, 1]];
+  // 다섯을 고른다: 물건이 서로 다르고, 같은 종류는 둘까지, 누를 동그라미가 겹치지 않고, 네 귀퉁이 가운데 셋 넘게 흩어진다
+  function choose(all, lv, r) {
+    const L0 = all.slice().sort((a, b) => a.h - b.h), n = L0.length;
+    for (let t = 0; t < 60; t++) {
+      const wide = t < 20 ? 0 : t < 40 ? .12 : .3, lo = Math.floor(n * Math.max(0, BAND[lv][0] - wide)), hi = Math.ceil(n * Math.min(1, BAND[lv][1] + wide)), pool = shuffle(L0.slice(lo, hi), r), got = [], kc = {}, tc = {}, used = {};
+      for (const c of pool) { if (used[c.i] || (kc[c.k] || 0) > 1 || (tc[c.t] || 0) >= (MANY[c.t] || 1) || tc[c.t + c.k] || got.some(g => Math.hypot(g.x - c.x, g.y - c.y) < g.r + c.r + 3)) continue; got.push(c); used[c.i] = 1; kc[c.k] = (kc[c.k] || 0) + 1; tc[c.t] = (tc[c.t] || 0) + 1; tc[c.t + c.k] = 1; if (got.length === 5) break; }
+      if (got.length === 5 && new Set(got.map(g => (g.x > W / 2 ? 1 : 0) + (g.y > H / 2 ? 2 : 0))).size >= 3) return got.sort((a, b) => a.h - b.h);
+    }
+    return null;
+  }
+  /* 그림 한 쌍. 돌려주는 것 { id, name, lv, a 위 그림의 물건들, b 아래 그림의 물건들, diffs [{ x, y, r 누를 동그라미, reg 바뀌는 네모, k 종류, h 어려움 0~1, side 바뀐 쪽, say(S) }] } */
+  function picture(kind, lv, r) {
+    for (let t = 0; t < 12; t++) {
+      const S = stage(r); SCENES[kind].build(S); const got = choose(cands(S.items, r), lv, r); if (!got) continue;
+      const a = S.items.slice(), b = S.items.slice();
+      const diffs = got.map(c => { const side = chance(r, .5) ? 1 : 0, o = S.items[c.i]; (side ? b : a)[c.i] = c.q; const A = side ? o : c.q, B = side ? c.q : o; return { x: n1(c.x), y: n1(c.y), r: n1(c.r), reg: c.reg.map(n1), k: c.k, h: c.h, px: c.px, side, i: c.i, t: o.t, say: s => c.say(A, B, s || { a: '위 그림', b: '아래 그림' }) }; });
+      return { id: SCENES[kind].id, name: SCENES[kind].name, lv, a, b, diffs, items: S.items };
+    }
+    return null;
+  }
+  // 한 판: 서로 다른 장면 셋, 뒤로 갈수록 작은 다름
+  function round(rnd, from) { const o = shuffle(SCENES.map((_, i) => i), rnd).slice(0, 3); return o.map((k, i) => { const r = mix(rnd() * 4294967296); return picture(from === undefined ? k : (from + i) % SCENES.length, i, r); }); }
+  const mix = seed => { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+
+  // ---------- 그림 글 ----------
+  const hx = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  const dim = h => '#' + hx(parseInt(h.slice(0, 2), 16) * .56 + 6) + hx(parseInt(h.slice(2, 4), 16) * .58 + 9) + hx(parseInt(h.slice(4, 6), 16) * .7 + 24);
+  const tone = (s, dark) => dark ? s.replace(/~[0-9a-f]{6}([0-9a-f]{6})|#([0-9a-f]{6})/g, (m, n, c) => n ? '#' + n : dim(c)).replace(/[\u0001\u0002]/g, '') : s.replace(/\u0001[^\u0002]*\u0002/g, '').replace(/~([0-9a-f]{6})[0-9a-f]{6}/g, '#$1');
+  const svg = (list, dark, id) => tone('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" stroke-linejoin="round" aria-hidden="true" focusable="false">' + NI('<defs><radialGradient id="\u00a7g"><stop offset="0" stop-color="~ffd873ffd873" stop-opacity=".85"/><stop offset="1" stop-color="~ffd873ffd873" stop-opacity="0"/></radialGradient></defs>') + list.map(it => it === null ? '' : it.raw !== undefined ? it.raw : drawItem(it)).join('') + '</svg>', dark).replace(/\u00a7/g, id || 'p');
+
+  // ---------- 누름 ----------
+  // 그림 안 자리 (x, y) 를 눌렀다. rMin: 작은 화면에서 손가락 크기로 넓힌 반지름. 돌려주는 것 { hit 새로 찾은 번호 } | { old 이미 찾은 번호 } | { miss: 1 }
+  function tap(pic, found, x, y, rMin) {
+    let best = -1, bd = 1e9; pic.diffs.forEach((d, i) => { const q = Math.hypot(d.x - x, d.y - y); if (q <= Math.max(d.r, rMin || 0) && q < bd) { bd = q; best = i; } });
+    return best < 0 ? { miss: 1 } : found.includes(best) ? { old: best } : { hit: best };
+  }
+  const HALF = ['왼쪽 위', '오른쪽 위', '왼쪽 아래', '오른쪽 아래'];
+  /* 힌트: 콕 짚지 않는다. 첫 번은 그림의 4분의 1 (네 귀퉁이 가운데 하나), 같은 곳에서 다시 누르면 9분의 1, 그다음은 16분의 1쯤. 다름이 네모 한가운데에 오지 않게 비껴 놓는다 */
+  function hintBox(d, step, r) {
+    if (step <= 1) { const q = (d.x > W / 2 ? 1 : 0) + (d.y > H / 2 ? 2 : 0); return { q, box: [q % 2 ? W / 2 : 0, q > 1 ? H / 2 : 0, q % 2 ? W : W / 2, q > 1 ? H : H / 2], say: HALF[q] }; }
+    const w = step === 2 ? W / 3 : W / 4, h = step === 2 ? H / 3 : H / 4 + 4, x = Math.max(0, Math.min(W - w, d.x - w * (.24 + r() * .52))), y = Math.max(0, Math.min(H - h, d.y - h * (.28 + r() * .44)));
+    return { q: (d.x > W / 2 ? 1 : 0) + (d.y > H / 2 ? 2 : 0), box: [n1(x), n1(y), n1(x + w), n1(y + h)], say: HALF[(d.x > W / 2 ? 1 : 0) + (d.y > H / 2 ? 2 : 0)] };
+  }
+  return { W, H, T, SCENES, NUM, picture, round, cands, choose, svg, tone, tap, hintBox, mix, bb, stage };
+})();
+if (typeof module !== 'undefined') module.exports = SD;
+</script>
+<script>
+'use strict';
+STDG.init('spot-diff');
+const $ = id => document.getElementById(id), W = SD.W, H = SD.H;
+const area = $('area'), pics = [$('picA'), $('picB')], arts = pics.map(p => p.querySelector('.art')), marks = pics.map(p => p.querySelector('.mk'));
+const lsGet = k => { try { return localStorage.getItem('stdg:spot-diff:' + k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem('stdg:spot-diff:' + k, v); } catch (e) { /* 막힘 */ } };
+/* 맞수 (초, 적을수록 좋다) [어림]: 사람이 놀아 본 값이 아니라 tools/tests/spot-diff.test.mjs 의 사람 흉내로 정했다.
+   물건을 하나씩 두 그림에서 견주는 데 드는 초(느린 눈 1.5 · 보통 0.9 · 빠른 눈 0.55)와, 작은 다름일수록 지나치는 일을 넣어 돌린 가운데 값 */
+const RIVAL = [180, 115, 75], PEN = 2, LOCK = 450; // 헛누름 하나에 더하는 초, 헛누른 뒤 누름을 받지 않는 시간(ms): 톡톡 두 번 누른 것을 한 번으로 치고, 마구 누르기를 막는다
+const KIND = { gone: '한쪽에만 있는 것', move: '물건이 놓인 자리', flip: '물건이 보는 쪽', size: '물건의 크기', count: '물건의 개수', shape: '물건의 모양과 무늬', turn: '물건의 방향' };
+const ORD = ['첫째', '둘째', '셋째'], mqDark = matchMedia('(prefers-color-scheme: dark)'), mqWide = matchMedia('(min-width: 700px), (orientation: landscape) and (max-height: 520px) and (min-width: 560px)');
+const SIDE = () => mqWide.matches ? { a: '왼쪽 그림', b: '오른쪽 그림' } : { a: '위 그림', b: '아래 그림' };
+const ICON = { pause: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h3.6v12H3zM9.4 2H13v12H9.4z"/></svg>', play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6l-10 6z"/></svg>' };
+let g = null, raf = 0;
+
+// ---------- 그리기 ----------
+const now = () => performance.now();
+const spent = () => (g.acc + (g.phase === 'play' ? now() - g.t0 : 0)) / 1000 + g.miss * PEN;
+function paint() {
+  const p = g.pics[g.i], hide = g.phase === 'ready' || g.phase === 'pause';
+  area.classList.toggle('veil', hide);
+  arts.forEach((el, i) => { el.innerHTML = SD.svg(i && !hide ? p.b : p.a, mqDark.matches, 'sd' + 'ab'[i]); });
+  paintMarks(-1);
+}
+function paintMarks(fresh) {
+  const p = g.pics[g.i], hide = g.phase === 'ready' || g.phase === 'pause', h = g.hint; let s = '';
+  if (!hide && h) { const [x0, y0, x1, y1] = h.box; s += '<path d="M0 0H' + W + 'V' + H + 'H0zM' + x0 + ' ' + y0 + 'V' + y1 + 'H' + x1 + 'V' + y0 + 'z" fill="#101626" fill-opacity=".42"/><rect x="' + (x0 + 1.5) + '" y="' + (y0 + 1.5) + '" width="' + (x1 - x0 - 3) + '" height="' + (y1 - y0 - 3) + '" rx="5" fill="none" stroke="#101626" stroke-width="4"/><rect x="' + (x0 + 1.5) + '" y="' + (y0 + 1.5) + '" width="' + (x1 - x0 - 3) + '" height="' + (y1 - y0 - 3) + '" rx="5" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="7 5"/>'; }
+  if (!hide) g.found[g.i].forEach((k, n) => {
+    const d = p.diffs[k], a = d.y - d.r < 12 ? 1 : -1, b = d.x + d.r > W - 10 ? -1 : 1, bx = Math.max(10, Math.min(W - 10, d.x + b * d.r * .72)), by = Math.max(10, Math.min(H - 10, d.y + a * d.r * .72));
+    s += '<g' + (k === fresh ? ' class="new"' : '') + '><circle cx="' + d.x + '" cy="' + d.y + '" r="' + d.r + '" stroke="#fff" stroke-width="5.4"/><circle cx="' + d.x + '" cy="' + d.y + '" r="' + d.r + '" stroke="#d3322a" stroke-width="2.8"/><circle cx="' + bx + '" cy="' + by + '" r="9.4" style="fill:#d3322a" stroke="#fff" stroke-width="1.8"/><text x="' + bx + '" y="' + (by + 5.5) + '" fill="#fff">' + (n + 1) + '</text></g>';
+  });
+  marks.forEach(m => { m.innerHTML = s; });
+}
+function bar() {
+  const p = g.pics[g.i], f = g.found[g.i].length;
+  $('where').innerHTML = (g.phase === 'ready' ? '그림 ' : '') + '<b>' + (g.i + 1) + '</b>/3 ' + (g.phase === 'ready' ? '' : p.name);
+  $('pips').innerHTML = p.diffs.map((_, i) => '<i class="' + (i < f ? 'on' : '') + '">✓</i>').join(''); $('pips').setAttribute('aria-label', '찾은 곳 ' + f + ' / 5');
+  const b = $('pauseBtn'), on = g.phase === 'play' || g.phase === 'pause'; b.disabled = !on; b.innerHTML = g.phase === 'pause' ? ICON.play : ICON.pause; b.setAttribute('aria-label', g.phase === 'pause' ? '이어 하기' : '멈춤');
+  const h = $('hintBtn'); h.disabled = g.phase !== 'play' && g.phase !== 'over'; h.textContent = g.phase === 'over' ? '그림 넘기기' : g.hint ? '더 좁히기' : '힌트';
+}
+const say = html => { $('msg').innerHTML = html; };
+function cover(txt, btn) { $('cover').hidden = !txt; if (txt) { $('coverTxt').innerHTML = txt; $('startBtn').textContent = btn; } }
+
+// ---------- 판 ----------
+function build() {
+  cancelAnimationFrame(raf); STDG.hideOverlay();
+  const seed = STDG.round();
+  g = { pics: SD.round(STDG.rng(seed)), i: 0, found: [[], [], []], phase: 'ready', acc: 0, t0: 0, miss: 0, laps: [], lapFrom: 0, hint: null, hr: SD.mix(seed ^ 0x51d), help: 0, used: false, sec: -1, lock: 0 };
+  STDG.goal(RIVAL, { dir: 'low', unit: '초' }); STDG.progress(0);
+  const best = STDG.stats().best;
+  $('time').textContent = '0'; paint(); bar();
+  cover('<b>두 그림에서 다섯 곳이 다르다</b><span>찾으면 그 자리를 누른다.<br>그림은 모두 셋이다.' + (typeof best === 'number' ? '<br>내 최고 ' + best + '초' : '') + '</span>', '시작');
+  say('시작을 누르면 그림이 보이고 시계가 간다.');
+}
+function start() {
+  if (!g || g.used) build();
+  STDG.hideOverlay(); g.used = true; STDG.start();
+  g.phase = 'play'; g.t0 = now(); cover(''); paint(); bar();
+  say('두 그림을 견주어 다른 곳을 누른다. 빈 곳을 누르면 2초가 더해진다.');
+  tick();
+}
+function tick() {
+  cancelAnimationFrame(raf);
+  if (g.phase !== 'play') return;
+  if (document.querySelector('.overlay.show')) return pause(); // 다른 창이 덮으면 시계도 멈춘다
+  const s = Math.floor(spent()); if (s !== g.sec) { g.sec = s; $('time').textContent = s; STDG.live(s); }
+  raf = requestAnimationFrame(tick);
+}
+function pause() {
+  if (g.phase !== 'play') return;
+  g.acc += now() - g.t0; g.phase = 'pause'; cancelAnimationFrame(raf);
+  paint(); bar(); cover('<b>멈췄다</b><span>시계가 섰다. 그림은 가려 둔다.</span>', '이어 하기');
+}
+function resume() { if (g.phase !== 'pause') return; g.phase = 'play'; g.t0 = now(); cover(''); paint(); bar(); tick(); }
+const toggle = () => g.phase === 'play' ? pause() : resume();
+
+function press(side, x, y, rMin) { // 그림 안 자리 (장면 좌표)
+  const p = g.pics[g.i], f = g.found[g.i];
+  if (g.phase === 'over') { const r = SD.tap(p, f, x, y, rMin); if (r.old !== undefined) say(line(r.old)); return; }
+  if (g.phase !== 'play' || now() < g.lock) return;
+  const r = SD.tap(p, f, x, y, rMin), t = now(), k = pics[side].getBoundingClientRect(), at = { x: k.left + x / W * k.width, y: k.top + y / H * k.height };
+  if (r.old !== undefined) { say(line(r.old)); return; }
+  if (r.miss) {
+    g.lock = t + LOCK; g.miss++;
+    const m = document.createElement('div'); m.className = 'x'; m.style.left = x / W * 100 + '%'; m.style.top = y / H * 100 + '%';
+    m.innerHTML = '<svg viewBox="0 0 34 34" style="position:static" aria-hidden="true"><path d="M8 8L26 26M26 8L8 26" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M8 8L26 26M26 8L8 26" stroke="#d3322a" stroke-width="5" stroke-linecap="round"/></svg>';
+    pics[side].append(m); setTimeout(() => m.remove(), 700);
+    STDG.fx.bad(null); STDG.fx.float(at, '+2초', { bad: true });
+    say('이 자리는 두 그림이 같다. 2초가 더해졌다.'); return;
+  }
+  f.push(r.hit); if (g.hint && g.hint.k === r.hit) g.hint = null;
+  const n = g.found.reduce((a, b) => a + b.length, 0);
+  STDG.fx.combo(null, f.length, { float: false }); STDG.progress(n / 15);
+  paintMarks(r.hit); bar(); say(line(r.hit));
+  if (f.length === 5) { const s = spent(); g.laps.push(s - g.lapFrom); g.lapFrom = s; if (g.i === 2) finish(s); else { g.phase = 'turn'; g.acc += now() - g.t0; g.t0 = now(); setTimeout(next, 240, g); } }
+}
+const line = k => '<b>' + (g.found[g.i].indexOf(k) + 1) + '</b> ' + g.pics[g.i].diffs[k].say(SIDE());
+function next(me) {
+  if (me !== g || g.phase !== 'turn') return;
+  g.acc += now() - g.t0; g.t0 = now(); g.i++; g.hint = null; g.phase = 'play'; // 넘어가는 0.24초도 잰다: 누구에게나 같다
+  const lap = Math.round(g.laps[g.i - 1]);
+  if (document.hidden) { g.phase = 'play'; pause(); return; }
+  paint(); bar(); say('<b>' + ORD[g.i] + ' 그림</b> 앞 그림은 ' + lap + '초 걸렸다. ' + (g.i === 1 ? '이번에는 조금 작은 것도 다르다.' : '마지막이다. 작은 것까지 살핀다.')); tick();
+}
+function finish(s) {
+  g.acc += now() - g.t0; g.phase = 'over'; cancelAnimationFrame(raf);
+  const sc = Math.round(s * 10) / 10, old = STDG.stats().best; g.hint = null;
+  $('time').textContent = Math.floor(s); STDG.live(Math.floor(s));
+  STDG.best(sc, 'low'); bar();
+  STDG.finish({ win: true, score: sc, dir: 'low', unit: '초', help: g.help });
+  say('다 찾았다. 동그라미를 누르면 무엇이 달랐는지 보인다.');
+  const nb = typeof old !== 'number' || sc < old;
+  STDG.overlay(nb ? '새 최고 기록!' : '다 찾았다!', sc + '초\n' + g.pics.map((p, i) => (p.name + ' ' + Math.round(g.laps[i]) + '초').replace(/ /g, '\u00a0')).join(' · ') + (g.miss ? '\n헛누름 ' + g.miss + '번 (+' + g.miss * PEN + '초)' : '\n헛누름 없이 찾았다') + (nb ? '' : '\n내 최고 ' + old + '초'),
+    [{ label: '다시', primary: true, onClick: start }, { label: '닫기' }]);
+}
+const inBox = (d, b) => d.x >= b[0] && d.x <= b[2] && d.y >= b[1] && d.y <= b[3]; // 다른 곳의 가운데가 밝은 네모 안에 있나
+function hint() {
+  if (g.phase === 'over') { g.i = (g.i + 1) % 3; paint(); bar(); say('<b>' + g.pics[g.i].name + '</b> 동그라미를 누르면 무엇이 달랐는지 보인다.'); return; }
+  if (g.phase !== 'play') return;
+  const p = g.pics[g.i], h = g.hint;
+  if (h && h.step >= 3) { say('이 네모 안에서 <b>' + KIND[p.diffs[h.k].k] + '</b>' + STDG_JO(KIND[p.diffs[h.k].k]) + ' 견주어 본다.'); return; }
+  const left = p.diffs.map((_, i) => i).filter(i => !g.found[g.i].includes(i)), k = h ? h.k : left[0], step = h ? h.step + 1 : 1, q = SD.hintBox(p.diffs[k], step, g.hr), n = ['', '하나', '둘', '셋', '넷', '다섯'][left.filter(i => i === k || inBox(p.diffs[i], q.box)).length];
+  g.hint = { k, step, box: q.box }; g.help++; paintMarks(-1); bar();
+  say(step === 1 ? '<b>' + q.say + '</b>에 ' + n + ' 남았다. 밝은 쪽만 견주어 본다.' : step === 2 ? '자리를 좁혔다. 밝은 네모 안에 ' + n + ' 남았다.' : '더 좁혔다. 이 안에서 <b>' + KIND[p.diffs[k].k] + '</b>' + STDG_JO(KIND[p.diffs[k].k]) + ' 견주어 본다.');
+}
+const STDG_JO = w => { const c = w.charCodeAt(w.length - 1); return (c - 44032) % 28 ? '을' : '를'; };
+
+// ---------- 누르기 ----------
+pics.forEach((el, side) => el.addEventListener('pointerdown', e => {
+  if (e.button) return; const b = el.getBoundingClientRect(), k = W / b.width; if (g.phase === 'play' || g.phase === 'over') e.preventDefault();
+  press(side, (e.clientX - b.left) * k, H - (b.bottom - e.clientY) * k, 23 * k);
+}));
+$('startBtn').onclick = () => { if (g.phase === 'pause') resume(); else start(); };
+$('newBtn').onclick = start;
+$('pauseBtn').onclick = toggle; $('hintBtn').onclick = hint;
+// 키보드: 위 그림에서 칸을 고르면 아래 그림에도 같은 칸이 보인다
+const RW = 7, CL = 12, cell = (r, c) => { const w = pics[0].clientWidth / CL, h = pics[0].clientHeight / RW; return { x: c * w, y: r * h, w, h }; };
+const kb2 = $('kb2'), put2 = (r, c) => { const q = cell(r, c); Object.assign(kb2.style, { display: 'block', left: q.x + 'px', top: q.y + 'px', width: q.w + 'px', height: q.h + 'px' }); };
+pics[0].setAttribute('aria-label', '다른 그림 찾기 판');
+window.__kb = STDG.kbGrid(pics[0], { rows: () => RW, cols: () => CL, rect: cell, say: (r, c) => { put2(r, c); return (r + 1) + '째 줄 ' + (c + 1) + '째 칸'; },
+  act: (r, c) => { if (g.phase === 'ready') return start(); if (g.phase === 'pause') return resume(); put2(r, c); press(0, (c + .5) * W / CL, (r + .5) * H / RW, 25); }, keys: { h: hint, p: toggle } });
+pics[0].addEventListener('blur', () => { kb2.style.display = 'none'; });
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.overlay.show') || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName)) return;
+  if (e.code === 'KeyP' || (e.code === 'Escape' && g.phase === 'play')) { e.preventDefault(); toggle(); } else if (e.code === 'KeyH') { e.preventDefault(); hint(); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+mqDark.addEventListener('change', paint);
+// 목록 카드에 쓰는 장면: 둘을 찾은 가운데
+window.__demo = () => {
+  build(); g.used = true; g.pics = SD.round(SD.mix(12), 0); g.i = 0; g.phase = 'over'; cover('');
+  const p = g.pics[0], low = p.diffs.map((d, i) => i).filter(i => p.diffs[i].y > H - 128); g.found[0] = low.slice(0, 2); document.body.classList.add('sdcard'); paint(); bar();
+};
+build();
+</script>
+</body>
+</html>

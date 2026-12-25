@@ -158,7 +158,7 @@
     [null, ['new', 'old']], /* 지운 게임 자리 (쏠리는 블록 놓기). 번호를 지키려고 남긴다 */ [null], [null], [null], [null], /* 규칙을 새로 짠 다섯 게임의 옛 번호 (옛 방의 기록과 섞이지 않게 맨 뒤의 새 번호를 쓴다) */ [null],
     [null], /* 지운 게임 자리 (낱말 맞히기) */ ['liar-baseball', ['lie', 'plain']], ['mix-pour', range(200, i => 'new-' + i).concat(range(100, i => 'old-' + i))],
     [null], ['pattern-iq'], ['light-bend', ['5', '6'], '5'], ['mobile-balance', ['1', '2', '3', '4', 'm'], 'm'],
-    ['peg-jump', ['s', 'm', 'l'], 's'], ['hidden-ships', ['6', '7'], '6'], ['disc-move', ['3', '4', '5'], '4'], ['planet-merge'], ['tower-stack'], ['gap-flyer'], ['ball-bricks'], ['match3-rush'], ['budget-merge', ['5', '6', '7'], '6'],
+    ['peg-jump', ['s', 'm', 'l'], 's'], ['hidden-ships', ['6', '7'], '6'], ['disc-move', ['3', '4', '5'], '4'], ['planet-merge'], ['tower-stack'], ['gap-flyer'], ['ball-bricks'], ['match3-rush'], ['budget-merge', ['5', '6', '7'], '6'], ['spot-diff'],
   ];
   const SEEDS = 2097152; // 2^21 판
   const DAY0 = Date.UTC(2026, 0, 1);

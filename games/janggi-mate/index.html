@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>장기 외통 묘수 · STDGames</title>
+<meta name="claude:search" content="장기 외통 묘수: 생각하는 퍼즐. 규칙: 장군을 이어 불러 정해진 수 안에 궁이 달아날 곳을 없앤다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<!-- og -->
+<meta name="description" content="장군을 이어 불러 정해진 수 안에 궁이 달아날 곳을 없앤다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/janggi-mate/index.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STDGames">
+<meta property="og:title" content="장기 외통 묘수 · STDGames">
+<meta property="og:description" content="장군을 이어 불러 정해진 수 안에 궁이 달아날 곳을 없앤다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/janggi-mate/index.html">
+<meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/janggi-mate/og.jpg">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="540">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"장기 외통 묘수","description":"장군을 이어 불러 정해진 수 안에 궁이 달아날 곳을 없앤다.","url":"https://airjaejin.github.io/stdgames-web/games/janggi-mate/index.html","image":"https://airjaejin.github.io/stdgames-web/games/janggi-mate/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<!-- /og -->
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .topbar a, .topbar .icon-btn { height: 44px; }
+  :root { --bw: #ecd9ae; --bl: #7a5a33; --bp: #e2c78d; --last: #e8b93c; --risk: #b3301c; --go: #1a7a43; --pw: #fff8e6; --pe: #6b4a26; --pj: #234b8f; --ew: #7d2a1d; --ee: #3d120b; --ej: #ffeccf; }
+  @media (prefers-color-scheme: dark) { :root { --bw: #4a3b28; --bl: #b39465; --bp: #5a472e; --last: #b98a22; --risk: #ff8f78; --go: #6fdc9c; --pw: #f3e8cf; --pe: #2b1f12; --ew: #8f3626; --ee: #1f0905; } }
+  .tip, .overlay p { text-wrap: balance; } .rule { word-break: keep-all; text-wrap: balance; }
+  .tip, .who-table span { word-break: keep-all; overflow-wrap: anywhere; }
+  .toast { width: max-content; max-width: calc(100vw - 32px); text-align: center; }
+  .opts { display: flex; justify-content: center; margin: 0 0 8px; }
+  .opts .seg { flex-wrap: wrap; justify-content: center; } .opts .seg button { padding: 6px 11px; font-size: 14px; white-space: nowrap; }
+  .line { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin: 0 0 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .line .l { text-align: left; } .line .r { text-align: right; color: var(--muted); font-size: 13px; }
+  .line .l b { font-size: 17px; }
+  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; }
+  .stepper button { border: 0; background: transparent; width: 44px; height: 44px; font-size: 20px; line-height: 1; cursor: pointer; }
+  .stepper button:disabled { opacity: .3; cursor: default; }
+  .stepper b { min-width: 68px; text-align: center; font-size: 15px; }
+
+  .play { --bs: min(100%, 560px, max(280px, calc((100vh - 340px) * 1.2857))); width: var(--bs); margin: 0 auto; }
+  @supports (height: 100dvh) { .play { --bs: min(100%, 560px, max(280px, calc((100dvh - 340px) * 1.2857))); } }
+  .pc { overflow: visible; } .pc .o { fill: var(--pw); stroke: var(--pe); stroke-width: 1.6; stroke-linejoin: round; } .pc .in { fill: none; stroke: none; }
+  .pc text { font: 800 18px/1 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; fill: var(--pj); text-anchor: middle; } .pc .t { fill: var(--pj); } .pc .h { fill: none; stroke: var(--pj); stroke-width: 1; }
+  .pc.en .o { fill: var(--ew); stroke: var(--ee); } .pc.en .in { stroke: var(--ej); stroke-width: 1; opacity: .75; } .pc.en text { fill: var(--ej); } .pc.en.kg text { font-size: 20px; }
+  .bd { position: relative; width: 100%; aspect-ratio: 9 / 7; border-radius: 10px; background: var(--bw); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: var(--shadow); }
+  .grid, .marks { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(7, 1fr); }
+  .marks { pointer-events: none; z-index: 3; }
+  .sq { position: relative; } .lines { position: absolute; inset: 0; width: 100%; height: 100%; } .lines path { fill: none; stroke: var(--bl); stroke-width: 1.5; vector-effect: non-scaling-stroke; } .lines .pl { fill: var(--bp); stroke: none; } .lines .fd { stroke-dasharray: 2 4; opacity: .7; }
+  .sq.last::before { content: ''; position: absolute; inset: 8%; border-radius: 50%; background: var(--last); opacity: .42; }
+  .sq.sel::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--accent); opacity: .5; }
+  .sq.ht::after { content: ''; position: absolute; inset: 1px; border: 3px solid var(--go); border-radius: 6px; }
+  .layer { position: absolute; inset: 0; z-index: 2; }
+  .pz { position: absolute; left: 0; top: 0; width: calc(100% / 9); height: calc(100% / 7); display: flex; align-items: center; justify-content: center; transition: transform .17s ease-out, opacity .15s; will-change: transform; cursor: pointer; }
+  .pz svg { width: 90%; height: 90%; display: block; } .pz.s svg { width: 80%; height: 80%; } .pz.k svg { width: 100%; height: 100%; }
+  .pz.gone { opacity: 0; } .pz.still { transition: none; } .pz.drag { transition: none; z-index: 9; } .pz.drag svg { transform: scale(1.15); }
+  .pz.chk::after { content: ''; position: absolute; inset: -2%; border-radius: 50%; border: 3px solid var(--risk); animation: chk 1s ease-in-out infinite alternate; } @keyframes chk { to { opacity: .35; } }
+  .mk { position: relative; }
+  .mk.way::after { content: ''; position: absolute; inset: 36%; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bw); }
+  .mk.cap::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3.5px solid var(--accent); }
+  .mk.eway::after { content: ''; position: absolute; inset: 37%; background: var(--risk); transform: rotate(45deg); box-shadow: 0 0 0 2px var(--bw); }
+  .mk.ecap::after { content: ''; position: absolute; inset: 2%; border: 3px dashed var(--risk); border-radius: 50%; }
+  .mk.shut::after { content: '✕'; position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px; border-radius: 50%; background: var(--risk); color: var(--bg); font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; }
+  .arrow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+  .arrow line { stroke: var(--go); stroke-linecap: round; opacity: .85; stroke-width: .13; } .arrow path { fill: var(--go); opacity: .95; }
+
+  .tip { margin: 8px auto 0; min-height: 63px; font-size: 14px; line-height: 1.5; text-align: center; max-width: 440px; }
+  .tip .sub { color: var(--muted); font-size: 13px; } .tip .hot { color: var(--risk); font-weight: 700; } .tip .good { color: var(--go); font-weight: 700; }
+  .controls { margin: 4px 0 10px; }
+  .btn.call { border-color: var(--risk); color: var(--risk); box-shadow: 0 0 0 2px var(--risk); }
+  .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 6px; max-width: 480px; margin: 12px auto 0; }
+  .levels button { position: relative; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 14px; font-weight: 600; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .levels button.done::after { content: '✓'; position: absolute; right: 4px; top: 0; font-size: 12px; color: var(--go); font-weight: 800; }
+  .levels button.now { border: 2px solid var(--accent); color: var(--accent-text); }
+  .lvnote { text-align: center; font-size: 13px; color: var(--muted); margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+  .who-table { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; margin: 10px 0 4px; }
+  .who-table svg { width: 38px; height: 38px; } .who-table span { line-height: 1.4; }
+  @media (max-height: 720px) { .topbar { padding: 4px 12px; } .rule { margin-bottom: 6px; line-height: 1.4; } .opts { margin-bottom: 6px; } .line { margin-bottom: 6px; } .tip { margin-top: 5px; } }
+  @media (max-width: 340px) { .opts .seg button { padding: 6px 7px; } .stepper b { min-width: 54px; } .line { font-size: 13px; } .line .l { white-space: nowrap; } .line .l b { font-size: 15px; } }
+  @media (prefers-reduced-motion: reduce) { .pz { transition: none; } .pz.chk::after { animation: none; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <h1>장기 외통 묘수</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">장군을 이어 불러 정해진 수 안에 궁이 달아날 곳을 없앤다.</p>
+  <div class="opts"><div class="seg" id="seg"><button data-v="1">한 수</button><button data-v="2">세 수</button><button data-v="3">다섯 수</button><button data-v="4">일곱 수</button><button data-v="d">오늘</button></div></div>
+  <div class="line">
+    <span class="l">남은 장군 <b id="left">1</b></span>
+    <div class="stepper" id="stepper"><button id="prev" aria-label="앞 문제">‹</button><b id="now">1 / 24</b><button id="next" aria-label="다음 문제">›</button></div>
+    <span class="r"></span>
+  </div>
+  <div class="play" id="play">
+    <div class="bd" id="bd" aria-label="장기판">
+      <svg class="lines" id="lines" viewBox="0 0 9 7" preserveAspectRatio="none" aria-hidden="true"></svg><div class="grid" id="grid"></div>
+      <div class="layer" id="layer"></div>
+      <div class="marks" id="marks"></div>
+      <svg class="arrow" id="arrow" viewBox="0 0 9 7" style="display:none"></svg>
+    </div>
+  </div>
+  <p class="tip" id="tip" aria-live="polite"></p>
+  <div class="controls">
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="resetBtn">처음부터</button>
+    <button class="btn" id="hintBtn">힌트</button>
+  </div>
+  <div class="levels" id="levels"></div>
+  <p class="lvnote" id="lvnote"></p>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>밝은 말이 내 말, 붉은 말이 상대 말이다. 내 말을 누르고 갈 곳을 누른다.</li>
+      <li><b>장군</b>은 다음에 궁을 잡겠다고 노리는 수다. 여기서는 둘 때마다 장군을 불러야 한다.</li>
+      <li>상대는 궁을 피하거나, 막거나, 장군을 부른 말을 잡는다. 셋 다 할 수 없으면 <b>외통</b>이고 내가 이긴다.</li>
+      <li>'세 수'는 내가 두고, 상대가 벗어나고, 내가 두어 끝나는 문제다. 상대는 가장 오래 버티는 수로 벗어난다.</li>
+      <li>문제마다 첫 수는 하나뿐이다. 말을 내주어야 풀리는 문제도 있다.</li>
+      <li>힌트를 한 번 누르면 어느 말인지, 또 누르면 어디로 가는지와 까닭을 알려 준다.</li>
+      <li>장기를 몰라도 된다. 말을 누르면 갈 곳이 점으로 보이고, 상대 말을 누르면 그 말이 가는 곳이 보인다. 판은 상대 쪽 일곱 줄만 쓴다.</li>
+    </ul>
+    <div class="who-table" id="whoTable"></div>
+  </details>
+</div>
+<script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 장기 외통 묘수의 규칙. 판은 가로 9, 세로 7 (상대 궁이 있는 위쪽 일곱 줄). 칸 번호 = 줄 × 9 + 칸.
+   말: 양수는 나(초), 음수는 상대(한). 1 궁, 2 사, 3 차, 4 포, 5 마, 6 상, 7 졸(병). 내 졸은 위로, 상대 병은 아래로 간다.
+   내 수는 모두 장군이어야 한다. 상대는 장군을 벗어나는 수만 둔다. 벗어날 수가 없으면 외통이다 */
+const JM = (() => {
+  const W = 9, H = 7, N = 63, K = 1, A = 2, R = 3, C = 4, M = 5, S = 6, P = 7;
+  const row = s => (s / W) | 0, col = s => s % W, at = (r, c) => r * W + c, inside = (r, c) => r >= 0 && c >= 0 && r < H && c < W;
+  const pal = (r, c) => r >= 0 && r <= 2 && c >= 3 && c <= 5, PALACE = [3, 4, 5, 12, 13, 14, 21, 22, 23], MID = 13;
+  const D4 = [[-1, 0], [0, 1], [1, 0], [0, -1]], X4 = [[-1, -1], [-1, 1], [1, 1], [1, -1]];
+  // 칸마다 미리 셈한 길. 마: [먹, 닿는 칸], 상: [먹1, 먹2, 닿는 칸], 곧은 길: 네 쪽의 칸 차례
+  const RAY = [], HM = [], EM = [], STEP = [], XRAY = [];
+  for (let s = 0; s < N; s++) {
+    const r = row(s), c = col(s); RAY[s] = []; HM[s] = []; EM[s] = []; STEP[s] = []; XRAY[s] = [];
+    for (const [a, b] of D4) {
+      const l = []; for (let i = 1; inside(r + a * i, c + b * i); i++) l.push(at(r + a * i, c + b * i)); if (l.length) RAY[s].push(l);
+      if (!inside(r + a, c + b)) continue; const leg = at(r + a, c + b);
+      for (const q of [-1, 1]) { // 곧게 한 칸, 이어서 비스듬히
+        const x = a ? a : q, y = a ? q : b, r1 = r + a + x, c1 = c + b + y; if (!inside(r1, c1)) continue;
+        HM[s].push([leg, at(r1, c1)]); if (inside(r1 + x, c1 + y)) EM[s].push([leg, at(r1, c1), at(r1 + x, c1 + y)]);
+      }
+      if (pal(r, c) && pal(r + a, c + b)) STEP[s].push(leg);
+    }
+    if (pal(r, c)) for (const [a, b] of X4) { // 궁 안의 비스듬한 길은 가운데와 네 귀를 잇는다
+      if (s === MID) { STEP[s].push(at(r + a, c + b)); XRAY[s].push([at(r + a, c + b)]); }
+      else if (r + a === 1 && c + b === 4) { STEP[s].push(MID); XRAY[s].push([MID, at(r + 2 * a, c + 2 * b)]); }
+    }
+  }
+  const PST = [[], []]; // 졸의 길: [상대 병, 내 졸]
+  for (let s = 0; s < N; s++) { const r = row(s), c = col(s); for (const w of [0, 1]) { const f = w ? -1 : 1, l = []; if (inside(r + f, c)) l.push(at(r + f, c)); if (c > 0) l.push(s - 1); if (c < W - 1) l.push(s + 1);
+    if (w && pal(r, c)) { if (s === MID) l.push(3, 5); else if (s === 21 || s === 23) l.push(MID); } PST[w][s] = l; } }
+
+  /* 말 하나가 갈 수 있는 칸 (잡는 칸도). 제 편이 있는 칸은 빠진다 */
+  function reach(b, s) {
+    const v = b[s], w = v > 0, t = w ? v : -v, out = [], own = x => b[x] && (b[x] > 0) === w;
+    if (t === K || t === A) { for (const x of STEP[s]) if (!own(x)) out.push(x); }
+    else if (t === P) { for (const x of PST[w ? 1 : 0][s]) if (!own(x)) out.push(x); }
+    else if (t === M) { for (const [a, x] of HM[s]) if (!b[a] && !own(x)) out.push(x); }
+    else if (t === S) { for (const [a, m, x] of EM[s]) if (!b[a] && !b[m] && !own(x)) out.push(x); }
+    else if (t === R) { for (const set of [RAY[s], XRAY[s]]) for (const l of set) for (const x of l) { if (!b[x]) { out.push(x); continue; } if (!own(x)) out.push(x); break; } }
+    else { for (const l of RAY[s]) { let i = 0; while (i < l.length && !b[l[i]]) i++; if (i >= l.length || b[l[i]] === C || b[l[i]] === -C) continue; // 포는 포를 넘지도 잡지도 못한다
+        for (i++; i < l.length; i++) { const x = l[i]; if (!b[x]) { out.push(x); continue; } if (!own(x) && b[x] !== C && b[x] !== -C) out.push(x); break; } }
+      for (const l of XRAY[s]) if (l.length === 2 && b[MID] && b[MID] !== C && b[MID] !== -C) { const x = l[1]; if (!own(x) && b[x] !== C && b[x] !== -C) out.push(x); } }
+    return out;
+  }
+  /* 궁(칸 k)에 장군을 부르고 있는 내 말들 */
+  function checkers(b, k) { const l = []; for (let s = 0; s < N; s++) if (b[s] > 0 && hits(b, s, k)) l.push(s); return l; }
+  function hits(b, s, k) {
+    const v = b[s], t = v > 0 ? v : -v;
+    if (t === M) { for (const [a, x] of HM[s]) if (x === k && !b[a]) return true; return false; }
+    if (t === S) { for (const [a, m, x] of EM[s]) if (x === k && !b[a] && !b[m]) return true; return false; }
+    if (t === P) return PST[v > 0 ? 1 : 0][s].includes(k);
+    if (t === K || t === A) return STEP[s].includes(k);
+    const same = col(s) === col(k) ? W : row(s) === row(k) ? 1 : 0;
+    if (same) { let n = 0, d = s < k ? same : -same; for (let x = s + d; x !== k; x += d) if (b[x]) { if (t === R) return false; if (b[x] === C || b[x] === -C || ++n > 1) return false; } if (t === R || n === 1) return true; }
+    if (!pal(row(s), col(s))) return false;
+    for (const l of XRAY[s]) { if (l[0] === k) { if (t === R) return true; } else if (l[1] === k) { if (t === R ? !b[MID] : b[MID] && b[MID] !== C && b[MID] !== -C) return true; } }
+    return false;
+  }
+  const inCheck = (b, k) => { for (let s = 0; s < N; s++) if (b[s] > 0 && hits(b, s, k)) return true; return false; };
+  const king = b => b.indexOf(-K);
+  function play(b, m) { const q = b.slice(); q[m[1]] = q[m[0]]; q[m[0]] = 0; return q; }
+  /* 장군이 되는 내 수 */
+  function checks(b) { const k = king(b), out = []; for (let s = 0; s < N; s++) if (b[s] > 0) { const v = b[s]; for (const x of reach(b, s)) { if (x === k) continue; const o = b[x]; b[x] = v; b[s] = 0; if (inCheck(b, k)) out.push([s, x]); b[s] = v; b[x] = o; } } return out; }
+  /* 상대가 장군을 벗어나는 수 */
+  function escapes(b) { const out = []; let k = king(b); for (let s = 0; s < N; s++) if (b[s] < 0) { const v = b[s]; for (const x of reach(b, s)) { const o = b[x]; b[x] = v; b[s] = 0; if (!inCheck(b, v === -K ? x : k)) out.push([s, x]); b[s] = v; b[x] = o; } } return out; }
+  /* 이어 장군으로 외통까지 가장 짧은 내 수 (n 안에 없으면 0). memo: 판 → [이만큼까지 없다고 본 수, 찾은 수] */
+  function mate(b, n, memo) {
+    memo = memo || new Map(); if (n < 1) return 0; const key = String.fromCharCode.apply(null, b.map(v => v + 40)), e = memo.get(key); if (e) { if (e[1]) return e[1] <= n ? e[1] : 0; if (e[0] >= n) return 0; }
+    const ms = checks(b).map(m => { const q = play(b, m); return [q, escapes(q)]; }).sort((x, y) => x[1].length - y[1].length); let best = 0;
+    if (ms.length && !ms[0][1].length) best = 1;
+    for (let d = e ? e[0] + 1 : 2; !best && d <= n; d++) for (const [q, es] of ms) { let ok = true; for (const x of es) if (!mate(play(q, x), d - 1, memo)) { ok = false; break; } if (ok) { best = d; break; } }
+    memo.set(key, [best ? 0 : n, best]); return best;
+  }
+  /* 내 수 m 뒤에 상대가 어떻게 해도 n 수 안에 외통인가. 0 이면 아니다, 아니면 m 을 포함한 수 */
+  function after(b, m, n, memo) { const q = play(b, m), es = escapes(q); let w = 1; for (const x of es) { if (n < 2) return 0; const d = mate(play(q, x), n - 1, memo); if (!d) return 0; if (d + 1 > w) w = d + 1; } return w; }
+  const wins = (b, n, memo) => checks(b).filter(m => after(b, m, n, memo));
+  /* 상대의 가장 좋은 수: 외통이 안 되는 수가 있으면 그것, 아니면 가장 오래 버티는 수. 같으면 다음 내 수가 하나뿐인 것, 잡는 것, 앞 칸 차례 */
+  function reply(q, n, memo) {
+    let best = null; for (const x of escapes(q)) { const z = play(q, x), d = n > 0 ? mate(z, n, memo) : 0, v = (d ? d * 100 : 100000) + (d ? (wins(z, d, memo).length === 1 ? 50 : 0) : -checks(z).length) + (q[x[1]] ? 10 : 0) - (q[x[0]] === -K ? 0 : 1);
+      if (!best || v > best.v) best = { m: x, v, d }; } return best;
+  }
+  const L = '.KARCMSP', encode = b => { let o = '', z = 0; for (const v of b) { if (!v) { z++; continue; } if (z) { o += z; z = 0; } o += v > 0 ? L[v] : L[-v].toLowerCase(); } return o; };
+  const parse = t => { const b = []; for (const x of t.match(/\d+|[A-Za-z]/g)) { if (/\d/.test(x)) for (let i = 0; i < +x; i++) b.push(0); else { const u = x.toUpperCase(), i = L.indexOf(u); b.push(x === u ? i : -i); } } while (b.length < N) b.push(0); return b; };
+  /* ---------- 말로 옮기기 ---------- */
+  const NM = ['', '궁', '사', '차', '포', '마', '상', '졸'], BAT = { 궁: 1, 상: 1, 졸: 1, 병: 1 }, nm = v => (v === -P ? '병' : NM[v < 0 ? -v : v]), jo = (a, b) => v => { const n = nm(v); return n + (BAT[n] ? a : b); };
+  const eun = jo('은', '는'), eul = jo('을', '를'), i = jo('이', '가'), ro = v => nm(v) + (BAT[nm(v)] && v !== P ? '으로' : '로');
+  const HOW = ['', '궁 안에서 줄을 따라 한 칸 간다.', '궁 안에서 줄을 따라 한 칸 간다.', '곧게 얼마든지 간다. 궁 안에서는 비스듬한 줄도 탄다.', '곧게 가되 말 하나를 꼭 뛰어넘는다. 포는 넘지도 잡지도 못한다.', '곧게 한 칸, 이어서 비스듬히 한 칸 간다. 첫 칸이 막히면 못 간다.', '곧게 한 칸, 이어서 비스듬히 두 칸 간다. 가는 길이 막히면 못 간다.', '앞이나 옆으로 한 칸 간다. 궁 안에서는 비스듬한 줄로도 나아간다.'];
+  const CNT = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟'], uniqNm = l => [...new Set(l.map(nm))], join = l => (l.length > 1 ? l.slice(0, -1).map((n, k) => (k < l.length - 2 ? n + ', ' : n + (BAT[n] ? '과 ' : '와 '))).join('') : '') + l[l.length - 1] + (BAT[l[l.length - 1]] ? '이' : '가');
+  /* 외통인 판에서 궁이 못 가는 칸 (제 편이 선 칸은 뺀다)과 그 칸을 지키는 내 말들 */
+  const shut = b => STEP[king(b)].filter(x => !(b[x] < 0));
+  function guards(b, x) { const k = king(b), q = b.slice(); q[k] = 0; q[x] = -K; return checkers(q, x).map(s => q[s]); }
+  function mateWhy(b) {
+    const k = king(b), open = shut(b), own = STEP[k].length - open.length, ch = checkers(b, k).map(s => b[s]), g = uniqNm(open.flatMap(x => guards(b, x)));
+    const a = `${join(uniqNm(ch))} ${ch.length > 1 ? '함께 ' : ''}장군을 부른다. `, z = ch.length > 1 ? '한꺼번에 막을 수도 없다.' : '막거나 잡을 말이 없다.';
+    return a + (open.length ? `궁이 갈 ${CNT[open.length]} 곳은 ${join(g)} 지키고` + (own ? `, 나머지는 제 편이 막았다. ` : ', ') : '궁이 갈 곳은 모두 제 편이 막았고, ') + z;
+  }
+  /* 상대가 장군을 어떻게 벗어났는가. b: 내가 장군을 부른 판, m: 상대의 수 */
+  function describe(b, m) {
+    const v = b[m[0]], c = b[m[1]], k = king(b), ch = checkers(b, k); if (v === -K) return c ? `궁이 ${eul(c)} 잡으며 피했다` : '궁이 피했다';
+    if (ch.includes(m[1])) return `${i(v)} 장군을 부른 ${eul(c)} 잡았다`;
+    const f = ch.find(s => !hits(play(b, m), s, k)), t = f === undefined ? 0 : b[f], tail = c ? `${eul(c)} 잡으며 ` : '';
+    if (t === C) { const q = b.slice(); q[m[0]] = 0; return hits(q, f, k) ? `${i(v)} ${tail}끼어들어 포가 넘지 못한다` : `${i(v)} ${tail}비켜서 포가 넘을 말이 없다`; }
+    if (t === M || t === S) return `${i(v)} ${tail}${nm(t)}의 길목을 막았다`;
+    return `${i(v)} ${tail}사이를 막았다`;
+  }
+  /* 힌트: 내 수 m 의 까닭 */
+  function hintWhy(b, m, n, memo) {
+    const q = play(b, m), es = escapes(q), cs = checks(b).length, only = wins(b, n, memo).length === 1 && cs > 1, sub = t => `<br><span class="sub">${t}</span>`; if (!es.length) return `${ro(b[m[0]])} 끝난다. ${mateWhy(q)}`;
+    const give = es.some(x => x[1] === m[1]), a = es.length === 1 ? `상대가 벗어날 수는 하나뿐이다. ${describe(q, es[0]).replace('피했다', '피한다').replace('잡았다', '잡는다').replace('막았다', '막는다')}.` : `상대가 벗어날 수는 ${CNT[es.length] || es.length} 가지인데 모두 이어서 외통이 된다.`;
+    return (give && es.length > 1 ? `${eul(b[m[0]])} 내주는 수다. ` : '') + a + (only ? sub(`장군이 되는 ${CNT[cs] || cs} 수 가운데 끝까지 가는 것은 이것뿐이다.`) : '');
+  }
+  return { STEP: b => STEP[king(b)], nm, eun, eul, ro, HOW, shut, guards, mateWhy, describe, hintWhy, W, H, N, K, A, R, C, M, S, P, PALACE, MID, row, col, at, pal, reach, checkers, hits, inCheck, king, play, checks, escapes, mate, after, wins, reply, encode, parse };
+})();
+if (typeof module !== 'undefined') module.exports = JM;
+</script>
+<script>
+'use strict';
+(() => {
+  STDG.init('janggi-mate'); const J = JM, $ = id => document.getElementById(id);
+  /* 문제: 묶음(내 수 1~4번, d 오늘) → 판 글자. 모두 풀이 프로그램으로 확인했다: 첫 수가 하나뿐이고, 더 짧은 외통이 없고, 말을 하나라도 빼면 답이 달라진다 */
+  const LV = {
+    1: '3a8k6R3s1c2M 13a7aks8P 5r6ca7ka16M 14k17M13Cm 13a6P1ka2S 2Ca8rk8a27R 3a8ka6P3R 13m8ka6Rc8M 3mk7P16R26C 3akc16P27S 4a8km8a6R1M 1P1ka9R 10R10ka6M9c 12ka18S15S8R 11R9ka14r8S12R 11R9ka13SP1r 7R2C2k4M2s1a 21Pak1M5S 3ckaR16R 6R5ak2M4a10P 3R10k11M5s 10M1ka34S 22ak6MR 4k7P1a6R'.split(' '),
+    2: '5aR2Cm2sP7ak 3k1P6aa15p26RS 12a8k7M9r7R10C 3a9s7k1P19r11mR 12k1P2R3maaM8S 12ka6R1a6P17p9C 5a7mP8k17M11R 13a1P5ak1P1M14Rr 12m8k9S7PR4p 3R8aS7k1a4r8R1P 14aM7k7P1P7C1r 3kr8m8aR15P9M3C 4kS6R1r18p26C 3aC4R11c1k7PM 3ak3M20s12S7R5R 18R2Mk14m7R 4k1MsC5P6a 4R6ma8k2C4S4R6s 14k8S11p2M5R4R 4ak13cP1mP21C1M 5R6k7S13S5r 2r3s5caR6ka26M1P8C 3c4S4k1P2R12p18M 10r8C2k6PM1R14ms6R 4a6R5S3kc7m16R 4a5P1k9mR19R 4k8C7aM5R4m 3S19k25R1p7C 12MkCs3R33R 14R4mCk6R10r 3RS9k8r2M12s 7m4k8a1R26M11R 4kc4R3a17m7S17R 4ak9R1s5C26R 4a8k17PR18S 4k6C2R10S2M14r'.split(' '),
+    3: '3k1P6a9a1R5m6M 3ka6P2c16M1S6Rs 3ra5S1ak8s3M13M18S 5a5P2a7k8r6R8M9C 2R11P7ak7s5R1S9C 3ak2m5c9P4M8R13S C3k6s2r7a2R1S4R14s9M 3ka8m7PR11r8R 3a10kCS7R17r17R 3kCa8a2R6Mm14R 11P1ka7Sa7R23R 5as7km4c1P3M4R2c17P8C R2a8k9c8P11M5m 5CM6sk7a8p16R11m 3ka2R2RS9m8M 2R1Sk15aas1R2C2s7m 1R1m18ka5pP19M 2P1k5M1aa9R15R 3a8P7SkcR5P 5k16aP1s7s12R2C1S 12k1a8P6m1p5M4r1R12S 2R2a7k7c16s2R8M 4a2R5SM6ak23R 12aa7k6cM4R1m1s9p9SC 4k2m6a8R4M3s21S 1r2a9k4R1P20M6pC 4k16Rsa18r8PC8R 3a1c4R3a8k7c19S7MR RP5R5k8ars4s9M 3k5M11aR13R2m 6R7k6m9PP26S 3m1k6R6s9m17C 3P14M3k9R1m2R2C1s11s 5R6k8C1r18r5P 3R8a9k1P5P11m 7P4a1k8a26S1R6C 2r2a8k5R28M4S 2M9ka7C17S3m14S 4c7a9kM2R3R2m 3ka8aPM2R20C9r'.split(' '),
+    4: '2R9ka6Ma2s5PS8R6p 6c2R2aak9Ps12S9R 4a4R2a1kM10R4P 7R5ak8r2M15c10R 6C5a2r1R3M1k7P25R 12a1k7Pa4p15R1C 2P1k1S3M2aR 2P1ka1R4Ra30S 3a1k4R12P6m14C3p4S c3k1P5Pa3R4a15R 2rk10aP3R1M2c6P3C 1RS1k15P2a6m3M 3k7m1Sa5P8R1M10R 1s2ka15r1R16S19R R11a1k9P3M9s3M 6r3r1k2P6s10R5S17R 8R4ka15Pm23R 1c1Sa1m1R4k18R4S1P2r 4ka7a18M5p12PC5R 2m1ak8a4R21s16RC'.split(' '),
+    d: '10SC1k4c2a7M2R 12a3R4ak4M17C 12a8k1a1M5P10R 12aa2R4P1k4P17C 12aka5R9P4R13M6r 12k1a10M11R14C 12k3C2R1a12s9S17R 12ka1R8s5P3s10CM 12ks7a12pC12M 13ak6aC3M4M16R 13r7k7c2P6M2s14R4R 14a8k7P1p19R2p5R 15SR4ak1P25M 1P1Ck8aa9Rr8R 1R1a10k2M3a10P6R 1R2Sk6a12r18S4M6R 1c3k7a1P14R4R3S 20P1kaR14C7rR 21ak1P6s7R10Mr 2P1a6M1k18R4s17C 2R9ak18P3M 2R9k11s5P2M28S 2m1S13C3k5R2cM 2r11s6k2P6P13R15CR 2rM5c2k2C25R1S 3M1a15kS14m7R5M 3M5C10ck1a1R5S17p8R 3Mac3RC6M2P2k10m 3Mk9a5Ma14Rs3c3C1m3R 3P8c2P6k15r5M14R 3a10kr8R12M9p6R 3a13M5k10sR20R 3a1k4m1P6R18M 3a3R14k1P16C1M 3a3R2r2k1P6S19M18R 3aM8C2P2S1ak14R 3aa8k12S3P1R 3aka1R24c23R1SS 3akm5Ra18C7M18S 3c1P13RMk13S 3c1R6ka17S4M11s3R 3k7MCsa3S15r20R 3k9a11R5C6c2Rr15S 3ka7m4R5a1C4P6m 3km3R22M9mR 3km7a2P9R3Pr26S 3r1a4M3k6Ra17P9C 4M17k7rm7P1c8MC 4M5m1ka18R13M1C 4R7C1c4P1ka18S 4R7k6r10P26R 4a7k1M4rP3M5m12pC 4a7k1a9R6P26S 4a7kr5mR3S6R6m 4a8k20m4MPR1r5R 4ac6P1k3R3R11p15S 4ak8a14s11R7M9C 4k1P15s2m4R24R 4k2S3s5R31C 4k3MCS2m7a1P5R 4k6r11R7cM6M8R 4k9a4mr2P6Rm10R 4ka8M9R3s30R 4ka8P9s5Mm1pR10R 4kr14s4R4PM5Cs11R 4ks6C1Sm13RR11C 4m7mM7a1k9S15R 4r2S4a9ak7P19R7C 4r7mka2S6R31R 4sk9P6a8M5pR 5P6kMr3CR1a 5R4c1k9r6p6S11C1M 5a8R7k4r4c3M17R 5a8k1P2C2m9M9R 5c4M1a1k7P31R 5c7a8km4R3PM 5k11M5P1r36R 5k25S1Rr6S17R 5k6a9P5r11R2m18R 5r2R4k11c4P15R12s 6R3m1k13S6p2M3P 6R5ak45S1M 7R3RS1a7ka17m C2aR9k8cP9m4p8R C3a6RP10k9r8c4p6S3S C8M6R2s3k M8M2m1R7k5r21R MR5m5k12R3m R3M8k1M26m11S S3k1P14a4R'.split(' '),
+  };
+  const LS = 'stdg:janggi-mate:', lsGet = (k, d) => { try { const v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, lsSet = (k, v) => { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } };
+  const KS = ['1', '2', '3', '4'], DN = { 1: '한 수', 2: '세 수', 3: '다섯 수', 4: '일곱 수', d: '오늘' }, NUM = ['', '한', '두', '세', '네'], HOW = JM.HOW;
+  let opt = lsGet('opt', null); if (!opt || typeof opt !== 'object') opt = {}; if (!DN[opt.d]) opt.d = '1'; if (!opt.i || typeof opt.i !== 'object') opt.i = {};
+  for (const k of KS) { const i = opt.i[k] | 0; opt.i[k] = i >= 0 && i < LV[k].length ? i : 0; }
+  let done = lsGet('done', null); if (!done || typeof done !== 'object') done = {}; for (const k of [...KS, 'd']) if (!done[k] || typeof done[k] !== 'object') done[k] = {};
+  let b, start, n0 = 1, left = 1, hist = [], sel = -1, ways = [], esel = -1, last = null, hint = null, won = false, lost = '', note = '', memo, undos = 0, hints = 0, gen = 0, counted = false, wait = 0;
+  const SQ = [], MK = [], layer = $('layer'), bd = $('bd'); let pcs = {};
+
+  const dayNo = () => { const t = STDG.todaySeed().split('-'); return Math.round((Date.UTC(+t[0], +t[1] - 1, +t[2]) - Date.UTC(2026, 0, 1)) / 864e5); };
+  const current = () => { const l = LV[opt.d], n = l.length; return l[opt.d === 'd' ? ((dayNo() % n) + n) % n : opt.i[opt.d]]; };
+
+  /* 여덟모 나무 말. 가장자리 표시가 가는 길이다: 세모는 곧은 길, 점 붙은 세모는 뛰어넘는 길, 점은 꺾어 가는 길 (마는 찬 점, 상은 빈 점). 상대 말은 붉고 안쪽에 테가 하나 더 있다 */
+  function art(v) {
+    const t = Math.abs(v), en = v < 0, tri = (a, c) => `<path class="${c}" transform="rotate(${a} 20 20)" d="M20 3.4l2.7 3.6h-5.4z"/>`; let m = '';
+    if (!en) { if (t === J.R) for (let k = 0; k < 4; k++) m += tri(k * 90, 't'); if (t === J.P) m = tri(0, 't') + tri(90, 't') + tri(270, 't');
+      if (t === J.C) for (let k = 0; k < 4; k++) m += tri(k * 90, 'h') + `<circle class="t" cx="20" cy="9.4" r="1.2" transform="rotate(${k * 90} 20 20)"/>`;
+      if (t === J.M || t === J.S) for (let k = 0; k < 8; k++) m += `<circle class="${t === J.M ? 't' : 'h'}" cx="20" cy="5.4" r="1.3" transform="rotate(${(k >> 1) * 90 + (k & 1 ? 1 : -1) * (t === J.M ? 26 : 33)} 20 20)"/>`; }
+    const O = 'M12.6 1.8h14.8L38.2 12.6v14.8L27.4 38.2H12.6L1.8 27.4V12.6z';
+    return `<svg class="pc${en ? ' en' : ''}${t === J.K ? ' kg' : ''}" viewBox="0 0 40 40" aria-hidden="true"><path class="o" d="${O}"/><path class="in" d="${O}" transform="translate(20 20) scale(.83) translate(-20 -20)"/>${m}<text x="20" y="${t === J.K ? 27 : 26.4}">${J.nm(v)}</text></svg>`;
+  }
+  const place = (el, s) => { el.style.transform = `translate(${J.col(s) * 100}%,${J.row(s) * 100}%)`; };
+  function board() {
+    let p = ''; for (let i = 0; i < 7; i++) p += `M.5 ${i + .5}H8.5`; for (let i = 0; i < 9; i++) p += `M${i + .5} .5V6.5`;
+    let f = ''; for (let i = 0; i < 9; i++) f += `M${i + .5} 6.5V7`;
+    $('lines').innerHTML = `<path class="pl" d="M3.5 .5h2v2h-2z"/><path d="${p}M3.5 .5l2 2M5.5 .5l-2 2"/><path class="fd" d="${f}"/>`;
+    for (let i = 0; i < J.N; i++) { const a = document.createElement('div'), m = document.createElement('div'); a.className = 'sq'; m.className = 'mk'; $('grid').append(a); $('marks').append(m); SQ.push(a); MK.push(m); }
+  }
+  function piece(v, s) { const el = document.createElement('div'), t = Math.abs(v); el.className = 'pz' + (t === J.K ? ' k' : t === J.A || t === J.P ? ' s' : ''); el.innerHTML = art(v); place(el, s); layer.append(el); pcs[s] = el; }
+  function drawAll() { layer.textContent = ''; pcs = {}; b.forEach((v, s) => { if (v) piece(v, s); }); }
+  function slide(m, snap) {
+    const el = pcs[m[0]], dead = pcs[m[1]]; if (dead) { dead.classList.add('gone'); setTimeout(() => dead.remove(), 180); }
+    delete pcs[m[0]]; pcs[m[1]] = el; layer.append(el); if (snap) { el.classList.add('still'); setTimeout(() => el.classList.remove('still'), 30); } else void el.offsetWidth; place(el, m[1]); return el;
+  }
+  const allDone = () => KS.reduce((a, k) => a + Object.values(done[k]).filter(Boolean).length, 0), solvedIn = k => Object.values(done[k]).filter(Boolean).length;
+  function ui() {
+    const k = J.king(b), chk = J.inCheck(b, k); for (let i = 0; i < J.N; i++) { SQ[i].className = 'sq'; MK[i].className = 'mk'; }
+    for (const s in pcs) pcs[s].classList.toggle('chk', +s === k && chk);
+    if (last) { SQ[last[0]].classList.add('last'); SQ[last[1]].classList.add('last'); }
+    if (sel >= 0) { SQ[sel].classList.add('sel'); for (const s of ways) MK[s].classList.add(b[s] ? 'cap' : 'way'); }
+    if (esel >= 0) for (const s of J.reach(b, esel)) MK[s].classList.add(b[s] ? 'ecap' : 'eway');
+    if (won) for (const s of J.shut(b)) MK[s].classList.add('shut');
+    if (hint) SQ[hint.m[0]].classList.add('ht');
+    const ar = $('arrow'); ar.style.display = hint && hint.full ? '' : 'none';
+    if (hint && hint.full) { SQ[hint.m[1]].classList.add('ht'); const x1 = J.col(hint.m[0]) + .5, y1 = J.row(hint.m[0]) + .5, x2 = J.col(hint.m[1]) + .5, y2 = J.row(hint.m[1]) + .5, d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d, hx = x2 - ux * .15, hy = y2 - uy * .15, bx = hx - ux * .3, by = hy - uy * .3;
+      ar.innerHTML = `<line x1="${x1 + ux * .3}" y1="${y1 + uy * .3}" x2="${bx}" y2="${by}"/><path d="M${hx} ${hy}L${bx - uy * .2} ${by + ux * .2}L${bx + uy * .2} ${by - ux * .2}z"/>`; }
+    const d = opt.d; $('left').textContent = left; for (const x of $('seg').children) x.classList.toggle('on', x.dataset.v === d);
+    $('now').textContent = d === 'd' ? '오늘의 문제' : opt.i[d] + 1 + ' / ' + LV[d].length; $('prev').style.visibility = $('next').style.visibility = d === 'd' ? 'hidden' : '';
+    $('prev').disabled = d !== 'd' && opt.i[d] === 0; $('next').disabled = d !== 'd' && opt.i[d] === LV[d].length - 1;
+    $('undoBtn').disabled = !hist.length; $('resetBtn').disabled = !hist.length; $('hintBtn').disabled = won || !!lost; $('undoBtn').classList.toggle('call', !!lost);
+    let t; const sub = x => `<br><span class="sub">${x}</span>`;
+    if (won) t = `<span class="good">외통</span> ${J.mateWhy(b)}`;
+    else if (hint) t = `<span class="good">힌트</span> ${hint.text}`;
+    else if (lost) t = lost;
+    else if (sel >= 0) t = `<b>${J.eun(b[sel])}</b> ${HOW[Math.abs(b[sel])]}` + sub(ways.length ? '점이나 고리를 누르면 간다. 장군이 되는 곳이라야 한다.' : '지금은 갈 곳이 없다.');
+    else if (esel >= 0) t = `상대 <b>${J.eun(b[esel])}</b> ${esel === k ? '위나 옆으로, 비스듬한 줄이 있으면 그리로 한 칸 간다. 궁 밖으로는 못 나간다.' : HOW[Math.abs(b[esel])]}` + sub('붉은 표시가 그 말이 가는 곳이다.');
+    else if (hist.length) t = note + sub(`장군을 ${NUM[left]} 번 더 불러 끝낸다.`);
+    else t = `장군을 ${n0 === 1 ? '한 번 불러 바로' : NUM[n0] + ' 번 이어 불러'} 끝낸다.` + sub('내 말(밝은 말)을 누르면 갈 곳이 보인다.');
+    $('tip').innerHTML = t; levels(); STDG.progress((n0 - left) / n0);
+  }
+  let lvKey = '';
+  function levels() {
+    const d = opt.d, box = $('levels'), key = d + opt.i[d] + JSON.stringify(done[d]); if (key === lvKey) return; lvKey = key; box.textContent = '';
+    if (d === 'd') { $('lvnote').textContent = done.d[STDG.todaySeed()] ? '오늘의 문제를 풀었다. 내일 새 문제가 나온다.' : '날마다 다섯 수 문제가 하나씩 나온다.'; return; }
+    LV[d].forEach((x, i) => { const q = document.createElement('button'); q.textContent = i + 1; q.className = (done[d][i] ? 'done' : '') + (i === opt.i[d] ? ' now' : ''); q.setAttribute('aria-label', `${DN[d]} ${i + 1}번 문제${done[d][i] ? ' 풂' : ''}`); q.onclick = () => { opt.i[d] = i; load(); }; box.append(q); });
+    $('lvnote').textContent = `${DN[d]} ${solvedIn(d)} / ${LV[d].length} · 모두 ${allDone()} / ${KS.reduce((a, k) => a + LV[k].length, 0)}`;
+  }
+  /* 맞수: 기록은 푼 문제 수다. 거북 5문제, 토끼 40문제(한 수와 세 수의 3분의 2), 여우 120문제(모두) */
+  const rival = () => STDG.goal([5, 40, 120], { dir: 'high', unit: '문제' });
+  function load() { const d = opt.d; start = current(); n0 = d === 'd' ? 3 : +d; memo = new Map(); undos = hints = 0; counted = false; lsSet('opt', opt); rival(); reset(); STDG.hideOverlay(); STDG.start(); }
+  function reset() { gen++; clearTimeout(wait); wait = 0; b = J.parse(start); left = n0; hist = []; sel = esel = -1; ways = []; last = hint = null; won = false; lost = note = ''; drawAll(); ui(); const s = b.findIndex(v => v > 0); kb.set(J.row(s), J.col(s)); }
+  const clear = () => { sel = esel = -1; ways = []; hint = null; };
+  function choose(s) { clear(); if (b[s] > 0) { sel = s; ways = J.reach(b, s).filter(x => b[x] !== -J.K); STDG.fx.tap(); } else if (b[s] < 0) esel = s; ui(); }
+
+  let pend = null; // 상대의 답을 기다리는 중이면 그 일. 빨리 누르면 바로 마친다
+  function flush() { if (pend) { clearTimeout(wait); const f = pend; pend = null; f(); } }
+  function play(m, snap) {
+    const o = b.slice(); o[m[1]] = o[m[0]]; o[m[0]] = 0;
+    if (!J.inCheck(o, J.king(o))) { STDG.toast('장군이 아니다. 둘 때마다 장군을 불러야 한다.'); STDG.fx.bad(pcs[m[0]]); if (snap) place(pcs[m[0]], m[0]); return; }
+    hist.push({ b: b.slice(), left, last, note }); const took = b[m[1]]; b = o; left--; clear(); last = m; const el = slide(m, snap), es = J.escapes(b), king = pcs[J.king(b)];
+    if (!es.length) { won = true; STDG.fx.good(el); finish(); ui(); return; }
+    STDG.fx.pop(el); STDG.fx.float(king, '장군', { small: true, info: true }); note = took ? `${J.eul(took)} 잡으며 장군.` : '장군.'; ui();
+    const g = gen; pend = () => { if (g !== gen) return; answer(); }; wait = setTimeout(flush, 330);
+  }
+  function answer() {
+    const r = J.reply(b, left, memo), say = J.describe(b, r.m); slide(r.m); b = J.play(b, r.m); last = r.m; note = `상대: ${say}.`; hint = null;
+    if (!left) lost = `<span class="hot">외통이 아니다.</span> ${say}.<br><span class="sub">되돌리기를 눌러 다른 장군을 찾는다.</span>`;
+    else if (!J.checks(b).length) lost = `<span class="hot">이어 부를 장군이 없다.</span> ${say}.<br><span class="sub">되돌리기를 눌러 다른 길을 찾는다.</span>`;
+    ui(); if (lost) STDG.fx.bad($('undoBtn'));
+  }
+  function finish() {
+    const d = opt.d, i = opt.i[d], first = d === 'd' ? !done.d[STDG.todaySeed()] : !done[d][i]; if (d === 'd') done.d[STDG.todaySeed()] = Math.max(done.d[STDG.todaySeed()] | 0, hints ? 1 : 2); else done[d][i] = Math.max(done[d][i] | 0, hints ? 1 : 2);
+    lsSet('done', done); if (!counted) { counted = true; STDG.finish({ win: true, score: allDone(), dir: 'high', unit: '문제', help: hints }); } STDG.best(allDone(), 'high');
+    let txt = J.mateWhy(b) + (undos || hints ? '\n' + [undos && `되돌리기 ${undos}번`, hints && `힌트 ${hints}번`].filter(Boolean).join(' · ') : ''); const btn = [{ label: '다시', onClick: () => { undos = hints = 0; counted = false; rival(); STDG.start(); reset(); } }];
+    if (d === 'd') { txt += '\n내일 새 문제가 나온다.'; btn.push({ label: '다른 문제', primary: true, onClick: () => { opt.d = '2'; toNext(true); } }); }
+    else if (i + 1 < LV[d].length) btn.push({ label: '다음 문제', primary: true, onClick: () => { opt.i[d]++; load(); } });
+    else { const nx = d === '4' ? 'd' : String(+d + 1); txt += `\n${DN[d]} 마지막 문제다.`; btn.push({ label: nx === 'd' ? '오늘의 문제' : DN[nx] + ' 문제로', primary: true, onClick: () => { opt.d = nx; load(); } }); }
+    const g = gen; setTimeout(() => { if (g === gen && won) STDG.overlay(first ? '외통' : '또 외통', txt, btn); }, 700);
+  }
+  function undo() { if (!hist.length) return; clearTimeout(wait); pend = null; gen++; STDG.fx.back(); const h = hist.pop(); b = h.b; left = h.left; last = h.last; note = h.note; clear(); won = false; lost = ''; undos++; STDG.hideOverlay(); drawAll(); ui(); }
+  function askHint() {
+    flush(); if (won || lost) return; sel = esel = -1; ways = []; const w = J.wins(b, left, memo);
+    if (w.length) { const m = hint ? hint.m : w[0], full = !!hint; if (!hint || !hint.full) hints++; hint = { m, full, text: full ? J.hintWhy(b, m, left, memo) : `<b>${J.ro(b[m[0]])}</b> 장군을 부른다.<br><span class="sub">한 번 더 누르면 갈 곳과 까닭이 나온다.</span>` }; STDG.fx.tap(); ui(); return; }
+    let n = 0, k = hist.length; hints++; while (k > 0) { k--; n++; if (J.mate(hist[k].b, hist[k].left, memo)) break; }
+    ui(); $('undoBtn').classList.add('call'); STDG.fx.bad($('undoBtn')); $('tip').innerHTML = `<span class="hot">이 길로는 외통이 안 된다.</span> 상대가 벗어날 수가 있다.<br><span class="sub">${NUM[n]} 번 되돌리면 끝까지 가는 길이 있다.</span>`;
+  }
+
+  /* ---------- 손대기 ---------- */
+  const sqAt = e => { const q = bd.getBoundingClientRect(), x = Math.floor((e.clientX - q.left) / q.width * 9), y = Math.floor((e.clientY - q.top) / q.height * 7); return x < 0 || y < 0 || x > 8 || y > 6 ? -1 : y * 9 + x; };
+  const tapSq = s => { if (sel >= 0 && s !== sel && ways.includes(s)) return play([sel, s]); if (b[s] && s !== sel && s !== esel) choose(s); else { clear(); ui(); } };
+  // 키보드: 방향키로 자리를 고르고 Enter 로 말을 고른 뒤, 점이 뜬 자리에서 Enter 로 둔다
+  const kb = STDG.kbGrid(bd, { rows: () => 7, cols: () => 9, rect: (r, c) => ({ x: c * bd.clientWidth / 9, y: r * bd.clientHeight / 7, w: bd.clientWidth / 9, h: bd.clientHeight / 7 }),
+    act: (r, c) => { flush(); if (!won && !lost) tapSq(r * 9 + c); }, keys: { h: askHint, z: undo },
+    say: (r, c) => { const s = r * 9 + c, v = b[s]; return `${r + 1}째 줄 ${c + 1}째 자리, ${v ? (v > 0 ? '내 ' : '상대 ') + J.nm(v) : '빈자리'}${ways.includes(s) ? ', 갈 수 있다' : ''}`; },
+    help: '방향키로 자리를 고르고 Enter 나 Space 로 말과 갈 곳을 고른다. H 힌트, Z 되돌리기.' });
+  let drag = null;
+  bd.addEventListener('pointerdown', e => {
+    if (e.button || won) return; e.preventDefault(); flush(); if (won || lost) return; const s = sqAt(e); if (s < 0) return;
+    if (sel >= 0 && s !== sel && ways.includes(s)) { play([sel, s]); return; }
+    if (b[s] > 0) { drag = { id: e.pointerId, s, x: e.clientX, y: e.clientY, on: false, again: sel === s, el: pcs[s] }; if (sel !== s) choose(s); try { bd.setPointerCapture(e.pointerId); } catch (x) { /* 흉내 낸 손가락 */ } }
+    else tapSq(s);
+  });
+  bd.addEventListener('pointermove', e => {
+    if (!drag || drag.id !== e.pointerId) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.on && dx * dx + dy * dy > 64) { drag.on = true; drag.el.classList.add('drag'); layer.append(drag.el); }
+    if (drag.on) { const q = bd.getBoundingClientRect(), c = q.width / 9; drag.el.style.transform = `translate(${e.clientX - q.left - c / 2}px,${e.clientY - q.top - c * (e.pointerType === 'mouse' ? .5 : .8)}px)`; }
+  });
+  function drop(e) {
+    if (!drag || drag.id !== e.pointerId) return; const d = drag; drag = null; if (!d.on) { if (d.again) { clear(); ui(); } return; }
+    d.el.classList.remove('drag'); const s = e.type === 'pointerup' ? sqAt(e) : -1; if (s >= 0 && s !== d.s && ways.includes(s)) play([d.s, s], true); else { place(d.el, d.s); if (s >= 0 && s !== d.s) STDG.fx.bad(d.el); }
+  }
+  bd.addEventListener('pointerup', drop); bd.addEventListener('pointercancel', drop);
+  $('seg').onclick = e => { const x = e.target.closest('button'); if (!x || x.dataset.v === opt.d) return; opt.d = x.dataset.v; load(); };
+  $('prev').onclick = () => { opt.i[opt.d]--; load(); }; $('next').onclick = () => { opt.i[opt.d]++; load(); };
+  $('undoBtn').onclick = undo; $('hintBtn').onclick = askHint; $('resetBtn').onclick = () => { undos++; STDG.fx.back(); reset(); };
+  // 새 판: 아직 못 푼 다음 문제로 간다
+  function toNext(here) { const d = opt.d, n = LV[d].length; for (let k = here ? 0 : 1; k <= n; k++) { const i = (opt.i[d] + k) % n; if (!done[d][i]) { opt.i[d] = i; return load(); } } opt.i[d] = (opt.i[d] + 1) % n; load(); }
+  $('newBtn').onclick = () => { if (opt.d === 'd') { STDG.toast('오늘의 문제는 하루에 하나다.'); return; } toNext(); };
+  $('whoTable').innerHTML = [J.R, J.C, J.M, J.S, J.P, -J.K, -J.A].map(t => art(t) + `<span><b>${J.nm(t)}</b> · ${HOW[Math.abs(t)]}</span>`).join('');
+  board(); load();
+  window.__jm = { get b() { return b.slice(); }, get left() { return left; }, get won() { return won; }, get lost() { return !!lost; }, get tip() { return $('tip').textContent; }, LV, load: (d, i) => { opt.d = d; if (d !== 'd') opt.i[d] = i; load(); }, tap: s => { flush(); tapSq(s); }, flush, wins: () => J.wins(b, left, memo) }; // 시험이 본다
+  window.__demo = () => { __jm.load('3', 20); const m = __jm.wins()[0]; choose(m[0]); };
+})();
+</script>
+</body>
+</html>

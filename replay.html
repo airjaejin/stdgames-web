@@ -38,13 +38,15 @@
   const url = k => 'games/' + g.slug + '/index.html?m=' + encodeURIComponent('AAAAA~' + opts + '~' + mv.slice(0, k).join('.') + '~0') + '&rp=1';
   // 틀 둘을 번갈아 쓴다: 뒤의 틀에 다음 판을 열고, 다 열리면 앞으로 바꾼다 (깜빡이지 않는다)
   // 뒤의 틀은 판마다 새로 만든다 (틀 안에서 쪽을 넘기면 방문 기록이 쌓이고 넘기는 움직임이 끼어든다)
-  const wait = {};
-  function load(i, k) { if (F[i].dataset.k === String(k)) return wait[i] || Promise.resolve(); const fr = blank.cloneNode(); fr.dataset.k = String(k); F[i].replaceWith(fr); F[i] = fr; return wait[i] = new Promise(res => { fr.onload = () => setTimeout(res, 60); fr.src = url(k); }); }
+  const wait = {}, T = []; // T[k]: k수까지 둔 판에서 둘 차례인 쪽. 잡으면 한 번 더 두는 게임이 있어 수의 홀짝으로는 누가 두었는지 모른다
+  function load(i, k) { if (F[i].dataset.k === String(k)) return wait[i] || Promise.resolve(); const fr = blank.cloneNode(); fr.dataset.k = String(k); F[i].replaceWith(fr); F[i] = fr; return wait[i] = new Promise(res => { fr.onload = () => setTimeout(() => { try { T[k] = fr.contentWindow.__vs.turn(); } catch (e) { T[k] = 0; } res(); }, 60); fr.src = url(k); }); }
+  const by = k => T[0] && T[k - 1] ? ' · ' + (T[k - 1] === T[0] ? '먼저 둔 쪽' : '나중에 둔 쪽') + '이 두었다' : '';
   async function show(k) {
     k = Math.max(0, Math.min(N, k)); at = k; const my = ++token;
-    $('rng').value = k; $('rng').setAttribute('aria-valuetext', k + '수째'); $('say').textContent = k === 0 ? '시작 자리 · 모두 ' + N + '수' : k === N ? '마지막 ' + N + '수째 · ' + ({ w: '내가 이긴 판', l: '내가 진 판', d: '비긴 판' })[Q.get('w')] : k + ' / ' + N + '수 · ' + (k % 2 ? '먼저 둔 쪽' : '나중에 둔 쪽') + '이 두었다';
+    $('rng').value = k; $('rng').setAttribute('aria-valuetext', k + '수째'); $('say').textContent = k === 0 ? '시작 자리 · 모두 ' + N + '수' : k === N ? '마지막 ' + N + '수째 · ' + ({ w: '내가 이긴 판', l: '내가 진 판', d: '비긴 판' })[Q.get('w')] : k + ' / ' + N + '수' + by(k);
     $('b0').disabled = $('b1').disabled = k === 0; $('b2').disabled = $('b3').disabled = k === N;
     if (F[front].dataset.k !== String(k)) { await load(1 - front, k); if (my !== token) return; const back = F[1 - front]; back.classList.add('on'); F[front].classList.remove('on'); F[front].setAttribute('aria-hidden', 'true'); back.removeAttribute('aria-hidden'); front = 1 - front; } else F[front].classList.add('on');
+    if (k > 0 && k < N) { for (const j of [0, k - 1]) if (T[j] === undefined) { await load(1 - front, j); if (my !== token) return; } $('say').textContent = k + ' / ' + N + '수' + by(k); }
     if (k < N) load(1 - front, k + 1); // 다음 수를 미리 연다
     document.documentElement.dataset.at = k;
   }

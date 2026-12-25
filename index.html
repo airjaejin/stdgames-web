@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STDGames · 생각하는 작은 게임</title>
-<meta name="claude:search" content="생각하는 작은 게임 79개를 그림 카드로 골라 바로 하는 목록 화면이다. 퍼즐, 숫자, 손 빠르기 게임, 컴퓨터와 두는 판 놀이가 있다. 무료이고 가입과 광고가 없다. 기록은 이 기기의 브라우저에만 남는다. 미니게임 모음이다.">
-<meta name="description" content="생각하는 작은 게임 79개. 혼자 풀고, 친구와 겨룬다. 무료, 가입 없음, 광고 없음. 카드를 누르면 바로 시작한다.">
+<meta name="claude:search" content="생각하는 작은 게임 82개를 그림 카드로 골라 바로 하는 목록 화면이다. 퍼즐, 숫자, 손 빠르기 게임, 컴퓨터와 두는 판 놀이가 있다. 무료이고 가입과 광고가 없다. 기록은 이 기기의 브라우저에만 남는다. 미니게임 모음이다.">
+<meta name="description" content="생각하는 작은 게임 82개. 혼자 풀고, 친구와 겨룬다. 무료, 가입 없음, 광고 없음. 카드를 누르면 바로 시작한다.">
 <meta name="theme-color" content="#2f6fde">
 <meta property="og:type" content="website">
-<meta property="og:title" content="STDGames · 생각하는 작은 게임 79개">
+<meta property="og:title" content="STDGames · 생각하는 작은 게임 82개">
 <meta property="og:description" content="혼자 풀고, 친구와 겨룬다. 무료 · 가입 없음 · 광고 없음. 퍼즐, 숫자, 판 놀이를 브라우저에서 바로 한다.">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"STDGames","alternateName":"생각하는 작은 게임","url":"https://airjaejin.github.io/stdgames-web/","description":"생각하는 작은 게임 79개. 혼자 풀고, 친구와 겨룬다. 무료, 가입 없음, 광고 없음.","inLanguage":"ko"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"STDGames","alternateName":"생각하는 작은 게임","url":"https://airjaejin.github.io/stdgames-web/","description":"생각하는 작은 게임 82개. 혼자 풀고, 친구와 겨룬다. 무료, 가입 없음, 광고 없음.","inLanguage":"ko"}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -371,8 +371,8 @@
     let k = addDay(day, -1); while (k >= EPOCH && !DM[k]) k = addDay(k, -1); // 아직 안 셈한 날부터 차례로 (앞의 사흘을 봐야 하므로)
     for (k = addDay(k < EPOCH ? addDay(EPOCH, -1) : k, 1); k <= day; k = addDay(k, 1)) {
       const back = n => { const o = new Set(); for (let i = 1; i <= n; i++) { const q = addDay(k, -i); (DM[q] || todayDuel(q)).forEach(g => o.add(g)); } return o; }, near = back(2), far = back(3);
-      const T = themeOf(k), r = STDG.rng('duel2:' + k), pool = STDG_GAMES.filter(g => g.duel), on = g => !T.list.length || T.list.includes(g.slug), out = [], take = arr => { const g = arr[Math.floor(r() * arr.length)]; if (g) out.push(g); return !!g; };
-      const one = pool.filter(g => g.min < 3 && !near.has(g)), own = one.filter(on), rest = (w, m) => pool.filter(g => g.min >= 3 && (m || g.min === 3) && !out.includes(g) && (w > 2 || !far.has(g)) && (w > 1 || on(g)) && (w > 0 || !out.some(x => x.group === g.group)));
+      const T = themeOf(k), r = STDG.rng('duel2:' + k), pool = STDG_GAMES.filter(g => g.duel && (g.duel < 3 || k >= '2026-12-27')), on = g => !T.list.length || T.list.includes(g.slug), out = [], take = arr => { const g = arr[Math.floor(r() * arr.length)]; if (g) out.push(g); return !!g; };
+      const one = pool.filter(g => g.min < 3 && !near.has(g)), own = one.filter(on), rest = (w, m) => pool.filter(g => g.min >= 3 && (m || g.min === 3) && !out.includes(g) && (w > 2 || !far.has(g)) && (w > 1 || on(g)) && (w > 0 || !out.some(x => x.group === g.group && (x.min > 2 || !T.list.length || k < '2026-12-27')))); /* 2026-12-27부터 주제 날에는 짧은 첫 게임과 묶음이 겹쳐도 된다 */
       take(own.length ? own : one); for (const m of [0, 1]) for (let w = 0; w < 4; w++) if (take(rest(w, m))) break; // 주제에 맞고 묶음이 다른 것 → 주제에 맞는 것 → 요 며칠 안 나온 것 → 아무거나
       DM[k] = out.map((g, i) => [g, i]).sort((a, b) => a[0].min - b[0].min || a[1] - b[1]).map(x => x[0]);
     }

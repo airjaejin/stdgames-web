@@ -5,7 +5,7 @@
  * mix: 바탕이 된 스테디 게임과 더한 규칙 (있을 때만 카드에 보인다)
  * daily: 날마다 같은 '오늘의 판'이 있다 / quick: 1분 안에 끝난다
  * first: 목록 맨 위 "먼저 해 볼 것"에 나오는 차례
- * duel: 오늘의 게임 후보 (1 처음부터, 2 2026-12-25 부터. 지난 날의 세 게임이 바뀌지 않게 나눈다)
+ * duel: 오늘의 게임 후보 (1 처음부터, 2 2026-12-25 부터, 3 2026-12-27 부터. 지난 날의 세 게임이 바뀌지 않게 나눈다)
  * vs: 친구와 겨루는 방식 (없으면 혼자 푸는 게임). 'rec' 기록 겨루기: 같은 판을 하고 기록으로 겨룬다 (대결방, 같이 시작) / 'turn' 턴 겨루기: 한 판에서 번갈아 둔다 (한 기기, 링크로 한 수씩)
  * vsFirst: 겨루기 창에 처음부터 나오는 턴 겨루기 맛보기 */
 window.STDG_PLAYS = { solo: ['🧩', '풀기', '혼자 생각해서 푼다'], rec: ['⏱', '기록 겨루기', '같은 판을 하고 기록으로 겨룬다'], turn: ['♟️', '턴 겨루기', '한 판에서 번갈아 둔다'] };
@@ -59,6 +59,7 @@ window.STDG_GAMES = [
   { slug: 'budget-merge', title: '바위 사이 합치기', kind: 'think', group: '합치기', min: 3, rule: '바위 사이로 등불을 밀어 같은 수끼리 합친다. 정해진 횟수 안에 목표 수를 만든다.', daily: 1, duel: 1, alias: '합치기 머지 merge 숫자', vs: 'rec' },
   { slug: 'number-match', title: '숫자 짝 + 낙하',   kind: 'think', group: '합치기', min: 3, rule: '같거나 합이 10인 두 수를 지운다. 지우면 위의 수가 떨어진다.' },
   { slug: 'memory-cards', title: '짝 맞추기',        kind: 'think', group: '기억·반응·암산', min: 3, rule: '카드를 두 장씩 뒤집어 같은 그림을 찾는다. 적게 뒤집을수록 좋다.', duel: 1, alias: '기억력 메모리 짝맞추기 카드 뒤집기', vs: 'rec' },
+  { slug: 'spot-diff',    title: '다른 그림 찾기',  kind: 'think', group: '기억·반응·암산', min: 3, rule: '두 그림에서 다른 곳 다섯을 찾아 누른다. 빨리 찾을수록 좋다.', duel: 3, alias: '틀린 그림 찾기 틀린그림찾기 다른그림찾기 눈썰미', vs: 'rec' },
   { slug: 'n-back',       title: 'N칸 전 기억',      kind: 'think', group: '기억·반응·암산', min: 3, rule: '지금 칸이 N번 전 칸과 같으면 누른다.', alias: '기억력 엔백 n-back' },
   { slug: 'number-hunt',  title: '숫자 차례 찾기',   kind: 'hand',  group: '기억·반응·암산', min: 1, rule: '흩어진 숫자를 1부터 차례대로 빨리 누른다.', quick: 1, duel: 1, vs: 'rec' },
   { slug: 'reaction',     title: '반응 속도',        kind: 'hand',  group: '기억·반응·암산', min: 1, rule: '화면 색이 바뀌는 순간 누른다. 다섯 번의 평균을 잰다.', quick: 1, duel: 1, alias: '반응속도 반사신경', vs: 'rec' },
@@ -72,6 +73,7 @@ window.STDG_GAMES = [
   { slug: 'tail-throw',   title: '꼬리 던지는 뱀',   kind: 'hand',  group: '손 빠르기', min: 3, rule: '먹이를 먹어 길어지고, 꼬리를 떼어 던져 장애물을 부순다.', alias: '뱀 스네이크 snake' },
   { slug: 'twin-snakes',  title: '거울 뱀 둘',       kind: 'hand',  group: '손 빠르기', min: 3, rule: '두 뱀이 거울처럼 함께 움직인다. 둘 다 살아남게 먹이를 먹는다.', alias: '뱀 스네이크 snake' },
   { slug: 'omok-puzzle',  title: '오목 묘수',        kind: 'think', group: '판 놀이와 묘수', min: 3, rule: '흑을 두어 정해진 수 안에 다섯 줄을 만든다. 백은 가장 오래 버티는 수로 막는다.', mix: '오목 + 정해진 수 안에 이기기', daily: 1, alias: '오목 gomoku 렌주 바둑돌' },
+  { slug: 'janggi-mate',  title: '장기 외통 묘수',  kind: 'think', group: '판 놀이와 묘수', min: 3, rule: '장군을 이어 불러 정해진 수 안에 궁이 달아날 곳을 없앤다.', mix: '장기 + 정해진 수 안에 외통', daily: 1, alias: '장기 janggi 박보 묘수풀이 외통 장군' },
   { slug: 'solo-capture', title: '혼자 잡기 장기', kind: 'think', group: '판 놀이와 묘수', min: 3, rule: '움직일 때마다 다른 말을 잡아야 한다. 등불을 든 말만 남기면 성공.', mix: '장기 말 움직임 × 혼자 하는 퍼즐', daily: 1, alias: '장기 말 janggi 체스' },
   { slug: 'mixed-chess',  title: '섞인 군대 체스',   kind: 'board', group: '판 놀이와 묘수', min: 10, rule: '체스와 같지만, 왕 말고 어떤 말을 받을지는 판마다 다르다. 상대 왕을 꼼짝 못 하게 하면 이긴다.', mix: '체스 + 섞인 말', alias: '체스 chess', vs: 'turn' },
   { slug: 'pop-four',     title: '빼는 사목',        kind: 'board', group: '판 놀이와 묘수', min: 5, rule: '돌을 떨어뜨려 넷을 잇는다. 맨 아래 내 돌을 빼서 줄을 내릴 수도 있다.', mix: '사목 + 빼기', vs: 'turn', vsFirst: 1 },
@@ -81,6 +83,7 @@ window.STDG_GAMES = [
   { slug: 'bomb-flip',    title: '폭탄 뒤집기',      kind: 'board', group: '판 놀이와 묘수', min: 5, rule: '끼워 뒤집는 놀이. 다섯 번 뒤집힌 돌은 폭탄이 되고, 터진 자리는 벽이 된다.', vs: 'turn' },
   { slug: 'fading-omok',  title: '사라지는 돌 오목', kind: 'board', group: '판 놀이와 묘수', min: 5, rule: '각자 돌은 일곱 개까지(6·8 선택). 넘치게 두면 가장 오래된 돌이 사라진다.', alias: '오목 gomoku', vs: 'turn' },
   { slug: 'rule-dice',    title: '규칙 카드 주사위', kind: 'luck',  group: '판 놀이와 묘수', min: 5, rule: '주사위 다섯 개로 족보를 만들어 밤마다 달을 띄운다. 넘길 때마다 규칙을 바꾸는 카드를 하나씩 얻는다.', mix: '주사위 족보 + 규칙 카드', daily: 1, alias: '주사위 dice' },
+  { slug: 'pick-yut',     title: '골라 두는 윷',     kind: 'board', group: '오래된 놀이', min: 5, rule: '둘이 같은 윷패를 받아 하나씩 골라 쓴다. 말을 모두 먼저 내보내면 이긴다.', mix: '윷놀이 + 같은 패 골라 쓰기', alias: '윷놀이 윷 전래 놀이 명절', vs: 'turn' },
   { slug: 'gonu',         title: '고누',             kind: 'board', group: '오래된 놀이', min: 3, rule: '말을 한 칸씩 옮겨 상대의 길을 막는다. 움직일 곳이 없는 쪽이 진다.', mix: '우물고누 · 호박고누', alias: '고누 우물고누 호박고누 전래 놀이', vs: 'turn' },
   { slug: 'cham-gonu',    title: '참고누',           kind: 'board', group: '오래된 놀이', min: 5, rule: '말 셋을 한 줄로 세우면 상대 말 하나를 뗀다. 말이 둘만 남거나 움직일 곳이 없으면 진다.', mix: '참고누 + 작은 판', alias: '참고누 곤질고누 꼰', vs: 'turn' },
   { slug: 'seed-sow',     title: '씨앗 옮기기',      kind: 'board', group: '오래된 놀이', min: 5, rule: '구멍 하나의 씨앗을 집어 한 알씩 뿌린다. 내 곳간에 더 많이 모으면 이긴다.', mix: '씨 뿌리기 놀이 + 작은 판', alias: '씨앗 놀이 씨뿌리기', vs: 'turn' },
@@ -94,10 +97,10 @@ window.STDG_GAMES = [
 /* 오늘의 게임의 요일 주제 (일~토): 이름, 한마디, 2·3번째 판을 고를 게임들. 비었으면 모든 후보. 첫 판은 늘 1분짜리 (주제에 있는 것 먼저) */
 window.STDG_THEMES = [
   { name: '골고루의 날', say: '묶음이 서로 다른 세 판이다', list: [] },
-  { name: '가볍게 여는 날', say: '손이 풀리는 짧은 판으로 한 주를 연다', list: ['memory-cards', 'mix-pour', 'one-stroke', 'tower-stack', 'planet-merge', 'light-bend'] },
+  { name: '가볍게 여는 날', say: '손이 풀리는 짧은 판으로 한 주를 연다', list: ['memory-cards', 'mix-pour', 'one-stroke', 'tower-stack', 'planet-merge', 'light-bend', 'spot-diff'] },
   { name: '수의 날', say: '세고 더하고 맞힌다', list: ['number-hunt', 'quick-math', 'budget-merge', 'mobile-balance', 'liar-baseball', 'planet-merge'] },
   { name: '손 빠르기의 날', say: '때를 맞춘다', list: ['reaction', 'match3-rush', 'tower-stack', 'gap-flyer', 'ball-bricks', 'planet-merge'] },
-  { name: '눈썰미의 날', say: '보고 기억하고 찾는다', list: ['number-hunt', 'match3-rush', 'memory-cards', 'pattern-iq', 'hidden-ships', 'light-bend'] },
+  { name: '눈썰미의 날', say: '보고 기억하고 찾는다', list: ['number-hunt', 'match3-rush', 'memory-cards', 'pattern-iq', 'hidden-ships', 'light-bend', 'spot-diff'] },
   { name: '차례를 짜는 날', say: '먼저 할 것을 정하면 풀린다', list: ['mix-pour', 'one-stroke', 'peg-jump', 'disc-move', 'budget-merge'] },
   { name: '깊게 파는 날', say: '서두르지 않고 생각한다', list: ['liar-baseball', 'pattern-iq', 'hidden-ships', 'mobile-balance', 'peg-jump', 'disc-move'] },
 ];
