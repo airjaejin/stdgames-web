@@ -3,147 +3,245 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>점 이어 지우기 · STDGames</title>
-<meta name="claude:search" content="점 이어 지우기: 생각하는 퍼즐. 규칙: 이웃한 같은 색 점을 선으로 이어 지운다. 정해진 수 안에 목표를 채운다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<title>번갈아 잇기 · STDGames</title>
+<meta name="claude:search" content="번갈아 잇기: 생각하는 퍼즐. 규칙: 조각 두 가지를 번갈아 이어 지운다. 정해진 수 안에 목표를 채운다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="이웃한 같은 색 점을 선으로 이어 지운다. 정해진 수 안에 목표를 채운다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="조각 두 가지를 번갈아 이어 지운다. 정해진 수 안에 목표를 채운다. 무료, 가입 없이 브라우저에서 바로 한다.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/dot-chain/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="점 이어 지우기 · STDGames">
-<meta property="og:description" content="이웃한 같은 색 점을 선으로 이어 지운다. 정해진 수 안에 목표를 채운다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:title" content="번갈아 잇기 · STDGames">
+<meta property="og:description" content="조각 두 가지를 번갈아 이어 지운다. 정해진 수 안에 목표를 채운다. 무료, 가입 없이 브라우저에서 바로 한다.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/dot-chain/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/dot-chain/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"점 이어 지우기","description":"이웃한 같은 색 점을 선으로 이어 지운다. 정해진 수 안에 목표를 채운다.","url":"https://airjaejin.github.io/stdgames-web/games/dot-chain/index.html","image":"https://airjaejin.github.io/stdgames-web/games/dot-chain/og.jpg","inLanguage":"ko","genre":"타일·카드 맞추기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"번갈아 잇기","description":"조각 두 가지를 번갈아 이어 지운다. 정해진 수 안에 목표를 채운다.","url":"https://airjaejin.github.io/stdgames-web/games/dot-chain/index.html","image":"https://airjaejin.github.io/stdgames-web/games/dot-chain/og.jpg","inLanguage":"ko","genre":"타일·카드 맞추기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
-  .rule { word-break: keep-all; }
-  .lvbar { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 0 0 4px; }
-  .lvbar .btn { min-width: 48px; padding: 0 10px; }
-  .lvbar b { min-width: 110px; text-align: center; font-size: 17px; }
-  /* 글씨를 크게 키운 좁은 화면: 단계 줄이 폭 안에 들게 */
-  @media (max-width: 300px) { .lvbar { gap: 4px; } .lvbar .btn { min-width: 44px; padding: 0 6px; } .lvbar b { min-width: 0; flex: 0 1 auto; font-size: 15px; overflow-wrap: anywhere; } }
-  .goal { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
-  .goal i { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 13px; line-height: 1; color: #fff; }
-  .goal i.dk { color: #000; }
-  .goal.done { color: var(--good); }
-  .goals { display: flex; gap: 10px; justify-content: center; height: 27px; align-items: center; }
-  .phase { text-align: center; font-size: 13px; color: var(--muted); margin: -4px 0 6px; min-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .phase.why { color: var(--ink); font-weight: 600; }
+  .rule { word-break: keep-all; text-wrap: balance; margin-bottom: 6px; }
+  /* 단계 고르기와 남은 수를 한 줄에, 목표는 그 아래 천 조각으로 */
+  .bar { display: flex; justify-content: center; align-items: stretch; gap: 6px; margin: 0 0 6px; }
+  .bar .btn { min-width: 46px; padding: 0 8px; }
+  .bar .lv { display: flex; align-items: center; justify-content: center; min-width: 96px; font-weight: 700; font-size: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .left { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 96px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 14px; color: var(--muted); white-space: nowrap; }
+  .left b { font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .left.low b { color: var(--bad-text); font-weight: 900; }
+  .goals { display: flex; justify-content: center; gap: 6px; margin: 0 0 6px; min-height: 36px; }
+  .goal { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 3px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .goal canvas { width: 30px; height: 30px; }
+  .goal b { min-width: 20px; text-align: center; }
+  .goal.done { color: var(--good-text); border-color: var(--good); }
+  .goal.on { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+  .msg { text-align: center; font-size: 14px; color: var(--muted); margin: 6px 0 0; min-height: 40px; line-height: 1.4; word-break: keep-all; text-wrap: balance; }
+  .msg.why { color: var(--ink); font-weight: 600; }
+  .msg.bad { color: var(--bad-text); font-weight: 600; }
   .controls { margin: 8px 0; }
-  /* 남은 수가 셋 아래인데 목표가 남았으면 숫자가 빨갛고 굵어진다 */
-  .hud .stat.low b { color: var(--bad); font-weight: 900; }
-  @media (prefers-color-scheme: dark) { .hud .stat.low b { color: #ff8a7a; } }
+  @media (max-width: 340px) { .goal { padding: 2px 3px 2px 2px; gap: 2px; font-size: 16px; } .goal canvas { width: 26px; height: 26px; } .goals { gap: 4px; } .bar .btn { min-width: 42px; } .bar .lv { min-width: 84px; font-size: 15px; } .left { min-width: 0; padding: 0 7px; } .msg { font-size: 13px; } .controls { margin: 5px 0; } }
+  @media (max-width: 300px) { .bar, .goals { flex-wrap: wrap; } .bar .lv { min-width: 0; } }
 </style>
 </head>
 <body>
 <div class="topbar">
   <a href="../../index.html" aria-label="목록으로">← 목록</a>
-  <h1>점 이어 지우기</h1>
+  <h1>번갈아 잇기</h1>
   <button class="icon-btn" id="newBtn">다시</button>
 </div>
 <div class="wrap">
-  <p class="rule">이웃한 같은 색 점을 선으로 이어 지운다. 정해진 수 안에 목표를 채운다.</p>
-  <div class="lvbar">
+  <p class="rule">조각 두 가지를 번갈아 이어 지운다. 정해진 수 안에 목표를 채운다.</p>
+  <div class="bar">
     <button class="btn" id="prevBtn" aria-label="이전 단계">◀</button>
-    <b id="lvName">1단계</b>
+    <span class="lv" id="lvName">1단계</span>
     <button class="btn" id="nextBtn" aria-label="다음 단계">▶</button>
+    <span class="left" id="leftBox">남은 수 <b id="moves">0</b></span>
   </div>
-  <div class="hud">
-    <div class="stat"><b id="moves">0</b><span>남은 수</span></div>
-    <div class="stat"><div class="goals" id="goals"></div><span>목표</span></div>
-  </div>
-  <div class="phase" id="phase"></div>
+  <div class="goals" id="goals" aria-label="목표"></div>
   <div class="board-area" id="area"><canvas id="cv"></canvas></div>
+  <p class="msg" id="msg"></p>
   <div class="controls">
-    <button class="btn" id="hintBtn">힌트</button>
     <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="hintBtn">힌트</button>
   </div>
   <details class="help">
     <summary>하는 법</summary>
     <ul>
-      <li>점에서 시작해 손가락(마우스)을 끌어 위·아래·옆으로 이웃한 같은 색 점을 잇는다. 둘 이상 이으면 손을 뗄 때 지워진다. 한 번 지우는 것이 한 수.</li>
-      <li>대각선으로는 못 잇는다. 이은 길을 거꾸로 되짚으면 마지막 점부터 풀린다.</li>
-      <li><b>고리</b>: 길이 자기 자신에게 돌아와 닫히면(네모 모양 등) 판 위의 그 색 점이 <b>모두</b> 지워진다. 그때 새로 내려오는 점에는 그 색이 나오지 않는다.</li>
-      <li>지운 자리는 위의 점이 떨어져 채우고, 맨 위에서 새 점이 내려온다.</li>
-      <li>위의 목표(예: 빨강 10개)를 남은 수 안에 모두 채우면 단계를 깬다. 단계마다 판과 새 점 순서가 정해져 있어 다시 해도 같은 판으로 시작한다.</li>
-      <li>깬 단계까지 저장되고, 다음 단계가 열린다. 모두 20단계.</li>
-      <li>힌트는 이을 만한 길을 점선으로 보이고 까닭을 알려 준다. 되돌리기는 한 수를 무르며, 새로 내려온 점도 그대로 돌아간다.</li>
+      <li>천 조각을 누른 채 위아래나 옆으로 이웃한 조각으로 끌어 잇는다. 해에서 달로 갔으면 다음은 다시 해, 그다음은 달이다. 두 가지가 꼭 번갈아 와야 한다.</li>
+      <li>셋 이상 이으면 손을 뗄 때 지워진다. 한 번 지우는 것이 한 수다. 길을 거꾸로 되짚으면 풀린다. 대각선으로는 못 잇는다.</li>
+      <li><b>여섯 이상</b> 이으면 마지막 자리에 <b>무지개 조각</b>이 남는다. 무지개 조각은 해로도 달로도, 아무 조각으로나 쓰인다.</li>
+      <li>지운 자리는 위의 조각이 내려와 채운다. 줄마다 맨 위에 보이는 작은 조각이 다음에 내려올 조각이다.</li>
+      <li>위의 목표를 남은 수 안에 모두 채우면 단계를 깬다. 많이 남길수록 좋은 기록이다. 단계마다 판과 내려오는 조각이 정해져 있어 다시 해도 같다.</li>
+      <li>힌트는 이을 길 하나를 까닭과 함께 보여 준다. 되돌리기는 마음껏 쓴다. 단계는 모두 24개다.</li>
     </ul>
   </details>
 </div>
 <script src="../../shared/stdg.js"></script>
 <script id="core">
-// 점 이어 지우기 엔진. 판은 길이 36 배열(위에서 아래로, 왼쪽부터), 값 0..4 색.
+// 번갈아 잇기 규칙 (DOM 없음). 판은 6×7 한 줄 배열(위에서 아래로, 왼쪽부터). 값 0..4 조각, 5 무지개 조각, -1 판 밖
+// 상태 s = { b 판, r 세로줄마다의 난수 상태, n 세로줄마다 다음에 내려올 조각, z 섞을 때 쓰는 난수 상태 }
 var DC = (function () {
-  var N = 6, K = 5;
-  var NAMES = ['빨강', '파랑', '초록', '노랑', '보라'];
-  function adj(a, b) { var ax = a % N, ay = (a - ax) / N, bx = b % N, by = (b - bx) / N; return Math.abs(ax - bx) + Math.abs(ay - by) === 1; }
-  function pick(rng, ban) { for (;;) { var c = Math.floor(rng() * K); if (c !== ban) return c; } }
-  function hasMove(b) {
-    for (var i = 0; i < N * N; i++) { var x = i % N; if ((x < N - 1 && b[i + 1] === b[i]) || (i + N < N * N && b[i + N] === b[i])) return true; }
+  var W = 6, H = 7, WILD = 5, LONG = 6;
+  var NAMES = ['해', '달', '별', '구름', '물방울', '무지개 조각'];
+  function adj(a, b) { var ax = a % W, bx = b % W; return Math.abs(ax - bx) + Math.abs((a - ax) / W - (b - bx) / W) === 1; }
+  function nb4(i) { var x = i % W, o = []; if (i >= W) o.push(i - W); if (x < W - 1) o.push(i + 1); if (i + W < W * H) o.push(i + W); if (x > 0) o.push(i - 1); return o; }
+  function hash(str) { var h = 1779033703 ^ str.length; for (var i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } return h | 0; }
+  function roll(a) { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return [a, ((t ^ (t >>> 14)) >>> 0) / 4294967296]; }
+  // 판 모양: 세로줄마다 [맨 윗줄, 맨 아랫줄]
+  var SHAPES = {
+    full: [[0, 6], [0, 6], [0, 6], [0, 6], [0, 6], [0, 6]],
+    hill: [[2, 6], [1, 6], [0, 6], [0, 6], [1, 6], [2, 6]],
+    valley: [[0, 6], [1, 6], [2, 6], [2, 6], [1, 6], [0, 6]],
+    stairs: [[3, 6], [3, 6], [2, 6], [1, 6], [0, 6], [0, 6]],
+    boat: [[0, 4], [0, 5], [0, 6], [0, 6], [0, 5], [0, 4]],
+    lamp: [[2, 4], [1, 5], [0, 6], [0, 6], [1, 5], [2, 4]],
+    drum: [[0, 6], [1, 5], [2, 4], [2, 4], [1, 5], [0, 6]],
+    fence: [[0, 6], [1, 6], [0, 6], [1, 6], [0, 6], [1, 6]]
+  };
+  // 단계: [판 모양, 나오는 조각, 목표 [해, 달, 별, 구름, 물방울, 무지개 조각], 판 번호, 한도(수), 풀이 프로그램이 남긴 수]
+  var LEVELS = [
+    ['full', '012', [6, 6, 0, 0, 0, 0], '별빛조각1-2', 7, 5],
+    ['full', '0123', [8, 8, 0, 0, 0, 0], '별빛조각2-11', 12, 8],
+    ['full', '1234', [0, 0, 8, 8, 0, 0], '별빛조각3-7', 11, 6],
+    ['hill', '0134', [9, 0, 0, 0, 9, 0], '별빛조각4-7', 12, 7],
+    ['full', '0123', [0, 0, 0, 0, 0, 2], '별빛조각5-5', 9, 6],
+    ['valley', '0124', [0, 10, 10, 0, 0, 0], '별빛조각6-9', 11, 7],
+    ['full', '01234', [10, 10, 0, 0, 0, 0], '별빛조각7-3', 15, 8],
+    ['full', '01234', [0, 0, 0, 10, 10, 0], '별빛조각8-5', 14, 8],
+    ['lamp', '0123', [8, 8, 8, 0, 0, 0], '별빛조각9-11', 10, 5],
+    ['full', '01234', [0, 0, 0, 0, 0, 3], '별빛조각10-4', 14, 10],
+    ['boat', '01234', [10, 0, 10, 0, 0, 0], '별빛조각11-3', 16, 8],
+    ['full', '01234', [8, 8, 8, 8, 0, 0], '별빛조각12-0', 11, 6],
+    ['stairs', '01234', [0, 12, 0, 0, 12, 0], '별빛조각13-5', 17, 10],
+    ['drum', '0134', [10, 0, 0, 10, 0, 1], '별빛조각14-9', 13, 8],
+    ['full', '01234', [14, 14, 0, 0, 0, 0], '별빛조각15-3', 18, 10],
+    ['fence', '01234', [0, 0, 10, 0, 10, 2], '별빛조각16-1', 14, 8],
+    ['hill', '01234', [9, 9, 0, 9, 0, 0], '별빛조각17-3', 12, 5],
+    ['valley', '01234', [0, 0, 0, 0, 0, 5], '별빛조각18-1', 18, 12],
+    ['lamp', '01234', [0, 11, 11, 0, 0, 0], '별빛조각19-7', 16, 8],
+    ['full', '01234', [9, 9, 9, 9, 9, 0], '별빛조각20-6', 15, 7],
+    ['boat', '01234', [14, 0, 0, 0, 0, 3], '별빛조각21-0', 20, 13],
+    ['stairs', '01234', [10, 10, 10, 0, 0, 2], '별빛조각22-9', 15, 8],
+    ['drum', '01234', [0, 0, 0, 12, 12, 0], '별빛조각23-3', 18, 10],
+    ['full', '01234', [12, 12, 12, 0, 0, 4], '별빛조각24-9', 19, 11]
+  ];
+  function level(L) { var d = LEVELS[L - 1]; return { shape: d[0], kinds: d[1].split('').map(Number), need: d[2].slice(), seed: d[3], moves: d[4], left: d[5] }; }
+  function make(lv) {
+    var sh = SHAPES[lv.shape], b = [], r = [], n = [], x, y;
+    for (var i = 0; i < W * H; i++) b.push(-1);
+    for (x = 0; x < W; x++) {
+      var a = hash(lv.seed + ':' + x), q;
+      for (y = sh[x][1]; y >= sh[x][0]; y--) { q = roll(a); a = q[0]; b[y * W + x] = lv.kinds[(q[1] * lv.kinds.length) | 0]; }
+      q = roll(a); r.push(q[0]); n.push(lv.kinds[(q[1] * lv.kinds.length) | 0]);
+    }
+    var s = { b: b, r: r, n: n, z: hash(lv.seed + ':z') }; mix(s); return s;
+  }
+  // 셋 이상 이을 곳이 하나도 없으면 있을 때까지 자리를 섞는다
+  function mix(s) {
+    var did = false, tries = 0;
+    while (!canPlay(s.b) && tries++ < 60) {
+      did = true; var at = [], i, j, t, q; for (i = 0; i < W * H; i++) if (s.b[i] >= 0) at.push(i);
+      for (i = at.length - 1; i > 0; i--) { q = roll(s.z); s.z = q[0]; j = (q[1] * (i + 1)) | 0; t = s.b[at[i]]; s.b[at[i]] = s.b[at[j]]; s.b[at[j]] = t; }
+    }
+    return did;
+  }
+  function canPlay(b) { // 가운데 칸과 다른 같은 조각 둘이 이웃한 곳이 있는가 (무지개는 무엇이든)
+    for (var i = 0; i < W * H; i++) { if (b[i] < 0) continue; var nb = nb4(i).filter(function (j) { return b[j] >= 0; });
+      for (var x = 0; x < nb.length; x++) for (var y = x + 1; y < nb.length; y++) if (pairOf(b, [nb[x], i, nb[y]])) return true; }
     return false;
   }
-  function makeBoard(rng) {
-    var b = []; for (var i = 0; i < N * N; i++) b.push(pick(rng, -1));
-    while (!hasMove(b)) shuffle(b, rng);
-    return b;
+  // 길의 두 조각 [홀수째, 짝수째]. 번갈아 있지 않으면 null, 무지개뿐이라 아직 모르면 -1
+  function pairOf(b, path) {
+    var p = [-1, -1];
+    for (var k = 0; k < path.length; k++) { var v = b[path[k]]; if (v < 0) return null; if (v === WILD) continue; if (p[k & 1] < 0) p[k & 1] = v; else if (p[k & 1] !== v) return null; }
+    return p[0] >= 0 && p[0] === p[1] ? null : p;
   }
-  function shuffle(b, rng) { for (var i = b.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)); var t = b[i]; b[i] = b[j]; b[j] = t; } }
-  // 길이 맞는지: 같은 색, 이웃, 겹침 없음
-  function validPath(b, path) {
-    if (path.length < 2) return false;
-    for (var i = 0; i < path.length; i++) {
-      if (b[path[i]] !== b[path[0]]) return false;
-      if (i && !adj(path[i - 1], path[i])) return false;
-      if (path.indexOf(path[i]) !== i) return false;
+  function valid(b, path) {
+    if (path.length < 3) return false;
+    for (var k = 0; k < path.length; k++) if ((k && !adj(path[k - 1], path[k])) || path.indexOf(path[k]) !== k) return false;
+    return !!pairOf(b, path);
+  }
+  // 길을 지웠을 때 무엇이 몇 개로 세어지는가. 무지개뿐인 쪽은 가장 모자란 목표로 센다
+  function count(b, path, need) {
+    var p = pairOf(b, path).slice(), out = [0, 0, 0, 0, 0, 0];
+    for (var k = 0; k < 2; k++) if (p[k] < 0) { var best = -1; for (var c = 0; c < 5; c++) if (c !== p[1 - k] && need[c] > 0 && (best < 0 || need[c] > need[best])) best = c; p[k] = best; }
+    path.forEach(function (i, k) { if (p[k & 1] >= 0) out[p[k & 1]]++; });
+    if (path.length >= LONG) out[WILD] = 1;
+    return out;
+  }
+  // 한 수: { s 새 상태, from 칸마다 떨어지기 앞의 줄(위에서 새로 온 것은 음수), left 무지개가 남은 칸(-1) , mixed 섞었는가 }
+  function apply(s, lv, path) {
+    var sh = SHAPES[lv.shape], b = s.b.slice(), r = s.r.slice(), n = s.n.slice(), gone = {}, from = [], x, y, last = path[path.length - 1], stay = path.length >= LONG, left = -1;
+    path.forEach(function (i) { gone[i] = 1; });
+    if (stay) { delete gone[last]; b[last] = WILD; }
+    var nb = b.slice();
+    for (x = 0; x < W; x++) {
+      var ty = sh[x][1], k = 1;
+      for (y = sh[x][1]; y >= sh[x][0]; y--) if (!gone[y * W + x]) { nb[ty * W + x] = b[y * W + x]; from[ty * W + x] = y; if (stay && y * W + x === last) left = ty * W + x; ty--; }
+      for (; ty >= sh[x][0]; ty--) { nb[ty * W + x] = n[x]; from[ty * W + x] = sh[x][0] - k++; var q = roll(r[x]); r[x] = q[0]; n[x] = lv.kinds[(q[1] * lv.kinds.length) | 0]; }
     }
-    return true;
+    var t = { b: nb, r: r, n: n, z: s.z }, mixed = mix(t);
+    return { s: t, from: from, left: left, mixed: mixed };
   }
-  // 고리: 마지막 칸이 길의 앞쪽 칸(바로 앞 제외)과 이웃하면 닫을 수 있음
-  function canLoop(path) {
-    var last = path[path.length - 1];
-    for (var i = 0; i < path.length - 2; i++) if (adj(path[i], last)) return true;
-    return false;
-  }
-  // 한 수를 둔다. 새 판, 지운 칸, 색, 각 칸이 어디서 떨어졌는지(from 행, 음수는 위에서 새로)
-  function apply(b, rng, path, loop) {
-    var col = b[path[0]], gone = new Array(N * N).fill(false), cleared = [];
-    if (loop) { for (var i = 0; i < N * N; i++) if (b[i] === col) { gone[i] = true; cleared.push(i); } }
-    else path.forEach(function (i) { gone[i] = true; cleared.push(i); });
-    var nb = new Array(N * N), from = new Array(N * N);
-    for (var x = 0; x < N; x++) {
-      var keep = [];
-      for (var y = N - 1; y >= 0; y--) if (!gone[y * N + x]) keep.push(y);
-      var ty = N - 1;
-      keep.forEach(function (sy) { nb[ty * N + x] = b[sy * N + x]; from[ty * N + x] = sy; ty--; });
-      var k = 1;
-      for (; ty >= 0; ty--) { nb[ty * N + x] = pick(rng, loop ? col : -1); from[ty * N + x] = -k; k++; }
+  // 두 조각이 번갈아 있는 길을 빠짐없이 훑는다 (budget 칸까지). see(path) 를 길마다 부른다. 길은 빌려주는 것이라 간직하려면 베낀다
+  function eachPath(b, see, budget) {
+    var path = [], on = [], left = budget || 40000;
+    function go(i, p0, p1) {
+      if (left-- <= 0) return;
+      var k = path.length & 1, v = b[i], q = k ? p1 : p0;
+      if (v !== WILD) { if (q >= 0 && q !== v) return; if (v === (k ? p0 : p1)) return; if (k) p1 = v; else p0 = v; }
+      path.push(i); on[i] = true;
+      if (path.length >= 3) see(path);
+      var nb = nb4(i); for (var j = 0; j < nb.length; j++) if (b[nb[j]] >= 0 && !on[nb[j]]) go(nb[j], p0, p1);
+      path.pop(); on[i] = false;
     }
-    var shuffled = false;
-    while (!hasMove(nb)) { shuffle(nb, rng); shuffled = true; }
-    return { board: nb, cleared: cleared, color: col, from: from, shuffled: shuffled };
+    for (var s = 0; s < W * H; s++) if (b[s] >= 0) go(s, -1, -1);
   }
-  // 단계 1..20의 목표
-  function level(L) {
-    var rng = STDGrng('dot-chain-level-' + L);
-    var g = L <= 4 ? 1 : L <= 12 ? 2 : 3;
-    var cs = [0, 1, 2, 3, 4]; shuffle(cs, rng);
-    var goals = [];
-    for (var i = 0; i < g; i++) {
-      var base = g === 1 ? 6 + L * 1.5 : g === 2 ? 4 + L * 0.7 : 3 + L * 0.45;
-      goals.push({ c: cs[i], n: Math.round(base + rng() * 3) });
-    }
-    goals.sort(function (a, b) { return a.c - b.c; });
-    return { goals: goals, seed: 'dot-chain-board-' + L, moves: MOVES[L - 1] };
+  // 남은 목표에서 본 판의 값: 목표가 적게 남고, 필요한 조각이 서로 이웃해 있고, 무지개 조각이 있을수록 좋다
+  function worth(b, need) {
+    var v = 0, have = [0, 0, 0, 0, 0, 0], c, i, near = 0; for (i = 0; i < W * H; i++) if (b[i] >= 0) have[b[i]]++;
+    for (c = 0; c < 5; c++) { v -= Math.max(0, need[c]); if (need[c] > 0) v += Math.min(have[c], need[c]) * 0.12; }
+    v -= Math.max(0, need[WILD]) * 3.2; v += Math.min(3, have[WILD]) * 0.8;
+    function want(x) { return x === WILD || need[x] > 0; }
+    for (i = 0; i < W * H; i++) { if (b[i] < 0 || !want(b[i])) continue; if (i % W < W - 1 && b[i + 1] >= 0 && b[i + 1] !== b[i] && want(b[i + 1])) near++; if (i + W < W * H && b[i + W] >= 0 && b[i + W] !== b[i] && want(b[i + W])) near++; }
+    return v + near * 0.07;
   }
-  var MOVES = [7,15,22,18,12,14,21,20,23,36,9,22,19,23,16,19,16,24,28,31];
-  var STDGrng = function (s) { return STDG.rng(s); };
-  return { N: N, K: K, NAMES: NAMES, adj: adj, hasMove: hasMove, makeBoard: makeBoard, validPath: validPath, canLoop: canLoop, apply: apply, level: level, LEVELS: 20, MOVES: MOVES };
+  function gain(c, need) { var g = 0; for (var k = 0; k < 6; k++) g += Math.min(c[k], Math.max(0, need[k])) * (k === WILD ? 3 : 1); return g; }
+  // 힌트로 쓸 길: 지금 채우는 목표와, 떨어진 뒤의 판(보이는 데까지만)에서 다음 수가 채울 목표를 함께 본다
+  // { path, count 세어지는 수, gain 지금 채우는 양, most 지금 가장 많이 채울 수 있는 양, next 다음 수에 채울 양 }
+  function best(s, lv, need) {
+    var seen = {}, list = [], most = 0;
+    eachPath(s.b, function (path) {
+      var key = (path.length >= LONG ? path[path.length - 1] : '') + '|' + path.slice().sort(function (x, y) { return x - y; }).join();
+      if (seen[key]) return; seen[key] = 1;
+      var p = path.slice(), c = count(s.b, p, need), g = gain(c, need), left = need.map(function (v, k) { return v - c[k]; }), o = { path: p, count: c, gain: g, need: left, end: done(left) };
+      most = Math.max(most, g); list.push(o);
+      if (o.end) { o.v = 1000 - p.length; return; }
+      var r = apply(s, lv, p), sh = SHAPES[lv.shape]; o.b = r.s.b;
+      for (var i = 0; i < W * H; i++) if (o.b[i] >= 0 && r.from[i] < sh[i % W][0] - 1) o.b[i] = -1; // 아직 보이지 않는 조각
+      o.v = worth(o.b, left) - p.length * 0.01;
+    });
+    list.sort(function (x, y) { return y.v - x.v; });
+    var top = null, tv = -1e9;
+    list.slice(0, 24).forEach(function (o) {
+      o.next = 0; if (o.b) eachPath(o.b, function (q) { o.next = Math.max(o.next, gain(count(o.b, q, o.need), o.need)); }, 6000);
+      if (o.v + o.next * 0.5 > tv) { tv = o.v + o.next * 0.5; top = o; }
+    });
+    if (top) top.most = most;
+    return top;
+  }
+  function josa(w, pair) { var k = (w.charCodeAt(w.length - 1) - 0xAC00) % 28; return w + pair.split('/')[k ? 0 : 1]; }
+  // 힌트의 까닭 한두 문장
+  function why(b, h, need) {
+    var p = pairOf(b, h.path), n = h.path.length, two = p[0] >= 0 && p[1] >= 0 ? josa(NAMES[p[0]], '과/와') + ' ' + josa(NAMES[p[1]], '을/를') : '무지개 조각을 넣어';
+    if (h.end) return two + ' 번갈아 ' + n + '개 이으면 목표를 다 채운다.';
+    var got = []; for (var c = 0; c < 5; c++) { var g = Math.min(h.count[c], Math.max(0, need[c])); if (g) got.push(NAMES[c] + ' ' + g + '개'); }
+    var rain = n >= LONG ? (got.length ? ' 끝에는 무지개 조각이 남는다.' : ' 끝에 무지개 조각이 남는다.') : '';
+    if (!got.length) return rain ? two + ' 번갈아 ' + n + '개 이으면' + rain : two + ' 지우면 조각이 내려와 다음 수에 더 길게 이어진다.';
+    return two + ' 번갈아 ' + n + '개 이으면 목표에서 ' + got.join(', ') + '가 준다.' + (rain || (h.most > h.gain && h.next > h.gain ? ' 다음 수도 길게 이어진다.' : ''));
+  }
+  function done(need) { return need.every(function (v) { return v <= 0; }); }
+  return { W: W, H: H, WILD: WILD, LONG: LONG, NAMES: NAMES, SHAPES: SHAPES, adj: adj, nb4: nb4, make: make, canPlay: canPlay, pairOf: pairOf, valid: valid, count: count, apply: apply, eachPath: eachPath, worth: worth, best: best, why: why, josa: josa, done: done, level: level, LEVELS: LEVELS };
 })();
 if (typeof module !== 'undefined') module.exports = DC;
 </script>
@@ -152,305 +250,273 @@ if (typeof module !== 'undefined') module.exports = DC;
 STDG.init('dot-chain');
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
-const N = DC.N;
+const N = DC.W, H = DC.H, LAST = DC.LEVELS.length, NAMES = DC.NAMES;
+const RM = !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PKEY = 'stdg:dot-chain:progress';
-function loadProg() { try { return JSON.parse(localStorage.getItem(PKEY)) || { done: [], best: {} }; } catch (e) { return { done: [], best: {} }; } }
-function saveProg(p) { try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch (e) {} }
-function unlocked() { const d = loadProg().done; let u = 1; while (d.includes(u) && u < DC.LEVELS) u++; return Math.max(u, ...d.map(x => Math.min(DC.LEVELS, x + 1)), 1); }
+function loadProg() { let p = null; try { p = JSON.parse(localStorage.getItem(PKEY)); } catch (e) { /* 막힘 */ } return p && Array.isArray(p.done) && p.best ? p : { done: [], best: {} }; }
+function saveProg(p) { try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch (e) { /* 막힘 */ } }
+function unlocked() { return Math.min(LAST, Math.max(1, ...loadProg().done.map(x => x + 1))); }
 
-let L = Math.min(unlocked(), DC.LEVELS), lv, rng, board, left, need, over, busy = false;
-let path = [], loop = false, ptr = null;
-let anim = null; // {phase:'pop'|'fall', t0, cleared:Set, prev, from}
-let moveLog = [], hintPath = null, hintLoop = -1, why = '';
-let hints = 0, endNote = ''; // 이 판에서 쓴 힌트 수, 끝난 뒤 판 위 줄에 남길 결과
-/* 맞수: 기록은 목표를 채우고 남긴 수(많을수록 좋다). RIVAL_BEST 는 풀이 프로그램(빔 탐색, 폭 400)이 단계마다 찾은 가장 많이 남긴 수다 (tools/tests/dot-chain.test.mjs 가 다시 풀어 본다).
-   여우는 그 70%, 토끼는 30%, 거북은 1수 남기기. 힌트만 따라 두면 0~5수가 남거나 못 깬다 */
-const RIVAL_BEST = [4, 9, 14, 10, 7, 10, 13, 11, 13, 28, 5, 13, 11, 15, 9, 9, 10, 13, 17, 20];
-function rivalMarks(lvN) { const B = RIVAL_BEST[lvN - 1]; return [1, Math.max(2, Math.round(B * 0.3)), Math.max(3, Math.round(B * 0.7))]; }
-const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const GLY = ['●', '■', '▲', '◆', '▬'];
-// 되돌리기: 단계의 판과 새 점 순서는 정해져 있으므로 처음부터 한 수 덜 다시 둔다
-function undo() {
-  if (busy || !moveLog.length) return;
-  moveLog.pop();
-  const log = moveLog; startLevel(true);
-  for (const m of log) play(m.path, m.loop);
-  moveLog = log; STDG.fx.back(); hud(); draw();
-}
-function play(pth, lp) {
-  const r = DC.apply(board, rng, pth, lp);
-  r.cleared.forEach(() => { if (need[r.color] !== undefined) need[r.color]--; });
-  left--; board = r.board;
-  return r;
-}
-// 힌트: 목표 색에서 고리를 만들 수 있으면 고리, 아니면 가장 긴 길
-function search(col) {
-  let best = [], cyc = null, nodes = 0;
-  const pth = [], on = new Array(N * N).fill(false);
-  const nb = i => { const x = i % N, o = []; if (i >= N) o.push(i - N); if (x < N - 1) o.push(i + 1); if (i + N < N * N) o.push(i + N); if (x > 0) o.push(i - 1); return o; };
-  function dfs(i) {
-    if (++nodes > 20000 || cyc) return;
-    pth.push(i); on[i] = true;
-    if (pth.length > best.length) best = pth.slice();
-    for (const j of nb(i)) {
-      if (board[j] !== col) continue;
-      if (on[j]) { const k = pth.indexOf(j); if (k >= 0 && k <= pth.length - 4) { cyc = { path: pth.slice(), to: j }; break; } continue; }
-      dfs(j); if (cyc) break;
-    }
-    pth.pop(); on[i] = false;
-  }
-  for (let i = 0; i < N * N && !cyc; i++) if (board[i] === col) dfs(i);
-  return { best, cyc };
-}
-function showHint() {
-  if (busy || over) return;
-  const want = lv.goals.filter(g => need[g.c] > 0).sort((a, b) => need[b.c] - need[a.c]);
-  let pick = null;
-  for (const g of want) {
-    const r = search(g.c), all = board.filter(v => v === g.c).length;
-    if (r.cyc) { pick = { path: r.cyc.path, to: r.cyc.to, why: DC.NAMES[g.c] + ' 점으로 고리를 닫으면 판의 ' + DC.NAMES[g.c] + ' ' + all + '개가 모두 지워진다.' }; break; }
-    if (r.best.length >= 2 && (!pick || r.best.length > pick.path.length)) pick = { path: r.best, to: -1, why: DC.NAMES[g.c] + ' ' + r.best.length + '개를 이으면 목표 ' + DC.NAMES[g.c] + (g.c === 4 ? '가 ' : '이 ') + Math.min(need[g.c], r.best.length) + '개 준다.' };
-  }
-  if (!pick) {
-    for (let c = 0; c < DC.K; c++) { const r = search(c); if (r.best.length >= 2 && (!pick || r.best.length > pick.path.length)) pick = { path: r.best, to: -1, why: '목표 색이 이어진 곳이 없다. ' + DC.NAMES[c] + ' ' + r.best.length + '개를 지워 판을 섞는다.' }; }
-  }
-  if (!pick) return;
-  hintPath = pick.path; hintLoop = pick.to; why = pick.why; hints++; hud(); draw(); STDG.fx.tap(); STDG.fx.flash($('phase'));
-}
+let L = unlocked(), lv, st, board, need, left, over = false, busy = false, stack = [];
+let path = [], dragging = false, ptr = null, tip = ''; // tip: 못 잇는 조각에 닿았을 때의 까닭
+let hintPath = null, why = '', demo = false, hints = 0, endNote = '';
+let anim = null; // { t0, gone:Set, prev, from, left }
+/* 맞수: 기록은 목표를 채우고 남긴 수(많을수록 좋다). 단계 자료의 마지막 수는 풀이 프로그램(빔 탐색, 폭 400)이 찾은 가장 많이 남긴 수다 (시험이 다시 풀어 본다).
+   여우는 그 70%, 토끼는 30%, 거북은 1수 남기기 */
+function rivalMarks(n) { const B = DC.LEVELS[n - 1][5]; return [1, Math.max(2, Math.round(B * 0.3)), Math.max(3, Math.round(B * 0.7))]; }
 
-function startLevel(replay) {
-  lv = DC.level(L); rng = STDG.rng(lv.seed); board = DC.makeBoard(rng);
-  left = lv.moves; need = {}; lv.goals.forEach(g => need[g.c] = g.n);
-  over = false; busy = false; path = []; loop = false; anim = null;
-  moveLog = []; hintPath = null; hintLoop = -1; why = '';
+function startLevel() {
+  lv = DC.level(L); st = DC.make(lv); board = st.b; need = lv.need.slice(); left = lv.moves;
+  over = false; busy = false; anim = null; stack = []; path = []; dragging = false; ptr = null; tip = ''; hintPath = null; why = ''; hints = 0; endNote = '';
   STDG.hideOverlay();
-  if (replay === true) return;
-  hints = 0; endNote = '';
   STDG.goal(rivalMarks(L), { dir: 'high', unit: '수', key: 'L' + L });
-  STDG.start(); hud(); resize();
+  STDG.start(); makeGoals();
+  demo = L === 1 && !loadProg().done.length; if (demo) hintPath = longest(0, 1, 5); // 처음 온 사람에게 이을 길 하나를 미리 보여 준다 (힌트로 세지 않는다)
+  hud(); resize();
 }
+// 조각 a 와 b 만 쓰는 길 가운데 max 개까지에서 가장 긴 것
+function longest(a, b, max) { let p = []; DC.eachPath(board, q => { const k = DC.pairOf(board, q); if (((k[0] === a && k[1] === b) || (k[0] === b && k[1] === a)) && q.length > p.length && q.length <= max) p = q.slice(); }); return p; }
+function makeGoals() {
+  $('goals').innerHTML = '';
+  lv.need.forEach((n, c) => {
+    if (!n) return; const e = document.createElement('span'); e.className = 'goal'; e.dataset.c = c; e.title = NAMES[c];
+    const k = document.createElement('canvas'); k.width = k.height = 90; patch(k.getContext('2d'), 0, 0, 90, c); e.append(k, document.createElement('b')); $('goals').append(e);
+  });
+}
+const goalEl = c => $('goals').querySelector('[data-c="' + c + '"]');
+const list = a => a.map((n, c) => n > 0 ? NAMES[c] + ' ' + n + '개' : '').filter(Boolean).join(', ');
 function hud() {
-  $('lvName').textContent = L + '단계 / ' + DC.LEVELS;
-  $('prevBtn').disabled = L <= 1;
-  $('nextBtn').disabled = L >= DC.LEVELS || L >= unlocked();
-  $('moves').textContent = left;
-  $('goals').innerHTML = lv.goals.map(g => {
-    const got = g.n - Math.max(0, need[g.c]);
-    return '<span class="goal' + (need[g.c] <= 0 ? ' done' : '') + '" title="' + DC.NAMES[g.c] + '"><i style="background:' + colors.dot[g.c] + ';color:' + STDG.inkOn(colors.dot[g.c]) + '">' + GLY[g.c] + '</i>' + got + '/' + g.n + '</span>';
-  }).join('');
-  const best = loadProg().best[L];
-  let p = '';
-  if (path.length >= 2) p = loop ? '고리! ' + DC.NAMES[board[path[0]]] + ' ' + board.filter(v => v === board[path[0]]).length + '개 모두' : path.length + '개 잇는 중';
-  else if (over) p = endNote; /* 끝난 뒤에도 결과가 판 위에 남는다 */
-  else if (!moveLog.length) p = (!loadProg().done.length && L === 1 ? '같은 색 이웃 점을 끌어서 잇는다 · ' : '') + lv.goals.map(g => DC.NAMES[g.c] + ' ' + g.n + '개').join(', ') + ' 지우기' + (best != null ? ' · 최고 ' + best + '수 남김' : '');
-  else { /* 두는 동안: 아직 잡을 수 있는 가장 어려운 맞수와 여유 (지금부터 적어도 한 수는 더 쓴다) */
+  $('lvName').textContent = L + ' / ' + LAST + '단계';
+  $('prevBtn').disabled = L <= 1; $('nextBtn').disabled = L >= unlocked();
+  $('moves').textContent = left; $('leftBox').classList.toggle('low', !over && left <= 3 && !DC.done(need));
+  const p = path.length > 1 ? DC.count(board, path, need) : null;
+  document.querySelectorAll('.goal').forEach(e => {
+    const c = +e.dataset.c, n = Math.max(0, need[c]); e.lastChild.textContent = n || '✓'; e.classList.toggle('done', !n); e.classList.toggle('on', !!(p && n && p[c]));
+    e.setAttribute('aria-label', NAMES[c] + (n ? ' ' + n + '개 남음' : ' 채움'));
+  });
+  const tot = lv.need.reduce((a, n, c) => a + n * (c === DC.WILD ? 3 : 1), 0), rest = need.reduce((a, n, c) => a + Math.max(0, n) * (c === DC.WILD ? 3 : 1), 0);
+  STDG.progress(1 - rest / tot);
+  $('undoBtn').disabled = busy || !stack.length; $('hintBtn').disabled = busy || over;
+  say();
+}
+// 판 아래 한 줄
+function say() {
+  let t = '', c = '';
+  if (path.length && tip) { t = tip; c = 'bad'; }
+  else if (path.length) {
+    const q = DC.pairOf(board, path), n = path.length, nm = q.filter(x => x >= 0).map(x => NAMES[x]).join('·') || NAMES[DC.WILD];
+    t = n < 2 ? nm + '에서 시작했다. 이웃한 다른 조각으로 끈다.' : nm + ' ' + n + '개 잇는 중' + (n < 3 ? '. 셋부터 지워진다.' : n === DC.LONG - 1 ? '. 하나 더 이으면 무지개 조각이 남는다.' : n >= DC.LONG ? '. 끝에 무지개 조각이 남는다.' : ''); c = 'why';
+  } else if (over) { t = endNote; c = 'why'; }
+  else if (why) { t = why; c = 'why'; }
+  else if (demo && !stack.length) { t = '점선을 따라 끌어 본다. ' + pairSay(hintPath) + ' 번갈아 이으면 지워진다.'; c = 'why'; }
+  else if (!stack.length) {
+    const best = loadProg().best[L];
+    t = list(lv.need) + (best != null ? '를 채운다. 내 최고는 ' + best + '수 남기기다.' : lv.need[DC.WILD] ? '를 채운다. 여섯 이상 이으면 끝에 무지개 조각이 남는다.' : '를 채운다.');
+  } else { // 두는 동안: 아직 잡을 수 있는 가장 어려운 맞수와 여유 (적어도 한 수는 더 쓴다)
     const M = rivalMarks(L); let k = -1; for (let i = 0; i < 3; i++) if (left - 1 >= M[i]) k = i;
-    const R = STDG.rivals.list[k];
-    p = k < 0 ? '맞수는 지나갔다 · 목표만 채우면 단계를 깬다' : R.icon + ' ' + R.name + ' ' + M[k] + '수 남기기 · 여유 ' + (left - 1 - M[k]) + '수';
+    const R = STDG.rivals.list[k]; t = k < 0 ? '목표만 채우면 단계를 깬다.' : R.icon + ' ' + R.name + '는 ' + M[k] + '수를 남겼다. 여유 ' + (left - 1 - M[k]) + '수';
   }
-  if (why && path.length < 2 && !over) p = why;
-  $('phase').textContent = p;
-  $('phase').classList.toggle('why', (!!why && path.length < 2 && !over) || (over && path.length < 2));
-  $('moves').parentNode.classList.toggle('low', !over && left <= 3 && lv.goals.some(g => need[g.c] > 0));
-  { let tot = 0, got = 0; lv.goals.forEach(g => { tot += g.n; got += g.n - Math.max(0, Math.min(g.n, need[g.c])); }); STDG.progress(tot ? got / tot : 0); }
-  $('undoBtn').disabled = busy || !moveLog.length;
-  $('hintBtn').disabled = busy || over;
+  $('msg').textContent = t; $('msg').className = 'msg' + (c ? ' ' + c : '');
 }
+function pairSay(p) { const q = DC.pairOf(board, p).filter(x => x >= 0); return q.length < 2 ? '조각을' : DC.josa(NAMES[q[0]], '과/와') + ' ' + DC.josa(NAMES[q[1]], '을/를'); }
 
+// ---------- 두기 ----------
 function commit() {
-  const pth = path.slice(), lp = loop;
-  path = []; loop = false; ptr = null;
-  if (pth.length === 1 && !hintPath && !over) why = '같은 색 이웃 점까지 끌어서 잇는다.'; // 눌렀다 뗀 것만으로는 아무 일도 없어서 하는 법을 알려 준다
-  if (pth.length < 2 || !DC.validPath(board, pth)) { hud(); draw(); if (why && pth.length === 1) STDG.fx.flash($('phase')); return; }
-  const prevBoard = board;
-  const r = play(pth, lp);
-  moveLog.push({ path: pth, loop: lp }); hintPath = null; hintLoop = -1; why = '';
-  board = prevBoard;
-  anim = { phase: 'pop', t0: performance.now(), cleared: new Set(r.cleared), prev: board, from: r.from, color: r.color, loop: lp };
-  board = r.board; busy = true;
-  if (r.shuffled) setTimeout(() => STDG.toast('이을 점이 없어 섞었습니다'), 450);
-  hud(); loop_();
-  /* 손맛: 목표 색을 지우면 그 목표 위로 지운 수가 떠오르고, 목표 하나를 다 채우면 ✓. 고리는 더 또렷한 소리. 남은 수가 3, 1 이면 '남은 수' 칸이 흔들린다 */
-  const gi = lv.goals.findIndex(g => g.c === r.color), was = gi < 0 ? 0 : need[r.color] + r.cleared.length, gEl = was > 0 ? $('goals').children[gi] : null;
-  const txt = !gEl ? '' : need[r.color] <= 0 ? '✓' : '+' + r.cleared.length;
-  if (lp || txt === '✓') STDG.fx.good(gEl, txt); else STDG.fx.pop(gEl, txt);
-  if ((left === 3 || left === 1) && lv.goals.some(g => need[g.c] > 0)) STDG.fx.anim($('moves').parentNode, 'stdg-shake');
+  const p = path.slice(); path = []; ptr = null; tip = ''; dragging = false;
+  if (p.length < 3) { if (!over && !hintPath) why = p.length === 2 ? '둘만 이으면 지워지지 않는다. 셋 이상 잇는다.' : '조각을 누른 채 이웃한 다른 조각으로 끌어 잇는다.'; hud(); draw(); if (why) STDG.fx.flash($('msg')); return; }
+  const c = DC.count(board, p, need), was = need.slice(), prev = board, r = DC.apply(st, lv, p);
+  stack.push({ st, need, left }); need = need.map((v, k) => v - c[k]); left--; st = r.s; board = st.b;
+  hintPath = null; why = ''; demo = false;
+  anim = { t0: performance.now(), gone: new Set(p), prev, from: r.from, left: r.left, last: p[p.length - 1] }; busy = true;
+  hud(); run();
+  if (r.mixed) setTimeout(() => STDG.toast('이을 곳이 없어 조각을 섞었다'), 420);
+  /* 손맛: 목표에 센 만큼 그 목표 위로 떠오르고, 목표 하나를 다 채우면 ✓. 무지개 조각이 남으면 그 자리에 이름이 떠오른다 */
+  let first = true;
+  c.forEach((n, k) => {
+    if (!n || was[k] <= 0) return; const e = goalEl(k), full = need[k] <= 0, t = full ? '✓' : '−' + n;
+    if (first) { full ? STDG.fx.good(e, t) : STDG.fx.pop(e, t); first = false; } else { STDG.fx.anim(e, 'stdg-bump'); STDG.fx.float(e, t); }
+  });
+  if (first) STDG.fx.pop(null);
+  if (r.left >= 0) { const q = spot(p[p.length - 1]); STDG.fx.float(q, '무지개 조각', { small: true }); }
+  if ((left === 3 || left === 1) && !DC.done(need)) STDG.fx.anim($('leftBox'), 'stdg-shake');
 }
-function afterAnim() {
-  anim = null; busy = false; draw();
-  const won = lv.goals.every(g => need[g.c] <= 0);
-  if (won) return finish(true);
-  if (left <= 0) return finish(false);
+function settle() {
+  anim = null; busy = false; hud(); draw();
+  if (DC.done(need)) finish(true); else if (left <= 0) finish(false);
 }
 function finish(win) {
-  over = true;
-  endNote = win ? L + '단계 성공 · ' + left + '수 남김' : '수를 다 썼다 · ' + lv.goals.filter(g => need[g.c] > 0).map(g => DC.NAMES[g.c] + ' ' + need[g.c] + '개').join(', ') + ' 모자람';
-  hud();
-  if (!win) STDG.fx.bad($('moves').parentNode);
+  over = true; endNote = win ? L + '단계를 깼다. ' + left + '수를 남겼다.' : '수를 다 썼다. ' + list(need) + '가 모자란다.'; hud();
+  if (!win) STDG.fx.bad($('leftBox'));
   STDG.finish({ win, score: win ? left : 0, dir: 'high', unit: '수', help: hints });
+  const B = lv.left;
   if (win) {
-    const p = loadProg();
-    if (!p.done.includes(L)) p.done.push(L);
-    const old = p.best[L]; if (old == null || left > old) p.best[L] = left;
-    saveProg(p); hud();
-    const btns = [{ label: '다시', onClick: () => startLevel() }];
-    if (L < DC.LEVELS) btns.push({ label: '다음 단계', primary: true, onClick: () => { L++; startLevel(); } });
-    setTimeout(() => STDG.overlay(L < DC.LEVELS ? L + '단계 성공!' : '20단계를 모두 깼습니다!', '남은 수 ' + left + (old != null && left > old ? ' · 새 기록' : '') + '\n' + (left > RIVAL_BEST[L - 1] ? '풀이 프로그램(' + RIVAL_BEST[L - 1] + '수 남김)보다 잘했다' : '풀이 프로그램은 ' + RIVAL_BEST[L - 1] + '수를 남겼다'), btns), 300);
-  } else {
-    const miss = lv.goals.filter(g => need[g.c] > 0).map(g => DC.NAMES[g.c] + ' ' + need[g.c] + '개').join(', ');
-    setTimeout(() => STDG.overlay('수를 다 썼습니다', miss + ' 모자랐습니다.', [{ label: '되돌리기', onClick: undo }, { label: '다시', primary: true, onClick: () => startLevel() }]), 300);
-  }
+    const p = loadProg(), old = p.best[L]; if (!p.done.includes(L)) p.done.push(L); if (old == null || left > old) p.best[L] = left; saveProg(p); hud();
+    const btns = [{ label: '이 단계 다시', onClick: startLevel }]; if (L < LAST) btns.push({ label: '다음 단계', primary: true, onClick: () => { L++; startLevel(); } });
+    setTimeout(() => STDG.overlay(L < LAST ? L + '단계를 깼다' : '24단계를 모두 깼다', left + '수를 남겼다. ' + (left > B ? '풀이 프로그램(' + B + '수)보다 잘했다.' : left === B ? '풀이 프로그램과 같다.' : '풀이 프로그램은 ' + B + '수를 남겼다.'), btns), 300);
+  } else setTimeout(() => STDG.overlay('수를 다 썼다', list(need) + '가 모자란다.', [{ label: '한 수 되돌리기', onClick: undo }, { label: '이 단계 다시', primary: true, onClick: startLevel }]), 300);
+}
+function undo() {
+  if (busy || !stack.length) return; const s = stack.pop(); st = s.st; board = st.b; need = s.need; left = s.left;
+  over = false; path = []; dragging = false; hintPath = null; why = ''; endNote = ''; STDG.fx.back(); hud(); draw();
+}
+function showHint() {
+  if (busy || over || dragging) return; const h = DC.best(st, lv, need); if (!h) return;
+  hintPath = h.path; why = '힌트: ' + DC.why(board, h, need); hints++; demo = false; hud(); draw(); STDG.fx.tap(); STDG.fx.flash($('msg'));
 }
 
 // ---------- 그리기 ----------
-let colors = { dot: [] }, S = 300, dpr = 1;
-function readColors() {
-  const cs = getComputedStyle(document.documentElement);
-  ['--panel', '--line', '--ink', '--muted', '--bg', '--accent'].forEach(k => colors[k] = cs.getPropertyValue(k).trim());
-  colors.dot = [1, 2, 3, 4, 5].map(k => cs.getPropertyValue('--c' + k).trim());
+/* 판은 밤빛 보자기, 조각은 수를 놓은 천 조각이다. 밝은 화면에서도 어두운 화면에서도 같은 색이다. 구별은 그림 모양이 하고 천 색은 거든다 */
+const CLOTH = [['#a8402f', '#c65a3f'], ['#22407f', '#34599f'], ['#53327c', '#6d4a99'], ['#4d6a74', '#668690'], ['#17665f', '#23847b'], ['#e9dcc0', '#f7efdc']];
+function motif(c, x, y, r, k) {
+  c.save(); c.translate(x, y); c.lineJoin = 'round'; c.lineCap = 'round';
+  if (k === 0) { // 해: 둥근 몸과 여덟 빛살
+    c.fillStyle = '#ffc94d'; for (let q = 0; q < 8; q++) { c.save(); c.rotate(q * Math.PI / 4); c.beginPath(); c.moveTo(r, 0); c.lineTo(r * 0.68, -r * 0.2); c.lineTo(r * 0.68, r * 0.2); c.closePath(); c.fill(); c.restore(); }
+    c.beginPath(); c.arc(0, 0, r * 0.56, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#fff0b8'; c.lineWidth = r * 0.1; c.beginPath(); c.arc(0, 0, r * 0.36, Math.PI * 0.9, Math.PI * 1.5); c.stroke();
+  } else if (k === 1) { // 달: 초승달
+    c.fillStyle = '#fbf3cf'; c.beginPath(); c.arc(0, 0, r * 0.88, Math.PI * 0.32, Math.PI * 1.5); c.quadraticCurveTo(-r * 0.55, r * 0.1, r * 0.47, r * 0.74); c.closePath(); c.fill();
+    c.fillStyle = '#d9cd98'; for (const [a, b, d] of [[-0.55, -0.1, 0.09], [-0.38, 0.36, 0.07]]) { c.beginPath(); c.arc(a * r, b * r, d * r, 0, Math.PI * 2); c.fill(); }
+  } else if (k === 2) { // 별: 다섯 모
+    c.fillStyle = '#ffe9a3'; c.beginPath(); for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + q * Math.PI / 5, d = q % 2 ? r * 0.44 : r; c.lineTo(Math.cos(a) * d, Math.sin(a) * d); } c.closePath(); c.fill(); c.strokeStyle = '#ffe9a3'; c.lineWidth = r * 0.12; c.stroke();
+    c.strokeStyle = '#c99b3c'; c.lineWidth = r * 0.08; c.beginPath(); for (let q = 0; q < 5; q++) { const a = -Math.PI / 2 + q * Math.PI * 0.4; c.moveTo(0, 0); c.lineTo(Math.cos(a) * r * 0.6, Math.sin(a) * r * 0.6); } c.stroke();
+  } else if (k === 3) { // 구름: 뭉게구름
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(-r * 0.48, r * 0.18, r * 0.42, 0, Math.PI * 2); c.arc(r * 0.5, r * 0.2, r * 0.4, 0, Math.PI * 2); c.arc(0, -r * 0.16, r * 0.56, 0, Math.PI * 2); c.rect(-r * 0.48, r * 0.1, r * 0.98, r * 0.5); c.fill();
+    c.strokeStyle = '#a9bcc8'; c.lineWidth = r * 0.1; c.beginPath(); c.arc(-r * 0.05, r * 0.02, r * 0.3, Math.PI * 0.2, Math.PI * 1.1); c.stroke();
+  } else if (k === 4) { // 물방울
+    c.fillStyle = '#a5ecff'; c.beginPath(); c.moveTo(0, -r); c.bezierCurveTo(r * 0.3, -r * 0.45, r * 0.72, -r * 0.05, r * 0.72, r * 0.32); c.arc(0, r * 0.32, r * 0.72, 0, Math.PI); c.bezierCurveTo(-r * 0.72, -r * 0.05, -r * 0.3, -r * 0.45, 0, -r); c.fill();
+    c.strokeStyle = '#ffffff'; c.lineWidth = r * 0.15; c.beginPath(); c.arc(0, r * 0.32, r * 0.42, Math.PI * 0.6, Math.PI * 1.05); c.stroke();
+  } else { // 무지개
+    ['#d6453d', '#f0a32c', '#3c9a5f', '#3668c4'].forEach((col, q) => { c.strokeStyle = col; c.lineWidth = r * 0.2; c.lineCap = 'butt'; c.beginPath(); c.arc(0, r * 0.5, r * (0.98 - q * 0.21), Math.PI, 0); c.stroke(); });
+    c.fillStyle = '#8fa3b5'; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * r * 0.68, r * 0.56, r * 0.22, 0, Math.PI * 2); c.arc(s * r * 0.42, r * 0.6, r * 0.18, 0, Math.PI * 2); c.fill(); }
+  }
+  c.restore();
 }
+function rr(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
+// 천 조각 하나: 결이 보이는 천, 가장자리 홈질, 가운데 수놓은 그림
+function patch(c, x, y, s, k) {
+  const m = s * 0.045, w = s - m * 2; c.save();
+  rr(c, x + m, y + m, w, w, s * 0.15); c.fillStyle = CLOTH[k][0]; c.fill(); c.save(); c.clip();
+  c.strokeStyle = CLOTH[k][1]; c.globalAlpha = 0.5; c.lineWidth = Math.max(0.6, s * 0.022); c.beginPath(); const g = s / 9;
+  for (let q = m; q < s; q += g) { c.moveTo(x + q, y); c.lineTo(x + q, y + s); c.moveTo(x, y + q); c.lineTo(x + s, y + q); } c.stroke(); c.restore();
+  c.strokeStyle = k === 5 ? '#b08d4e' : 'rgba(255, 244, 214, .72)'; c.lineWidth = Math.max(1, s * 0.03); c.setLineDash([s * 0.075, s * 0.055]); rr(c, x + m + s * 0.06, y + m + s * 0.06, w - s * 0.12, w - s * 0.12, s * 0.1); c.stroke(); c.setLineDash([]);
+  motif(c, x + s / 2, y + s / 2, s * 0.295, k); c.restore();
+}
+let C = 46, padX = 8, topY = 26, dpr = 1, art = [], ground = null;
 function resize() {
-  const w = Math.min(area.clientWidth || 320, 460);
-  // 판과 아래 단추가 한 화면에 들도록 높이에 맞춘다
-  const ctl = document.querySelector('.controls');
-  const room = innerHeight - (area.getBoundingClientRect().top + scrollY) - (ctl ? ctl.offsetHeight + 16 : 60) - 4;
-  S = Math.min(area.clientWidth || 999, Math.max(264, Math.floor(Math.min(w, room)))); dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.style.width = S + 'px'; cv.style.height = S + 'px';
-  cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
-  draw();
+  const y0 = area.getBoundingClientRect().top + scrollY, below = document.querySelector('.controls').offsetHeight + 16 + 46;
+  const room = innerHeight - y0 - below - 6, wide = Math.min(area.clientWidth || 340, 460);
+  dpr = Math.min(3, window.devicePixelRatio || 1); padX = 8;
+  const fit = (wide - padX * 2) / N; C = Math.floor(Math.max(Math.min(32, fit), Math.min(fit, (room - 8) / (H + 0.66)))); // 폭은 넘지 않고, 낮은 화면에서도 32px 아래로는 줄이지 않는다
+  topY = Math.round(C * 0.66);
+  const w = C * N + padX * 2, h = C * H + topY + 8;
+  cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  art = [0, 1, 2, 3, 4, 5].map(k => { const q = document.createElement('canvas'); q.width = q.height = Math.round(C * dpr); patch(q.getContext('2d'), 0, 0, q.width, k); return q; });
+  paintGround(w, h); draw();
 }
-function center(i) { const c = S / N; return [(i % N + 0.5) * c, (Math.floor(i / N) + 0.5) * c]; }
+function paintGround(w, h) { // 밤빛 보자기: 결, 누빈 땀, 조각이 놓일 자리
+  ground = document.createElement('canvas'); ground.width = cv.width; ground.height = cv.height; const c = ground.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  rr(c, 0, 0, w, h, 14); c.fillStyle = '#131a36'; c.fill(); c.save(); c.clip();
+  c.strokeStyle = 'rgba(120, 140, 210, .09)'; c.lineWidth = 1; c.beginPath(); for (let q = -h; q < w; q += 9) { c.moveTo(q, 0); c.lineTo(q + h, h); c.moveTo(q + h, 0); c.lineTo(q, h); } c.stroke(); c.restore();
+  c.strokeStyle = 'rgba(233, 214, 160, .55)'; c.lineWidth = 1.5; c.setLineDash([6, 5]); rr(c, 3.5, 3.5, w - 7, h - 7, 11); c.stroke(); c.setLineDash([]);
+  c.fillStyle = 'rgba(5, 8, 22, .55)'; const sh = DC.SHAPES[lv.shape]; sh.forEach((q, x) => { rr(c, padX + x * C, topY + q[0] * C, C, (q[1] - q[0] + 1) * C, C * 0.16); c.fill(); });
+}
+const cx = i => padX + (i % N + 0.5) * C, cy = i => topY + (Math.floor(i / N) + 0.5) * C;
+const spot = i => { const q = cv.getBoundingClientRect(); return { x: q.left + cx(i), y: q.top + cy(i) - C * 0.4 }; };
 const POP = RM ? 0 : 100, FALL = RM ? 1 : 150;
+function tile(k, x, y, sc, al) { if (k < 0 || sc <= 0.02) return; ctx.globalAlpha = al === undefined ? 1 : al; const w = C * sc; ctx.drawImage(art[k], x - w / 2, y - w / 2, w, w); ctx.globalAlpha = 1; }
+function fits(i) { const last = path[path.length - 1]; return path.length && board[i] >= 0 && DC.adj(last, i) && !path.includes(i) && !!DC.pairOf(board, path.concat(i)); }
 function draw() {
-  if (!board) return;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, S, S);
-  const c = S / N, R = c * 0.25;
-  ctx.fillStyle = colors['--panel']; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, S, S, 14) : ctx.rect(0, 0, S, S); ctx.fill();
-  const t = anim ? performance.now() - anim.t0 : 0;
-  const pc = path.length ? board[path[0]] : -1;
-  if (loop && pc >= 0) { ctx.fillStyle = colors.dot[pc]; ctx.globalAlpha = 0.08; ctx.fillRect(0, 0, S, S); ctx.globalAlpha = 1; }
-  // 이은 선
-  if (path.length && !anim) {
-    ctx.strokeStyle = colors.dot[pc]; ctx.lineWidth = c * 0.14; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.beginPath(); path.forEach((i, k) => { const [x, y] = center(i); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
-    if (loop) { const [x, y] = center(loopTo); ctx.lineTo(x, y); }
-    else if (ptr) ctx.lineTo(ptr[0], ptr[1]);
-    ctx.stroke();
-  }
-  // 힌트 길 (점선)
-  if (hintPath && !path.length && !anim) {
-    ctx.strokeStyle = colors['--ink']; ctx.globalAlpha = 0.55; ctx.lineWidth = c * 0.07; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.setLineDash([c * 0.12, c * 0.12]);
-    ctx.beginPath(); hintPath.forEach((i, k) => { const [x, y] = center(i); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
-    if (hintLoop >= 0) { const [x, y] = center(hintLoop); ctx.lineTo(x, y); }
-    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
-    const [sx, sy] = center(hintPath[0]); ctx.strokeStyle = colors['--accent']; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(sx, sy, R * 1.55, 0, Math.PI * 2); ctx.stroke();
-  }
-  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, S, S); ctx.clip();
-  if (anim && t < POP) {
-    const p = t / POP;
-    for (let i = 0; i < N * N; i++) {
-      const [x, y] = center(i);
-      const sc = anim.cleared.has(i) ? (1 - p) * (1 + 0.5 * p) : 1;
-      dot(x, y, R * sc, anim.prev[i], false);
-      if (anim.cleared.has(i)) { ctx.strokeStyle = colors.dot[anim.prev[i]]; ctx.globalAlpha = 1 - p; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, R * (1 + p * 1.2), 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; }
+  if (!board || !ground) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(ground, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const sh = DC.SHAPES[lv.shape], t = anim ? performance.now() - anim.t0 : 0, popping = anim && t < POP, e = anim && !popping ? 1 - Math.pow(1 - Math.min(1, (t - POP) / FALL), 2.2) : 1;
+  // 다음에 내려올 조각
+  if (!over || anim) sh.forEach((q, x) => { const y = topY + q[0] * C - C * 0.31; tile((popping ? stack[stack.length - 1].st : st).n[x], padX + (x + 0.5) * C, y, 0.46, 0.92); });
+  const on = new Set(path), pr = path.length ? DC.pairOf(board, path) : null;
+  for (let x = 0; x < N; x++) {
+    ctx.save(); ctx.beginPath(); ctx.rect(padX + x * C, topY + sh[x][0] * C - 1, C, (sh[x][1] - sh[x][0] + 1) * C + 2); ctx.clip();
+    for (let y = sh[x][0]; y <= sh[x][1]; y++) {
+      const i = y * N + x;
+      if (popping) { const g = anim.gone.has(i); if (g && i === anim.last && anim.left >= 0) tile(DC.WILD, cx(i), cy(i), 0.4 + 0.6 * t / POP); else tile(anim.prev[i], cx(i), cy(i), g ? 1 - t / POP : 1); continue; }
+      const py = anim ? topY + (anim.from[i] + (y - anim.from[i]) * e + 0.5) * C : cy(i);
+      // 잇는 동안: 이 길에 쓸 수 없는 조각은 흐려진다
+      const use = !pr || on.has(i) || board[i] === DC.WILD || pr.includes(board[i]) || (pr.includes(-1) && path.length < 2);
+      tile(board[i], cx(i), py, on.has(i) ? 0.92 : 1, use ? 1 : 0.38);
     }
-  } else {
-    const p = anim ? Math.min(1, (t - POP) / FALL) : 1;
-    const e = p < 1 ? 1 - Math.pow(1 - p, 2.2) : 1;
-    const inPath = new Set(path);
-    for (let i = 0; i < N * N; i++) {
-      let [x, y] = center(i);
-      if (anim) { const ty = Math.floor(i / N), fy = anim.from[i] < 0 ? anim.from[i] : anim.from[i]; y = (fy + (ty - fy) * e + 0.5) * c; }
-      const hi = inPath.has(i) || (loop && board[i] === pc);
-      dot(x, y, R * (inPath.has(i) ? 1.12 : 1), board[i], hi);
-    }
+    ctx.restore();
   }
-  ctx.restore();
+  if (anim) return;
+  if (path.length) {
+    for (const j of DC.nb4(path[path.length - 1])) if (fits(j)) { ctx.strokeStyle = 'rgba(255, 233, 170, .95)'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); rr(ctx, cx(j) - C / 2 + 2.5, cy(j) - C / 2 + 2.5, C - 5, C - 5, C * 0.14); ctx.stroke(); ctx.setLineDash([]); }
+    for (const i of path) { ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 3; rr(ctx, cx(i) - C / 2 + 2, cy(i) - C / 2 + 2, C - 4, C - 4, C * 0.15); ctx.stroke(); }
+    if (path.length >= DC.LONG) { const i = path[path.length - 1]; ['#d6453d', '#f0a32c', '#3c9a5f', '#3668c4'].forEach((col, q) => { ctx.strokeStyle = col; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(cx(i), cy(i), C * 0.42, q * Math.PI / 2, (q + 1) * Math.PI / 2); ctx.stroke(); }); }
+    thread(path, 1); const q = path[path.length - 1]; if (ptr) needle(cx(q), cy(q), ptr[0], ptr[1]);
+  } else if (hintPath) {
+    thread(hintPath, 0.95); hintPath.forEach((i, k) => { if (k && k < hintPath.length - 1) return; ctx.fillStyle = '#131a36'; ctx.beginPath(); ctx.arc(cx(i), cy(i), C * 0.2, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#ffe9b8'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#ffe9b8'; ctx.font = '700 ' + Math.max(12, Math.round(C * 0.25)) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(k ? '끝' : '1', cx(i), cy(i) + 1); });
+  }
 }
-function dot(x, y, r, col, hi) {
-  if (r <= 0.3) return;
-  if (hi) { ctx.fillStyle = colors.dot[col]; ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.arc(x, y, r * 1.6, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
-  ctx.fillStyle = colors.dot[col]; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-  // 색마다 다른 무늬 (색만으로 가리지 않게)
-  const g = r * 0.42;
-  ctx.fillStyle = STDG.inkOn(colors.dot[col]) === '#fff' ? 'rgba(255,255,255,.85)' : 'rgba(0,0,0,.6)'; ctx.beginPath();
-  if (col === 0) ctx.arc(x, y, g * 0.6, 0, Math.PI * 2);
-  else if (col === 1) ctx.rect(x - g * 0.55, y - g * 0.55, g * 1.1, g * 1.1);
-  else if (col === 2) { ctx.moveTo(x, y - g * 0.7); ctx.lineTo(x + g * 0.65, y + g * 0.5); ctx.lineTo(x - g * 0.65, y + g * 0.5); ctx.closePath(); }
-  else if (col === 3) { ctx.moveTo(x, y - g * 0.75); ctx.lineTo(x + g * 0.6, y); ctx.lineTo(x, y + g * 0.75); ctx.lineTo(x - g * 0.6, y); ctx.closePath(); }
-  else ctx.rect(x - g * 0.75, y - g * 0.22, g * 1.5, g * 0.44);
-  ctx.fill();
+// 바느질 땀: 어두운 골 위에 실이 한 땀씩 놓인다
+function thread(p, a) {
+  ctx.save(); ctx.globalAlpha = a; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; const line = () => { ctx.beginPath(); p.forEach((i, k) => k ? ctx.lineTo(cx(i), cy(i)) : ctx.moveTo(cx(i), cy(i))); ctx.stroke(); };
+  ctx.strokeStyle = 'rgba(8, 11, 28, .78)'; ctx.lineWidth = C * 0.14; line(); ctx.strokeStyle = '#ffe9b8'; ctx.lineWidth = C * 0.065; ctx.setLineDash([C * 0.15, C * 0.13]); line(); ctx.restore();
+}
+function needle(x0, y0, x1, y1) {
+  const d = Math.hypot(x1 - x0, y1 - y0); if (d < C * 0.3) return; const a = Math.atan2(y1 - y0, x1 - x0), len = Math.min(d, C * 1.15);
+  ctx.save(); ctx.translate(x0, y0); ctx.rotate(a); ctx.lineCap = 'round'; ctx.strokeStyle = '#ffe9b8'; ctx.lineWidth = C * 0.05; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len - C * 0.4, 0); ctx.stroke();
+  ctx.fillStyle = '#eef2ff'; ctx.strokeStyle = '#131a36'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(len, 0); ctx.lineTo(len - C * 0.42, -C * 0.05); ctx.lineTo(len - C * 0.42, C * 0.05); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
 }
 let raf = 0;
-function loop_() {
-  if (raf) return;
-  const f = () => { raf = 0; draw(); if (anim) { if (performance.now() - anim.t0 < POP + FALL) raf = requestAnimationFrame(f); else afterAnim(); } };
-  raf = requestAnimationFrame(f);
-}
+function run() { if (raf) return; const f = () => { raf = 0; if (!anim) return; if (performance.now() - anim.t0 < POP + FALL) { draw(); raf = requestAnimationFrame(f); } else settle(); }; raf = requestAnimationFrame(f); }
 
 // ---------- 입력 ----------
-let loopTo = -1, dragging = false;
-function hit(e) {
-  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, c = S / N;
-  const cx = Math.floor(x / c), cy = Math.floor(y / c);
-  if (cx < 0 || cy < 0 || cx >= N || cy >= N) return { i: -1, x, y };
-  const dx = x - (cx + 0.5) * c, dy = y - (cy + 0.5) * c;
-  return { i: Math.hypot(dx, dy) < c * 0.42 ? cy * N + cx : -1, x, y };
+function hit(x, y) { const c = Math.floor((x - padX) / C), r = Math.floor((y - topY) / C); if (c < 0 || r < 0 || c >= N || r >= H) return -1; const i = r * N + c; return board[i] >= 0 && Math.hypot(x - cx(i), y - cy(i)) < C * 0.44 ? i : -1; }
+function at(e) { const q = cv.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top]; }
+function enter(i) { // 손가락이 조각 i 에 닿았다
+  const last = path[path.length - 1]; if (i < 0 || i === last) return;
+  const k = path.indexOf(i); if (k >= 0) { path.length = k + 1; tip = ''; STDG.fx.back(); hud(); return; } // 되짚으면 거기까지 풀린다
+  if (!DC.adj(last, i)) return;
+  if (fits(i)) { path.push(i); tip = ''; STDG.fx.combo(null, path.length - 1, { float: false }); hud(); return; }
+  const v = NAMES[board[i]], q = DC.pairOf(board, path), want = q[path.length & 1], t = want >= 0 ? '지금은 ' + NAMES[want] + ' 차례라 ' + DC.josa(v, '은/는') + ' 못 잇는다.' : v + ' 다음에 또 ' + DC.josa(v, '은/는') + ' 못 잇는다. 다른 조각으로 간다.';
+  if (t !== tip) { tip = t; hud(); }
 }
 area.addEventListener('pointerdown', e => {
-  e.preventDefault();
-  if (busy || over) return;
-  const h = hit(e); if (h.i < 0) return;
-  dragging = true; path = [h.i]; loop = false; loopTo = -1; ptr = [h.x, h.y]; STDG.fx.tap();
-  try { area.setPointerCapture(e.pointerId); } catch (_) {}
+  e.preventDefault(); if (busy || over || e.button) return;
+  const [x, y] = at(e), i = hit(x, y); if (i < 0) return;
+  dragging = true; path = [i]; tip = ''; why = ''; ptr = [x, y]; STDG.fx.tap(); try { area.setPointerCapture(e.pointerId); } catch (_) { /* 가짜 누름 */ }
   hud(); draw();
 });
 area.addEventListener('pointermove', e => {
-  if (!dragging) return;
-  const h = hit(e); ptr = [h.x, h.y];
-  const i = h.i, last = path[path.length - 1];
-  if (i >= 0 && i !== last) {
-    const n0 = path.length, lp0 = loop;
-    if (loop) { if (i === path[path.length - 2]) { loop = false; loopTo = -1; path.pop(); } }
-    else if (path.length >= 2 && i === path[path.length - 2]) path.pop();
-    else if (DC.adj(last, i) && board[i] === board[path[0]]) {
-      const k = path.indexOf(i);
-      if (k < 0) path.push(i);
-      else if (k <= path.length - 4) { loop = true; loopTo = i; }
-    }
-    /* 손맛: 점을 하나 이을 때마다 음이 오른다. 고리가 닫히면 또렷한 소리, 되짚어 풀면 여린 소리 */
-    if (loop && !lp0) STDG.fx.pop(null); else if (path.length > n0) STDG.fx.combo(null, path.length - 1, { float: false }); else if (path.length < n0) STDG.fx.back();
-    hud();
-  } else if (loop && i === last) { /* 고리 유지 */ }
-  draw();
+  if (!dragging) return; const [x, y] = at(e), from = ptr || [x, y], n = Math.max(1, Math.ceil(Math.hypot(x - from[0], y - from[1]) / (C * 0.22)));
+  for (let k = 1; k <= n; k++) enter(hit(from[0] + (x - from[0]) * k / n, from[1] + (y - from[1]) * k / n)); // 빠르게 끌어도 조각을 건너뛰지 않는다
+  ptr = [x, y]; draw();
 });
-function up() { if (!dragging) return; dragging = false; commit(); }
-area.addEventListener('pointerup', up);
-area.addEventListener('pointercancel', () => { dragging = false; path = []; loop = false; hud(); draw(); });
+area.addEventListener('pointerup', () => { if (dragging) commit(); });
+area.addEventListener('pointercancel', () => { if (!dragging) return; dragging = false; path = []; ptr = null; tip = ''; hud(); draw(); });
 area.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-// 키보드: 점에서 Enter 로 잇기 시작, 방향키로 같은 색 점을 잇고, Enter 로 터뜨린다 (Esc 는 그만두기)
-const kbSend = (type, r, c) => { const q = cv.getBoundingClientRect(), k = S / N; area.dispatchEvent(new PointerEvent(type, { clientX: q.left + (c + .5) * k, clientY: q.top + (r + .5) * k, pointerId: 1, pointerType: 'mouse', bubbles: false })); };
-const kb = STDG.kbGrid(cv, { rows: () => N, cols: () => N,
-  rect: (r, c) => { const k = S / N; return { x: c * k, y: r * k, w: k, h: k }; },
+// 키보드: Enter 로 잇기 시작, 방향키로 잇고, Enter 로 지운다 (Esc 는 그만두기)
+const kbSend = (type, r, c) => { const q = cv.getBoundingClientRect(), i = r * N + c; area.dispatchEvent(new PointerEvent(type, { clientX: q.left + cx(i), clientY: q.top + cy(i), pointerId: 1, pointerType: 'mouse', bubbles: false })); };
+const kb = STDG.kbGrid(cv, { rows: () => H, cols: () => N,
+  rect: (r, c) => board[r * N + c] >= 0 ? { x: padX + c * C, y: topY + r * C, w: C, h: C } : null,
   move: (r, c, dr, dc) => {
-    if (!dragging) return false;
-    const r2 = r + dr, c2 = c + dc; if (r2 < 0 || c2 < 0 || r2 >= N || c2 >= N) return true;
-    kbSend('pointermove', r2, c2); ptr = null;
-    const h = loop ? loopTo : path[path.length - 1]; if (h >= 0) kb.set((h / N) | 0, h % N); draw(); return true;
+    if (!dragging) return false; const h0 = path[path.length - 1], r2 = ((h0 / N) | 0) + dr, c2 = h0 % N + dc;
+    if (r2 >= 0 && c2 >= 0 && r2 < H && c2 < N && board[r2 * N + c2] >= 0) enter(r2 * N + c2);
+    ptr = null; const h = path[path.length - 1]; kb.set((h / N) | 0, h % N); draw(); return true;
   },
-  act: (r, c) => { if (dragging) kbSend('pointerup', r, c); else { kbSend('pointerdown', r, c); ptr = null; draw(); } },
+  act: (r, c) => { if (dragging) commit(); else { kbSend('pointerdown', r, c); ptr = null; draw(); } },
   keys: { Escape: () => { if (dragging) area.dispatchEvent(new PointerEvent('pointercancel')); } },
-  help: '방향키로 점을 고르고 Enter 로 잇기 시작한다. 방향키로 같은 색 점을 잇고 Enter 로 터뜨린다. Esc 는 그만두기.' });
+  say: (r, c) => (r + 1) + '째 줄 ' + (c + 1) + '째 칸, ' + NAMES[board[r * N + c]] + (path.length ? ', ' + path.length + '개 이음' : ''),
+  help: '방향키로 조각을 고르고 Enter 로 잇기 시작한다. 방향키로 이어 가고 Enter 로 지운다. Esc 는 그만두기, H 는 힌트, Z 는 되돌리기.' });
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || document.querySelector('.overlay.show')) return;
+  if (e.code === 'KeyH') showHint(); else if (e.code === 'KeyZ' && !dragging) undo();
+});
 $('newBtn').onclick = () => { STDG.fx.back(); startLevel(); };
 $('hintBtn').onclick = showHint;
 $('undoBtn').onclick = undo;
 $('prevBtn').onclick = () => { if (L > 1) { L--; STDG.fx.tap(); startLevel(); } };
-$('nextBtn').onclick = () => { if (L < Math.min(DC.LEVELS, unlocked())) { L++; STDG.fx.tap(); startLevel(); } };
-
-readColors();
-if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); const f = () => { readColors(); hud(); draw(); }; mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }
+$('nextBtn').onclick = () => { if (L < unlocked()) { L++; STDG.fx.tap(); startLevel(); } };
 window.addEventListener('resize', resize);
+// 카드 그림용: 7단계 판에서 해와 달 여섯을 이어 무지개 조각이 남을 모습
+window.__demo = () => { L = 7; startLevel(); path = longest(0, 1, 6); hud(); draw(); };
 startLevel();
 </script>
 </body>

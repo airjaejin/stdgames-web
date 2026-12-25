@@ -4,34 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>행성 합치기 · STDGames</title>
-<meta name="claude:search" content="행성 합치기: 손 빠르기 게임. 규칙: 떨어뜨린 것이 같은 것과 닿으면 한 단계 커진다. 통이 넘치면 끝. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<meta name="claude:search" content="행성 합치기: 손 빠르기 게임. 규칙: 가운데로 끌려가는 천체를 던진다. 같은 것이 닿으면 한 단계 커진다. 둥근 테를 넘치면 끝. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="떨어뜨린 것이 같은 것과 닿으면 한 단계 커진다. 통이 넘치면 끝. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="가운데로 끌려가는 천체를 던진다. 같은 것이 닿으면 한 단계 커진다. 둥근 테를 넘치면 끝. 무료, 가입 없이 브라우저에서 바로 한다.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/planet-merge/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="행성 합치기 · STDGames">
-<meta property="og:description" content="떨어뜨린 것이 같은 것과 닿으면 한 단계 커진다. 통이 넘치면 끝. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="가운데로 끌려가는 천체를 던진다. 같은 것이 닿으면 한 단계 커진다. 둥근 테를 넘치면 끝. 무료, 가입 없이 브라우저에서 바로 한다.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/planet-merge/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/planet-merge/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"행성 합치기","description":"떨어뜨린 것이 같은 것과 닿으면 한 단계 커진다. 통이 넘치면 끝.","url":"https://airjaejin.github.io/stdgames-web/games/planet-merge/index.html","image":"https://airjaejin.github.io/stdgames-web/games/planet-merge/og.jpg","inLanguage":"ko","genre":"합치기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"행성 합치기","description":"가운데로 끌려가는 천체를 던진다. 같은 것이 닿으면 한 단계 커진다. 둥근 테를 넘치면 끝.","url":"https://airjaejin.github.io/stdgames-web/games/planet-merge/index.html","image":"https://airjaejin.github.io/stdgames-web/games/planet-merge/og.jpg","inLanguage":"ko","genre":"합치기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
   .wrap { padding-bottom: 12px; }
   .hud { margin: 4px 0 8px; }
   .hud .stat.next { display: flex; align-items: center; gap: 6px; padding: 2px 10px; }
-  .hud .stat.next canvas { width: 34px; height: 34px; }
-  #cv { border-radius: 16px; box-shadow: var(--shadow); cursor: crosshair; }
-  #strip { display: block; margin: 8px auto 0; }
-  #area { position: relative; }
-  /* 화면을 떠났다 돌아오면 멈춘 채로 기다린다. 이어 하기를 눌러야 다시 움직인다 */
-  .resume { position: absolute; inset: 0; margin: auto; width: max-content; min-width: 140px; height: 52px; font-size: 18px; white-space: nowrap; } /* 가운데 두기에 transform 을 쓰지 않는다 (누를 때 .btn:active 의 transform 과 겹친다) */
-  .resume[hidden] { display: none; }
+  .hud .stat.next canvas { width: 40px; height: 40px; }
   .hud .snd { min-width: 44px; min-height: 44px; align-self: center; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow); cursor: pointer; font-size: 18px; padding: 0 8px; }
+  @media (max-width: 359px) { .hud { flex-wrap: nowrap; gap: 5px; } .hud .stat { min-width: 0; padding: 4px 9px; } .hud .stat.next { padding: 2px 7px; gap: 2px; } .hud .stat.next canvas { width: 34px; height: 34px; } }
+  #cv { width: 100%; max-width: 520px; height: 296px; cursor: crosshair; }
+  #cv:focus-visible { border-radius: 16px; }
+  #area { position: relative; }
+  .tip { text-align: center; font-size: 14px; color: var(--muted); margin: 6px 0 0; min-height: 21px; word-break: keep-all; }
+  /* 화면을 떠났다 돌아오면 멈춘 채로 기다린다. 이어 하기를 눌러야 다시 움직인다 */
+  .resume { position: absolute; inset: 0; margin: auto; width: max-content; min-width: 140px; height: 52px; font-size: 18px; white-space: nowrap; }
+  .resume[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -41,457 +43,258 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">떨어뜨린 것이 같은 것과 닿으면 한 단계 커진다. 통이 넘치면 끝.</p>
+  <p class="rule">가운데로 끌려가는 천체를 던진다. 같은 것이 닿으면 한 단계 커진다. 둥근 테를 넘치면 끝.</p>
   <div class="hud">
     <div class="stat"><b id="score">0</b><span>점수</span></div>
     <div class="stat"><b id="best">-</b><span>최고</span></div>
-    <div class="stat next"><canvas id="nextCv" width="68" height="68" aria-hidden="true"></canvas><span>다음</span></div>
+    <div class="stat next"><canvas id="nextCv" width="80" height="80" aria-hidden="true"></canvas><span id="nextTx">다음</span></div>
     <button class="snd" id="soundBtn" aria-label="소리 끔">🔇</button>
   </div>
-  <div class="board-area" id="area"><canvas id="cv" role="img" aria-label="행성 합치기 통. 좌우로 겨누고, 손을 떼거나 스페이스를 누르면 떨어진다."></canvas><button class="btn primary resume" id="resumeBtn" hidden>이어 하기</button></div>
-  <canvas id="strip" aria-hidden="true"></canvas>
+  <div class="board-area" id="area"><canvas id="cv" tabindex="0" role="img" aria-label="둥근 하늘. 왼쪽 오른쪽 화살표로 던질 자리를 테를 따라 돌리고, 스페이스나 엔터를 누르면 별이 가운데로 날아간다."></canvas><button class="btn primary resume" id="resumeBtn" hidden>이어 하기</button></div>
+  <p class="tip" id="tip"></p>
   <details class="help">
     <summary>하는 법</summary>
     <ul>
-      <li>통 위에서 손가락(마우스)을 좌우로 움직여 겨누고, 떼면(클릭하면) 떨어집니다.</li>
-      <li>같은 천체 둘이 닿으면 하나로 합쳐져 다음 단계가 됩니다: 먼지 → 운석 → 달 → 화성 → 지구 → 해왕성 → 토성 → 목성 → 태양 → 블랙홀. 블랙홀 둘이 만나면 함께 사라지며 큰 점수.</li>
-      <li>떨어뜨리는 것은 앞의 다섯 단계 중에서 나옵니다. 위 칸의 '다음'을 보고 계획하세요.</li>
-      <li>통 위쪽 점선 위로 천체가 2초 넘게 머물면 끝납니다. 위험하면 선이 빨갛게 깜박입니다.</li>
-      <li>점수: 합쳐서 생긴 단계가 높을수록 많이 받습니다.</li>
-      <li>키보드: ← → 로 겨누고 스페이스로 떨어뜨립니다.</li>
-      <li>다른 화면으로 갔다 오면 멈춰 있다. '이어 하기'를 누르면 다시 움직인다. 아래 줄에는 이 판에서 만든 천체까지 또렷하게 보인다.</li>
+      <li>손가락(마우스)을 둥근 하늘 위에서 돌리면 던질 자리가 테 밖을 따라 돈다. 떼면(누르면) 별이 가운데로 날아간다. 어느 쪽에서든 던질 수 있다.</li>
+      <li>같은 별 둘이 닿으면 하나로 합쳐져 다음 단계가 된다: 티끌별 → 조약별 → 이끼별 → 모래별 → 물결별 → 고리별 → 구름별 → 등불별. 던지는 별은 앞의 네 단계에서 나온다.</li>
+      <li>별 뭉치는 천천히 돈다. 한쪽만 높아지지 않게 여러 쪽에서 고르게 던진다.</li>
+      <li>별이 놋쇠 테 밖으로 2초 넘게 나가 있으면 끝난다. 나가 있는 동안 테가 붉어지고 남은 때가 보인다.</li>
+      <li>큰 별을 만들수록 점수가 크다. 하나가 합쳐지며 곧바로 또 합쳐지면 이어질 때마다 5점씩 더 받는다. 등불별 둘이 만나면 하늘을 밝히고 사라지며 400점.</li>
+      <li>테에 박힌 작은 별 여덟은 이 판에서 만든 단계다. 만들면 켜진다.</li>
+      <li>키보드: ← → 로 돌리고 스페이스로 던진다. P로 멈춘다. 다른 화면으로 갔다 오면 멈춰 있다.</li>
     </ul>
   </details>
 </div>
 <script src="../../shared/stdg.js"></script>
 <script id="core">
 'use strict';
-/* 행성 합치기 물리 (DOM 없음, Node 시험용). 단위: 통 너비 360, 높이 560, 아래가 +y */
+/* 행성 합치기 물리 (DOM 없음, Node 시험용). 둥근 하늘의 한가운데가 (0, 0), 모든 것이 가운데로 끌려간다.
+   하늘은 천천히 돈다. 물리는 함께 도는 자리에서 셈하고, 화면에 그릴 때만 w.turn 만큼 돌린다 (그래서 뭉치가 흔들림 없이 돈다). */
 var PlanetCore = (function () {
-  const W = 360, H = 560, DANGER_Y = 96, DROP_Y = 44;
+  const M = Math; // 안쪽 이름으로 받아 두면 셈이 빠르다
+  const RING = 146, ORBIT = 170, EDGE = 196, SPIN = 0.09, LAUNCH = 260, OVER = 2;
   const TIERS = [
-    { name: '먼지',   r: 12 },
-    { name: '운석',   r: 16.5 },
-    { name: '달',     r: 22 },
-    { name: '화성',   r: 28.5 },
-    { name: '지구',   r: 36 },
-    { name: '해왕성', r: 44.5 },
-    { name: '토성',   r: 54 },
-    { name: '목성',   r: 64.5 },
-    { name: '태양',   r: 76 },
-    { name: '블랙홀', r: 89 },
+    { name: '티끌별', r: 9.5 }, { name: '조약별', r: 13 }, { name: '이끼별', r: 17.5 }, { name: '모래별', r: 23 },
+    { name: '물결별', r: 29.5 }, { name: '고리별', r: 37.5 }, { name: '구름별', r: 47 }, { name: '등불별', r: 58 },
   ];
-  const POINTS = [0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55];
+  // 만들어진 단계마다의 점수. 마지막은 등불별 둘이 만나 사라질 때
+  const POINTS = [0, 5, 10, 20, 40, 75, 130, 220], LAST = 400, CHAIN = 0.9;
+  const DRAW = [38, 32, 20, 10]; // 던지는 것은 앞의 넷
   const P = {
-    gravity: 1500, substeps: 4, iters: 5, slop: 0.35, beta: 0.45, maxCorr: 3,
-    restitution: 0.12, bounceMin: 90, mu: 0.35, linDamp: 0.9995, angDamp: 0.996, rollDamp: 0.9985,
-    maxSpeed: 1600, sleepV: 7, sleepW: 0.6, sleepTime: 0.45, wakeV: 35, wakePen: 1.6, mergeGap: 1.0,
-    cell: 48,
-    // 위치 바로잡기에서는 무게 차를 massCap 배까지만 본다. 무거운 것 밑의 먼지가 혼자 다 밀려 파묻히지 않게 한다.
-    massCap: 3, posIters: 4, posBeta: 0.6,
+    gravity: 620, substeps: 4, iters: 5, slop: 0.3, beta: 0.45, maxCorr: 3, restitution: 0.1, bounceMin: 90, mu: 0.35,
+    fly: 0.4, touch: 3.2, angDamp: 0.99, soft: 14, maxSpeed: 900, mergeGap: 1, massCap: 3, posIters: 4, posBeta: 0.6,
+    sleepV: 5, sleepTime: 0.5, wakePen: 1.6,
   };
-  function World() {
-    return { bodies: [], nextId: 1, time: 0, score: 0, events: [], pairs: [], mergeOn: true };
-  }
-  function addBody(w, tier, x, y, vx, vy, opts) {
-    const r = TIERS[tier].r;
-    const b = {
-      id: w.nextId++, tier, x, y, vx: vx || 0, vy: vy || 0, a: (opts && opts.a) || 0, w: 0,
-      r: (opts && opts.r0) || r, rT: r, m: r * r, inv: 1 / (r * r),
-      sleep: false, still: 0, born: w.time, dead: false, danger: 0, contact: false,
-    };
-    w.bodies.push(b);
+  function World() { return { bodies: [], nextId: 1, time: 0, turn: 0, score: 0, events: [], pairs: [], chain: 0, lastMerge: -9, still: 0, sleep: false }; }
+  function tierOf(u) { let x = u * 100; for (let i = 0; i < DRAW.length; i++) { x -= DRAW[i]; if (x < 0) return i; } return 0; }
+  function addBody(w, tier, x, y, vx, vy, r0) {
+    const r = TIERS[tier].r, b = { id: w.nextId++, tier, x, y, vx: vx || 0, vy: vy || 0, a: w.nextId * 2.4 % 6.28, w: 0, r: r0 || r, rT: r, m: r * r, inv: 1 / (r * r), born: w.time, dead: false, out: 0, hit: false };
+    w.bodies.push(b); w.sleep = false; w.still = 0;
     return b;
   }
-  // 넓은 단계: x로 정렬해 쓸어 본다 (거의 정렬된 채라 끼워 넣기 정렬이 빠르다). 짝 배열을 다시 써서 새 메모리를 거의 쓰지 않는다
-  const order = [];
-  function broadphase(w) {
-    const bs = w.bodies, M = 2;
-    if (order.length !== bs.length || order.some(b => b.dead)) { order.length = 0; for (const b of bs) order.push(b); }
-    for (let i = 1; i < order.length; i++) {
-      const b = order[i], x = b.x - b.r; let j = i - 1;
-      while (j >= 0 && order[j].x - order[j].r > x) { order[j + 1] = order[j]; j--; }
-      order[j + 1] = b;
-    }
-    const pairs = w.pairs; pairs.length = 0;
-    for (let i = 0; i < order.length; i++) {
-      const a = order[i], ax1 = a.x + a.r + M, ay0 = a.y - a.r - M, ay1 = a.y + a.r + M;
-      for (let j = i + 1; j < order.length; j++) {
-        const b = order[j];
-        if (b.x - b.r > ax1) break;
-        if (a.sleep && b.sleep) continue;
-        if (b.y + b.r < ay0 || b.y - b.r > ay1) continue;
-        pairs.push(a, b);
-      }
-    }
-    return pairs;
+  // 첫 하늘: 별 셋이 먼저 와서 가라앉아 있다 (단계가 서로 달라 저절로 합쳐지지 않는다)
+  function setup(w, rnd) {
+    const a0 = rnd() * 6.283; addBody(w, 2, 0, 0); addBody(w, 1, M.cos(a0) * 60, M.sin(a0) * 60); const a1 = a0 + 1.6 + rnd() * 3; addBody(w, 0, M.cos(a1) * 60, M.sin(a1) * 60);
+    for (let k = 0; k < 90; k++) { for (let s = 0; s < P.substeps; s++) substep(w, 1 / 60 / P.substeps); }
+    for (const b of w.bodies) { b.vx = b.vy = b.w = 0; b.hit = true; b.born = -9; }
+    return w;
   }
-  function wake(b) { if (b.sleep) { b.sleep = false; b.still = 0; } }
-  function wakeNear(w, x, y, rad) {
-    for (const b of w.bodies) if (b.sleep && Math.hypot(b.x - x, b.y - y) < rad + b.r) wake(b);
-  }
-  // 두 몸(또는 몸과 벽) 접촉 풀기. b가 null이면 벽: n은 a에서 벽 쪽, pen은 겹친 깊이
-  function solveContact(a, b, nx, ny, pen, h) {
-    const ia = a.sleep ? 0 : a.inv, ib = b ? (b.sleep ? 0 : b.inv) : 0;
-    const isum = ia + ib; if (isum === 0) return;
-    // 깨우기: 움직이는 몸이 자는 몸을 세게 밀면
-    const rvx = (b ? b.vx : 0) - a.vx, rvy = (b ? b.vy : 0) - a.vy;
-    let vn = rvx * nx + rvy * ny;
-    if (b && (a.sleep !== b.sleep) && (vn < -P.wakeV || pen > P.wakePen)) { wake(a); wake(b); return solveContact(a, b, nx, ny, pen, h); }
-    a.contact = true; if (b) b.contact = true;
-    // 위치 바로잡기 (무게 차를 줄여 나눈다)
-    let pa = ia, pb = ib;
-    if (pa > 0 && pb > 0) { if (pa > pb * P.massCap) pa = pb * P.massCap; else if (pb > pa * P.massCap) pb = pa * P.massCap; }
-    const corr = Math.min(P.maxCorr, Math.max(pen - P.slop, 0) * P.beta) / (pa + pb);
-    a.x -= nx * corr * pa; a.y -= ny * corr * pa;
-    if (b) { b.x += nx * corr * pb; b.y += ny * corr * pb; }
-    // 속도: 법선 충격
+  // 화면에서 본 각도 ang 에서 가운데로 던진다
+  function launch(w, tier, ang) { w.chain = 0; const a = ang - w.turn, c = M.cos(a), s = M.sin(a); return addBody(w, tier, c * ORBIT, s * ORBIT, -c * LAUNCH, -s * LAUNCH); }
+  function contact(a, b, nx, ny, pen, h) { // b 가 null 이면 바깥 테두리
+    const ia = a.inv, ib = b ? b.inv : 0, isum = ia + ib, rvx = (b ? b.vx : 0) - a.vx, rvy = (b ? b.vy : 0) - a.vy, vn = rvx * nx + rvy * ny;
+    a.hit = true; if (b) b.hit = true;
+    let pa = ia, pb = ib; if (pb > 0) { if (pa > pb * P.massCap) pa = pb * P.massCap; else if (pb > pa * P.massCap) pb = pa * P.massCap; }
+    const corr = M.min(P.maxCorr, M.max(pen - P.slop, 0) * P.beta) / (pa + pb);
+    a.x -= nx * corr * pa; a.y -= ny * corr * pa; if (b) { b.x += nx * corr * pb; b.y += ny * corr * pb; }
     let jn = 0;
-    if (vn < 0) {
-      const e = vn < -P.bounceMin ? P.restitution : 0;
-      jn = -(1 + e) * vn / isum;
-      a.vx -= jn * nx * ia; a.vy -= jn * ny * ia;
-      if (b) { b.vx += jn * nx * ib; b.vy += jn * ny * ib; }
-    }
-    // 마찰(굴림 포함): 접선 t = (-ny, nx)
-    const tx = -ny, ty = nx;
-    const rb = b ? b.r : 0, wb = b ? b.w : 0;
-    const vt = ((b ? b.vx : 0) - a.vx) * tx + ((b ? b.vy : 0) - a.vy) * ty - wb * rb - a.w * a.r;
-    const k = 3 * isum;
-    let jt = -vt / k;
-    const support = pen > 0 ? P.gravity * h / isum : 0; // 쉬는 접촉의 무게 몫
-    const lim = P.mu * Math.max(jn, support);
-    if (jt > lim) jt = lim; else if (jt < -lim) jt = -lim;
-    a.vx -= jt * tx * ia; a.vy -= jt * ty * ia; a.w -= 2 * jt * ia / a.r;
-    if (b) { b.vx += jt * tx * ib; b.vy += jt * ty * ib; b.w -= 2 * jt * ib / b.r; }
+    if (vn < 0) { jn = -(1 + (vn < -P.bounceMin ? P.restitution : 0)) * vn / isum; a.vx -= jn * nx * ia; a.vy -= jn * ny * ia; if (b) { b.vx += jn * nx * ib; b.vy += jn * ny * ib; } }
+    const tx = -ny, ty = nx, vt = ((b ? b.vx : 0) - a.vx) * tx + ((b ? b.vy : 0) - a.vy) * ty - (b ? b.w * b.r : 0) - a.w * a.r;
+    const lim = P.mu * M.max(jn, P.gravity * h / isum); let jt = -vt / (3 * isum); jt = M.max(-lim, M.min(lim, jt));
+    a.vx -= jt * tx * ia; a.vy -= jt * ty * ia; a.w -= 2 * jt * ia / a.r; if (b) { b.vx += jt * tx * ib; b.vy += jt * ty * ib; b.w -= 2 * jt * ib / b.r; }
+  }
+  function pairsOf(w) {
+    const bs = w.bodies, p = w.pairs; p.length = 0;
+    for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) { const a = bs[i], b = bs[j], dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r + 3; if (dx * dx + dy * dy < rr * rr) p.push(a, b); }
+    return p;
   }
   function substep(w, h) {
-    const bs = w.bodies;
+    const bs = w.bodies, kf = M.exp(-P.fly * h), kt = M.exp(-P.touch * h);
     for (const b of bs) {
-      if (b.r < b.rT) b.r = Math.min(b.rT, b.r + b.rT * h / 0.12);
-      if (b.sleep) continue;
-      b.vy += P.gravity * h;
-      b.vx *= P.linDamp; b.vy *= P.linDamp; b.w *= P.angDamp;
-      if (b.contact) { b.vx *= P.rollDamp; b.w *= P.rollDamp; }
-      const sp = Math.hypot(b.vx, b.vy);
-      if (sp > P.maxSpeed) { b.vx *= P.maxSpeed / sp; b.vy *= P.maxSpeed / sp; }
+      if (b.r < b.rT) b.r = M.min(b.rT, b.r + b.rT * h / 0.12);
+      const d = M.hypot(b.x, b.y), g = P.gravity * h * M.min(1, d / P.soft) / (d || 1); // 한가운데 가까이에서는 끌림이 약해진다 (떨지 않게)
+      b.vx -= b.x * g; b.vy -= b.y * g;
+      const k = b.hit || d < 50 ? kt : kf; b.vx *= k; b.vy *= k; b.w *= P.angDamp;
+      const sp = M.hypot(b.vx, b.vy); if (sp > P.maxSpeed) { b.vx *= P.maxSpeed / sp; b.vy *= P.maxSpeed / sp; }
       b.x += b.vx * h; b.y += b.vy * h; b.a += b.w * h;
-      b.contact = false;
     }
-    const pairs = broadphase(w);
+    const p = pairsOf(w);
     for (let it = 0; it < P.iters; it++) {
-      for (let p = 0; p < pairs.length; p += 2) {
-        const a = pairs[p], b = pairs[p + 1];
-        const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r;
-        const d2 = dx * dx + dy * dy;
-        if (d2 >= rr * rr) continue;
-        let d = Math.sqrt(d2), nx, ny;
-        if (d < 1e-6) { nx = 0; ny = 1; d = 0; } else { nx = dx / d; ny = dy / d; }
-        solveContact(a, b, nx, ny, rr - d, h);
-      }
-      for (const b of bs) {
-        if (b.sleep) continue;
-        if (b.x - b.r < 0) solveContact(b, null, -1, 0, b.r - b.x, h);
-        if (b.x + b.r > W) solveContact(b, null, 1, 0, b.x + b.r - W, h);
-        if (b.y + b.r > H) solveContact(b, null, 0, 1, b.y + b.r - H, h);
-      }
+      for (let q = 0; q < p.length; q += 2) { const a = p[q], b = p[q + 1], dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r, d2 = dx * dx + dy * dy; if (d2 >= rr * rr) continue; const d = M.sqrt(d2); if (d < 1e-6) contact(a, b, 0, 1, rr, h); else contact(a, b, dx / d, dy / d, rr - d, h); }
+      for (const b of bs) { const d = M.hypot(b.x, b.y); if (d + b.r > EDGE) contact(b, null, b.x / d, b.y / d, d + b.r - EDGE, h); }
     }
-    // 위치만 몇 번 더 바로잡는다 (속도는 건드리지 않음). 쌓인 더미가 서로 파고들지 않게 한다.
     for (let it = 0; it < P.posIters; it++) {
-      for (let p = 0; p < pairs.length; p += 2) {
-        const a = pairs[p], b = pairs[p + 1];
-        let pa = a.sleep ? 0 : a.inv, pb = b.sleep ? 0 : b.inv;
-        if (pa + pb === 0) continue;
-        const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r, d2 = dx * dx + dy * dy;
-        if (d2 >= rr * rr || d2 < 1e-12) continue;
-        const d = Math.sqrt(d2), pen = rr - d - P.slop;
-        if (pen <= 0) continue;
-        if (pa > 0 && pb > 0) { if (pa > pb * P.massCap) pa = pb * P.massCap; else if (pb > pa * P.massCap) pb = pa * P.massCap; }
-        const c = Math.min(P.maxCorr, pen * P.posBeta) / ((pa + pb) * d);
-        a.x -= dx * c * pa; a.y -= dy * c * pa; b.x += dx * c * pb; b.y += dy * c * pb;
-      }
-      clampWalls(bs);
-    }
-    clampWalls(bs);
-  }
-  // 벽 밖으로 나간 것은 바로 밀어 넣는다(빠져나감 방지)
-  function clampWalls(bs) {
-    for (const b of bs) {
-      if (b.x < b.r) b.x = b.r; if (b.x > W - b.r) b.x = W - b.r;
-      if (b.y > H - b.r) b.y = H - b.r;
+      for (let q = 0; q < p.length; q += 2) { const a = p[q], b = p[q + 1], dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r, d2 = dx * dx + dy * dy; if (d2 >= rr * rr || d2 < 1e-12) continue; const d = M.sqrt(d2), pen = rr - d - P.slop; if (pen <= 0) continue;
+        let pa = a.inv, pb = b.inv; if (pa > pb * P.massCap) pa = pb * P.massCap; else if (pb > pa * P.massCap) pb = pa * P.massCap;
+        const c = M.min(P.maxCorr, pen * P.posBeta) / ((pa + pb) * d); a.x -= dx * c * pa; a.y -= dy * c * pa; b.x += dx * c * pb; b.y += dy * c * pb; }
+      for (const b of bs) { const d = M.hypot(b.x, b.y); if (d + b.r > EDGE) { const k = (EDGE - b.r) / d; b.x *= k; b.y *= k; } }
     }
   }
-  function updateSleep(w, dt) {
-    for (const b of w.bodies) {
-      if (b.sleep) continue;
-      if (b.contact && b.r >= b.rT && Math.hypot(b.vx, b.vy) < P.sleepV && Math.abs(b.w) < P.sleepW) {
-        b.still += dt;
-        if (b.still > P.sleepTime) { b.sleep = true; b.vx = b.vy = b.w = 0; }
-      } else b.still = 0;
+  function merges(w) {
+    const p = w.pairs; let any = false;
+    for (let q = 0; q < p.length; q += 2) {
+      const a = p[q], b = p[q + 1]; if (a.dead || b.dead || a.tier !== b.tier || M.hypot(b.x - a.x, b.y - a.y) > a.r + b.r + P.mergeGap) continue;
+      a.dead = b.dead = any = true;
+      w.chain = w.chain && w.time - w.lastMerge < CHAIN ? w.chain + 1 : 1; // 한 번 던져 줄줄이 합쳐진 것만 이어진 것으로 센다
+      w.lastMerge = w.time;
+      const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, last = a.tier === TIERS.length - 1, t = a.tier + 1, base = last ? LAST : POINTS[t], bonus = (w.chain - 1) * 5; // 이어 합치면 5점씩 더
+      w.score += base + bonus;
+      if (last) { w.events.push({ type: 'glow', x, y, tier: a.tier, pts: base + bonus, chain: w.chain }); continue; }
+      const nb = addBody(w, t, x, y, (a.vx + b.vx) / 2, (a.vy + b.vy) / 2, M.max(a.r, b.r)); nb.a = a.a; nb.hit = true;
+      w.events.push({ type: 'merge', x, y, tier: t, pts: base + bonus, chain: w.chain, id: nb.id });
+    }
+    if (any) { w.bodies = w.bodies.filter(b => !b.dead); w.sleep = false; w.still = 0; }
+  }
+  function step(w, dt) { // 고정 걸음 1/60초
+    w.time += dt; w.turn += SPIN * dt;
+    if (!w.sleep) {
+      for (let s = 0; s < P.substeps; s++) substep(w, dt / P.substeps);
+      merges(w);
+      let v = 0; for (const b of w.bodies) v = M.max(v, M.hypot(b.vx, b.vy), b.r < b.rT || !b.hit && M.hypot(b.x, b.y) > 20 ? 99 : 0);
+      w.still = v < P.sleepV ? w.still + dt : 0; if (w.still > P.sleepTime) { w.sleep = true; for (const b of w.bodies) b.vx = b.vy = b.w = 0; } // 모두 멎으면 함께 쉰다
     }
   }
-  function doMerges(w) {
-    const pairs = w.pairs;
-    for (let p = 0; p < pairs.length; p += 2) {
-      const a = pairs[p], b = pairs[p + 1];
-      if (a.dead || b.dead || a.tier !== b.tier) continue;
-      const d = Math.hypot(b.x - a.x, b.y - a.y);
-      if (d > a.r + b.r + P.mergeGap) continue;
-      a.dead = b.dead = true;
-      const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
-      if (a.tier === TIERS.length - 1) {
-        w.score += 100;
-        w.events.push({ type: 'vanish', x, y, tier: a.tier, pts: 100 });
-        wakeNear(w, x, y, a.r * 2 + 60);
-        continue;
-      }
-      const t = a.tier + 1, nb = addBody(w, t, x, y, (a.vx + b.vx) / 2, (a.vy + b.vy) / 2 - 40, { r0: Math.max(a.r, b.r), a: a.a });
-      nb.born = w.time;
-      const pts = POINTS[t];
-      w.score += pts;
-      w.events.push({ type: 'merge', x, y, tier: t, pts, id: nb.id });
-      wakeNear(w, x, y, TIERS[t].r * 2 + 40);
-    }
-    if (w.bodies.some(b => b.dead)) w.bodies = w.bodies.filter(b => !b.dead);
+  // 테를 넘은 것: 던진 지 1.2초가 지난 것이 테 밖으로 나가 있으면 센다. 2초가 되면 끝
+  function overflow(w, dt) { let worst = 0; for (const b of w.bodies) { if (w.time - b.born > 1.2 && M.hypot(b.x, b.y) + b.r > RING) b.out += dt; else b.out = 0; worst = M.max(worst, b.out); } return worst; }
+  // 각도 ang 에서 던진 반지름 r 이 처음 닿는 거리 (가운데에서). 닿는 것도 돌려준다
+  function landing(w, ang, r) {
+    const a = ang - w.turn, c = M.cos(a), s = M.sin(a); let best = 0, on = null;
+    for (const b of w.bodies) { if (!b.hit && w.time - b.born < 1) continue; const along = b.x * c + b.y * s, off = M.abs(-b.x * s + b.y * c), rr = b.r + r; if (off >= rr) continue; const d = along + M.sqrt(rr * rr - off * off); if (d > best && along > -rr) { best = d; on = b; } }
+    return { d: best, on };
   }
-  // 한 고정 단계 (1/60초)
-  function step(w, dt) {
-    const h = dt / P.substeps;
-    for (let s = 0; s < P.substeps; s++) substep(w, h);
-    w.time += dt;
-    updateSleep(w, dt);
-    if (w.mergeOn) doMerges(w);
-  }
-  // 위험선: 떨어뜨린 지 1.2초 지난 몸이 선 위에 2초 머물면 끝
-  function dangerUpdate(w, dt) {
-    let worst = 0;
-    for (const b of w.bodies) {
-      if (w.time - b.born > 1.2 && b.y - b.r < DANGER_Y) b.danger += dt; else b.danger = 0;
-      worst = Math.max(worst, b.danger);
-    }
-    return worst;
-  }
-  // 겨눈 줄에서 반지름 r 몸이 처음 닿는 높이(중심 y)
-  function landingY(w, x, r) {
-    let best = H - r;
-    for (const b of w.bodies) {
-      const dx = Math.abs(b.x - x), rr = b.r + r;
-      if (dx >= rr) continue;
-      const y = b.y - Math.sqrt(rr * rr - dx * dx);
-      if (y < best) best = y;
-    }
-    return best;
-  }
-  return { W, H, DANGER_Y, DROP_Y, TIERS, POINTS, P, World, addBody, step, dangerUpdate, landingY, wakeNear };
+  return { RING, ORBIT, EDGE, SPIN, OVER, TIERS, POINTS, LAST, CHAIN, DRAW, P, World, setup, tierOf, addBody, launch, step, overflow, landing };
 })();
 if (typeof module !== 'undefined') module.exports = PlanetCore;
 </script>
 <script>
 'use strict';
 STDG.init('planet-merge');
-const PC = PlanetCore, T = PC.TIERS;
+const PC = PlanetCore, T = PC.TIERS, TAU = Math.PI * 2;
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
 const nextCv = $('nextCv'), nctx = nextCv.getContext('2d');
-const strip = $('strip'), sctx = strip.getContext('2d');
+const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false }; // 기기의 '동작 줄이기'
+const FONT = 'px system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 
-/* ---------- 천체 모양 (평면 벡터) ---------- */
-// 단계마다: 바탕색, 테두리색, 무늬(돌아감)
+/* ---------- 별 그림 (평면 벡터). 무늬는 별과 함께 돌고, 그늘은 돌지 않는다 ---------- */
+const arc = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); };
 const LOOK = [
-  { base: '#b7a48b', rim: '#8d7b63', deco(c, r) { dots(c, r, '#d8c8ae', [[-.35, -.2, .18], [.3, .25, .14], [.05, -.45, .1], [-.1, .4, .12]]); } },
-  { base: '#76706b', rim: '#55504c', deco(c, r) { craters(c, r, '#5e5955', '#8a847e', [[-.3, -.25, .26], [.35, .3, .2], [.25, -.4, .12]]); } },
-  { base: '#d8d5cd', rim: '#aeaaa0', deco(c, r) { craters(c, r, '#bdb9ae', '#ebe9e3', [[-.3, -.2, .24], [.32, .18, .3], [-.05, .5, .14], [.2, -.48, .12]]); } },
-  { base: '#d4552b', rim: '#a73d1c', deco(c, r) {
-      c.fillStyle = '#f7efe6'; c.beginPath(); c.ellipse(0, -r * .82, r * .48, r * .2, 0, 0, Math.PI * 2); c.fill();
-      blob(c, r, '#b0411e', [[-.3, .1, .3, .16], [.3, .35, .22, .12]]); } },
-  { base: '#2e7fd4', rim: '#1f5ea3', deco(c, r) {
-      blob(c, r, '#3fae5f', [[-.32, -.2, .34, .26], [.35, .25, .28, .34], [-.15, .52, .2, .1]]);
-      c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = r * .1; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(-r * .55, r * .05); c.quadraticCurveTo(-r * .1, -r * .1, r * .25, r * .02); c.stroke(); } },
-  { base: '#3b56cc', rim: '#2a3f9b', deco(c, r) {
-      bands(c, r, '#5a78e6', [[-.35, .14], [.25, .1]]);
-      c.fillStyle = '#25358a'; c.beginPath(); c.ellipse(r * .25, -r * .05, r * .2, r * .11, 0, 0, Math.PI * 2); c.fill(); } },
-  { base: '#e2bf7c', rim: '#b99550', ring: '#f1dca8', deco(c, r) { bands(c, r, '#cfa560', [[-.45, .12], [-.1, .1], [.35, .14]]); } },
-  { base: '#d98a4c', rim: '#ad6633', deco(c, r) {
-      bands(c, r, '#f1c690', [[-.55, .12], [-.2, .14], [.18, .12], [.55, .1]]);
-      c.fillStyle = '#b8432c'; c.beginPath(); c.ellipse(r * .3, r * .32, r * .22, r * .12, 0, 0, Math.PI * 2); c.fill(); } },
-  { base: '#ffc531', rim: '#f39a12', glow: 'rgba(255,190,40,', deco(c, r) {
-      dots(c, r, '#f7a91c', [[-.3, -.2, .14], [.28, .3, .1], [.35, -.3, .08], [-.2, .42, .09]]); } },
-  { base: '#1b1530', rim: '#0b0814', hole: true, deco(c, r) {} },
+  { base: '#c9b18c', rim: '#8f7752', deco(c, r) { // 티끌별: 알갱이
+      for (const [x, y, s, k] of [[-.4, -.25, .2, 0], [.3, .3, .17, 0], [.2, -.45, .13, 1], [-.2, .45, .15, 1], [.6, -.1, .12, 0], [-.65, .2, .1, 1], [0, 0, .1, 0]]) { c.fillStyle = k ? '#ecdcbc' : '#9b8258'; arc(c, x * r, y * r, s * r); c.fill(); } } },
+  { base: '#8a97ab', rim: '#566279', deco(c, r) { // 조약별: 모난 면
+      c.fillStyle = '#a9b5c6'; c.beginPath(); c.moveTo(-r, -r * .2); c.lineTo(-r * .2, -r * .5); c.lineTo(r * .25, -r); c.lineTo(-r, -r); c.fill();
+      c.fillStyle = '#6d7a90'; c.beginPath(); c.moveTo(r, r * .1); c.lineTo(r * .2, r * .35); c.lineTo(-r * .1, r); c.lineTo(r, r); c.fill();
+      c.strokeStyle = '#56627a'; c.lineWidth = r * .09; c.beginPath(); c.moveTo(-r * .2, -r * .5); c.lineTo(r * .2, r * .35); c.lineTo(r, r * .1); c.moveTo(-r * .2, -r * .5); c.lineTo(-r, -r * .2); c.stroke(); } },
+  { base: '#79ad5f', rim: '#41703c', deco(c, r) { // 이끼별: 짙은 이끼 뭉치와 흰 꽃 셋
+      c.fillStyle = '#4c8147'; for (const [x, y, s] of [[-.45, -.3, .3], [-.2, -.42, .26], [.45, .35, .32], [.2, .5, .24], [.55, -.45, .18]]) { arc(c, x * r, y * r, s * r); c.fill(); }
+      c.fillStyle = '#f5f1d8'; for (const [x, y] of [[.12, -.08], [-.42, .42], [.62, .02]]) for (let k = 0; k < 4; k++) { arc(c, x * r + Math.cos(k * 1.571) * r * .08, y * r + Math.sin(k * 1.571) * r * .08, r * .065); c.fill(); } } },
+  { base: '#e0954a', rim: '#a35d22', deco(c, r) { // 모래별: 모래 언덕
+      const col = ['#f0b46c', '#c97731', '#f0b46c', '#b9652a']; for (let i = 0; i < 4; i++) { const y = (-.5 + i * .36) * r; c.strokeStyle = col[i]; c.lineWidth = r * .15; c.beginPath(); c.moveTo(-r, y + r * .12); c.quadraticCurveTo(-r * .45, y - r * .24, 0, y); c.quadraticCurveTo(r * .5, y + r * .24, r, y - r * .06); c.stroke(); } } },
+  { base: '#2f7fc4', rim: '#1b4f86', deco(c, r) { // 물결별: 겹물결
+      c.lineWidth = r * .055; for (let j = 0; j < 4; j++) for (let i = -2; i <= 2; i++) { const x = (i + (j % 2 ? .5 : 0)) * r * .62, y = (-.62 + j * .46) * r; for (const [q, k] of [[.31, '#e8f6ff'], [.2, '#8fd0f2'], [.09, '#e8f6ff']]) { c.strokeStyle = k; c.beginPath(); c.arc(x, y + r * .16, q * r, Math.PI, TAU); c.stroke(); } } } },
+  { base: '#8f67c6', rim: '#573a8c', ring: 1, deco(c, r) { // 고리별
+      c.fillStyle = '#a985da'; c.beginPath(); c.ellipse(-r * .2, -r * .5, r * .75, r * .16, -.35, 0, TAU); c.fill(); c.fillStyle = '#744fae'; c.beginPath(); c.ellipse(r * .25, r * .55, r * .7, r * .15, -.35, 0, TAU); c.fill(); } },
+  { base: '#e9cfc0', rim: '#a87f74', deco(c, r) { // 구름별: 소용돌이 구름
+      for (const [y, w, k] of [[-.62, .2, '#d9a08e'], [-.2, .16, '#f8ebe0'], [.14, .2, '#cf8f86'], [.6, .22, '#f8ebe0']]) { c.strokeStyle = k; c.lineWidth = r * w; c.beginPath(); c.moveTo(-r, y * r); c.bezierCurveTo(-r * .4, (y - .16) * r, r * .3, (y + .18) * r, r, y * r); c.stroke(); }
+      c.strokeStyle = '#8f4d55'; c.lineWidth = r * .06; c.lineCap = 'round'; c.beginPath(); for (let t = 0; t < 11; t += .25) { const q = r * (.03 + t * .021), x = r * .3 + Math.cos(t) * q * 1.25, y = r * .2 + Math.sin(t) * q * .85; t ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } },
+  { base: '#ffcf5e', rim: '#b4551f', glow: 1, deco(c, r) { // 등불별: 종이 등처럼 살이 선 별
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, '#fff6cf'); g.addColorStop(.6, '#ffd569'); g.addColorStop(1, '#f39a35'); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r);
+      c.strokeStyle = 'rgba(176,82,30,.6)'; c.lineWidth = r * .035; for (const q of [.28, .58, .84]) { c.beginPath(); c.ellipse(0, 0, r * q, r, 0, 0, TAU); c.stroke(); } c.beginPath(); c.moveTo(0, -r); c.lineTo(0, r); c.stroke();
+      c.fillStyle = '#9c3f22'; for (const d of [-1, 1]) { c.beginPath(); c.moveTo(-r * .5, d * r); c.lineTo(-r * .42, d * r * .8); c.lineTo(r * .42, d * r * .8); c.lineTo(r * .5, d * r); c.fill(); } } },
 ];
-function dots(c, r, col, list) { c.fillStyle = col; for (const [x, y, s] of list) { c.beginPath(); c.arc(x * r, y * r, s * r, 0, Math.PI * 2); c.fill(); } }
-function craters(c, r, dark, light, list) {
-  for (const [x, y, s] of list) {
-    c.fillStyle = light; c.beginPath(); c.arc(x * r + s * r * .15, y * r + s * r * .15, s * r, 0, Math.PI * 2); c.fill();
-    c.fillStyle = dark; c.beginPath(); c.arc(x * r, y * r, s * r * .85, 0, Math.PI * 2); c.fill();
-  }
+// 고리: 별 앞을 지나는 비스듬한 띠
+function hoop(c, r) { c.save(); c.rotate(-.35); c.lineWidth = r * .15; c.strokeStyle = '#f3dca2'; c.beginPath(); c.ellipse(0, 0, r * 1.12, r * .3, 0, .06 * Math.PI, .94 * Math.PI); c.stroke(); c.lineWidth = r * .03; c.strokeStyle = 'rgba(90,60,30,.55)'; c.beginPath(); c.ellipse(0, 0, r * 1.12, r * .3, 0, .06 * Math.PI, .94 * Math.PI); c.stroke(); c.restore(); }
+function drawSkin(c, k, r) { const L = LOOK[k]; c.save(); arc(c, 0, 0, r); c.fillStyle = L.base; c.fill(); c.clip(); L.deco(c, r); c.restore(); if (L.ring) hoop(c, r); }
+function drawShade(c, k, r) {
+  const L = LOOK[k];
+  if (L.glow) { const g = c.createRadialGradient(0, 0, r * .9, 0, 0, r * 1.25); g.addColorStop(0, 'rgba(255,200,90,.55)'); g.addColorStop(1, 'rgba(255,200,90,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 1.25, 0, TAU); c.arc(0, 0, r - 1, 0, TAU, true); c.fill(); }
+  const g = c.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r); g.addColorStop(0, 'rgba(255,255,255,.34)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, L.glow ? 'rgba(120,40,0,.18)' : 'rgba(10,10,40,.38)');
+  c.fillStyle = g; arc(c, 0, 0, r); c.fill();
+  c.lineWidth = Math.max(1, r * .06); c.strokeStyle = L.rim; arc(c, 0, 0, r - c.lineWidth / 2); c.stroke();
 }
-function blob(c, r, col, list) { c.fillStyle = col; for (const [x, y, w, h] of list) { c.beginPath(); c.ellipse(x * r, y * r, w * r, h * r, .3, 0, Math.PI * 2); c.fill(); } }
-function bands(c, r, col, list) { c.fillStyle = col; for (const [y, h] of list) c.fillRect(-r, (y - h / 2) * r, 2 * r, h * r); }
-
-// 그림판 하나에 천체를 그린다(r은 화면 픽셀). rot는 무늬 회전
-function drawBody(c, tier, r, rot, shadeOnly) {
-  const L = LOOK[tier];
-  if (L.glow && !shadeOnly) {
-    const g = c.createRadialGradient(0, 0, r * .8, 0, 0, r * 1.22);
-    g.addColorStop(0, L.glow + '.55)'); g.addColorStop(1, L.glow + '0)');
-    c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 1.22, 0, Math.PI * 2); c.fill();
-  }
-  if (L.hole) {
-    c.save(); c.rotate(rot);
-    const g = c.createRadialGradient(0, 0, r * .35, 0, 0, r);
-    g.addColorStop(0, '#000'); g.addColorStop(.55, '#2a1650'); g.addColorStop(.8, '#c2410c'); g.addColorStop(1, '#fbbf24');
-    c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = 'rgba(255,220,150,.8)'; c.lineWidth = r * .07;
-    c.beginPath(); c.ellipse(0, 0, r * .9, r * .28, .35, 0, Math.PI * 2); c.stroke();
-    c.fillStyle = '#000'; c.beginPath(); c.arc(0, 0, r * .36, 0, Math.PI * 2); c.fill();
-    c.restore();
-    return;
-  }
-  c.save();
-  c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.closePath();
-  c.fillStyle = L.base; c.fill();
-  c.save(); c.clip(); c.rotate(rot); L.deco(c, r); c.restore();
-  // 그늘(돌지 않음): 오른쪽 아래 어둡게, 왼쪽 위 밝게
-  const g = c.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r);
-  g.addColorStop(0, 'rgba(255,255,255,.28)'); g.addColorStop(.55, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.22)');
-  c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
-  c.lineWidth = Math.max(1, r * .07); c.strokeStyle = L.rim; c.beginPath(); c.arc(0, 0, r - c.lineWidth / 2, 0, Math.PI * 2); c.stroke();
-  if (L.ring) {
-    c.rotate(rot);
-    c.strokeStyle = L.ring; c.lineWidth = r * .12;
-    c.beginPath(); c.ellipse(0, 0, r * 1.16, r * .3, -.35, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke(); // 앞쪽 반
-    c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = r * .03;
-    c.beginPath(); c.ellipse(0, 0, r * 1.16, r * .3, -.35, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
-  }
-  c.restore();
-}
-// 단계마다 미리 그린 그림 (무늬는 회전하므로 회전각 0으로 그리고 drawImage에서 돌린다 → 그늘도 돌게 됨)
-// 그늘이 돌지 않게 하려고 몸 그림과 그늘을 나눠 그린다.
-let sprites = [], scale = 1, dpr = 1;
+function drawBody(c, k, r, rot) { c.save(); c.rotate(rot || 0); drawSkin(c, k, r); c.restore(); drawShade(c, k, r); }
+let sprites = [], scale = 1, dpr = 1, W = 351, sky = null;
 function buildSprites() {
   sprites = T.map((t, k) => {
-    const r = t.r * scale, pad = Math.ceil(r * .3) + 2, size = Math.ceil((r + pad) * 2 * dpr);
-    const mk = () => { const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'); x.scale(dpr, dpr); x.translate(size / dpr / 2, size / dpr / 2); return [c, x]; };
-    const [body, bx] = mk();
-    const L = LOOK[k];
-    if (L.hole) drawBody(bx, k, r, 0);
-    else {
-      bx.beginPath(); bx.arc(0, 0, r, 0, Math.PI * 2); bx.fillStyle = L.base; bx.fill();
-      bx.save(); bx.clip(); L.deco(bx, r); bx.restore();
-      if (L.ring) {
-        bx.strokeStyle = L.ring; bx.lineWidth = r * .12;
-        bx.beginPath(); bx.ellipse(0, 0, r * 1.16, r * .3, -.35, 0.15 * Math.PI, 0.85 * Math.PI); bx.stroke();
-      }
-    }
-    const [shade, sx] = mk();
-    if (!L.hole) {
-      if (L.glow) {
-        const g0 = sx.createRadialGradient(0, 0, r * .8, 0, 0, r * 1.22);
-        g0.addColorStop(0, L.glow + '.5)'); g0.addColorStop(1, L.glow + '0)');
-        sx.fillStyle = g0; sx.beginPath(); sx.arc(0, 0, r * 1.22, 0, Math.PI * 2); sx.arc(0, 0, r - 1, 0, Math.PI * 2, true); sx.fill();
-      }
-      const g = sx.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r);
-      g.addColorStop(0, 'rgba(255,255,255,.3)'); g.addColorStop(.55, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.24)');
-      sx.fillStyle = g; sx.beginPath(); sx.arc(0, 0, r, 0, Math.PI * 2); sx.fill();
-      sx.lineWidth = Math.max(1, r * .07); sx.strokeStyle = L.rim; sx.beginPath(); sx.arc(0, 0, r - sx.lineWidth / 2, 0, Math.PI * 2); sx.stroke();
-    }
-    return { body, shade, half: size / dpr / 2 };
+    const r = t.r * scale, half = Math.ceil(r * 1.27) + 2, mk = f => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = half * 2 * dpr; x.scale(dpr, dpr); x.translate(half, half); f(x, k, r); return c; };
+    return { skin: mk(drawSkin), shade: mk(drawShade), half };
   });
 }
-
-/* ---------- 배경 별 ---------- */
-let stars = [];
-function makeStars() {
-  const r = STDG.rng(7); stars = [];
-  for (let i = 0; i < 70; i++) stars.push({ x: r() * PC.W, y: r() * PC.H, s: r() * 1.3 + .3, p: r() * 6.28 });
+// 움직이지 않는 것(하늘, 별, 놋쇠 테의 눈금)은 한 번만 그려 둔다
+const dots = []; { const r = STDG.rng(97); for (let i = 0; i < 90; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 190; dots.push([Math.cos(a) * d, Math.sin(a) * d, r() * 1.1 + .35, r()]); } }
+const BAND = 11; // 놋쇠 테의 두께
+function buildSky() {
+  sky = document.createElement('canvas'); sky.width = sky.height = W * dpr; const c = sky.getContext('2d'); c.scale(dpr, dpr); c.translate(W / 2, W / 2); c.scale(scale, scale);
+  arc(c, 0, 0, PC.EDGE); c.fillStyle = '#0d1230'; c.fill(); c.save(); c.clip();
+  const g = c.createRadialGradient(0, 0, 10, 0, 0, PC.RING); g.addColorStop(0, '#3b4785'); g.addColorStop(.55, '#232c60'); g.addColorStop(1, '#171d47'); arc(c, 0, 0, PC.RING); c.fillStyle = g; c.fill();
+  // 은하수 한 줄기
+  c.save(); c.rotate(-.6); for (let i = 0; i < 7; i++) { c.fillStyle = 'rgba(190,200,255,.035)'; c.beginPath(); c.ellipse((i - 3) * 26, Math.sin(i) * 6, 95, 13 + i % 3 * 7, 0, 0, TAU); c.fill(); } c.restore();
+  for (const [x, y, r, q] of dots) { c.globalAlpha = .3 + q * .6; c.fillStyle = q > .8 ? '#ffe3a6' : '#fff'; arc(c, x, y, r); c.fill(); }
+  c.globalAlpha = 1; c.restore();
+  // 바깥 길 (던질 자리가 도는 줄)
+  c.strokeStyle = 'rgba(200,215,255,.16)'; c.lineWidth = 1.2; arc(c, 0, 0, PC.ORBIT); c.stroke();
+  // 놋쇠 테: 두 겹과 눈금
+  const m = PC.RING + BAND / 2, b = c.createLinearGradient(-m, -m, m, m); b.addColorStop(0, '#f2cf83'); b.addColorStop(.4, '#a87432'); b.addColorStop(.7, '#e0b364'); b.addColorStop(1, '#7c5122');
+  c.strokeStyle = b; c.lineWidth = BAND; arc(c, 0, 0, m); c.stroke(); c.strokeStyle = 'rgba(50,28,8,.7)'; c.lineWidth = 1; arc(c, 0, 0, PC.RING); c.stroke(); arc(c, 0, 0, PC.RING + BAND); c.stroke();
+  c.strokeStyle = 'rgba(60,34,10,.75)'; for (let i = 0; i < 72; i++) { const a = i / 72 * TAU, l = i % 9 ? 4 : 7; c.lineWidth = i % 9 ? .8 : 1.4; c.beginPath(); c.moveTo(Math.cos(a) * (PC.RING + 1), Math.sin(a) * (PC.RING + 1)); c.lineTo(Math.cos(a) * (PC.RING + l), Math.sin(a) * (PC.RING + l)); c.stroke(); }
+  arc(c, 0, 0, PC.EDGE - 1); c.strokeStyle = 'rgba(140,155,215,.5)'; c.lineWidth = 1.5; c.stroke();
 }
 
 /* ---------- 상태 ---------- */
-let world, aimX = PC.W / 2, cur = 0, next = 0, cooldown = 0, over = false, best = null;
-let acc = 0, last = 0, shake = 0, dangerT = 0, started = false, dropRng = Math.random;
-let paused = false;  // 화면을 떠나면 멈춘다 (이어 하기를 눌러야 풀린다)
-let topMade = -1;    // 이 판에서 나온 가장 큰 천체 단계 (아래 단계 줄에 보인다)
-/* 맞수 기록: 물리를 그대로 돌려 봇으로 잰 값 (판 30개씩, 1초에 하나). 아무 데나 떨어뜨리면 중앙 923점 · 아래쪽 25%가 805점,
-   같은 것 위로 떨어뜨리면 중앙 1,501점, 그 봇들의 위쪽 10%가 2,140~2,190점 */
-const RIVALS = [800, 1500, 2200];
-const COOLDOWN = 0.5;
-const fx = []; // 효과 (조각, 고리, 글). 장면마다 새 배열을 만들지 않고 살아 있는 것만 남긴다
+let world, ang = -.95, cur = 0, next = 0, cooldown = 0, over = false, best = null, dropRng = Math.random;
+let acc = 0, last = 0, shake = 0, outT = 0, started = false, paused = false, topMade = -1, lit = -9, throws = 0, bright = 0;
+/* 맞수 기록: 거북 1,500, 토끼 3,000, 여우 4,500점. 물리를 그대로 돌려 봇으로 잰 값 (1초에 하나씩 던짐):
+   아무 데나 던지면(40판) 가운데 1,745점·넷에 셋이 1,535점 이상, 같은 별을 겨누면(40판) 가운데 3,085점·넷에 셋이 2,925점 이상,
+   4,500점은 그 봇의 위쪽 넷째 몫(3,250점)과 열째 몫(6,605점) 사이에서 고른 어림값. 등불별 둘을 만나게 하면 자리가 비어 6,000점을 넘는다 */
+const RIVALS = [1500, 3000, 4500];
+const COOLDOWN = 0.45;
+const fx = [];
 function prune(a, alive) { let k = 0; for (let i = 0; i < a.length; i++) if (alive(a[i])) a[k++] = a[i]; a.length = k; }
-const WEIGHTS = [30, 26, 21, 14, 9];
-function randTier() {
-  let s = WEIGHTS.reduce((a, b) => a + b, 0), x = dropRng() * s;
-  for (let i = 0; i < WEIGHTS.length; i++) { x -= WEIGHTS[i]; if (x < 0) return i; }
-  return 0;
-}
+const draw = () => PC.tierOf(dropRng());
 function newGame() {
   STDG.hideOverlay();
-  world = PC.World();
-  dropRng = STDG.rng(STDG.round()); // 떨어뜨릴 천체 차례는 이 판의 씨앗으로 정한다 (같은 씨앗 = 같은 차례)
-  cur = randTier(); next = randTier(); cooldown = 0; over = false; fx.length = 0; shake = 0; dangerT = 0; chain = 0; lastMergeT = -9; dangerPeak = 0; dangerTick = -1;
-  started = false; aimX = PC.W / 2; topMade = -1; setPaused(false);
+  dropRng = STDG.rng(STDG.round()); // 첫 하늘과 던질 별의 차례는 이 판의 씨앗으로 정한다 (같은 씨앗 = 같은 차례)
+  world = PC.setup(PC.World(), dropRng);
+  cur = draw(); next = draw(); cooldown = 0; over = started = false; fx.length = 0; shake = outT = acc = bright = 0; peak = 0; tick = -1; throws = 0; ang = -.95; topMade = 2; lit = -9; setPaused(false);
   best = STDG.stats().best;
   STDG.goal(RIVALS, { dir: 'high', unit: '점' });
-  hud(); drawNext(); drawStrip();
+  hud(); drawNext(); $('tip').textContent = '손가락을 돌려 겨누고, 떼면 날아간다';
 }
-function hud() {
-  $('score').textContent = world.score;
-  $('best').textContent = best == null ? '-' : Math.max(best, 0);
-}
+function hud() { $('score').textContent = world.score.toLocaleString('ko-KR'); $('best').textContent = best == null ? '-' : best.toLocaleString('ko-KR'); }
 function drawNext() {
-  const s = nextCv.width; nctx.setTransform(1, 0, 0, 1, 0, 0); nctx.clearRect(0, 0, s, s);
-  const rr = Math.min(T[next].r, 28) / 28 * (s * .4);
-  nctx.translate(s / 2, s / 2); drawBody(nctx, next, rr, 0); nctx.setTransform(1, 0, 0, 1, 0, 0);
-}
-function drawStrip() {
-  const W = cv.clientWidth, h = 30, d = window.devicePixelRatio || 1;
-  strip.style.width = W + 'px'; strip.style.height = h + 'px'; strip.width = W * d; strip.height = h * d;
-  sctx.setTransform(d, 0, 0, d, 0, 0); sctx.clearRect(0, 0, W, h);
-  const n = T.length, step = W / n, ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#888';
-  // 떨어뜨리는 다섯 단계와 이 판에서 만든 단계까지는 또렷하게, 아직 못 만든 단계는 흐리게. 가장 큰 것에는 테를 두른다
-  for (let i = 0; i < n; i++) {
-    const r = 3.5 + i;
-    sctx.save(); sctx.translate(step * i + step / 2, h / 2); sctx.globalAlpha = i <= Math.max(4, topMade) ? 1 : 0.3; drawBody(sctx, i, r, 0);
-    if (i === topMade) { sctx.globalAlpha = 0.85; sctx.strokeStyle = ink; sctx.lineWidth = 1.5; sctx.beginPath(); sctx.arc(0, 0, r + 2, 0, Math.PI * 2); sctx.stroke(); }
-    sctx.restore();
-  }
+  const s = nextCv.width; nctx.setTransform(1, 0, 0, 1, 0, 0); nctx.clearRect(0, 0, s, s); nctx.translate(s / 2, s / 2);
+  drawBody(nctx, next, T[next].r / T[3].r * s * .44, 0); nextCv.parentNode.title = '다음: ' + T[next].name;
 }
 
 /* ---------- 크기 ---------- */
-let bgGrad = null;
-const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false }; // 기기의 '동작 줄이기' (켜고 끄면 바로 따른다)
 function layout() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const maxW = Math.min(area.clientWidth || 360, 520);
-  // 판과 아래 단계 줄(30px)까지 한 화면에 들도록 남은 높이로 정한다
   const top = area.getBoundingClientRect().top + window.scrollY;
-  const maxH = Math.max(320, window.innerHeight - top - 44);
-  bgGrad = null;
-  let w = maxW, h = w * PC.H / PC.W;
-  if (h > maxH) { h = maxH; w = h * PC.W / PC.H; }
-  w = Math.floor(w); h = Math.floor(w * PC.H / PC.W);
-  scale = w / PC.W;
-  cv.style.width = w + 'px'; cv.style.height = h + 'px';
-  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-  buildSprites(); drawStrip();
+  W = Math.floor(Math.min(area.clientWidth || 351, 520, Math.max(260, window.innerHeight - top - 34)));
+  scale = W / (PC.EDGE * 2 + 4);
+  cv.style.width = cv.style.height = W + 'px'; cv.width = cv.height = Math.round(W * dpr);
+  buildSprites(); buildSky();
 }
 
 /* ---------- 소리 (기본 끔): 사이트 전체 설정(STDG.settings)을 따른다 ---------- */
-// 위 단추와 '하는 법' 아래 공통 단추가 같은 값을 켜고 끈다. 예전에 이 게임에서만 켜 둔 사람은 처음 한 번 전체 설정을 켜 준다
 let audio = null, soundOn = false;
-try { if (localStorage.getItem('stdg:planet-merge:sound') === '1') STDG.settings.set('sound', 1); localStorage.removeItem('stdg:planet-merge:sound'); } catch (e) {}
 function readSound() { soundOn = !!STDG.settings.get().sound; }
-function unlockAudio() { // 누르는 손길 안에서 소리 장치를 깨운다 (휴대폰은 그래야 소리가 난다)
-  if (!soundOn) return;
-  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {}
-}
+function unlockAudio() { if (!soundOn) return; try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {} }
 function blip(freq, dur, vol, type) {
   if (!soundOn) return;
   try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-    if (audio.state === 'suspended') audio.resume();
-    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * 1.5, t + dur);
+    unlockAudio(); const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * 1.4, t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur + .02);
   } catch (e) {}
@@ -499,236 +302,165 @@ function blip(freq, dur, vol, type) {
 function soundLabel() { readSound(); const b = $('soundBtn'); b.textContent = soundOn ? '🔊' : '🔇'; b.setAttribute('aria-label', soundOn ? '소리 켬' : '소리 끔'); b.setAttribute('aria-pressed', String(soundOn)); b.title = b.getAttribute('aria-label'); }
 function toggleSound() {
   readSound(); STDG.settings.set('sound', soundOn ? 0 : 1); soundLabel();
-  const row = document.querySelector('details.help .stdg-set'); if (row && STDG.setRow) row.replaceWith(STDG.setRow()); // 공통 단추 글도 맞춘다
+  const row = document.querySelector('details.help .stdg-set'); if (row && STDG.setRow) row.replaceWith(STDG.setRow());
   unlockAudio(); blip(440, .05, .04);
 }
 
-/* ---------- 떨어뜨리기 ---------- */
-function clampAim(x) { const r = T[cur].r; return Math.max(r + 1, Math.min(PC.W - r - 1, x)); }
-function setPaused(on) {
-  paused = !!on; last = 0; $('resumeBtn').hidden = !paused;
-  if (paused) try { $('resumeBtn').focus({ preventScroll: true }); } catch (e) {}
+/* ---------- 던지기 ---------- */
+function setPaused(on) { paused = !!on; last = 0; $('resumeBtn').hidden = !paused; if (paused) try { $('resumeBtn').focus({ preventScroll: true }); } catch (e) {} }
+function toss() {
+  if (over || paused || cooldown > 0 || document.querySelector('.overlay.show')) return;
+  if (!started) { started = true; STDG.start(); STDG.live(0); }
+  PC.launch(world, cur, ang); unlockAudio(); STDG.fx.tap();
+  throws++; if (cur > topMade) made(cur);
+  cur = next; next = draw(); cooldown = COOLDOWN; drawNext();
+  if (throws === 2) $('tip').textContent = '같은 별끼리 닿으면 합쳐진다. 고르게 던진다'; else if (throws === 9) $('tip').textContent = '';
 }
-function drop() {
-  if (over || paused || cooldown > 0) return;
-  if (!started) { started = true; STDG.start(); }
-  if (cur > topMade) { topMade = cur; drawStrip(); }
-  const x = clampAim(aimX);
-  PC.addBody(world, cur, x, PC.DROP_Y, 0, 60, { a: Math.random() * 6.28 });
-  unlockAudio(); STDG.fx.tap(); // 누르는 손길 안에서 두 소리 장치(이 게임, 사이트 공통)를 함께 깨운다
-  cur = next; next = randTier(); cooldown = COOLDOWN;
-  drawNext();
-}
+function made(k) { topMade = k; lit = world.time; }
 
 /* ---------- 효과 ---------- */
-// 연쇄: 앞 합침에서 CHAIN_GAP초 안에 또 합쳐지면 이어진 것으로 센다 (한 번 떨어뜨려 줄줄이 커질 때). 점수는 그대로, 소리와 글만
-const CHAIN_GAP = 0.8;
-let chain = 0, lastMergeT = -9;
 function onEvents() {
-  const calm = RM.matches; // 동작 줄이기: 조각, 고리, 흔들기를 끄고 글은 제자리에서 흐려지기만
+  const calm = RM.matches;
   for (const e of world.events) {
-    chain = world.time - lastMergeT < CHAIN_GAP ? chain + 1 : 1; lastMergeT = world.time;
-    const col = LOOK[Math.min(e.tier, LOOK.length - 1)].base;
-    const R = T[Math.min(e.tier, T.length - 1)].r, big = e.type === 'vanish' || e.tier >= 6;
+    const R = T[e.tier].r, big = e.type === 'glow' || e.tier >= 5, x = e.x, y = e.y;
     if (!calm) {
-      const n = 8 + e.tier * 2;
-      for (let i = 0; i < n; i++) {
-        const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * (120 + e.tier * 25);
-        fx.push({ k: 'p', x: e.x + Math.cos(a) * R * .6, y: e.y + Math.sin(a) * R * .6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: .45 + Math.random() * .3, col, s: 1.5 + Math.random() * 2.5 });
-      }
-      fx.push({ k: 'ring', x: e.x, y: e.y, r: R, t: 0, life: big ? .5 : .35, col: big ? '#fbbf24' : '#ffffff', w: big ? 6 : 3 });
+      for (let i = 0, n = 7 + e.tier * 2; i < n; i++) { const a = Math.random() * TAU, sp = 40 + Math.random() * (70 + e.tier * 16); fx.push({ k: 'p', x: x + Math.cos(a) * R * .7, y: y + Math.sin(a) * R * .7, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: .4 + Math.random() * .3, col: i % 3 ? LOOK[e.tier].base : '#fff3c9', s: 1.4 + Math.random() * 2 }); }
+      fx.push({ k: 'ring', x, y, r: R, t: 0, life: big ? .5 : .35, w: big ? 5 : 3 });
     }
-    fx.push({ k: 'txt', x: e.x, y: e.y - R * .3, t: 0, life: big ? 1.1 : .8, txt: '+' + e.pts, big });
-    if (chain >= 2) {
-      fx.push({ k: 'chain', x: e.x, y: e.y - R * .3 - 26, t: 0, life: 1, txt: '연쇄 ×' + chain });
-      STDG.fx.combo(null, chain); // 이어질수록 음이 높아진다
-    } else blip(260 * Math.pow(1.12, e.tier), .12, .06);
-    if (!calm && e.type === 'merge' && e.tier >= 6) shake = Math.max(shake, 2 + e.tier - 6);
-    if (e.type === 'vanish') { if (!calm) shake = 8; STDG.toast('블랙홀 둘이 사라졌다! +100'); }
-    if (e.type === 'merge' && e.tier >= 7) STDG.toast(T[e.tier].name + ' 탄생!');
-    if (big) { STDG.fx.sfx('ok'); STDG.fx.buzz('ok'); } else if (e.tier >= 4) STDG.fx.buzz('pop');
-    if (e.type === 'merge' && e.tier > topMade) { topMade = e.tier; drawStrip(); }
+    prune(fx, f => !(f.pts && Math.hypot(f.x - x, f.y - y) < 46)); // 앞의 점수 글과 겹쳐 다른 수로 읽히지 않게
+    fx.push({ k: 'txt', pts: true, x, y, t: 0, life: big ? 1.1 : .8, txt: '+' + e.pts, px: big ? 23 : 17, col: big ? '#ffe08a' : '#fff' });
+    if (e.chain >= 2) { prune(fx, f => !f.chain); fx.push({ k: 'txt', chain: true, x, y, up: 20, t: 0, life: 1, txt: e.chain + '번 이어짐', px: 15, col: '#a8e6ff' }); STDG.fx.combo(null, e.chain, { float: false }); } else blip(250 * Math.pow(1.13, e.tier), .12, .06);
+    if (e.type === 'glow') { bright = 1; STDG.toast('등불별 둘이 하늘을 밝히고 떠났다. +' + e.pts); }
+    if (big) { STDG.fx.sfx('ok'); STDG.fx.buzz('ok'); if (!calm) shake = Math.max(shake, e.type === 'glow' ? 6 : e.tier - 3); } else if (e.tier >= 3) STDG.fx.buzz('pop');
+    if (e.type === 'merge' && e.tier > topMade) { made(e.tier); if (e.tier >= 5) STDG.toast(T[e.tier].name + '이 처음 떴다'); }
   }
   if (world.events.length) { hud(); STDG.live(world.score); STDG.fx.anim($('score').parentNode, 'stdg-bump'); }
   world.events.length = 0;
 }
-// 아슬아슬: 넘치기 1초 넘게 위험하다가 살아나면 짧게 알린다. 위험한 동안 0.5초마다 똑딱 소리
-let dangerPeak = 0, dangerTick = -1;
+let peak = 0, tick = -1; // 넘치기 직전까지 갔다가 살아나면 알려 준다. 나가 있는 동안 0.5초마다 똑딱
 function dangerFx() {
-  if (dangerT > 0) {
-    dangerPeak = Math.max(dangerPeak, dangerT);
-    const tk = Math.floor(dangerT * 2);
-    if (tk !== dangerTick) { dangerTick = tk; blip(330 + tk * 70, .05, .035, 'square'); }
-    return;
-  }
-  if (dangerPeak >= 1 && !over) {
-    fx.push({ k: 'chain', x: PC.W / 2, y: PC.DANGER_Y + 30, t: 0, life: 1.1, txt: '아슬아슬했다' });
-    STDG.fx.sfx('ok');
-  }
-  dangerPeak = 0; dangerTick = -1;
+  if (outT > 0) { peak = Math.max(peak, outT); const q = Math.floor(outT * 2); if (q !== tick) { tick = q; blip(320 + q * 70, .05, .035, 'square'); } return; }
+  if (peak >= 1 && !over) { fx.push({ k: 'txt', x: 0, y: -PC.RING + 34, t: 0, life: 1.1, txt: '아슬아슬했다', px: 16, col: '#a8e6ff', fixed: true }); STDG.fx.sfx('ok'); }
+  peak = 0; tick = -1;
 }
 
-/* ---------- 그리기 ---------- */
-const popAge = new Map(); // id → 태어난 시각(시각 효과)
+/* ---------- 그리기 (가운데가 (0, 0), 1단위 = scale 픽셀) ---------- */
+const at = (x, y) => { const c = Math.cos(world.turn), s = Math.sin(world.turn); return [(x * c - y * s) * scale, (x * s + y * c) * scale]; }; // 함께 도는 자리 → 화면
+function put(k, x, y, rot, z) { const p = sprites[k]; ctx.save(); ctx.translate(x, y); if (z !== 1) ctx.scale(z, z); ctx.save(); ctx.rotate(rot); ctx.drawImage(p.skin, -p.half, -p.half, p.half * 2, p.half * 2); ctx.restore(); ctx.drawImage(p.shade, -p.half, -p.half, p.half * 2, p.half * 2); ctx.restore(); }
 function render(now) {
-  const s = scale;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const Wp = PC.W * s, Hp = PC.H * s;
-  // 우주 배경
-  if (!bgGrad) { bgGrad = ctx.createLinearGradient(0, 0, 0, Hp); bgGrad.addColorStop(0, '#0d1230'); bgGrad.addColorStop(1, '#1d1846'); }
-  ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, Wp, Hp);
-  for (const st of stars) {
-    ctx.globalAlpha = .35 + .35 * Math.sin(now / 900 + st.p);
-    ctx.fillStyle = '#fff'; ctx.fillRect(st.x * s, st.y * s, st.s, st.s);
-  }
-  ctx.globalAlpha = 1;
-  let ox = 0, oy = 0;
-  if (shake > 0) { ox = (Math.random() - .5) * shake; oy = (Math.random() - .5) * shake; }
-  ctx.translate(ox, oy);
-  // 위험선
-  const dl = PC.DANGER_Y * s;
-  const flash = dangerT > 0 ? (Math.sin(now / 70) > 0 ? 1 : .35) : 0;
-  ctx.strokeStyle = flash ? `rgba(255,80,70,${flash})` : 'rgba(255,255,255,.25)';
-  ctx.lineWidth = flash ? 2.5 : 1.5; ctx.setLineDash([8, 6]);
-  ctx.beginPath(); ctx.moveTo(0, dl); ctx.lineTo(Wp, dl); ctx.stroke();
-  ctx.setLineDash([]);
-  if (dangerT > 0) {
-    ctx.fillStyle = `rgba(255,60,50,${.08 + .1 * flash})`; ctx.fillRect(0, 0, Wp, dl);
-    ctx.fillStyle = '#ff8a80'; ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'right';
-    ctx.fillText('넘침 ' + Math.max(0, 2 - dangerT).toFixed(1) + '초', Wp - 8, dl - 6);
-  }
-  // 겨눔 줄과 다음 몸
-  if (!over) {
-    const x = clampAim(aimX), r = T[cur].r;
-    const ly = PC.landingY(world, x, r);
-    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 6]);
-    ctx.beginPath(); ctx.moveTo(x * s, (PC.DROP_Y + r) * s); ctx.lineTo(x * s, ly * s); ctx.stroke(); ctx.setLineDash([]);
-    ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.arc(x * s, ly * s, r * s, 0, Math.PI * 2); ctx.stroke();
-    const sp = sprites[cur], k = cooldown > 0 ? 1 - cooldown / COOLDOWN : 1;
-    ctx.globalAlpha = cooldown > 0 ? .25 + .5 * k : 1;
-    const sc = cooldown > 0 ? .6 + .4 * k : 1;
-    ctx.save(); ctx.translate(x * s, PC.DROP_Y * s); ctx.scale(sc, sc);
-    ctx.drawImage(sp.body, -sp.half, -sp.half, sp.half * 2, sp.half * 2);
-    ctx.drawImage(sp.shade, -sp.half, -sp.half, sp.half * 2, sp.half * 2);
-    ctx.restore(); ctx.globalAlpha = 1;
-  }
-  // 천체
-  for (const b of world.bodies) {
-    const sp = sprites[b.tier];
-    let born = popAge.get(b.id); if (born === undefined) { born = b.born > 0 && world.time - b.born < .1 && b.r < b.rT ? now : -1; popAge.set(b.id, born); }
-    let vs = b.r / b.rT;
-    if (born > 0) { const t = (now - born) / 260; if (t < 1) vs *= 1 + .22 * Math.sin(t * Math.PI); }
-    ctx.save(); ctx.translate(b.x * s, b.y * s);
-    if (b.danger > 0) { ctx.shadowColor = 'rgba(255,60,50,.9)'; ctx.shadowBlur = 12; }
-    ctx.scale(vs, vs);
-    ctx.save(); ctx.rotate(b.a); ctx.drawImage(sp.body, -sp.half, -sp.half, sp.half * 2, sp.half * 2); ctx.restore();
-    ctx.shadowBlur = 0;
-    ctx.drawImage(sp.shade, -sp.half, -sp.half, sp.half * 2, sp.half * 2);
+  const s = scale, half = W / 2;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, W); ctx.drawImage(sky, 0, 0, W, W);
+  const jx = shake > 0 ? (Math.random() - .5) * shake : 0, jy = shake > 0 ? (Math.random() - .5) * shake : 0;
+  ctx.translate(half + jx, half + jy);
+  if (bright > 0) { const g = ctx.createRadialGradient(0, 0, 0, 0, 0, PC.RING * s); g.addColorStop(0, `rgba(255,225,140,${bright * .7})`); g.addColorStop(1, 'rgba(255,225,140,0)'); ctx.fillStyle = g; arc(ctx, 0, 0, PC.RING * s); ctx.fill(); }
+  // 테에 박힌 여덟 단계: 만든 것은 켜지고, 아직인 것은 어두운 홈
+  const m = (PC.RING + BAND / 2) * s;
+  for (let k = 0; k < T.length; k++) {
+    const a = -Math.PI / 2 + (k + .5) / T.length * TAU, x = Math.cos(a) * m, y = Math.sin(a) * m, on = k <= topMade, fresh = k === topMade && world.time - lit < .6 && !RM.matches ? 1 + .5 * Math.sin((world.time - lit) / .6 * Math.PI) : 1, r = (6.8 + k * .5) * s * fresh;
+    ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#2a1a0a'; arc(ctx, 0, 0, r + 2 * s); ctx.fill();
+    if (on) drawBody(ctx, k, r, 0); else { ctx.strokeStyle = 'rgba(242,207,131,.55)'; ctx.lineWidth = 1; arc(ctx, 0, 0, r * .75); ctx.stroke(); }
     ctx.restore();
   }
-  // 효과
+  // 겨눔: 던질 자리에서 닿을 곳까지의 빛줄기와 닿을 자리의 테. 같은 별에 닿으면 그 별에도 테
+  if (!over) {
+    const r = T[cur].r, L = PC.landing(world, ang, r), c = Math.cos(ang), n = Math.sin(ang), d0 = PC.ORBIT - r, d1 = Math.min(d0, L.d + r), same = L.on && L.on.tier === cur;
+    if (d0 > d1) { const g = ctx.createLinearGradient(c * d0 * s, n * d0 * s, c * d1 * s, n * d1 * s); g.addColorStop(0, 'rgba(255,236,180,.42)'); g.addColorStop(1, 'rgba(255,236,180,.06)'); ctx.fillStyle = g; const w0 = r * .75 * s, w1 = 2.5 * s; ctx.beginPath(); ctx.moveTo(c * d0 * s - n * w0, n * d0 * s + c * w0); ctx.lineTo(c * d0 * s + n * w0, n * d0 * s - c * w0); ctx.lineTo(c * d1 * s + n * w1, n * d1 * s - c * w1); ctx.lineTo(c * d1 * s - n * w1, n * d1 * s + c * w1); ctx.fill(); }
+    aim = same ? L.on : null;
+    ctx.strokeStyle = same ? '#ffe08a' : 'rgba(255,255,255,.55)'; ctx.lineWidth = same ? 2.5 : 1.5; arc(ctx, c * L.d * s, n * L.d * s, r * s); ctx.stroke();
+  }
+  for (const b of world.bodies) {
+    const [x, y] = at(b.x, b.y), q = world.time - b.born; let z = b.r / b.rT; if (z < 1 || q < .25 && b.hit && b.born > 0) z *= RM.matches ? 1 : 1 + .16 * Math.sin(Math.min(1, q / .25) * Math.PI);
+    put(b.tier, x, y, b.a + world.turn, z);
+    if (b === aim && !over) { ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 2.5; arc(ctx, x, y, b.r * s + 2.5); ctx.stroke(); }
+    if (b.out > 0) { ctx.strokeStyle = '#ff7a66'; ctx.lineWidth = 3; arc(ctx, x, y, b.r * s + 2); ctx.stroke(); }
+  }
+  // 넘침: 테가 붉어지고 남은 때가 테를 따라 줄어든다
+  if (outT > 0) {
+    const f = over ? 0 : Math.max(0, 1 - outT / PC.OVER), on = RM.matches || Math.sin(now / 80) > -.2;
+    ctx.strokeStyle = on ? 'rgba(255,92,72,.95)' : 'rgba(255,92,72,.55)'; ctx.lineWidth = 4 * s; arc(ctx, 0, 0, (PC.RING + 2) * s); ctx.stroke();
+    if (!over) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 4 * s; ctx.beginPath(); ctx.arc(0, 0, (PC.RING + 2) * s, -Math.PI / 2, -Math.PI / 2 + f * TAU); ctx.stroke(); label('넘침 ' + Math.max(0, PC.OVER - outT).toFixed(1) + '초', 0, -(PC.RING - 16) * s, '#ffb3a6'); }
+  }
+  // 던질 자리: 테 밖의 놋쇠 집게와 이번 별
+  if (!over) {
+    const x = Math.cos(ang) * PC.ORBIT * s, y = Math.sin(ang) * PC.ORBIT * s, r = T[cur].r * s, k = cooldown > 0 ? 1 - cooldown / COOLDOWN : 1;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.strokeStyle = '#f2cf83'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, r + 3.5, -1.15, 1.15); ctx.stroke();
+    ctx.fillStyle = '#f2cf83'; ctx.beginPath(); ctx.moveTo(-r - 10, 0); ctx.lineTo(-r - 3, -5); ctx.lineTo(-r - 3, 5); ctx.fill(); ctx.restore();
+    ctx.globalAlpha = .3 + .7 * k; put(cur, x, y, 0, .6 + .4 * k); ctx.globalAlpha = 1;
+  }
   for (const f of fx) {
-    const p = f.t / f.life;
-    if (f.k === 'p') { ctx.globalAlpha = 1 - p; ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(f.x * s, f.y * s, f.s * (1 - p * .5), 0, Math.PI * 2); ctx.fill(); }
-    else if (f.k === 'ring') { ctx.globalAlpha = (1 - p) * .8; ctx.strokeStyle = f.col; ctx.lineWidth = f.w * (1 - p) + .5; ctx.beginPath(); ctx.arc(f.x * s, f.y * s, f.r * s * (1 + p * .8), 0, Math.PI * 2); ctx.stroke(); }
-    else { // 떠오르는 글: +점수 (큰 합침은 크고 노랗게), 연쇄 ×n, 아슬아슬
-      const rise = RM.matches ? 0 : p * 40, pop = RM.matches ? 0 : Math.max(0, 1 - p * 5); // 처음 0.2 동안 살짝 크게
-      const px = f.k === 'chain' ? 15 : f.big ? 24 : 17;
-      ctx.globalAlpha = 1 - p * p; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-      ctx.font = '800 ' + Math.round(px * (1 + .25 * pop)) + 'px system-ui, sans-serif';
-      const x = Math.max(36, Math.min(PC.W * s - 36, f.x * s)), y = (f.y - rise) * s;
-      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,12,30,.75)'; ctx.strokeText(f.txt, x, y);
-      ctx.fillStyle = f.k === 'chain' ? '#7dd3fc' : f.big ? '#fde047' : '#fff'; ctx.fillText(f.txt, x, y);
-    }
+    const p = f.t / f.life, [x, y] = f.fixed ? [f.x * s, f.y * s] : at(f.x, f.y);
+    if (f.k === 'p') { ctx.globalAlpha = 1 - p; ctx.fillStyle = f.col; arc(ctx, x, y, f.s * (1 - p * .5)); ctx.fill(); }
+    else if (f.k === 'ring') { ctx.globalAlpha = (1 - p) * .85; ctx.strokeStyle = '#fff3c9'; ctx.lineWidth = f.w * (1 - p) + .5; arc(ctx, x, y, f.r * s * (1 + p * .7)); ctx.stroke(); }
+    else { const px = Math.round(f.px * (1 + (RM.matches ? 0 : Math.max(0, 1 - p * 5) * .25))); ctx.globalAlpha = 1 - p * p; ctx.font = '800 ' + px + FONT; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,12,36,.85)'; const yy = y - (f.up || 0) - (RM.matches ? 0 : p * 26); ctx.strokeText(f.txt, x, yy); ctx.fillStyle = f.col; ctx.fillText(f.txt, x, yy); }
   }
   ctx.globalAlpha = 1;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  // 처음 온 사람: 첫 천체를 떨어뜨리기 전에 하는 법 두 줄
-  if (!started && !over) {
-    ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.font = '600 14px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('좌우로 겨누고', Wp / 2, Hp * .46, Wp - 16); ctx.fillText('손을 떼면 떨어진다', Wp / 2, Hp * .46 + 22, Wp - 16);
-  }
-  // 끝난 판: 위쪽에 결과가 남는다
-  if (over) {
-    ctx.fillStyle = 'rgba(10,12,30,.6)'; ctx.fillRect(0, 0, Wp, dl);
-    ctx.fillStyle = '#fff'; ctx.font = '700 15px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('통이 넘쳤다 · ' + world.score + '점', Wp / 2, dl / 2 + 5, Wp - 16);
-  }
-  if (paused) {
-    ctx.fillStyle = 'rgba(10,12,30,.62)'; ctx.fillRect(0, 0, Wp, Hp);
-    ctx.fillStyle = '#fff'; ctx.font = '700 17px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('잠시 멈췄다', Wp / 2, Hp / 2 - 44, Wp - 16);
-  }
+  if (over) label('테를 넘쳤다', 0, -(PC.RING - 20) * s, '#fff');
+  if (paused) { arc(ctx, 0, 0, PC.EDGE * s); ctx.fillStyle = 'rgba(10,12,30,.68)'; ctx.fill(); label('잠시 멈췄다', 0, -48, '#fff'); }
 }
+let aim = null;
+function label(t, x, y, col) { ctx.font = '700 15' + FONT; const w = ctx.measureText(t).width + 20; ctx.fillStyle = 'rgba(10,12,36,.8)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y - 14, w, 28, 14) : ctx.rect(x - w / 2, y - 14, w, 28); ctx.fill(); ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(t, x, y + 5.5); }
 
 /* ---------- 고리 ---------- */
-const DT = 1 / 60;
+const DT = 1 / 60, keys = { l: false, r: false };
 function frame(t) {
   requestAnimationFrame(frame);
   if (!last) last = t;
-  let el = (t - last) / 1000; last = t;
-  if (el > .1) el = .1;
+  const el = Math.min(.1, (t - last) / 1000); last = t;
   if (!over && !paused) {
+    if (keys.l !== keys.r) ang += (keys.r ? 1 : -1) * 1.7 * el;
     acc += el;
-    let n = 0;
-    while (acc >= DT && n < 5) {
-      PC.step(world, DT);
-      dangerT = PC.dangerUpdate(world, DT);
-      cooldown = Math.max(0, cooldown - DT);
-      acc -= DT; n++;
-      if (dangerT >= 2) { gameOver(); break; }
-    }
-    if (n === 5) acc = 0;
+    while (acc >= DT) { PC.step(world, DT); outT = PC.overflow(world, DT); cooldown = Math.max(0, cooldown - DT); acc -= DT; if (outT >= PC.OVER) { gameOver(); break; } }
     onEvents(); dangerFx();
   }
-  for (const f of fx) { f.t += el; if (f.k === 'p') { f.x += f.vx * el; f.y += f.vy * el; f.vy += 400 * el; } }
+  for (const f of fx) { f.t += el; if (f.k === 'p') { f.x += f.vx * el; f.y += f.vy * el; } }
   prune(fx, f => f.t < f.life);
-  shake = RM.matches ? 0 : Math.max(0, shake - el * 30);
-  if (popAge.size > 400) popAge.clear();
+  shake = Math.max(0, shake - el * 26); bright = Math.max(0, bright - el * .8);
   render(t);
 }
 function gameOver() {
-  over = true; dangerT = 2;
-  const sc = world.score;
-  const isBest = STDG.best(sc, 'high');
-  best = STDG.stats().best;
-  if (!started) STDG.start();
+  over = true; acc = 0; onEvents();
+  let far = null, top = 0; for (const b of world.bodies) { top = Math.max(top, b.tier); if (!far || b.out > far.out) far = b; }
+  const sc = world.score, isBest = STDG.best(sc, 'high'), mine = world, most = Math.max(topMade, top);
+  best = STDG.stats().best; if (!started) STDG.start();
   STDG.finish({ win: false, score: sc, dir: 'high', unit: '점' });
-  hud();
-  let top = 0; for (const b of world.bodies) top = Math.max(top, b.tier);
-  STDG.fx.buzz('bad'); blip(150, .3, .05, 'triangle');
-  setTimeout(() => STDG.overlay(isBest ? '새 기록!' : '통이 넘쳤다', `점수 ${sc}\n가장 큰 천체: ${T[top].name}`,
-    [{ label: '다시', primary: true, onClick: newGame }, { label: '판 보기' }]), 600);
+  hud(); STDG.fx.buzz('bad'); blip(150, .3, .05, 'triangle'); $('tip').textContent = '';
+  setTimeout(() => { if (world === mine) STDG.overlay(isBest && sc > 0 ? '새 기록!' : '테를 넘쳤다', `${sc.toLocaleString('ko-KR')}점\n${T[far.tier].name}이 테 밖에 2초 넘게 있었다.\n가장 큰 별: ${T[most].name}`, [{ label: '다시', primary: true, onClick: newGame }, { label: '하늘 보기' }]); }, 800);
 }
 
 /* ---------- 입력 ---------- */
-function toWorldX(e) { const rc = cv.getBoundingClientRect(); return (e.clientX - rc.left) / scale; }
+function aimAt(e) { const b = cv.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2; if (Math.hypot(x, y) > 14) ang = Math.atan2(y, x); }
 let down = false;
-cv.addEventListener('pointerdown', e => { e.preventDefault(); down = true; aimX = toWorldX(e); try { cv.setPointerCapture(e.pointerId); } catch (err) {} });
-cv.addEventListener('pointermove', e => { if (down || e.pointerType === 'mouse') aimX = toWorldX(e); });
-cv.addEventListener('pointerup', e => { if (!down) return; down = false; aimX = toWorldX(e); drop(); });
+cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.focus({ preventScroll: true }); cv.setPointerCapture(e.pointerId); } catch (err) {} down = true; aimAt(e); });
+cv.addEventListener('pointermove', e => { if (down || e.pointerType === 'mouse') aimAt(e); });
+cv.addEventListener('pointerup', e => { if (!down) return; down = false; aimAt(e); if (over) { if (!document.querySelector('.overlay.show')) newGame(); return; } toss(); });
 cv.addEventListener('pointercancel', () => { down = false; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
-const keys = {};
 window.addEventListener('keydown', e => {
-  if (e.code === 'Space') { e.preventDefault(); if (paused) setPaused(false); else drop(); }
-  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); keys[e.key] = true; }
+  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.overlay.show')) return;
+  const on = e.target && e.target.closest && e.target.closest('button, a, summary, input, select, textarea');
+  if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') { if (on) return; e.preventDefault(); if (e.repeat) return; if (over) newGame(); else toss(); }
+  else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { if (on && on !== $('resumeBtn')) return; e.preventDefault(); const r = e.code === 'ArrowRight'; if (!e.repeat) ang += r ? .05 : -.05; keys[r ? 'r' : 'l'] = true; }
+  else if ((e.code === 'KeyP' || e.code === 'Escape') && started && !over) { e.preventDefault(); setPaused(!paused); if (!paused) cv.focus({ preventScroll: true }); }
 });
-window.addEventListener('keyup', e => { keys[e.key] = false; });
-setInterval(() => { if (keys.ArrowLeft) aimX = clampAim(aimX) - 6; if (keys.ArrowRight) aimX = clampAim(aimX) + 6; }, 16);
-$('newBtn').onclick = newGame;
+window.addEventListener('keyup', e => { if (e.code === 'ArrowLeft') keys.l = false; if (e.code === 'ArrowRight') keys.r = false; });
+window.addEventListener('blur', () => { keys.l = keys.r = false; });
+$('newBtn').onclick = () => { newGame(); try { cv.focus({ preventScroll: true }); } catch (e) {} };
 $('soundBtn').onclick = toggleSound;
-// '하는 법' 아래 공통 소리 단추를 누르거나 다른 탭에서 바꾸면 위 단추 그림도 따라간다
 document.querySelector('details.help').addEventListener('click', e => { if (e.target.closest && e.target.closest('.stdg-set')) soundLabel(); });
 window.addEventListener('storage', soundLabel); window.addEventListener('pageshow', soundLabel);
 let rsz; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(layout, 120); });
-// 화면을 떠나면 저절로 멈춘다 (떨어뜨린 것이 있고 아직 안 끝난 판만). 돌아오면 '이어 하기'를 눌러야 다시 움직인다
-document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden && started && !over) setPaused(true); });
-$('resumeBtn').onclick = () => { setPaused(false); STDG.fx.tap(); };
-if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'), f = () => drawStrip(); mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }
+document.addEventListener('visibilitychange', () => { last = 0; keys.l = keys.r = false; if (document.hidden && started && !over) setPaused(true); });
+$('resumeBtn').onclick = () => { setPaused(false); STDG.fx.tap(); try { cv.focus({ preventScroll: true }); } catch (e) {} };
 
-soundLabel(); makeStars(); layout(); newGame();
+soundLabel(); newGame(); layout();
 requestAnimationFrame(frame);
+// 카드 그림용: 별이 고루 모인 하늘을 차린다
+window.__demo = () => {
+  world = PC.World(); const r = STDG.rng(8); [6, 5, 4, 4, 3, 3, 2, 2, 1, 3, 1, 0, 2, 0, 1].forEach((k, i) => { const a = i * 2.4 + .4, d = i ? 62 + i * 4.5 : 0; PC.addBody(world, k, Math.cos(a) * d, Math.sin(a) * d); });
+  for (let i = 0; i < 40; i++) PC.step(world, DT); world.events.length = 0; world.score = 1240; topMade = Math.max(...world.bodies.map(b => b.tier)); lit = -9; cur = 3; next = 1; cooldown = 0; started = true; over = false; ang = -.7; fx.length = 0; hud(); drawNext(); $('tip').textContent = '';
+  return world.bodies.length;
+};
 </script>
 </body>
 </html>

@@ -3,420 +3,457 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>화살표 탈출 · STDGames</title>
-<meta name="claude:search" content="화살표 탈출: 생각하는 퍼즐. 규칙: 막히지 않은 화살표부터 눌러 판 밖으로 내보낸다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<title>새 떼 날리기 · STDGames</title>
+<meta name="claude:search" content="새 떼 날리기: 생각하는 퍼즐. 규칙: 누른 새는 보는 쪽으로 날아가고, 그 옆의 새는 고개를 돌린다. 모두 날려 보낸다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="막히지 않은 화살표부터 눌러 판 밖으로 내보낸다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="누른 새는 보는 쪽으로 날아가고, 그 옆의 새는 고개를 돌린다. 모두 날려 보낸다. 무료, 가입 없이 브라우저에서 바로 한다.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/arrow-escape/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="화살표 탈출 · STDGames">
-<meta property="og:description" content="막히지 않은 화살표부터 눌러 판 밖으로 내보낸다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:title" content="새 떼 날리기 · STDGames">
+<meta property="og:description" content="누른 새는 보는 쪽으로 날아가고, 그 옆의 새는 고개를 돌린다. 모두 날려 보낸다. 무료, 가입 없이 브라우저에서 바로 한다.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/arrow-escape/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/arrow-escape/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"화살표 탈출","description":"막히지 않은 화살표부터 눌러 판 밖으로 내보낸다.","url":"https://airjaejin.github.io/stdgames-web/games/arrow-escape/index.html","image":"https://airjaejin.github.io/stdgames-web/games/arrow-escape/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"새 떼 날리기","description":"누른 새는 보는 쪽으로 날아가고, 그 옆의 새는 고개를 돌린다. 모두 날려 보낸다.","url":"https://airjaejin.github.io/stdgames-web/games/arrow-escape/index.html","image":"https://airjaejin.github.io/stdgames-web/games/arrow-escape/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
-  .lives { letter-spacing: 2px; }
-  .lives .off { opacity: .25; }
-  .stat.last { border-color: var(--bad); box-shadow: 0 0 0 2px color-mix(in srgb, var(--bad) 35%, transparent); } /* 목숨이 하나 남았다 */
-  .stat.last span { color: var(--bad); font-weight: 700; }
   .rule { margin-bottom: 6px; }
-  .hud { gap: 6px; margin: 4px 0 8px; flex-wrap: nowrap; }
-  .hud .stat { min-width: 0; flex: 1 1 0; max-width: 96px; padding: 2px 4px; }
-  .hud .stat b { font-size: 17px; font-variant-numeric: tabular-nums; }
-  .msg { text-align: center; font-size: 14px; color: var(--muted); margin: 6px 0 0; min-height: 40px; line-height: 1.4; word-break: keep-all; }
+  .hud { gap: 6px; margin: 4px 0 8px; flex-wrap: nowrap; align-items: stretch; }
+  .hud .stat { min-width: 0; flex: 1 1 0; max-width: 92px; padding: 2px 4px; }
+  .hud .stat b { font-size: 17px; }
+  .hud .step { flex: 0 0 44px; min-height: 48px; padding: 0; font-size: 15px; }
+  .hud .lv { flex: 1 1 0; max-width: 120px; min-height: 48px; padding: 2px 4px; line-height: 1.35; }
+  .hud .lv b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .hud .lv span { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .lvgrid { display: none; grid-template-columns: repeat(7, 1fr); gap: 5px; max-width: 520px; margin: 0 auto 8px; }
+  .lvgrid.show { display: grid; }
+  .lvgrid button { min-height: 42px; padding: 0; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .lvgrid button small { display: block; font-size: 12px; font-weight: 500; min-height: 13px; }
+  .lvgrid button.done { background: color-mix(in srgb, var(--good) 20%, var(--panel)); border-color: var(--good); }
+  .lvgrid button.cur { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .lvgrid button:disabled { opacity: .45; cursor: default; }
+  .board-area { cursor: pointer; }
+  .msg { text-align: center; font-size: 14px; color: var(--muted); margin: 6px 0 0; min-height: 40px; line-height: 20px; word-break: keep-all; }
   .msg.strong { color: var(--ink); font-weight: 600; }
   .controls { margin: 8px 0; }
+  @media (max-width: 300px) { .hud { flex-wrap: wrap; } .lvgrid { grid-template-columns: repeat(4, 1fr); } }
 </style>
 </head>
 <body>
 <div class="topbar">
   <a href="../../index.html" aria-label="목록으로">← 목록</a>
-  <h1>화살표 탈출</h1>
+  <h1>새 떼 날리기</h1>
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">막히지 않은 화살표부터 눌러 판 밖으로 내보낸다.</p>
+  <p class="rule">누른 새는 보는 쪽으로 날아가고, 그 옆의 새는 고개를 돌린다. 모두 날려 보낸다.</p>
   <div class="hud">
-    <div class="stat"><b id="level">1</b><span>단계</span></div>
-    <div class="stat"><b id="left">0</b><span>남은 화살표</span></div>
-    <div class="stat"><b class="lives" id="lives"></b><span>목숨</span></div>
-    <div class="stat"><b id="best">-</b><span>최고</span></div>
+    <button class="btn step" id="prevBtn" aria-label="앞 단계">◀</button>
+    <button class="btn lv" id="lvBtn" aria-expanded="false" aria-label="단계 고르기"><b id="level">1</b><span>단계 ▾</span></button>
+    <button class="btn step" id="nextBtn" aria-label="다음 단계">▶</button>
+    <div class="stat"><b id="left">0</b><span>남은 새</span></div>
+    <div class="stat"><b id="undos">0</b><span>되돌림</span></div>
   </div>
+  <div class="lvgrid" id="lvGrid"></div>
   <div class="board-area" id="area"><canvas id="cv"></canvas></div>
   <p class="msg" id="msg"></p>
   <div class="controls">
-    <button class="btn" id="restartBtn">이 단계 처음부터</button>
+    <button class="btn" id="undoBtn">되돌리기</button>
+    <button class="btn" id="restartBtn">처음부터</button>
     <button class="btn" id="hintBtn">힌트</button>
   </div>
   <details class="help">
     <summary>하는 법</summary>
     <ul>
-      <li>화살표(또는 꼬리 달린 화살표)를 누르면 머리가 가리키는 쪽으로 미끄러져 판 밖으로 나간다. 몸은 머리를 따라간다.</li>
-      <li>머리 앞쪽 줄에 다른 화살표가 하나라도 있으면 나가지 못하고 부딪힌다. 부딪히면 목숨이 하나 준다(머리 앞 줄이 점선으로 보이고, 앞을 막은 화살표에 ✕ 표시가 남는다).</li>
-      <li>판의 화살표를 모두 내보내면 다음 단계. 단계마다 목숨은 다시 3개이고, 판은 5×5에서 시작해 10×10까지 커진다.</li>
-      <li>한 단계 안에서 세 번 부딪히면 끝나고 1단계부터 다시 한다. 「이 단계 처음부터」는 판을 처음 모습으로 되돌린다(목숨도 3개로).</li>
-      <li>모든 판은 풀리게 만들어져 있다. 나갈 수 있는 화살표를 먼저 빼서 손해 보는 일은 없다.</li>
-      <li>힌트는 지금 바로 나갈 수 있는 화살표 하나를 점선으로 보여 준다. 목숨은 줄지 않는다.</li>
+      <li>새를 누르면 보는 쪽으로 곧게 날아 논을 떠난다. 가는 길에 다른 새나 나무가 있으면 못 난다. 잘못 눌러도 벌은 없다.</li>
+      <li>새가 떠나면 바로 옆(위, 아래, 왼쪽, 오른쪽)에 있던 새가 오른쪽으로 90도 고개를 돌린다. 그래서 날리는 차례가 중요하다.</li>
+      <li>새를 누르고 있으면 날아갈 길과, 고개를 돌릴 새가 새로 볼 쪽이 미리 보인다. 그 칸 밖으로 끌어 떼면 날지 않는다.</li>
+      <li>더 날 수 있는 새가 없으면 몇 번 되돌리면 되는지 알려 준다. 되돌리기는 마음껏 쓴다.</li>
+      <li>힌트는 지금 날려도 좋은 새 한 마리와 까닭을 보여 준다. 이미 막힌 길이면 그것도 알려 준다.</li>
+      <li>모두 40단계이고 단계마다 새 떼가 셋 있다. 「새 판」은 같은 단계의 다른 새 떼다. 되돌리기와 힌트 없이 깬 단계에는 ★가 붙는다.</li>
     </ul>
   </details>
 </div>
 <script src="../../shared/stdg.js"></script>
-<script>
+<script id="core">
 'use strict';
-/*CORE-START*/
-// 방향: 0 위, 1 오른쪽, 2 아래, 3 왼쪽
-const DR = [-1, 0, 1, 0], DC = [0, 1, 0, -1];
-// 조각: { cells: [머리, ..., 꼬리] (칸 번호 r*N+c), dir }
-// 머리 앞 줄(판 끝까지)에 있는 칸 번호들
-function rayCells(N, head, dir) {
-  const out = []; let r = Math.floor(head / N) + DR[dir], c = head % N + DC[dir];
-  while (r >= 0 && r < N && c >= 0 && c < N) { out.push(r * N + c); r += DR[dir]; c += DC[dir]; }
-  return out;
-}
-// grid[i] = 조각 번호 또는 -1. 나갈 수 있으면 -1, 막히면 막은 조각 번호
-function blockerOf(N, grid, pieces, id) {
-  const p = pieces[id];
-  for (const i of rayCells(N, p.cells[0], p.dir)) if (grid[i] !== -1 && grid[i] !== id) return grid[i];
-  return -1;
-}
-function makeGrid(N, pieces) {
-  const g = new Array(N * N).fill(-1);
-  pieces.forEach((p, k) => { if (p) p.cells.forEach(i => { g[i] = k; }); });
-  return g;
-}
-// 욕심 풀이: 나갈 수 있는 것을 빼도 다른 것이 막히지 않으므로, 이것으로 풀림 여부가 정해진다.
-// 돌려주는 값: { solvable, rounds (한꺼번에 빼기 몇 번), firstFree }
-function greedySolve(N, pieces) {
-  const ps = pieces.slice(); const grid = makeGrid(N, ps);
-  let left = ps.filter(Boolean).length, rounds = 0, firstFree = -1;
-  while (left > 0) {
-    const free = [];
-    ps.forEach((p, k) => { if (p && blockerOf(N, grid, ps, k) === -1) free.push(k); });
-    if (firstFree < 0) firstFree = free.length;
-    if (!free.length) return { solvable: false, rounds, firstFree };
-    free.forEach(k => { ps[k].cells.forEach(i => { grid[i] = -1; }); ps[k] = null; left--; });
-    rounds++;
-  }
-  return { solvable: true, rounds, firstFree };
-}
-// 판 만들기. 1) 칸을 길이 1~maxLen의 뱀 모양으로 나눈다. 2) 거꾸로 쌓기: 이미 놓인 조각을 피해
-// 머리 앞 줄이 비어 있는 방향만 골라 하나씩 놓는다. 나중에 놓은 것이 먼저 빠지므로 항상 풀린다.
-function generate(N, rng, maxLen) {
-  const owner = new Array(N * N).fill(-1); const shapes = [];
-  const order = []; for (let i = 0; i < N * N; i++) order.push(i);
-  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-  const nbrs = i => { const r = Math.floor(i / N), c = i % N, o = []; for (let d = 0; d < 4; d++) { const rr = r + DR[d], cc = c + DC[d]; if (rr >= 0 && rr < N && cc >= 0 && cc < N) o.push(rr * N + cc); } return o; };
-  for (const s of order) {
-    if (owner[s] !== -1) continue;
-    const x = rng(); let L = x < 0.22 ? 1 : x < 0.55 ? 2 : x < 0.8 ? 3 : 4;
-    if (L > maxLen) L = maxLen;
-    const cells = [s]; owner[s] = shapes.length;
-    while (cells.length < L) {
-      const end = cells[cells.length - 1];
-      const opts = nbrs(end).filter(i => owner[i] === -1);
-      if (!opts.length) break;
-      // 곧게 가는 쪽을 조금 더 좋아함
-      let pick = opts[Math.floor(rng() * opts.length)];
-      if (cells.length >= 2 && rng() < 0.5) { const st = 2 * end - cells[cells.length - 2]; if (opts.includes(st) && Math.abs((st % N) - (end % N)) <= 1) pick = st; }
-      owner[pick] = shapes.length; cells.push(pick);
-    }
-    shapes.push(cells);
-  }
-  // 거꾸로 쌓기
-  const placed = new Array(N * N).fill(false);
-  const pieces = []; const todo = shapes.map((c, k) => k);
-  const optionsFor = cells => {
-    const res = [];
-    for (const rev of [false, true]) {
-      if (rev && cells.length === 1) continue;
-      const cs = rev ? cells.slice().reverse() : cells;
-      const head = cs[0], neck = cs.length > 1 ? cs[1] : -1;
-      for (let d = 0; d < 4; d++) {
-        const hr = Math.floor(head / N) + DR[d], hc = head % N + DC[d];
-        if (neck >= 0 && hr * N + hc === neck && hr >= 0 && hr < N && hc >= 0 && hc < N) continue;
-        const ray = rayCells(N, head, d);
-        if (ray.some(i => placed[i] || cs.includes(i))) continue;
-        res.push({ cells: cs, dir: d, len: ray.length });
+/* 새 떼. 방향: 0 위, 1 오른쪽, 2 아래, 3 왼쪽.
+   판 글자: '0'~'3' 그쪽을 보는 새, '#' 나무, '.' 빈 논 (n×n, 윗줄부터).
+   새가 지금 보는 쪽은 처음 방향 + 떠난 이웃의 수다. 그래서 판의 상태는 '남은 새의 묶음'(비트) 하나로 정해진다. */
+const Flock = (() => {
+  const DR = [-1, 0, 1, 0], DC = [0, 1, 0, -1];
+  const bits = x => { x -= x >>> 1 & 0x55555555; x = (x & 0x33333333) + (x >>> 2 & 0x33333333); return Math.imul(x + (x >>> 4) & 0x0f0f0f0f, 0x01010101) >>> 24; };
+  function parse(s) {
+    const n = Math.round(Math.sqrt(s.length)), at = new Array(s.length).fill(-1), birds = [], tree = [];
+    for (let i = 0; i < s.length; i++) { if (s[i] === '#') tree.push(i); else if (s[i] !== '.') { at[i] = birds.length; birds.push({ c: i, d: +s[i], near: 0, ray: [0, 0, 0, 0], wood: [0, 0, 0, 0] }); } }
+    for (const b of birds) for (let d = 0; d < 4; d++) {
+      let r = Math.floor(b.c / n) + DR[d], c = b.c % n + DC[d], k = 0;
+      for (; r >= 0 && c >= 0 && r < n && c < n; r += DR[d], c += DC[d], k++) {
+        const i = r * n + c;
+        if (s[i] === '#') b.wood[d] = 1;
+        if (at[i] >= 0) { b.ray[d] |= 1 << at[i]; if (!k) b.near |= 1 << at[i]; }
       }
     }
-    return res;
-  };
-  while (todo.length) {
-    // 고를 길이 가장 적은 조각부터 (0이면 버림 = 빈 칸)
-    let bestK = -1, bestOpts = null;
-    for (let t = 0; t < todo.length; t++) {
-      const o = optionsFor(shapes[todo[t]]);
-      if (!bestOpts || o.length < bestOpts.length || (o.length === bestOpts.length && rng() < 0.3)) { bestK = t; bestOpts = o; }
-      if (o.length === 0) break;
+    return { n, at, birds, tree, full: (1 << birds.length) - 1, s };
+  }
+  // 판을 오른쪽으로 90도 돌린 판 (어려움은 그대로, 모습만 다르다)
+  function turn(s) {
+    const n = Math.round(Math.sqrt(s.length)), o = new Array(s.length);
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { const ch = s[r * n + c]; o[c * n + n - 1 - r] = ch >= '0' && ch <= '3' ? String((+ch + 1) % 4) : ch; }
+    return o.join('');
+  }
+  const has = (m, k) => (m >>> k & 1) === 1;
+  const facing = (B, m, k) => (B.birds[k].d + bits(B.birds[k].near & ~m)) & 3;
+  const free = (B, m, k) => { const b = B.birds[k], d = facing(B, m, k); return !b.wood[d] && !(b.ray[d] & m); };
+  const near = (B, m, k) => { const o = []; for (let j = 0; j < B.birds.length; j++) if (j !== k && has(m & B.birds[k].near, j)) o.push(j); return o; };
+  // 보는 쪽으로 가는 길: cells 빈 칸들, hit 막은 칸(없으면 -1), tree 나무가 막았는가
+  function ahead(B, m, k) {
+    const b = B.birds[k], d = facing(B, m, k), cells = [];
+    let r = Math.floor(b.c / B.n) + DR[d], c = b.c % B.n + DC[d];
+    for (; r >= 0 && c >= 0 && r < B.n && c < B.n; r += DR[d], c += DC[d]) {
+      const i = r * B.n + c;
+      if (B.s[i] === '#') return { d, cells, hit: i, tree: true };
+      if (B.at[i] >= 0 && has(m, B.at[i])) return { d, cells, hit: i, tree: false };
+      cells.push(i);
     }
-    todo.splice(bestK, 1);
-    if (!bestOpts.length) continue;
-    // 앞 줄이 긴 방향을 더 좋아함 (나중 조각이 그 줄을 막을 가능성이 커져 순서가 생김)
-    let tot = 0; bestOpts.forEach(o => tot += 1 + o.len * o.len);
-    let x = rng() * tot, ch = bestOpts[0];
-    for (const o of bestOpts) { x -= 1 + o.len * o.len; if (x <= 0) { ch = o; break; } }
-    ch.cells.forEach(i => { placed[i] = true; });
-    pieces.push({ cells: ch.cells.slice(), dir: ch.dir });
+    return { d, cells, hit: -1, tree: false };
   }
-  return pieces;
-}
-function levelSize(level) { return Math.min(10, 5 + Math.floor((level - 1) / 2)); }
-function levelMaxLen(level) { return level <= 2 ? 2 : level <= 4 ? 3 : 4; }
-// 단계 판: 너무 쉬운 판(처음부터 절반 넘게 빠짐, 빈 칸이 많음)은 다시 뽑는다
-function makeLevel(level, rng) {
-  const N = levelSize(level), maxLen = levelMaxLen(level);
-  let best = null, bestScore = -1;
-  for (let t = 0; t < 30; t++) {
-    const ps = generate(N, rng, maxLen);
-    const s = greedySolve(N, ps);
-    if (!s.solvable) continue; // 생길 수 없지만 지킴
-    const filled = ps.reduce((a, p) => a + p.cells.length, 0) / (N * N);
-    const sc = s.rounds * 2 + filled * 10 - s.firstFree / ps.length * 6;
-    if (sc > bestScore) { bestScore = sc; best = ps; }
-    if (t >= 8 && filled >= 0.85 && s.firstFree / ps.length <= 0.35) break;
+  // 남은 새 묶음마다, 날 수 있는 새를 아무렇게나 눌렀을 때 다 날아갈 확률. 0 이면 이미 막힌 길이다
+  function odds(B) {
+    const P = new Float64Array(B.full + 1); P[0] = 1;
+    for (let m = 1; m <= B.full; m++) {
+      let sum = 0, c = 0;
+      for (let k = 0; k < B.birds.length; k++) if (m >>> k & 1 && free(B, m, k)) { c++; sum += P[m & ~(1 << k)]; }
+      P[m] = c ? sum / c : 0;
+    }
+    return P;
   }
-  return { N, pieces: best };
-}
-/*CORE-END*/
-
+  const flyable = (B, m) => { const o = []; for (let k = 0; k < B.birds.length; k++) if (has(m, k) && free(B, m, k)) o.push(k); return o; };
+  // 지금 날려도 좋은 새 하나와 까닭. 막힌 길이면 null
+  function hint(B, P, m) {
+    if (!m || !(P[m] > 0)) return null;
+    const can = flyable(B, m), good = can.filter(k => P[m & ~(1 << k)] > 0);
+    let k = good[0]; for (const j of good) if (P[m & ~(1 << j)] > P[m & ~(1 << k)]) k = j;
+    const m2 = m & ~(1 << k), opened = flyable(B, m2).filter(j => !can.includes(j)).length;
+    const why = m === 1 << k ? 'last' : can.length === 1 ? 'one' : good.length === 1 ? 'only' : opened ? 'open' : 'safe';
+    return { k, why, can: can.length, opened };
+  }
+  const LEVELS = [
+    '.....22..33..... ....32..03...... 13..01..........',
+    '......20#210.... .02..102..#..... ..23..22..3#....',
+    '.....332.013...# ....02..21.#01.. .#..103.221.....',
+    '...#.111.310...# 10..20#.12#..... 10.#20#.11......',
+    '#01.220..10...#. .....#..#1330222 332.030..#3..#..',
+    '....021.213#3.#. ....#.30.322.31# 013#312.1......#',
+    '...#...#....01.#.002000.. ..32.#.31...320..2....##. ..#...#1#..211...3...001.',
+    '...#...32...31#..101..1.# ............#..33231#333# ..2#.#10..010....01....#.',
+    '.#...331#.012.#12.#...... ..#...000.##20..003...#.. 2...#01#..00...22#..3...#',
+    '03...23#..2.#..03#..01... .....#....203#.2320.12#.. #.....#...#1...3330.0333.',
+    '.131..101.#212#.......#.. .#131.2100...12#..#...... 22232.001..#3#...#.......',
+    '.....#...#030.#312#.001.. .303..220..001..###...#.. 00...23..#1#.#.20..#31...',
+    '....#..301#.032..312....# #3132.223..#.02...#...... ...3#01.1012..3.#..0....#',
+    '......0#...0.30.313.#333# .#131.01...00#..01...#2.. ..3..020.#2.22#012.#.....',
+    '..32.#.12#.01..111#.3#... .#.#.01201#111#..1....3.. 201#..22..#03.##.0...02..',
+    '...1.0101#1013#3...#..... .21...33#.#33...01...13#. 001..132#.0002......##...',
+    '.301.#3002.1#0...#1...... .#...#..#3.202230101..... ..12..#......23..311##232',
+    '11#..331..211#.12##..1... .#.03##10.211.#2...1...12 .#...001..#1.30#333...23#',
+    '331..020.#3121...#2#..... .310..#1#..#130.0003..... #.##.3..0122310223.......',
+    '#...#2022101.32....3..#.2 ......0.#.#220#.3222212.. ..3#.1.31.3.21#1.32...3#.',
+    '#....#2133.211.1120#....# #...#.....3223300.31#2.3# 010#.21.3131#32.#...#....',
+    '.0111.3.32.3#12.##.3..... 1322#22..#.21...03...1.#. .32.#.31...110#.31...23.#',
+    '##..1..13303.3202##...02......#..... ...#...00..#102#0.012.3#32.......#.. ...#.3#...20.3...3.33.2#.2..1##...02',
+    '...322#210..#..........#..010#001... 0#..#.3.3110.13200.....3.....#..#... #..233....32....#0....#1....32#.000.',
+    '.0....02#....2#..#331.##133...1.1... ...2...3.3..#3333..310...#23#...##.. ...303##.1........#01...103##.013...',
+    '330...021...#3#...201....01#.......# #...#.....03233211#.#....0..30.1.... ......#0320..#2100....3.#...00...#3.',
+    '310....13#..232....#..0....#1...#13# ........1...#.333.202#3#132##.1..... ...020.##0.....2...2223..3.32##..#..',
+    '..#......03..12.#..21#.0.211.3#..01. ....1.#.#13..3112#20..#.....21....12 #..32.#021...1212.#1.20..3.#........',
+    '#.....1.....0.322.2.313#202###1..... #.032..#331..#032..#.1....131....#.. 323.#...#.000..#.#30210..21.......#.',
+    '..31.#...2.2..3211.330..33#....#.#.. ..32##..0.32..2#.0..2.#1.00..3..3... 1..0100.1021##2..1.....#..3...#.1...',
+    '#22130#.21#....3#0..3200..#......... .22#.#...#03..3.12010.3.21......#.#. ...03.....#..1.01000#.1.31#3##...1..',
+    '...##......#3032.1..#..030.323...11. 010222.........3...#.000002##....#.. 2....#01....0....03.33#2#.3#...332..',
+    '...1..#.00...2.##..232.#.22112.3...# ...3..##.12.......#0031##1.01..2.13. ...32#....1.#.#30.220000..#21...#...',
+    '1...#1313..2010...02#.#0.....2....#1 ....02...##...121.131#...11110.3...# .....#.200#...2011...222.322#....2.#',
+    '.#310..#3131..3102##323.........#... #...#..#....#...10...#310.3231001.13 .#......#0#..#2200...322#..10...3212',
+    '2#32#12.3.301.31.1..2..0.......#..#. 3330..001...1..#..1...0.20#.20....## .001..#020...1#.#..310...1.2..#0.2..',
+    '#......##.3....00...##12.2.322.33120 00012.##0.13.2...301.....13..##.#... .##..1022.0031022#.#2.3.#...2.......',
+    '..............##..#0300#32122213..21 ......##231..0001.31131.##..12...... .#232....22#....22....01...30#.#201.',
+    '#...#.#11031..2.21.....3.3..#.#1002. 1.1.023.231.#.22#.....#..#1#...321.. ..#..1..0300.33011.#.....#.#.#.3222.',
+    '..1....311#.#321..#300...313#...3... 33...32...#11....31.....230#.#223..# ..#..3.0...30221.1.21102..2..#.#..#.'
+  ].map(x => x.split(' '));
+  // 단계 l(1부터)의 v째 새 떼. 셋을 다 돌면 판을 돌려 또 다른 모습으로 낸다
+  function board(l, v) { const L = LEVELS[l - 1]; let s = L[v % L.length]; for (let q = Math.floor(v / L.length) % 4; q > 0; q--) s = turn(s); return s; }
+  return { DR, DC, bits, parse, turn, has, facing, free, near, ahead, odds, flyable, hint, LEVELS, board };
+})();
+if (typeof module !== 'undefined') module.exports = Flock;
+</script>
+<script>
+'use strict';
 STDG.init('arrow-escape');
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), area = document.getElementById('area');
-const $ = id => document.getElementById(id);
-const MAX_LIVES = 3;
+const $ = id => document.getElementById(id), cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
+const LAST = Flock.LEVELS.length, KEY = 'stdg:arrow-escape:prog';
+const { DR, DC } = Flock, bit = k => 1 << k;
+const mq = q => window.matchMedia ? matchMedia(q) : { matches: false };
+const still = () => mq('(prefers-reduced-motion: reduce)').matches;
 
-let level = 1, N = 5, pieces = [], grid = [], startPieces = [], lives = MAX_LIVES, over = false;
-let exiting = [], bump = null, flash = null, colorsOf = [], hintId = -1, hints = 0, run = 0; /* run: 부딪히지 않고 이어 내보낸 수 */
-const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* 어디까지 깼나: { max 깬 가장 높은 단계, star { 단계: 1 } 되돌리기와 힌트 없이 깬 단계 } */
+function prog() { let p = null; try { p = JSON.parse(localStorage.getItem(KEY)); } catch (e) { } return { max: p && p.max | 0 || 0, star: p && p.star && typeof p.star === 'object' ? p.star : {} }; }
+function setProg(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { } }
+
+let level = 1, flock = 0, B = null, P = null, mask = 0, hist = [], undos = 0, hints = 0, over = false, run = 0;
+let fly = [], turning = null, shake = null, press = null, hover = -1, why = null, hintK = -1, lost = false;
+/* fly: 날아가는 새들 {c, d, t0, len}. turning: 고개를 돌리는 새들 {ks, t0}. why: 방금 못 난 새 (길과 막은 칸이 다음 누름까지 남는다). lost: 더 날 새가 없다 */
+
 function setMsg(t, strong) { const m = $('msg'); m.textContent = t || ''; m.classList.toggle('strong', !!strong); }
-
-function newRun() { level = 1; startLevel(); }
-function startLevel() {
-  const rng = STDG.rng(Date.now() ^ Math.floor(Math.random() * 1e9));
-  const L = makeLevel(level, rng);
-  N = L.N; startPieces = L.pieces.map(p => ({ cells: p.cells.slice(), dir: p.dir }));
-  // 조각 색: 이웃 조각과 겹치지 않게 고름
-  const g = makeGrid(N, startPieces); colorsOf = [];
-  startPieces.forEach((p, k) => {
-    const used = new Set();
-    p.cells.forEach(i => { const r = Math.floor(i / N), c = i % N; for (let d = 0; d < 4; d++) { const rr = r + DR[d], cc = c + DC[d]; if (rr >= 0 && rr < N && cc >= 0 && cc < N) { const o = g[rr * N + cc]; if (o >= 0 && o < k) used.add(colorsOf[o]); } } });
-    const free = [0, 1, 2, 3, 4, 5, 6, 7].filter(x => !used.has(x));
-    colorsOf[k] = free.length ? free[Math.floor(rng() * free.length)] : Math.floor(rng() * 8);
-  });
-  resetBoard();
-  STDG.start(); rival();
+function load(l, v) {
+  level = Math.max(1, Math.min(LAST, l)); flock = v || 0;
+  B = Flock.parse(Flock.board(level, flock)); P = Flock.odds(B);
+  $('lvGrid').classList.remove('show'); $('lvBtn').setAttribute('aria-expanded', 'false');
+  begin();
 }
-/* 맞수: 깬 단계 수로 견준다. 잘못 누를 확률을 둔 봇 200판씩으로 정했다 (열에 한 번 틀리면 2단계, 100에 일곱 번이면 4~6단계, 100에 세 번이면 10단계) */
-function rival() { STDG.goal([2, 5, 10], { dir: 'high', unit: '단계' }); STDG.live(level - 1); STDG.progress(0); }
-function resetBoard() {
-  pieces = startPieces.map(p => ({ cells: p.cells.slice(), dir: p.dir }));
-  grid = makeGrid(N, pieces); lives = MAX_LIVES; over = false; exiting = []; bump = null; flash = null; why = null; hintId = -1; hints = 0; run = 0;
-  setMsg(level === 1 ? '머리 앞이 빈 화살표를 누르면 판 밖으로 나간다.' : '');
+function begin() {
+  mask = B.full; hist = []; undos = 0; hints = 0; run = 0; over = false; lost = false;
+  fly = []; turning = shake = press = why = null; hover = hintK = -1;
+  setMsg(level === 1 ? '앞이 빈 새를 누르면 날아간다. 그 옆의 새는 오른쪽으로 고개를 돌린다.' : level === 2 ? '새를 누르고 있으면 날아갈 길과 고개를 돌릴 새가 미리 보인다.' : '');
+  STDG.start();
+  /* 맞수: 깬 단계 수로 견준다. 새 떼 120개에서 봇의 확률을 셈으로 구해 가운데 값을 썼다.
+     거북 아무렇게나 한 번씩, 토끼는 제 수 뒤로 네 수를 더 둘 수 있는 새만 골라 단계마다 세 번씩, 여우는 다섯 수로 스무 번씩 */
+  STDG.goal([3, 10, 25], { dir: 'high', unit: '단계' }); STDG.live(level - 1);
   resize(); hud();
 }
-function leftCount() { return pieces.filter(Boolean).length; }
+const leftCount = () => Flock.bits(mask);
 function hud() {
-  $('level').textContent = level + ' (' + N + '×' + N + ')';
-  $('left').textContent = leftCount();
-  let h = ''; for (let i = 0; i < MAX_LIVES; i++) h += '<span class="' + (i < lives ? '' : 'off') + '">●</span>';
-  $('lives').innerHTML = h;
-  const b = STDG.stats().best; $('best').textContent = b != null ? b : '-';
-  $('lives').parentNode.classList.toggle('last', lives === 1 && !over); $('lives').nextElementSibling.textContent = lives === 1 && !over ? '목숨 하나' : '목숨';
-  $('hintBtn').disabled = over;
-  if (startPieces.length) STDG.progress(1 - leftCount() / startPieces.length);
+  const p = prog();
+  $('level').textContent = level + '/' + LAST; $('left').textContent = leftCount(); $('undos').textContent = undos;
+  $('undoBtn').disabled = !hist.length || over; $('restartBtn').disabled = !hist.length || over; $('hintBtn').disabled = over;
+  $('prevBtn').disabled = level === 1; $('nextBtn').disabled = level >= Math.min(LAST, p.max + 1);
+  STDG.progress(1 - leftCount() / B.birds.length);
 }
-let why = null; /* 방금 부딪힌 까닭: { id 부딪힌 화살표, hit 앞을 막은 칸 }. 다음에 누를 때까지 판에 남는다 */
+/* 지금 묶음이 막힌 길이면 몇 번 되돌려야 길이 있는가 */
+function backs() { if (P[mask] > 0) return 0; for (let q = 1; q <= hist.length; q++) if (P[hist[hist.length - q]] > 0) return q; return hist.length; }
+const scr = i => { const q = cv.getBoundingClientRect(), g = geom(); return { x: q.left + g.pad + (i % B.n + .5) * g.cell, y: q.top + g.pad + (Math.floor(i / B.n) + .5) * g.cell }; };
 
-function tap(i) {
-  if (over) return;
-  const id = grid[i]; if (id === undefined || id < 0) return;
-  const p = pieces[id];
-  const bl = blockerOf(N, grid, pieces, id);
-  const now = performance.now();
-  hintId = -1; why = null;
-  if (bl !== -1) {
-    lives--; why = { id, hit: rayCells(N, p.cells[0], p.dir).find(c => grid[c] !== -1 && grid[c] !== id) };
-    setMsg('부딪혔다. 머리 앞 줄(점선)에 ✕ 표시한 화살표가 있어 나갈 수 없다. 목숨 ' + lives + '개 남음.', true);
-    bump = { id, t0: now, dir: p.dir }; flash = { id: bl, t0: now };
-    hud(); loop();
-    run = 0; STDG.fx.bad($('lives').parentNode); /* 목숨 칸이 흔들린다 */
-    if (lives <= 0) {
-      over = true;
-      STDG.finish({ win: false, score: level - 1, dir: 'high', unit: '단계' });
-      setTimeout(() => STDG.overlay('세 번 부딪혔습니다', level + '단계에서 끝났습니다. 남은 화살표 ' + leftCount() + '개.', [
-        { label: '이 단계 다시', onClick: () => { STDG.start(); resetBoard(); rival(); } },
-        { label: '1단계부터', primary: true, onClick: newRun },
-      ]), 450);
-    }
-    return;
+function act(i) {
+  if (over || !B) return;
+  const k = B.at[i]; if (k === undefined || k < 0 || !Flock.has(mask, k)) return;
+  hintK = -1; why = null; const now = performance.now(), A = Flock.ahead(B, mask, k);
+  if (A.hit >= 0) { /* 못 난다: 까닭만 말하고 아무 일도 없다 */
+    why = { k }; shake = { k, d: A.d, t0: now }; run = 0;
+    setMsg('못 난다. 보는 쪽에 ' + (A.tree ? '나무가 서 있다.' : '다른 새가 있다.'), true);
+    STDG.fx.bad($('msg')); loop(); return;
   }
-  // 나가기: 머리가 지나갈 길 (꼬리 → 머리 → 앞 줄 → 판 밖)
-  const path = p.cells.map(c => [Math.floor(c / N), c % N]).reverse();
-  let r = path[path.length - 1][0], c = path[path.length - 1][1];
-  for (let k = 0; k < N + p.cells.length + 2; k++) { r += DR[p.dir]; c += DC[p.dir]; path.push([r, c]); }
-  if (!reduceMotion) exiting.push({ id, path, len: p.cells.length, hIdx: p.cells.length - 1, t0: now, color: colorsOf[id], dir: p.dir });
-  setMsg('');
-  p.cells.forEach(c2 => { grid[c2] = -1; }); pieces[id] = null;
+  const nb = Flock.near(B, mask, k);
+  hist.push(mask); mask &= ~bit(k); hover = -1;
+  if (!still()) { fly.push({ c: B.birds[k].c, d: A.d, t0: now, len: A.cells.length }); turning = nb.length ? { ks: nb, t0: now } : null; }
+  run++; STDG.fx.combo($('left').parentNode, run, { float: false }); /* 이어 날릴수록 음이 높아진다 */
+  lost = mask !== 0 && !Flock.flyable(B, mask).length;
+  if (lost) { run = 0; setMsg('이대로는 다 못 난다. ' + backs() + '번 되돌리면 길이 있다.', true); STDG.fx.back(); }
+  else setMsg(level <= 3 && nb.length ? '옆에 있던 새 ' + nb.length + '마리가 오른쪽으로 고개를 돌렸다.' : '');
   hud(); loop();
-  /* 손맛: 부딪히지 않고 이어 내보낼수록 음이 높아진다. 세 개 남으면 남은 수를 알린다 */
-  run++; STDG.fx.combo($('left').parentNode, run, { float: false });
-  if (leftCount() > 0 && leftCount() <= 3) setMsg('남은 화살표 ' + leftCount() + '개', true);
-  if (leftCount() === 0) {
-    over = true;
-    STDG.finish({ win: true, score: level, dir: 'high', unit: '단계', help: hints });
-    const isNew = STDG.best(level, 'high');
-    hud();
-    setTimeout(() => STDG.overlay(level + '단계 통과', '부딪힌 횟수 ' + (MAX_LIVES - lives) + '번' + (hints ? ' · 힌트 ' + hints + '번' : '') + (isNew ? '\n최고 단계 기록입니다.' : ''), [
-      { label: '이 단계 다시', onClick: () => { STDG.start(); resetBoard(); rival(); } },
-      { label: '다음 단계', primary: true, onClick: () => { level++; startLevel(); } },
-    ]), 400);
-  }
+  if (!mask) win();
+}
+function win() {
+  over = true; const p = prog(), clean = !undos && !hints; if (level > p.max) p.max = level; if (clean) p.star[level] = 1; setProg(p);
+  STDG.finish({ win: true, score: level, dir: 'high', unit: '단계', help: hints }); STDG.best(level, 'high');
+  hud();
+  setTimeout(() => STDG.overlay(level === LAST ? '마지막 새 떼까지 떠났다' : level + '단계 새 떼가 떠났다',
+    '새 ' + B.birds.length + '마리 · ' + (undos ? '되돌리기 ' + undos + '번' : '한 번도 되돌리지 않았다') + (hints ? ' · 힌트 ' + hints + '번' : '') + (clean ? ' ★' : ''), [
+      { label: '이 단계 다시', onClick: begin },
+      level === LAST ? { label: '다른 새 떼', primary: true, onClick: () => load(level, flock + 1) } : { label: '다음 단계', primary: true, onClick: () => load(level + 1, 0) },
+    ]), 520);
+}
+function undo() {
+  if (!hist.length || over) return;
+  mask = hist.pop(); undos++; run = 0; lost = false; fly = []; turning = why = shake = null; hintK = hover = -1;
+  STDG.fx.back(); setMsg(''); hud(); draw();
+}
+function restart() { if (!hist.length || over) return; STDG.fx.back(); const u = undos + 1, h = hints; begin(); undos = u; hints = h; hud(); }
+function hint() {
+  if (over) return; why = null; hover = -1;
+  const H = Flock.hint(B, P, mask);
+  if (!H) { /* 이미 막힌 길 */ hintK = -1; setMsg('이대로는 다 못 난다. ' + backs() + '번 되돌리면 길이 있다.', true); STDG.fx.flash($('undoBtn')); draw(); return; }
+  hintK = H.k; hints++; STDG.fx.tap();
+  setMsg('힌트: ' + (H.why === 'last' ? '마지막 한 마리다. 앞이 비어 바로 난다.' : H.why === 'one' ? '지금 앞이 빈 새는 테두리 친 한 마리뿐이다.'
+    : H.why === 'only' ? '날 수 있는 새 ' + H.can + '마리 가운데 테두리 친 새를 먼저 날리지 않으면 누군가 남는다.'
+    : H.why === 'open' ? '테두리 친 새는 앞이 비었고, 떠나면 새 ' + H.opened + '마리의 앞이 열린다.' : '테두리 친 새는 앞이 비었고, 떠나도 남은 새가 모두 날 길이 있다.'), true);
+  STDG.fx.flash($('msg')); draw();
 }
 
-// ---------- 그리기 ----------
-let colors = {}, S = 300, dpr = 1;
-function readColors() {
-  const cs = getComputedStyle(document.documentElement);
-  ['--panel', '--line', '--ink', '--muted', '--bad', '--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7', '--c8'].forEach(k => colors[k] = cs.getPropertyValue(k).trim());
+// ---------- 그림 ----------
+let S = 300, dpr = 1, dark = false, ground = null;
+const geom = () => { const pad = S * .018; return { pad, cell: (S - pad * 2) / B.n }; };
+const NIGHT = { ridge: ['#33402f', '#26332c'], water: ['#1d3b4c', '#152c3b'], shine: 'rgba(170,210,230,.16)', sprout: 'rgba(130,185,120,.5)', turf: '#2c4a34', leaf: ['#1c3b2a', '#2a563a', '#3d7449'], lane: '255,214,125', ghost: '#ffe09a', ink: '#fff4d2', bad: '#ff8d78', shade: 'rgba(0,0,0,.38)' };
+const DAWN = { ridge: ['#a9a878', '#93966b'], water: ['#7fb0b9', '#6a9dab'], shine: 'rgba(255,255,255,.4)', sprout: 'rgba(48,96,52,.55)', turf: '#8fae74', leaf: ['#2f5f41', '#427a50', '#5f9862'], lane: '255,247,196', ghost: '#fffbe0', ink: '#3a2a08', bad: '#b3261e', shade: 'rgba(20,40,50,.32)' };
+let C = DAWN;
+const hash = (a, b) => { let t = Math.imul(a + 1, 73856093) ^ Math.imul(b + 1, 19349663); t = Math.imul(t ^ t >>> 13, 1274126177); return ((t ^ t >>> 16) >>> 0) / 4294967296; };
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+/* 바탕: 논두렁으로 나뉜 밤 논과 나무. 판마다 한 번만 그려 둔다 */
+function paintGround() {
+  const g0 = document.createElement('canvas'); g0.width = cv.width; g0.height = cv.height; const g = g0.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const { pad, cell } = geom(), q = g.createLinearGradient(0, 0, S, S); q.addColorStop(0, C.ridge[0]); q.addColorStop(1, C.ridge[1]);
+  g.fillStyle = q; rr(g, 0, 0, S, S, 14); g.fill();
+  for (let i = 0; i < B.n * B.n; i++) {
+    const x = pad + i % B.n * cell, y = pad + Math.floor(i / B.n) * cell, m = Math.max(1.5, cell * .035), h = k => hash(i * 7 + level, k + flock), tree = B.s[i] === '#';
+    const w = g.createLinearGradient(x, y, x + cell * .6, y + cell); w.addColorStop(0, C.water[0]); w.addColorStop(1, C.water[1]);
+    g.fillStyle = tree ? C.turf : w; rr(g, x + m, y + m, cell - 2 * m, cell - 2 * m, cell * .13); g.fill();
+    if (tree) { drawTree(g, x + cell / 2, y + cell / 2, cell, i); continue; }
+    g.strokeStyle = C.shine; g.lineWidth = Math.max(1, cell * .025); g.lineCap = 'round';
+    for (let k = 0; k < 2; k++) { const lx = x + cell * (.18 + h(k) * .3), ly = y + cell * (.2 + .5 * k + h(k + 4) * .14); g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + cell * (.16 + h(k + 8) * .16), ly); g.stroke(); }
+    g.strokeStyle = C.sprout; g.lineWidth = Math.max(1, cell * .028); /* 구석의 모 포기 */
+    for (let k = 0; k < 2; k++) { const sx = x + cell * (h(k + 12) < .5 ? .13 : .87), sy = y + cell * (k ? .9 : .24); for (const a of [-1, 0, 1]) { g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + a * cell * .045, sy - cell * (a ? .08 : .11)); g.stroke(); } }
+  }
+  ground = g0;
 }
-function resize() {
-  const top = area.getBoundingClientRect().top + window.scrollY;
-  const w = Math.min(area.clientWidth || 320, 520, Math.max(300, (window.innerHeight || 667) - top - 116));
-  S = Math.min(area.clientWidth || 999, Math.max(240, w)); dpr = window.devicePixelRatio || 1;
-  cv.style.width = S + 'px'; cv.style.height = S + 'px';
-  cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
-  draw();
+/* 위에서 본 나무: 겹겹의 둥근 잎 */
+function drawTree(g, x, y, u, seed) {
+  g.fillStyle = C.shade; g.beginPath(); g.ellipse(x + u * .05, y + u * .07, u * .4, u * .38, 0, 0, 7); g.fill();
+  [[.41, 9, 0], [.29, 7, 1], [.15, 5, 2]].forEach(([r, n, c], j) => {
+    g.fillStyle = C.leaf[c]; const off = hash(seed, j) * 6.28, cx = x - u * .025 * j, cy = y - u * .035 * j;
+    g.beginPath(); for (let k = 0; k < n; k++) { const a = off + k / n * 6.283; g.moveTo(cx + Math.cos(a) * r * u * .68 + r * u * .42, cy + Math.sin(a) * r * u * .68); g.arc(cx + Math.cos(a) * r * u * .68, cy + Math.sin(a) * r * u * .68, r * u * .42, 0, 7); } g.arc(cx, cy, r * u * .7, 0, 7); g.fill();
+  });
 }
-function geom() { const pad = S * 0.015; const cell = (S - pad * 2) / N; return { pad, cell }; }
-function center(r, c) { const { pad, cell } = geom(); return [pad + (c + 0.5) * cell, pad + (r + 0.5) * cell]; }
-function pieceColor(k) { return colors['--c' + (k + 1)]; }
-// 길(pts: [r,c] 목록) 위의 실수 위치 a..b 구간을 굵은 선으로
-function pointAt(pts, s) {
-  const i = Math.max(0, Math.min(pts.length - 2, Math.floor(s))); const f = s - i;
-  const a = pts[i], b = pts[i + 1];
-  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
-}
-function drawSnake(pts, s0, s1, dir, color, alpha, offset) {
-  const { cell } = geom(); const ox = offset ? offset[0] : 0, oy = offset ? offset[1] : 0;
-  if (pts.length === 1) pts = [pts[0], pts[0]];
-  const P = []; P.push(pointAt(pts, s0));
-  for (let k = Math.floor(s0) + 1; k < s1; k++) P.push(pts[k]);
-  P.push(pointAt(pts, s1));
-  const xy = P.map(([r, c]) => { const [x, y] = center(r, c); return [x + ox, y + oy]; });
-  ctx.save(); ctx.globalAlpha = alpha;
-  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.lineWidth = cell * 0.36;
-  const [hx, hy] = xy[xy.length - 1];
-  const dx = DC[dir], dy = DR[dir];
-  ctx.beginPath();
-  if (xy.length === 2 && s1 - s0 < 0.01) { ctx.moveTo(hx - dx * cell * 0.18, hy - dy * cell * 0.18); ctx.lineTo(hx, hy); }
-  else { ctx.moveTo(xy[0][0], xy[0][1]); for (let k = 1; k < xy.length; k++) ctx.lineTo(xy[k][0], xy[k][1]); }
-  ctx.stroke();
-  // 머리 화살촉
-  const tip = cell * 0.42, back = cell * 0.02, wide = cell * 0.36;
-  const px = -dy, py = dx;
-  ctx.beginPath();
-  ctx.moveTo(hx + dx * tip, hy + dy * tip);
-  ctx.lineTo(hx - dx * back + px * wide, hy - dy * back + py * wide);
-  ctx.lineTo(hx - dx * back - px * wide, hy - dy * back - py * wide);
-  ctx.closePath(); ctx.fill();
+/* 위에서 본 기러기. ang: 보는 쪽(0 위, 시계 방향 라디안). open: 날개를 편 정도 0~1, flap: 날갯짓 -1~1 */
+function drawBird(x, y, u, ang, o) {
+  o = o || {}; const open = o.open || 0, lift = o.lift || 0;
+  ctx.save(); ctx.globalAlpha *= o.alpha === undefined ? 1 : o.alpha;
+  ctx.save(); ctx.translate(x + u * (.03 + lift * .22), y + u * (.055 + lift * .34)); ctx.rotate(ang); ctx.globalAlpha *= 1 - .55 * lift; ctx.fillStyle = C.shade; ctx.beginPath(); ctx.ellipse(0, u * .06, u * (.2 + open * .2), u * (.34 - open * .1), 0, 0, 7); ctx.fill(); ctx.restore();
+  ctx.translate(x, y); ctx.rotate(ang);
+  if (open > .02 || !sprite) birdShape(ctx, u, open, o.flap || 0); else { const w = u * 1.1; ctx.drawImage(sprite, -w / 2, -w / 2, w, w); }
   ctx.restore();
 }
-const EXIT_SPEED = 0.022; // 칸/ms
-function draw() {
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, S, S);
-  const { pad, cell } = geom();
-  ctx.fillStyle = colors['--panel']; ctx.strokeStyle = colors['--line']; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.rect(pad / 2, pad / 2, S - pad, S - pad); ctx.fill(); ctx.stroke();
-  // 빈 칸 점
-  ctx.fillStyle = colors['--line'];
-  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const [x, y] = center(r, c); ctx.beginPath(); ctx.arc(x, y, Math.max(1.5, cell * 0.05), 0, Math.PI * 2); ctx.fill(); }
-  const now = performance.now();
-  pieces.forEach((p, k) => {
-    if (!p) return;
-    const pts = p.cells.map(c => [Math.floor(c / N), c % N]).reverse();
-    let off = null;
-    if (bump && bump.id === k) {
-      const t = (now - bump.t0) / 220;
-      if (t < 1) { const a = Math.sin(Math.PI * t) * cell * 0.22; off = [DC[p.dir] * a, DR[p.dir] * a]; }
-    }
-    drawSnake(pts, pts.length > 1 ? 0 : 0, pts.length - 1, p.dir, pieceColor(colorsOf[k]), 1, off);
-    if (flash && flash.id === k && now - flash.t0 < 500) {
-      ctx.save(); ctx.globalAlpha = 0.6 * (1 - (now - flash.t0) / 500);
-      ctx.strokeStyle = colors['--bad']; ctx.lineWidth = Math.max(2, cell * 0.08);
-      p.cells.forEach(c => { const [x, y] = center(Math.floor(c / N), c % N); ctx.strokeRect(x - cell * 0.45, y - cell * 0.45, cell * 0.9, cell * 0.9); });
-      ctx.restore();
-    }
-    if (k === hintId) { // 힌트: 점선 테두리 (색만으로 알리지 않게)
-      ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = colors['--ink']; ctx.lineWidth = 2.5;
-      p.cells.forEach(c => { const [x, y] = center(Math.floor(c / N), c % N); ctx.strokeRect(x - cell * 0.47, y - cell * 0.47, cell * 0.94, cell * 0.94); });
-      ctx.restore();
-    }
-  });
-  if (why && pieces[why.id] && why.hit !== undefined) { // 부딪힌 까닭: 머리 앞 줄을 점선으로, 막은 칸에 ✕ (색만으로 알리지 않게)
-    const h = pieces[why.id].cells[0], [x0, y0] = center(Math.floor(h / N), h % N), [x1, y1] = center(Math.floor(why.hit / N), why.hit % N), q = cell * 0.17;
-    ctx.save(); ctx.strokeStyle = colors['--bad']; ctx.lineCap = 'round';
-    ctx.setLineDash([cell * 0.12, cell * 0.14]); ctx.lineWidth = Math.max(2, cell * 0.06); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-    ctx.setLineDash([]); ctx.lineWidth = Math.max(5, cell * 0.13); ctx.strokeStyle = colors['--panel']; ctx.beginPath(); ctx.moveTo(x1 - q, y1 - q); ctx.lineTo(x1 + q, y1 + q); ctx.moveTo(x1 + q, y1 - q); ctx.lineTo(x1 - q, y1 + q); ctx.stroke();
-    ctx.lineWidth = Math.max(3, cell * 0.07); ctx.strokeStyle = colors['--bad']; ctx.beginPath(); ctx.moveTo(x1 - q, y1 - q); ctx.lineTo(x1 + q, y1 + q); ctx.moveTo(x1 + q, y1 - q); ctx.lineTo(x1 - q, y1 + q); ctx.stroke();
-    ctx.restore();
+let sprite = null; /* 날개를 접은 새는 한 번 그려 두고 돌려 쓴다 (느린 폰에서도 가볍게) */
+function paintSprite() { const u = geom().cell, w = u * 1.1, c = document.createElement('canvas'); c.width = c.height = Math.ceil(w * dpr * 1.1); const g = c.getContext('2d'), k = c.width / w; g.setTransform(k, 0, 0, k, c.width / 2, c.height / 2); birdShape(g, u, 0, 0); sprite = c; }
+/* 위쪽을 보는 새 한 마리를 가운데(0, 0)에 그린다 */
+function birdShape(ctx, u, open, flap) {
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const p = (...a) => { ctx.beginPath(); ctx.moveTo(a[0] * u, a[1] * u); for (let i = 2; i < a.length; i += 4) ctx.quadraticCurveTo(a[i] * u, a[i + 1] * u, a[i + 2] * u, a[i + 3] * u); ctx.closePath(); ctx.fill(); };
+  const BODY = '#fbf7ec', WING = '#d9d2c1', TIP = '#3b3f47', EDGE = 'rgba(60,55,45,.35)';
+  ctx.fillStyle = TIP; p(-.09, .3, 0, .5, .09, .3); /* 꼬리 */
+  if (open > .02) for (const s of [-1, 1]) { /* 편 날개 */
+    const w = .2 + .46 * open, f = flap * .12;
+    ctx.fillStyle = WING; p(s * .07, -.13, s * w * .6, -.24 - f, s * w, .02 + f, s * w * .55, .1, s * .07, .2);
+    ctx.fillStyle = TIP; p(s * w * .72, -.11 - f * .3, s * w * .92, -.09, s * w, .02 + f, s * w * .85, .06, s * w * .68, .05);
   }
-  exiting = exiting.filter(e => (now - e.t0) * EXIT_SPEED < e.path.length - e.hIdx - 1);
-  for (const e of exiting) {
-    const t = (now - e.t0) * EXIT_SPEED;
-    const s1 = e.hIdx + t, s0 = Math.max(0, s1 - (e.len - 1));
-    drawSnake(e.path, s0, Math.min(s1, e.path.length - 1), e.dir, pieceColor(e.color), 1, null);
+  ctx.fillStyle = BODY; p(0, -.2, .2, -.14, .17, .1, .12, .3, 0, .4, -.12, .3, -.17, .1, -.2, -.14, 0, -.2); ctx.strokeStyle = EDGE; ctx.lineWidth = Math.max(.8, u * .012); ctx.stroke();
+  if (open <= .02) for (const s of [-1, 1]) { /* 접은 날개 */
+    ctx.fillStyle = WING; p(s * .045, -.09, s * .235, -.1, s * .195, .12, s * .16, .3, s * .03, .4, s * .1, .14, s * .045, -.09); ctx.stroke();
+    ctx.fillStyle = TIP; p(s * .165, .2, s * .13, .33, s * .02, .43, s * .07, .3, s * .165, .2);
+  }
+  ctx.strokeStyle = EDGE; ctx.lineWidth = u * .125; ctx.beginPath(); ctx.moveTo(0, -.12 * u); ctx.lineTo(0, -.3 * u); ctx.stroke();
+  ctx.strokeStyle = BODY; ctx.lineWidth = u * .1; ctx.beginPath(); ctx.moveTo(0, -.1 * u); ctx.lineTo(0, -.3 * u); ctx.stroke();
+  ctx.fillStyle = '#ef8a1d'; ctx.strokeStyle = '#8a4a08'; ctx.lineWidth = Math.max(.8, u * .012); ctx.beginPath(); ctx.moveTo(-.055 * u, -.36 * u); ctx.quadraticCurveTo(-.045 * u, -.47 * u, 0, -.49 * u); ctx.quadraticCurveTo(.045 * u, -.47 * u, .055 * u, -.36 * u); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = BODY; ctx.beginPath(); ctx.arc(0, -.315 * u, .092 * u, 0, 7); ctx.fill(); ctx.strokeStyle = EDGE; ctx.stroke();
+  ctx.fillStyle = '#23262b'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * .052 * u, -.335 * u, .02 * u, 0, 7); ctx.fill(); }
+}
+const mid = i => { const { pad, cell } = geom(); return [pad + (i % B.n + .5) * cell, pad + (Math.floor(i / B.n) + .5) * cell]; };
+/* 날아갈 길: 막히지 않았으면 등불빛 띠가 논 끝까지, 막혔으면 막은 칸 앞에서 끊기고 그 칸에 빗장이 걸린다 */
+function drawLane(k) {
+  const A = Flock.ahead(B, mask, k), { pad, cell } = geom(), [x, y] = mid(B.birds[k].c), dx = DC[A.d], dy = DR[A.d], n = A.cells.length, ok = A.hit < 0;
+  const a = cell * .42, b = ok ? (n + .5) * cell + pad : (n + .5) * cell;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(A.d * Math.PI / 2); /* 위쪽이 가는 쪽 */
+  const g = ctx.createLinearGradient(0, -a, 0, -b); g.addColorStop(0, `rgba(${C.lane},.12)`); g.addColorStop(1, `rgba(${C.lane},${ok ? .62 : .3})`);
+  if (b - a > 2) { ctx.fillStyle = g; ctx.fillRect(-cell * .3, -b, cell * .6, b - a); }
+  ctx.fillStyle = ok ? C.ghost : C.bad; for (let q = a + cell * .22; q < b - cell * .08; q += cell * .25) { ctx.beginPath(); ctx.arc(0, -q, cell * .04, 0, 7); ctx.fill(); }
+  if (!ok) { ctx.strokeStyle = C.bad; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(3.5, cell * .085); ctx.beginPath(); ctx.moveTo(-cell * .34, -b); ctx.lineTo(cell * .34, -b); ctx.stroke(); }
+  ctx.restore();
+  if (!ok) { const [hx, hy] = mid(A.hit); ctx.save(); ctx.strokeStyle = C.bad; ctx.lineWidth = Math.max(2, cell * .05); ctx.setLineDash([cell * .12, cell * .08]); rr(ctx, hx - cell * .46, hy - cell * .46, cell * .92, cell * .92, cell * .14); ctx.stroke(); ctx.restore(); }
+  return ok;
+}
+/* 이 새가 떠나면 고개를 돌릴 이웃: 도는 쪽으로 굽은 띠와, 새로 볼 쪽에 놓인 흐린 머리 */
+function drawTurn(k) {
+  const { cell } = geom(), [x, y] = mid(B.birds[k].c), d = Flock.facing(B, mask, k), r = cell * .37;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(d * Math.PI / 2);
+  ctx.strokeStyle = C.ghost; ctx.lineWidth = Math.max(2.5, cell * .06); ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, r, -Math.PI / 2 + .38, -.42); ctx.stroke();
+  ctx.rotate(Math.PI / 2); ctx.translate(0, -r); ctx.fillStyle = C.ghost; ctx.strokeStyle = C.ink === '#fff4d2' ? '#5b4a18' : '#6b5a20'; ctx.lineWidth = Math.max(1, cell * .022);
+  ctx.beginPath(); ctx.moveTo(-cell * .055, -cell * .04); ctx.lineTo(0, -cell * .16); ctx.lineTo(cell * .055, -cell * .04); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, cell * .02, cell * .085, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+}
+function ring(i, dash) { const { cell } = geom(), [x, y] = mid(i); ctx.save(); ctx.strokeStyle = C.ghost; ctx.lineWidth = Math.max(3, cell * .06); if (dash) ctx.setLineDash([cell * .14, cell * .1]); rr(ctx, x - cell * .47, y - cell * .47, cell * .94, cell * .94, cell * .15); ctx.stroke(); ctx.restore(); }
+const TURN_MS = 200, FLY_MS = e => 300 + e.len * 45;
+function draw() {
+  if (!B) return; const now = performance.now(), { cell } = geom();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); if (ground) ctx.drawImage(ground, 0, 0);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const on = k => k >= 0 && Flock.has(mask, k), show = press ? (press.off ? -1 : press.k) : on(hover) ? hover : on(hintK) ? hintK : why && on(why.k) ? why.k : -1;
+  if (show >= 0) drawLane(show);
+  B.birds.forEach((b, k) => {
+    if (!Flock.has(mask, k)) return;
+    let [x, y] = mid(b.c), ang = Flock.facing(B, mask, k) * Math.PI / 2;
+    if (turning && turning.ks.includes(k)) { const t = Math.min(1, (now - turning.t0) / TURN_MS); ang -= Math.PI / 2 * (1 - t) * (1 - t); }
+    if (shake && shake.k === k) { const t = (now - shake.t0) / 240; if (t < 1) { const a = Math.sin(Math.PI * t) * cell * .1; x += DC[shake.d] * a; y += DR[shake.d] * a; } }
+    drawBird(x, y, cell * (k === show ? 1.06 : 1), ang);
+  });
+  if (show >= 0 && Flock.free(B, mask, show)) { for (const j of Flock.near(B, mask, show)) drawTurn(j); }
+  if (on(hintK)) ring(B.birds[hintK].c, true); else if (show >= 0 && press) ring(B.birds[show].c, false);
+  fly = fly.filter(e => now - e.t0 < FLY_MS(e));
+  for (const e of fly) {
+    const t = (now - e.t0) / FLY_MS(e), go = (e.len + 1.7) * Math.pow(t, 1.5) * cell, [x, y] = mid(e.c), op = Math.min(1, t * 4);
+    drawBird(x + DC[e.d] * go, y + DR[e.d] * go, cell * (1 + .28 * op), e.d * Math.PI / 2, { open: op, flap: Math.sin(t * 22), lift: op });
   }
 }
 let raf = 0;
 function loop() {
   if (raf) return;
-  const step = () => {
-    raf = 0; draw();
-    const now = performance.now();
-    const busy = exiting.length || (bump && now - bump.t0 < 220) || (flash && now - flash.t0 < 500);
-    if (busy) raf = requestAnimationFrame(step);
-  };
+  const step = () => { raf = 0; draw(); const now = performance.now(); if (fly.length || (turning && now - turning.t0 < TURN_MS) || (shake && now - shake.t0 < 240)) raf = requestAnimationFrame(step); };
   raf = requestAnimationFrame(step);
 }
+function resize() {
+  if (!B) return; const top = area.getBoundingClientRect().top + window.scrollY, room = (window.innerHeight || 667) - top - 118;
+  S = Math.min(area.clientWidth || 320, 520, Math.max(240, room)); dpr = window.devicePixelRatio || 1;
+  cv.style.width = cv.style.height = S + 'px'; cv.width = cv.height = Math.round(S * dpr);
+  dark = mq('(prefers-color-scheme: dark)').matches; C = dark ? NIGHT : DAWN; paintGround(); paintSprite(); draw();
+}
 
-// ---------- 입력 ----------
+// ---------- 누르기 ----------
+function cellAt(e) { const q = cv.getBoundingClientRect(), { pad, cell } = geom(), c = Math.floor((e.clientX - q.left - pad) / cell), r = Math.floor((e.clientY - q.top - pad) / cell); return r >= 0 && c >= 0 && r < B.n && c < B.n ? r * B.n + c : -1; }
+const birdAt = i => i >= 0 && B.at[i] >= 0 && Flock.has(mask, B.at[i]) ? B.at[i] : -1;
 area.addEventListener('pointerdown', e => {
-  e.preventDefault();
-  const rect = cv.getBoundingClientRect();
-  const { pad, cell } = geom();
-  const c = Math.floor((e.clientX - rect.left - pad) / cell), r = Math.floor((e.clientY - rect.top - pad) / cell);
-  if (r >= 0 && r < N && c >= 0 && c < N) tap(r * N + c);
+  e.preventDefault(); if (over || press || !B) return;
+  const k = birdAt(cellAt(e)); hover = -1; if (k < 0) { if (why || hintK >= 0) { why = null; draw(); } return; }
+  press = { k, id: e.pointerId, off: false }; try { area.setPointerCapture(e.pointerId); } catch (_) { } draw();
 });
+area.addEventListener('pointermove', e => {
+  if (!B) return;
+  if (press && e.pointerId === press.id) { const off = birdAt(cellAt(e)) !== press.k; if (off !== press.off) { press.off = off; draw(); } return; }
+  if (e.pointerType === 'mouse' && !over) { const k = birdAt(cellAt(e)); if (k !== hover) { hover = k; draw(); } } /* 마우스는 올리기만 해도 미리 보인다 */
+});
+function release(e) { if (!press || e.pointerId !== press.id) return; const p = press; press = null; if (e.type === 'pointerup' && !p.off) act(B.birds[p.k].c); draw(); }
+area.addEventListener('pointerup', release); area.addEventListener('pointercancel', release);
+area.addEventListener('pointerleave', () => { if (hover >= 0) { hover = -1; draw(); } });
 area.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-// 키보드: 방향키로 칸을 고르고 Enter 로 그 뱀을 내보낸다
-STDG.kbGrid(cv, { rows: () => N, cols: () => N,
+// 키보드: 방향키로 칸을 고르면 그 새의 길이 미리 보이고, Enter 나 Space 로 날린다
+const SIDE = ['위', '오른쪽', '아래', '왼쪽'];
+const kb = STDG.kbGrid(cv, { rows: () => B.n, cols: () => B.n,
   rect: (r, c) => { const { pad, cell } = geom(); return { x: pad + c * cell, y: pad + r * cell, w: cell, h: cell }; },
-  act: (r, c) => tap(r * N + c), help: '방향키로 칸을 고르고 Enter 나 Space 로 그 칸의 조각을 내보낸다.' });
+  act: (r, c) => act(r * B.n + c),
+  say: (r, c) => { const i = r * B.n + c, k = birdAt(i); if (!press) { hover = over ? -1 : k; draw(); } return (r + 1) + '째 줄 ' + (c + 1) + '째 칸, ' + (B.s[i] === '#' ? '나무' : k < 0 ? '빈 논' : SIDE[Flock.facing(B, mask, k)] + '을 보는 새, ' + (Flock.free(B, mask, k) ? '앞이 비었다' : '앞이 막혔다')); },
+  help: '방향키로 새를 고르고 Enter 나 Space 로 날린다. Z 되돌리기, H 힌트.' });
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.altKey || document.querySelector('.overlay.show')) return;
+  if (e.key === 'z' || e.key === 'Z' || e.key === 'ㅋ') { undo(); e.preventDefault(); } else if (!e.ctrlKey && (e.key === 'h' || e.key === 'H' || e.key === 'ㅗ')) hint();
+});
 
-$('newBtn').onclick = () => { STDG.fx.tap(); if (!over) STDG.finish({ win: false, score: level - 1, dir: 'high', unit: '단계' }); newRun(); };
-$('restartBtn').onclick = () => { STDG.fx.back(); STDG.start(); resetBoard(); rival(); };
-$('hintBtn').onclick = () => {
-  if (over) return;
-  // 바로 나갈 수 있는 화살표 가운데, 빼면 다른 화살표를 가장 많이 풀어 주는 것
-  let best = -1, bs = -1;
-  pieces.forEach((p, k) => { if (!p || blockerOf(N, grid, pieces, k) !== -1) return; const g2 = grid.map(x => x === k ? -1 : x); let sc = 0; pieces.forEach((q, j) => { if (q && j !== k && blockerOf(N, grid, pieces, j) !== -1 && blockerOf(N, g2, pieces, j) === -1) sc++; }); if (sc > bs) { bs = sc; best = k; } });
-  if (best < 0) return;
-  hintId = best; hints++; STDG.fx.tap();
-  setMsg('힌트: 점선 화살표는 머리 앞 줄이 비어 있어 바로 나간다.' + (bs > 0 ? ' 빼면 막혀 있던 화살표 ' + bs + '개가 풀린다.' : ''), true);
-  STDG.fx.flash($('msg')); draw();
-};
-
-readColors();
-if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); const f = () => { readColors(); draw(); }; mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }
+function renderGrid() {
+  const g = $('lvGrid'), p = prog(); g.innerHTML = '';
+  for (let l = 1; l <= LAST; l++) {
+    const b = document.createElement('button'), ok = l <= p.max + 1;
+    b.innerHTML = l + '<small>' + (p.star[l] ? '★' : l <= p.max ? '✓' : '') + '</small>'; b.className = (l <= p.max ? 'done' : '') + (l === level ? ' cur' : ''); b.disabled = !ok;
+    b.setAttribute('aria-label', l + '단계' + (p.star[l] ? ', 되돌리지 않고 깼다' : l <= p.max ? ', 깼다' : ok ? '' : ', 잠겨 있다')); b.onclick = () => { STDG.fx.tap(); load(l, 0); }; g.appendChild(b);
+  }
+}
+$('lvBtn').onclick = () => { const on = !$('lvGrid').classList.contains('show'); if (on) renderGrid(); $('lvGrid').classList.toggle('show', on); $('lvBtn').setAttribute('aria-expanded', on); resize(); };
+$('prevBtn').onclick = () => { STDG.fx.tap(); load(level - 1, 0); };
+$('nextBtn').onclick = () => { STDG.fx.tap(); load(level + 1, 0); };
+$('newBtn').onclick = () => { STDG.fx.tap(); load(level, flock + 1); };
+$('undoBtn').onclick = undo; $('restartBtn').onclick = restart; $('hintBtn').onclick = hint;
+{ const m = mq('(prefers-color-scheme: dark)'), f = () => resize(); m.addEventListener ? m.addEventListener('change', f) : m.addListener && m.addListener(f); }
 window.addEventListener('resize', resize);
-newRun();
+/* 카드 그림용: 뒤쪽 단계에서 새 하나를 겨눈 모습 */
+window.__demo = () => { load(24, 0); const k = Flock.flyable(B, mask).sort((a, b) => Flock.near(B, mask, b).length - Flock.near(B, mask, a).length)[0]; hover = k; draw(); };
+load(Math.min(LAST, prog().max + 1), 0);
 </script>
 </body>
 </html>

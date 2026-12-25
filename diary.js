@@ -141,7 +141,7 @@
       let list = kind === 'day' ? H.duel(H.today) : [];
       if (kind !== 'day') { // 짧은 것 하나, 서로 다른 묶음의 둘. 열린 게임이 모자라면 맛보기까지 넓힌다
         const op = H.open(), all = Object.values(by).filter(g => S.room.has(g.slug) && (g.min || 3) <= 3), own = all.filter(g => op.has(g.slug)), pool = own.length >= 3 ? own : all, sh = pool.map(g => [Math.random(), g]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-        const one = sh.find(g => g.min <= 1); if (one) list.push(one); for (const g of sh) if (list.length < 3 && !list.some(x => x.group === g.group)) list.push(g); for (const g of sh) if (list.length < 3 && !list.includes(g)) list.push(g);
+        const one = sh.find(g => g.min < 3); if (one) list.push(one); for (const g of sh) if (list.length < 3 && !list.some(x => x.group === g.group)) list.push(g); for (const g of sh) if (list.length < 3 && !list.includes(g)) list.push(g);
       }
       const codes = list.map(g => kind === 'day' ? S.room.encode(g.slug, S.room.dayMode(g.slug), H.today, null) : S.room.make(g.slug)), id = S.series.make(codes, ''); if (!id) { S.toast('세 판을 만들지 못했다.'); return; }
       series(id);

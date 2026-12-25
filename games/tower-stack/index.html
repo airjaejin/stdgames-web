@@ -3,54 +3,67 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>탑 쌓기 · STDGames</title>
-<meta name="claude:search" content="탑 쌓기: 손 빠르기 게임. 규칙: 오가는 판을 눌러 멈춰 쌓는다. 어긋난 만큼 판이 좁아진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<title>돌탑 쌓기 · STDGames</title>
+<meta name="claude:search" content="돌탑 쌓기: 손 빠르기 게임. 규칙: 오가는 돌을 눌러 올린다. 무게가 한쪽으로 쏠리면 탑이 무너진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="오가는 판을 눌러 멈춰 쌓는다. 어긋난 만큼 판이 좁아진다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="오가는 돌을 눌러 올린다. 무게가 한쪽으로 쏠리면 탑이 무너진다. 무료, 가입 없이 브라우저에서 바로 한다.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/tower-stack/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="탑 쌓기 · STDGames">
-<meta property="og:description" content="오가는 판을 눌러 멈춰 쌓는다. 어긋난 만큼 판이 좁아진다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:title" content="돌탑 쌓기 · STDGames">
+<meta property="og:description" content="오가는 돌을 눌러 올린다. 무게가 한쪽으로 쏠리면 탑이 무너진다. 무료, 가입 없이 브라우저에서 바로 한다.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/tower-stack/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/tower-stack/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"탑 쌓기","description":"오가는 판을 눌러 멈춰 쌓는다. 어긋난 만큼 판이 좁아진다.","url":"https://airjaejin.github.io/stdgames-web/games/tower-stack/index.html","image":"https://airjaejin.github.io/stdgames-web/games/tower-stack/og.jpg","inLanguage":"ko","genre":"손 빠르기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"돌탑 쌓기","description":"오가는 돌을 눌러 올린다. 무게가 한쪽으로 쏠리면 탑이 무너진다.","url":"https://airjaejin.github.io/stdgames-web/games/tower-stack/index.html","image":"https://airjaejin.github.io/stdgames-web/games/tower-stack/og.jpg","inLanguage":"ko","genre":"손 빠르기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
-  #cv { border-radius: 16px; box-shadow: var(--shadow); cursor: pointer; }
+  .wrap { padding-bottom: 12px; }
   .hud { margin: 4px 0 8px; }
-  .controls { margin: 8px 0; }
+  .hud .snd { min-width: 44px; min-height: 44px; align-self: center; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow); cursor: pointer; font-size: 18px; padding: 0 8px; }
+  #cv { width: 100%; height: 250px; border-radius: 14px; box-shadow: var(--shadow); cursor: pointer; }
+  /* 손에 든 돌 둘: 누른 것이 줄에 매달린다. 오른쪽 작은 칸은 그다음에 들어올 돌 */
+  .hand { display: flex; gap: 8px; margin: 8px auto 0; max-width: 520px; }
+  .hand .st { position: relative; flex: 1 1 0; min-width: 0; height: 58px; padding: 5px 4px 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+  .hand .st.on { border: 3px solid var(--accent); padding: 3px 2px 1px; }
+  .hand canvas { display: block; pointer-events: none; width: 60px; height: 26px; } /* 그리기 전의 기본 크기(300px)가 쪽을 넓히지 않게 */
+  .hand .st span { font-size: 13px; line-height: 1.3; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .hand .st.on span { color: var(--ink); font-weight: 700; }
+  .hand .aft { flex: 0 0 62px; height: 58px; padding: 5px 0 3px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; opacity: .85; }
+  .hand .aft span { font-size: 13px; line-height: 1.3; color: var(--muted); white-space: nowrap; }
 </style>
 </head>
 <body>
 <div class="topbar">
   <a href="../../index.html" aria-label="목록으로">← 목록</a>
-  <h1>탑 쌓기</h1>
+  <h1>돌탑 쌓기</h1>
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">오가는 판을 눌러 멈춰 쌓는다. 어긋난 만큼 판이 좁아진다.</p>
+  <p class="rule">오가는 돌을 눌러 올린다. 무게가 한쪽으로 쏠리면 탑이 무너진다.</p>
   <div class="hud">
     <div class="stat"><b id="score">0</b><span>층</span></div>
     <div class="stat"><b id="best">-</b><span>최고</span></div>
-    <div class="stat"><b id="combo">-</b><span>완벽 연속</span></div>
+    <button class="snd" id="soundBtn" aria-label="소리 끔">🔇</button>
   </div>
-  <div class="board-area" id="area"><canvas id="cv"></canvas></div>
-  <div class="controls">
-    <button class="btn" id="soundBtn">소리 끔</button>
+  <div class="board-area" id="area"><canvas id="cv" tabindex="0" role="img" aria-label="돌탑. 스페이스나 엔터를 누르면 매달린 돌이 내려앉고, 왼쪽 오른쪽 화살표로 올릴 돌을 고른다."></canvas></div>
+  <div class="hand" id="hand">
+    <button class="st" id="st0"><canvas></canvas><span></span></button>
+    <button class="st" id="st1"><canvas></canvas><span></span></button>
+    <div class="aft"><canvas id="aftCv" aria-hidden="true"></canvas><span>그다음</span></div>
   </div>
   <details class="help">
     <summary>하는 법</summary>
     <ul>
-      <li>판이 탑 위를 오갑니다. 화면을 누르거나 스페이스를 누르면 그 자리에 떨어집니다.</li>
-      <li>아래 판보다 삐져나온 부분은 잘려 떨어지고, 남은 크기로 다음 판이 나옵니다. 아주 빗나가면 끝.</li>
-      <li>거의 딱 맞게(몇 픽셀 안) 놓으면 <b>완벽</b>: 크기가 그대로입니다. 완벽이 3번 이어지면 그때부터 판이 조금씩 다시 넓어집니다.</li>
-      <li>층이 오를수록 판이 빨라지고 하늘 색이 바뀝니다. 점수는 쌓은 층 수.</li>
-      <li>탑 옆 점선은 다음에 넘을 맞수와 내 최고의 높이다. 그 높이까지 쌓으면 넘는다.</li>
+      <li>돌이 탑 위를 오간다. 판을 누르거나 스페이스를 누르면 그 자리에 내려앉는다. 쌓은 돌의 수가 기록이다.</li>
+      <li>탑은 무게가 더 실린 쪽으로 기운다. 반대쪽에 얹으면 바로 선다. 오른쪽 저울이 어느 쪽이 무거운지 보여 준다. 너무 기울면 통째로 넘어간다.</li>
+      <li>아래의 돌 둘 가운데 먼저 올릴 것을 고른다 (← →). <b>쇳돌</b>은 무거워서 탑을 많이 움직이고 천천히 오간다. <b>속돌</b>은 가볍고 빨리 오간다. <b>강돌</b>은 그 사이다.</li>
+      <li>돌마다 그 위에 얹힌 무게의 한가운데(●)가 아랫돌과 닿은 폭 안에 있어야 한다. 벗어나면 거기부터 무너지고 끝난다. 가장 위태로운 곳에 눈금이 뜬다.</li>
+      <li>처음 다섯 돌은 놓아도 되는 폭을 탑 위에 보여 준다. 층이 오를수록 돌이 작아지고 빨라진다.</li>
+      <li>왼쪽 장대의 띠는 다음에 넘을 맞수와 내 최고의 높이다.</li>
       <li>P나 Esc를 누르면 멈춘다. 다른 탭으로 가도 멈추고, 누르면 이어 한다.</li>
     </ul>
   </details>
@@ -58,257 +71,253 @@
 <script src="../../shared/stdg.js"></script>
 <script id="core">
 'use strict';
-/* 탑 쌓기 규칙 (DOM 없음, Node 시험용). 판 바닥 크기 10×10, 판 높이 1.5 */
-var TowerCore = (function () {
-  const SIZE = 10, HGT = 1.5, RANGE = 13, TOL = 0.3, GROW = 0.6, GROW_AFTER = 3;
-  function create() {
-    const s = { top: { x0: -SIZE / 2, x1: SIZE / 2, z0: -SIZE / 2, z1: SIZE / 2 }, level: 0, combo: 0, over: false, cur: null };
-    spawn(s);
+/* 돌탑 쌓기 규칙 (DOM 없음, Node 시험용). 옆에서 본 2D, 위가 +y. 받침돌 윗면 가운데가 (0, 0).
+   - 돌은 자르지 않는다. 내려앉은 자리에 그대로 있다.
+   - 탑은 가운데에서 벗어난 무게(무게 × 거리)의 합만큼 기운다 (lean, 라디안. + 가 오른쪽).
+   - 이음매마다 그 위에 얹힌 것 모두의 무게중심(기운 만큼 옆으로 밀린 자리)이 두 돌이 닿은 폭 [a, b] 안에 있어야 선다.
+   - 탑이 TILT(약 16도) 넘게 기울면 맨 아래에서 통째로 넘어간다. */
+var CairnCore = (function () {
+  const M_ = Math; // 안쪽 이름으로 받아 두면 셈이 빠르다
+  const HALF = 110, SWING = 72, BASE = { x: 0, w: 108 }, STIFF = 7000, TILT = 0.28, AVG_H = 16, FALL = 0.18;
+  // 세 가지 돌: d 는 같은 크기에서의 무게, v 는 오가는 빠르기
+  const KINDS = [{ name: '속돌', d: 0.5, v: 1.2 }, { name: '강돌', d: 1, v: 1 }, { name: '쇳돌', d: 2, v: 0.8 }];
+  // k 번째로 나오는 돌. 쉰 번째까지 조금씩 작아진다. 같은 난수면 같은 차례
+  function stoneAt(rnd, k) {
+    const t = M_.min(1, k / 50), lo = 70 - 34 * t, hi = 96 - 38 * t;
+    const u = rnd(), kind = u < 0.27 ? 0 : u < 0.73 ? 1 : 2;
+    const w = M_.round(lo + (hi - lo) * rnd()), h = 13 + M_.floor(rnd() * 7);
+    return { k, kind, w, h, m: M_.max(1, M_.round(w * h * KINDS[kind].d / 100)), shape: M_.floor(rnd() * 1e6) };
+  }
+  // hand: 고를 수 있는 돌 둘, pick: 줄에 매단 것(0|1), next: 하나를 쓰면 들어올 돌, lean: 지금 기울기, leanTo: 가라앉을 기울기, wait: 돌이 내려앉기까지 남은 때
+  function create(rnd) {
+    const s = { rnd, n: 0, made: 0, stones: [], top: 0, hand: [], pick: 0, next: null, over: false, ph: 0, side: -1, x: 0, lean: 0, leanV: 0, leanTo: 0, wait: 0, sum: 0 };
+    s.hand = [draw(s), draw(s)]; s.next = draw(s); hang(s);
     return s;
   }
-  function speed(s) { return Math.min(10.5 + s.level * 0.16, 21); }
-  function spawn(s) {
-    const axis = s.level % 2 === 0 ? 'x' : 'z';
-    const dir = (Math.floor(s.level / 2) % 2 === 0) ? 1 : -1; // 들어오는 쪽을 번갈아
-    s.cur = { axis, off: -RANGE * dir, dir };
-  }
+  function draw(s) { return stoneAt(s.rnd, s.made++); }
+  function hang(s) { s.ph = 0; s.side = s.n % 2 ? 1 : -1; s.x = s.side * SWING; } // 끝에서 나온다 (양쪽을 번갈아)
+  function omega(n, kind) { return M_.min(1.2 + n * 0.036, 3) * KINDS[kind].v; } // 오가는 빠르기 (라디안/초)
   function update(s, dt) {
+    if (s.wait > 0) { s.wait -= dt; if (s.wait <= 0) { s.wait = 0; s.leanTo = s.sum; } }
+    // 용수철처럼 기울었다가 한두 번 흔들리고 선다
+    s.leanV += (81 * (s.leanTo - s.lean) - 7.5 * s.leanV) * dt; s.lean += s.leanV * dt;
     if (s.over) return;
-    const c = s.cur;
-    c.off += c.dir * speed(s) * dt;
-    if (c.off > RANGE) { c.off = 2 * RANGE - c.off; c.dir = -1; }
-    if (c.off < -RANGE) { c.off = -2 * RANGE - c.off; c.dir = 1; }
+    s.ph += omega(s.n, s.hand[s.pick].kind) * dt; s.x = s.side * SWING * M_.cos(s.ph);
   }
-  // 움직이는 판의 현재 상자
-  function curBox(s) {
-    const t = s.top, c = s.cur, b = { x0: t.x0, x1: t.x1, z0: t.z0, z1: t.z1 };
-    b[c.axis + '0'] += c.off; b[c.axis + '1'] += c.off;
-    return b;
-  }
-  // 떨어뜨림. 결과: {type:'perfect'|'cut'|'miss', keep, cut, y, grew}
-  function place(s) {
-    if (s.over) return null;
-    const c = s.cur, A = c.axis, t = s.top;
-    const y = s.level * HGT;
-    const a0 = t[A + '0'], a1 = t[A + '1'];
-    const d = c.off;
-    let res;
-    if (Math.abs(d) <= TOL) {
-      s.combo++;
-      const keep = Object.assign({}, t);
-      let grew = 0;
-      if (s.combo >= GROW_AFTER) {
-        const size = a1 - a0, g = Math.min(GROW, SIZE - size);
-        if (g > 0.001) { keep[A + '0'] -= g / 2; keep[A + '1'] += g / 2; grew = g; }
-      }
-      res = { type: 'perfect', keep, cut: null, y, grew };
-    } else {
-      const m0 = a0 + d, m1 = a1 + d;
-      const k0 = Math.max(a0, m0), k1 = Math.min(a1, m1);
-      if (k1 - k0 <= 0.001) {
-        s.over = true;
-        return { type: 'miss', keep: null, cut: curBox(s), y };
-      }
-      s.combo = 0;
-      const keep = Object.assign({}, t); keep[A + '0'] = k0; keep[A + '1'] = k1;
-      const cut = Object.assign({}, t);
-      if (d > 0) { cut[A + '0'] = k1; cut[A + '1'] = m1; } else { cut[A + '0'] = m0; cut[A + '1'] = k0; }
-      res = { type: 'cut', keep, cut, y, grew: 0 };
+  function choose(s, i) { if (s.over || (i !== 0 && i !== 1) || i === s.pick) return false; s.pick = i; return true; }
+  function leanOf(stones) { let q = 0; for (const t of stones) q += t.m * t.x; return q / STIFF; }
+  // 이음매마다: 닿은 폭 [a, b], 그 위 무게중심 c, 쏠림 r (0 가운데, ±1 끝, 넘으면 무너진다)
+  function joints(stones, lean) {
+    const out = new Array(stones.length); let M = 0, X = 0, Y = 0;
+    for (let i = stones.length - 1; i >= 0; i--) {
+      const t = stones[i], u = i ? stones[i - 1] : BASE;
+      M += t.m; X += t.m * t.x; Y += t.m * (t.y + t.h / 2);
+      const a = M_.max(t.x - t.w / 2, u.x - u.w / 2), b = M_.min(t.x + t.w / 2, u.x + u.w / 2), c = X / M + lean * (Y / M - t.y);
+      out[i] = { i, y: t.y, a, b, c, r: b > a ? (c - (a + b) / 2) / ((b - a) / 2) : (t.x > u.x ? 9 : -9), touch: b > a };
     }
-    s.top = res.keep;
-    s.level++;
-    spawn(s);
-    return res;
+    const z = out[0], q = lean / TILT; if (z && z.touch && M_.abs(q) > M_.abs(z.r)) { z.r = q; z.c = (z.a + z.b) / 2 + q * (z.b - z.a) / 2; z.tilt = true; } // 통째로 기운 정도도 맨 아래 이음매의 쏠림이다
+    return out;
   }
-  return { SIZE, HGT, RANGE, TOL, GROW_AFTER, create, speed, update, place, curBox };
+  function worst(js) { let w = null; for (const j of js) if (!w || M_.abs(j.r) > M_.abs(w.r)) w = j; return w; }
+  // 돌 i 를 탑 위 x 에 놓으면 어떻게 되나 (탑과 함께 기운 자리로 잰 x)
+  function look(s, x, i) {
+    const t = s.hand[i === undefined ? s.pick : i], st = s.stones.concat({ x, y: s.top, w: t.w, h: t.h, m: t.m }), lean = leanOf(st), js = joints(st, lean), bad = worst(js);
+    return { js, bad, lean, ok: M_.abs(bad.r) <= 1 };
+  }
+  // 놓아도 서 있는 폭 [왼쪽, 오른쪽] (없으면 null)
+  function safe(s, i) {
+    let lo = null, hi = null;
+    for (let x = -96; x <= 96; x += 1.5) if (look(s, x, i).ok) { if (lo === null) lo = x; hi = x; }
+    return lo === null ? null : [lo, hi];
+  }
+  // 놓기. { type: 'stand'|'miss'|'fall', stone, at(무너지는 이음매), dir(-1 왼쪽, 1 오른쪽), js, bad, was(놓기 전 기울기) }
+  function place(s) {
+    if (s.over || s.wait > 0) return null;
+    const t = s.hand[s.pick], st = Object.assign({}, t, { x: s.x - s.lean * s.top, y: s.top }), was = s.leanTo;
+    s.stones.push(st); s.sum = leanOf(s.stones); s.wait = FALL;
+    const js = joints(s.stones, s.sum), last = js[js.length - 1];
+    if (!last.touch) { s.over = true; s.stones.pop(); s.sum = was; return { type: 'miss', stone: st, at: s.stones.length, dir: st.x > 0 ? 1 : -1, js, bad: last, was }; }
+    const bad = worst(js);
+    if (M_.abs(bad.r) > 1) { s.over = true; return { type: 'fall', stone: st, at: bad.i, dir: bad.r > 0 ? 1 : -1, js, bad, was }; }
+    s.n++; s.top += st.h;
+    // 쓴 자리에 다음 돌이 들어온다. 가만히 두면 먼저 온 돌이 매달린다
+    s.hand[s.pick] = s.next; s.next = draw(s); s.pick = s.hand[0].k < s.hand[1].k ? 0 : 1; hang(s);
+    return { type: 'stand', stone: st, js, bad, was };
+  }
+  return { HALF, SWING, BASE, STIFF, TILT, AVG_H, FALL, KINDS, stoneAt, create, omega, update, choose, leanOf, joints, worst, look, safe, place };
 })();
-if (typeof module !== 'undefined') module.exports = TowerCore;
+if (typeof module !== 'undefined') module.exports = CairnCore;
 </script>
 <script>
 'use strict';
 STDG.init('tower-stack');
-const TC = TowerCore;
+const TC = CairnCore;
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
-let s, placed = [], chunks = [], fx = [], camY = 0, camZoom = 1, Wp = 360, Hp = 520, S = 10, dpr = 1;
-let skyKey = '', skyGrad = null, skyNight = 0, idle = 0;
-let started = false, endT = 0, best = null, last = 0, acc = 0, flashT = 0, hueBase = 0, landBounce = 0, levelPop = 0, shakeT = 0;
-let paused = false, flagList = []; // paused: 화면을 떠났거나 P 를 눌러 멈춘 동안. flagList: 탑 옆에 그릴 맞수·내 최고 높이 [[층, 글]]
-/* 맞수: 거북 10층, 토끼 25층, 여우 60층. 봇으로 잰 값 (판마다 400판, 누르는 때가 흔들리는 폭으로 사람을 흉내 냈다):
-   150ms 흔들림(처음 하는 사람) 가운데 12층·넷에 셋이 10층 이상, 70ms(익숙한 사람) 가운데 26층, 35ms(잘하는 사람) 가운데 55층·넷에 한 판이 61층 */
-const GOAL = [10, 25, 60];
-const sparks = []; // 완벽일 때 튀는 작은 조각 (화면 픽셀). 동작 줄이기면 만들지 않는다
-// 배열을 새로 만들지 않고 살아 있는 것만 남긴다 (장면마다 쓰레기를 만들지 않게)
+const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+const DK = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : { matches: false };
+const FONT = 'px system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+let s, Wp = 360, Hp = 400, S = 1.6, dpr = 1, camY = 0, zoom = 1, last = 0, acc = 0, idle = 0;
+let started = false, paused = false, endT = 0, best = null, why = '';
+let camMin = 0;    // 카드 그림을 찍을 때만 화면을 조금 내려 땅이 보이게 한다
+let drop = null;   // 내려앉는 중인 돌 { st, x0, y0, t }
+let wreck = null;  // 무너지는 것 { from, dir, px, py, th, om, free: [...], t }
+let band = null, warn = null; // band: 처음 다섯 돌의 놓아도 되는 폭. warn: 가장 위태로운 이음매
+let tip = null, tips = 0; // 처음 기울 때 두 번까지 알려 주는 말 { txt, t(남은 초) }
+let flags = [];    // 장대의 띠 [[층, 글, 맞수인가]]
+const fx = [];     // 떠오르는 글, 먼지
+/* 맞수: 거북 8층, 토끼 18층, 여우 30층. 봇 160판씩으로 잰 값 (돌이 오가고 탑이 흔들리는 것까지 그대로 돌리고, 누르는 때가 흔들리는 폭으로 사람을 흉내 냈다):
+   150ms 흔들리며 윗돌 가운데만 겨누면(처음 하는 사람) 가운데 9층·넷에 셋이 6층 이상, 90ms 흔들리며 기운 반대쪽에 얹으면(익숙한 사람) 가운데 18층,
+   60ms 흔들리며 가장 덜 위태로운 자리를 겨누면(잘하는 사람) 가운데 28층·넷에 한 판이 33층 이상 */
+const GOAL = [8, 18, 30];
+const GUIDE = 5, HANG = 34, GROUND = 46; // 놓아도 되는 폭을 보여 주는 돌 수, 매달린 돌 윗면의 화면 높이, 땅의 화면 높이
 function prune(a, alive) { let k = 0; for (let i = 0; i < a.length; i++) if (alive(a[i])) a[k++] = a[i]; a.length = k; }
-const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
 
+/* ---------- 크기 ---------- */
 function layout() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   Wp = Math.floor(Math.min(area.clientWidth || 360, 520));
-  // 아래 소리 단추까지 한 화면에 들도록 남은 높이로 정한다
   const top = area.getBoundingClientRect().top + window.scrollY;
-  Hp = Math.floor(Math.min(Wp * 1.45, Math.max(300, window.innerHeight - top - 66)));
-  skyKey = '';
+  Hp = Math.floor(Math.min(Wp * 1.35, Math.max(250, window.innerHeight - top - 78))); // 아래 돌 고르는 줄까지 한 화면에
   cv.style.width = Wp + 'px'; cv.style.height = Hp + 'px';
   cv.width = Math.round(Wp * dpr); cv.height = Math.round(Hp * dpr);
-  S = Wp / 30;
+  S = Wp / (2 * TC.HALF); sprites.clear(); skyFill = null; idle = 0;
+  if (s) handUI();
 }
+
+/* ---------- 돌 그림 ---------- */
+// 돌마다 모양 번호(shape)로 옆 선과 무늬를 정한다. 닿는 위아래 면은 곧아서 어디까지 받치는지 보인다
+const SKIN = [
+  { base: '#d6c7a8', hi: '#efe5cd', lo: '#a08f6d', line: '#7d6e50' }, // 속돌: 밝고 구멍이 숭숭
+  { base: '#8c98a3', hi: '#b9c4cc', lo: '#64707b', line: '#46515b' }, // 강돌: 물결 줄
+  { base: '#5c4640', hi: '#8f6f60', lo: '#3a2b28', line: '#1f1614' }, // 쇳돌: 검붉고 번쩍이는 줄
+];
+function drawStone(c, t, k) { // 가운데가 (0,0), k: 1단위 = k 픽셀
+  const L = SKIN[t.kind], w = t.w * k, h = t.h * k, r = STDG.rng(t.shape + 1), x0 = -w / 2, y0 = -h / 2;
+  const e = [0, 0, 0, 0].map(() => (.2 + r() * .3) * h); // 네 귀퉁이가 닳은 정도
+  const bl = h * (.02 + r() * .1), br = h * (.02 + r() * .1), my = y0 + h * (.4 + r() * .2);
+  const path = () => { c.beginPath(); c.moveTo(x0 + e[0], y0); c.lineTo(-x0 - e[1], y0); c.quadraticCurveTo(-x0 - bl, y0, -x0, my); c.quadraticCurveTo(-x0 - br * .5, -y0, -x0 - e[2], -y0); c.lineTo(x0 + e[3], -y0); c.quadraticCurveTo(x0 + br * .5, -y0, x0, my); c.quadraticCurveTo(x0 + bl, y0, x0 + e[0], y0); c.closePath(); };
+  path(); const g = c.createLinearGradient(0, y0, 0, -y0); g.addColorStop(0, L.hi); g.addColorStop(.32, L.base); g.addColorStop(1, L.lo); c.fillStyle = g; c.fill();
+  c.save(); path(); c.clip();
+  if (t.kind === 0) { // 구멍
+    for (let i = 0, n = Math.round(t.w / 5); i < n; i++) { const x = x0 + w * (.06 + r() * .88), y = y0 + h * (.22 + r() * .64), q = h * (.045 + r() * .075); c.fillStyle = L.line; c.globalAlpha = .75; c.beginPath(); c.ellipse(x, y, q * 1.35, q, 0, 0, 7); c.fill(); c.globalAlpha = .55; c.fillStyle = L.hi; c.beginPath(); c.ellipse(x, y + q * 1.05, q, q * .35, 0, 0, 7); c.fill(); }
+  } else if (t.kind === 1) { // 물결 줄
+    c.strokeStyle = L.hi; c.lineWidth = Math.max(1, h * .07); c.globalAlpha = .6;
+    for (let i = 0; i < 3; i++) { const y = y0 + h * (.34 + i * .22 + r() * .06), a = h * (.05 + r() * .08); c.beginPath(); c.moveTo(x0, y); for (let q = 1; q <= 6; q++) c.quadraticCurveTo(x0 + w * (q - .5) / 6, y + (q % 2 ? a : -a), x0 + w * q / 6, y); c.stroke(); }
+  } else { // 빗금 쇠줄과 반짝이는 점
+    c.strokeStyle = '#d08a4e'; c.lineWidth = Math.max(1.2, h * .1); c.globalAlpha = .85;
+    for (let i = 0, n = 2 + Math.floor(t.w / 26); i < n; i++) { const x = x0 + w * (i + .3 + r() * .4) / n; c.beginPath(); c.moveTo(x, y0 - 1); c.lineTo(x + h * .3, y0 + h * .45); c.lineTo(x + h * .1, y0 + h * .62); c.lineTo(x + h * .45, -y0 + 1); c.stroke(); }
+    c.fillStyle = '#ffe3b8'; for (let i = 0; i < 6; i++) { c.globalAlpha = .7; c.fillRect(x0 + w * (.08 + r() * .84), y0 + h * (.15 + r() * .6), Math.max(1, h * .07), Math.max(1, h * .07)); }
+  }
+  c.restore();
+  c.strokeStyle = L.line; c.lineWidth = Math.max(1, k * .55); path(); c.stroke();
+  c.strokeStyle = 'rgba(255,248,225,.55)'; c.lineWidth = Math.max(1, k * .5); c.beginPath(); c.moveTo(x0 + e[0], y0 + c.lineWidth); c.lineTo(-x0 - e[1], y0 + c.lineWidth); c.stroke(); // 달빛 받은 윗면
+}
+const sprites = new Map(); // 돌 → 미리 그린 그림
+function sprite(t) {
+  let p = sprites.get(t.k);
+  if (!p) { const w = Math.ceil(t.w * S + 6), h = Math.ceil(t.h * S + 6), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w * dpr; c.height = h * dpr; x.scale(dpr, dpr); x.translate(w / 2, h / 2); drawStone(x, t, S); p = { c, w, h }; if (sprites.size > 400) sprites.clear(); sprites.set(t.k, p); }
+  return p;
+}
+function put(t, k) { const p = sprite(t), z = k / S; ctx.drawImage(p.c, -p.w / 2 * z, -p.h / 2 * z, p.w * z, p.h * z); }
+
+/* ---------- 손에 든 돌 ---------- */
+function mini(c, t, w, h, k) { const d = Math.min(window.devicePixelRatio || 1, 3), x = c.getContext('2d'); c.style.width = w + 'px'; c.style.height = h + 'px'; c.width = w * d; c.height = h * d; x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h); x.translate(w / 2, h / 2); drawStone(x, t, k); }
+function handUI() {
+  const narrow = Wp < 340, k = narrow ? .92 : 1.1; // 두 돌은 같은 잣대로 그려 크기를 견줄 수 있다
+  for (let i = 0; i < 2; i++) {
+    const b = $('st' + i), t = s.hand[i], on = i === s.pick;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    mini(b.firstElementChild, t, narrow ? 92 : 110, 26, k);
+    b.lastElementChild.textContent = TC.KINDS[t.kind].name + ' · 무게 ' + t.m;
+    b.setAttribute('aria-label', (on ? '지금 매달린 돌: ' : '이 돌을 먼저: ') + TC.KINDS[t.kind].name + ', 무게 ' + t.m + ', 너비 ' + t.w);
+  }
+  mini($('aftCv'), s.next, 60, 22, .58);
+  band = !s.over && s.n < GUIDE ? TC.safe(s) : null;
+}
+function choose(i) {
+  if (paused || s.over) return;
+  if (TC.choose(s, i)) { handUI(); STDG.fx.tap(); }
+}
+
+/* ---------- 새 판 ---------- */
 function newGame() {
   STDG.hideOverlay();
-  s = TC.create(); placed = []; chunks.length = 0; fx.length = 0; sparks.length = 0; camY = 0; camZoom = 1; started = false; endT = 0; flashT = 0; idle = 0; levelPop = 0; shakeT = 0; paused = false;
-  // 움직임에는 무작위가 없다 (판이 들어오는 쪽과 빠르기는 층수로 정해진다). 씨앗은 탑의 색만 정한다
-  hueBase = Math.floor(STDG.rng(STDG.round())() * 360);
+  s = TC.create(STDG.rng(STDG.round())); // 같은 씨앗 = 같은 돌 차례
+  sprites.clear(); drop = wreck = warn = null; tip = null; tips = 0; fx.length = 0; camY = camMin = 0; zoom = 1; started = paused = false; endT = 0; idle = 0; acc = 0; why = '';
   STDG.goal(GOAL, { dir: 'high', unit: '층' });
   best = STDG.stats().best;
-  hud();
+  handUI(); hud();
 }
 function hud() {
-  $('score').textContent = s.level;
+  $('score').textContent = s.n;
   $('best').textContent = best == null ? '-' : best;
-  $('combo').textContent = s.combo >= 2 ? '×' + s.combo : '-';
-  // 탑 옆 깃발: 다음에 넘을 맞수 하나와, 아직 위에 있는 내 최고
-  flagList = [];
+  flags = [];
   const rv = STDG.rivals.now();
-  if (rv && rv.m) { const i = rv.m.findIndex(x => x > s.level); if (i >= 0) { const R = STDG.rivals.list[i]; flagList.push([rv.m[i], R.icon + ' ' + R.name + ' ' + rv.m[i] + '층']); } }
-  if (best != null && best > s.level && !flagList.some(f => f[0] === best)) flagList.push([best, '★ 내 최고 ' + best + '층']);
+  if (rv && rv.m) { const i = rv.m.findIndex(x => x > s.n); if (i >= 0) flags.push([rv.m[i], STDG.rivals.list[i].name + ' ' + rv.m[i] + '층', true]); }
+  if (best != null && best > s.n && !flags.some(f => f[0] === best)) flags.push([best, '최고 ' + best + '층', false]);
 }
 
-/* ---------- 색: 층마다 색상환을 천천히 돈다 ---------- */
-function layerColor(i) { return (hueBase + i * 9) % 360; }
-const faceCache = new Map();
-function faceColors(h) {
-  let f = faceCache.get(h);
-  if (!f) { f = { top: `hsl(${h},62%,68%)`, left: `hsl(${h},55%,54%)`, right: `hsl(${h},52%,42%)`, edge: `hsla(${h},40%,92%,.6)` }; faceCache.set(h, f); }
-  return f;
-}
-// 하늘: 높이에 따라 새벽 → 낮 → 노을 → 밤
-const SKY = [
-  [0, [205, 60, 86], [190, 55, 72]],
-  [25, [200, 70, 70], [175, 60, 80]],
-  [50, [25, 85, 70], [330, 55, 60]],
-  [80, [265, 45, 30], [300, 45, 45]],
-  [120, [235, 50, 12], [255, 45, 24]],
-];
-function lerp(a, b, t) { return a + (b - a) * t; }
-function lerpHue(a, b, t) { let d = ((b - a + 540) % 360) - 180; return (a + d * t + 360) % 360; }
-function skyAt(level) {
-  let i = 0; while (i < SKY.length - 2 && level > SKY[i + 1][0]) i++;
-  const [l0, t0, b0] = SKY[i], [l1, t1, b1] = SKY[i + 1];
-  const t = Math.max(0, Math.min(1, (level - l0) / (l1 - l0)));
-  const mix = (p, q) => `hsl(${lerpHue(p[0], q[0], t)},${lerp(p[1], q[1], t)}%,${lerp(p[2], q[2], t)}%)`;
-  return [mix(t0, t1), mix(b0, b1), Math.max(0, Math.min(1, (level - 70) / 40))];
-}
-const stars = []; { const r = STDG.rng(11); for (let i = 0; i < 60; i++) stars.push([r(), r(), r() * 1.4 + .4, r() * 6]); }
-
-/* ---------- 투영 ---------- */
-function P(x, y, z) {
-  const k = S * camZoom;
-  return [Wp / 2 + (x - z) * C30 * k, Hp * 0.62 + (x + z) * S30 * k - (y - camY) * k];
-}
-function poly(pts, fill) { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
-function box(b, y0, y1, hue, opts) {
-  const f = faceColors(hue);
-  const T = [P(b.x0, y1, b.z0), P(b.x1, y1, b.z0), P(b.x1, y1, b.z1), P(b.x0, y1, b.z1)];
-  const R = [P(b.x1, y1, b.z0), P(b.x1, y1, b.z1), P(b.x1, y0, b.z1), P(b.x1, y0, b.z0)];
-  const L = [P(b.x0, y1, b.z1), P(b.x1, y1, b.z1), P(b.x1, y0, b.z1), P(b.x0, y0, b.z1)];
-  let pts = [T, R, L];
-  if (opts && opts.rot) { // 화면에서 돌리기(잘려 떨어지는 조각)
-    const [cx, cy] = opts.center, c = Math.cos(opts.rot), sn = Math.sin(opts.rot);
-    pts = pts.map(face => face.map(([x, y]) => [cx + (x - cx) * c - (y - cy) * sn, cy + (x - cx) * sn + (y - cy) * c]));
-  }
-  ctx.globalAlpha = opts && opts.alpha != null ? opts.alpha : 1;
-  poly(pts[1], f.right); poly(pts[2], f.left); poly(pts[0], f.top);
-  ctx.strokeStyle = f.edge; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(pts[0][3][0], pts[0][3][1]); ctx.lineTo(pts[0][2][0], pts[0][2][1]); ctx.lineTo(pts[0][1][0], pts[0][1][1]); ctx.stroke();
-  ctx.globalAlpha = 1;
-}
-function boxCenter(b, y0, y1) { return P((b.x0 + b.x1) / 2, (y0 + y1) / 2, (b.z0 + b.z1) / 2); }
-
-/* ---------- 소리 (기본 끔): 사이트 전체 설정(STDG.settings)을 따른다 ---------- */
-// 아래 단추와 '하는 법' 아래 공통 단추가 같은 값을 켜고 끈다. 예전에 이 게임에서만 켜 둔 사람은 처음 한 번 전체 설정을 켜 준다
+/* ---------- 소리 (기본 끔): 사이트 전체 설정을 따른다 ---------- */
 let audio = null, soundOn = false;
-try { if (localStorage.getItem('stdg:tower-stack:sound') === '1') STDG.settings.set('sound', 1); localStorage.removeItem('stdg:tower-stack:sound'); } catch (e) {}
-const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false }; // 기기의 '동작 줄이기'
 function readSound() { soundOn = !!STDG.settings.get().sound; }
-function blip(freq, dur, vol) {
+function knock(freq, dur, vol, type) { // 돌이 부딪히는 짧고 낮은 소리
   if (!soundOn) return;
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     if (audio.state === 'suspended') audio.resume();
     const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-    o.type = 'sine'; o.frequency.setValueAtTime(freq, t);
+    o.type = type || 'triangle'; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(Math.max(40, freq * .6), t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur + .02);
   } catch (e) {}
 }
-function soundLabel() { readSound(); const b = $('soundBtn'); b.textContent = soundOn ? '🔊 소리 켬' : '🔇 소리 끔'; b.setAttribute('aria-pressed', String(soundOn)); }
+function soundLabel() { readSound(); const b = $('soundBtn'); b.textContent = soundOn ? '🔊' : '🔇'; b.setAttribute('aria-label', soundOn ? '소리 켬' : '소리 끔'); b.setAttribute('aria-pressed', String(soundOn)); b.title = b.getAttribute('aria-label'); }
 function toggleSound() {
   readSound(); STDG.settings.set('sound', soundOn ? 0 : 1); soundLabel();
-  const row = document.querySelector('details.help .stdg-set'); if (row && STDG.setRow) row.replaceWith(STDG.setRow()); // 공통 단추 글도 맞춘다
-  blip(440, .05, .04);
+  const row = document.querySelector('details.help .stdg-set'); if (row && STDG.setRow) row.replaceWith(STDG.setRow());
+  knock(240, .08, .06);
 }
 
 /* ---------- 놓기 ---------- */
 function tap() {
-  if (paused) { paused = false; last = 0; return; } // 멈춘 뒤 첫 누름은 이어 하기만 한다 (판을 떨어뜨리지 않는다)
-  if (s.over) { if (performance.now() - endT > 1200 && !document.querySelector('.overlay.show')) newGame(); return; } // 끝난 탑을 보다가 판을 누르면 새 판
+  if (document.querySelector('.overlay.show')) return;
+  if (paused) { paused = false; last = 0; return; } // 멈춘 뒤 첫 누름은 이어 하기만 한다
+  if (s.over) { if (performance.now() - endT > 1500) newGame(); return; } // 무너진 탑을 보다가 누르면 새 판
+  if (s.wait > 0) return; // 앞 돌이 내려앉는 0.18초
   if (!started) { started = true; STDG.start(); STDG.live(0); }
-  const hue = layerColor(s.level);
-  const res = TC.place(s);
+  const t = s.hand[s.pick], x0 = s.x, y0 = topOfScreen(HANG + t.h * S), res = TC.place(s);
   if (!res) return;
-  const y0 = res.y, y1 = res.y + TC.HGT;
-  if (res.type === 'miss') {
-    const behind = s.cur.off < 0;
-    chunks.push({ b: res.cut, y0, y1, hue, vy: 0, dy: 0, rot: 0, vr: (Math.random() - .5) * 3, vx: 0, t: 0, behind });
-    gameOver();
-    return;
-  }
-  placed.push({ b: res.keep, y0, y1, hue });
-  const calm = RM.matches;
-  landBounce = calm ? 0 : 1; levelPop = calm ? 0 : 1;
-  // 쌓은 판 윗면 가운데에서 +1 이 떠오른다 (점수 = 층 수)
-  fx.push({ k: 'plus', b: res.keep, y: y1, t: 0, life: .7, txt: '+1' });
-  if (res.type === 'perfect') {
-    flashT = calm ? 0 : 1;
-    const milestone = s.combo >= 5 && s.combo % 5 === 0; // 완벽 5, 10, 15번 이어짐: 조금 더 크게
-    if (!calm) fx.push({ k: 'ring', b: res.keep, y: y1, t: 0, life: .5 });
-    fx.push({ k: 'txt', txt: s.combo >= 2 ? '완벽 ×' + s.combo : '완벽!', t: 0, life: .9, big: milestone });
-    if (res.grew) fx.push({ k: 'txt2', txt: '넓어짐', t: 0, life: .9 });
-    if (!calm) burst(res.keep, y1, hue, milestone ? 16 : 10);
-    blip(520 * Math.pow(1.0595, Math.min(s.combo, 12) * 2), .15, .05);
-    if (milestone) { STDG.fx.sfx('ok'); STDG.fx.buzz('ok'); } else STDG.fx.buzz('pop');
-  } else {
-    const axis = res.keep.x0 !== res.cut.x0 || res.keep.x1 !== res.cut.x1 ? 'x' : 'z';
-    const side = (axis === 'x' ? res.cut.x0 > res.keep.x0 : res.cut.z0 > res.keep.z0) ? 1 : -1;
-    // 잘린 조각: 화면에서 바깥쪽으로 밀려 떨어지며 돈다
-    const sx = (axis === 'x' ? 1 : -1) * side;
-    chunks.push({ b: res.cut, y0, y1, hue, vy: 0, dy: 0, vx: sx * 40, dx: 0, rot: 0, vr: sx * (1.5 + Math.random() * 1.5), t: 0, behind: side < 0 });
-    blip(220, .08, .04);
-    // 아슬아슬: 남은 판이 처음 너비의 5분의 1보다 좁아졌다
-    if (Math.min(res.keep.x1 - res.keep.x0, res.keep.z1 - res.keep.z0) < TC.SIZE / 5) { fx.push({ k: 'txt2', txt: '아슬아슬', t: 0, life: .9, warn: true }); STDG.fx.buzz('pop'); }
-  }
-  hud(); STDG.live(s.level);
-  if (s.combo >= 2) STDG.fx.anim($('combo').parentNode, 'stdg-bump');
+  drop = { st: res.stone, x0, y0, t: 0, res };
+  if (audio || soundOn) knock(330, .03, .015); // 누르는 손길 안에서 소리 장치를 깨운다
+  if (res.type === 'stand') { handUI(); hud(); STDG.live(s.n); if (s.n > (best || 0) && best) best = s.n; } else { band = null; gameOver(res); }
 }
-// 완벽 조각: 판 윗면 네 모서리 둘레에서 바깥으로 튄다
-function burst(b, y, hue, n) {
-  const f = faceColors(hue), cs = [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]];
-  const [cx, cy] = P((b.x0 + b.x1) / 2, y, (b.z0 + b.z1) / 2);
-  for (let i = 0; i < n; i++) {
-    const c = cs[i % 4], [x, py] = P(c[0], y, c[1]), dx = x - cx, dy = py - cy, L = Math.hypot(dx, dy) || 1, sp = 70 + Math.random() * 90;
-    sparks.push({ x, y: py, vx: dx / L * sp + (Math.random() - .5) * 40, vy: dy / L * sp * .6 - 60 - Math.random() * 60, t: 0, life: .45 + Math.random() * .25, col: i % 2 ? '#ffffff' : f.top, sz: 2 + Math.random() * 2.5 });
-  }
+// 돌이 내려앉은 순간: 소리, 먼지, 한마디
+function landed(res) {
+  const t = res.stone, calm = RM.matches;
+  if (res.type === 'miss') { wreck = { from: s.stones.length, dir: res.dir, th: 0, om: 0, free: [free(t, 0, res.dir * 26, -190, res.dir * 1.2)], t: 0, ph: 1 }; return; }
+  knock(260 - Math.min(150, t.m * 5), .1, .09); STDG.fx.buzz('pop');
+  if (!calm) for (let i = 0; i < 8; i++) { const d = i % 2 ? 1 : -1; fx.push({ k: 'dust', x: t.x + d * t.w / 2, y: t.y + 1, vx: d * (12 + Math.random() * 30), vy: 6 + Math.random() * 14, t: 0, life: .4 + Math.random() * .25, r: 1.2 + Math.random() * 1.8 }); }
+  if (res.type === 'fall') { const j = res.js[res.at]; wreck = { from: res.at, dir: res.dir, px: res.dir > 0 ? j.b : j.a, py: j.y, th: 0, om: .5, free: [], t: 0, ph: 0 }; warn = j; return; }
+  warn = Math.abs(res.bad.r) > .3 ? res.bad : null;
+  const l0 = Math.abs(res.was), l1 = Math.abs(s.sum), y = t.y + t.h;
+  fx.push({ k: 'txt', txt: '+1', x: t.x, y, t: 0, life: .7, px: 17 });
+  if (l1 > .03 && tips < 2) { tips++; const d = s.sum < 0; tip = { txt: sideName(d ? -1 : 1) + '이 무겁다. ' + sideName(d ? 1 : -1) + '에 얹으면 바로 선다', t: 2.6 }; } else tip = null;
+  if (Math.abs(res.bad.r) > .8) { fx.push({ k: 'txt', txt: '아슬아슬', x: t.x, y: y + 12, t: 0, life: 1, px: 16, warn: true }); STDG.fx.buzz('ok'); }
+  else if (l0 > .03 && l1 < l0 * .45) { fx.push({ k: 'txt', txt: '바로 섰다', x: t.x, y: y + 12, t: 0, life: 1, px: 16, good: true }); STDG.fx.sfx('ok'); } // 기운 탑을 반대쪽 무게로 되돌렸다
 }
-function gameOver() {
+function free(t, th, vx, vy, w) { const L = s.lean, x = t.x, y = t.y + t.h / 2; return { t, x: x + L * y, y: y - L * x, a: L + th, vx, vy, w }; }
+function sideName(d) { return d < 0 ? '왼쪽' : '오른쪽'; }
+function gameOver(res) {
   endT = performance.now();
-  const sc = s.level;
-  const isBest = STDG.best(sc, 'high');
+  const n = s.n, d = sideName(res.dir), isBest = STDG.best(n, 'high');
+  // 왜 무너졌나: 한 문장
+  why = res.type === 'miss' ? '돌이 탑의 ' + d + '으로 떨어졌다.' : res.at === s.stones.length - 1 && !res.bad.tilt ? '마지막 돌의 무게가 아랫돌 ' + d + ' 끝을 벗어났다.' : res.at === 0 ? (res.bad.tilt ? '탑이 통째로 ' + d + '으로 너무 기울었다.' : '탑 전체의 무게가 받침돌 ' + d + ' 끝을 벗어났다.') : res.at + '층 돌 위에 얹힌 무게가 ' + d + '으로 쏠렸다.';
   best = STDG.stats().best;
-  STDG.finish({ win: false, score: sc, dir: 'high', unit: '층' });
+  STDG.finish({ win: false, score: n, dir: 'high', unit: '층' });
   hud();
-  shakeT = RM.matches ? 0 : 1; STDG.fx.buzz('bad'); blip(160, .25, .05);
-  setTimeout(() => STDG.overlay(isBest && sc > 0 ? '새 기록!' : '탑이 멈췄다', `${sc}층`,
-    [{ label: '다시', primary: true, onClick: newGame }, { label: '탑 보기' }]), 1100);
+  const mine = s, top1 = res.type === 'miss' || res.at === s.stones.length - 1; // 맨 윗돌만 떨어졌나
+  setTimeout(() => { if (s === mine) STDG.overlay(isBest && n > 0 ? '새 기록!' : top1 ? '돌이 떨어졌다' : '탑이 무너졌다', n + '층을 쌓았다.\n' + why, [{ label: '다시', primary: true, onClick: newGame }, { label: '탑 보기' }]); }, 1400);
 }
 
 /* ---------- 고리 ---------- */
@@ -316,164 +325,231 @@ const DT = 1 / 120;
 function frame(t) {
   requestAnimationFrame(frame);
   if (!last) last = t;
-  let el = Math.min(.1, (t - last) / 1000); last = t;
-  if (paused) acc = 0; else acc += el; // 멈춘 동안 판은 그 자리에 선다
-  while (acc >= DT) { TC.update(s, DT); acc -= DT; }
-  // 카메라: 맨 위 층이 화면 40% 높이쯤 오도록
-  const topY = s.level * TC.HGT;
-  let targetY = Math.max(0, topY - 6), targetZ = 1;
-  if (s.over) { // 끝나면 탑 전체가 보이게 물러난다
-    const need = topY + 8;
-    targetZ = Math.min(1, (Hp * 0.55) / (need * S));
-    targetY = topY * 0.5 - 2;
+  const el = Math.min(.1, (t - last) / 1000); last = t;
+  if (paused) acc = 0; else { acc += el; while (acc >= DT) { TC.update(s, DT); if (wreck) crash(DT); acc -= DT; } }
+  if (!paused) {
+    if (drop) { drop.t += el; if (drop.t >= TC.FALL) { const r = drop.res; drop = null; landed(r); } }
+    if (tip && (tip.t -= el) <= 0) tip = null;
+    for (const f of fx) { f.t += el; if (f.k === 'dust') { f.x += f.vx * el; f.y += f.vy * el; f.vy -= 40 * el; } }
+    prune(fx, f => f.t < f.life);
   }
-  camY += (targetY - camY) * Math.min(1, el * (s.over ? 2 : 6));
-  camZoom += (targetZ - camZoom) * Math.min(1, el * 2);
-  for (const c of chunks) { c.t += el; c.vy -= 42 * el; c.dy += c.vy * el; c.dx = (c.dx || 0) + c.vx * el; c.rot += c.vr * el; }
-  prune(chunks, c => c.t < 3);
-  for (const f of fx) f.t += el;
-  prune(fx, f => f.t < f.life);
-  for (const p of sparks) { p.t += el; p.x += p.vx * el; p.y += p.vy * el; p.vy += 420 * el; }
-  prune(sparks, p => p.t < p.life);
-  flashT = Math.max(0, flashT - el * 3);
-  landBounce = Math.max(0, landBounce - el * 6);
-  levelPop = Math.max(0, levelPop - el * 5);
-  shakeT = Math.max(0, shakeT - el * 2.5);
-  // 끝난 뒤 카메라도 멈추고 움직일 것이 없으면 그리지 않는다
-  if (s.over && !chunks.length && !fx.length && !sparks.length && shakeT === 0 && Math.abs(targetY - camY) < 0.01 && Math.abs(targetZ - camZoom) < 0.001 && skyNight === 0) { if (idle++ > 2) return; } else idle = 0;
+  // 탑이 높아지면 화면이 따라 오른다. 끝나면 물러나 탑 전체를 보여 준다
+  const hold = s.over && (!wreck || wreck.t < .45);
+  let ty = camMin || Math.max(0, s.top - (Hp * .46 - GROUND) / S), tz = 1;
+  if (s.over && !hold) { const L = s.stones[s.stones.length - 1]; tz = Math.min(1, (Hp - GROUND - 60) / (Math.max(110, L ? L.y + L.h : 0) * S)); ty = 0; }
+  if (RM.matches && s.over && !hold) { camY = ty; zoom = tz; }
+  camY += (ty - camY) * Math.min(1, el * (s.over ? 3 : 5)); zoom += (tz - zoom) * Math.min(1, el * 3);
+  if (s.over && !fx.length && !drop && wreck && wreck.t > 3 && Math.abs(ty - camY) < .05 && Math.abs(tz - zoom) < .002) { if (idle++ > 2) return; } else idle = 0; // 다 무너지고 나면 그리지 않는다
   render(t);
 }
+// 무너짐: 위태롭던 이음매부터 통째로 기울다가 흩어져 떨어진다 (그림일 뿐, 규칙은 이미 끝났다)
+function crash(dt) {
+  const k = wreck; k.t += dt;
+  if (k.ph === 0) {
+    k.om += (2.2 + 14 * Math.sin(k.th)) * dt; k.th += k.om * dt;
+    if (k.th > .42) {
+      k.ph = 1;
+      for (let i = k.from; i < s.stones.length; i++) { const t = s.stones[i], c = Math.cos(k.th * k.dir), n = Math.sin(k.th * k.dir), dx = t.x - k.px, dy = t.y + t.h / 2 - k.py, x = dx * c + dy * n, y = dy * c - dx * n;
+        const wx = k.px + x, wy = k.py + y, L = s.lean, w = k.om * k.dir;
+        k.free.push({ t, x: wx + L * wy, y: wy - L * wx, a: L + k.th * k.dir, vx: w * y * .8 + (Math.random() - .5) * 16, vy: -w * x * .8 + Math.random() * 20, w: w * (.6 + Math.random() * .9) }); }
+      s.stones.length = k.from; warn = null; STDG.fx.buzz('bad'); knock(120, .3, .08); knock(90, .35, .06, 'sine');
+    }
+    return;
+  }
+  for (const b of k.free) {
+    if (b.rest) continue;
+    b.vy -= 560 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt;
+    const gy = -13 + Math.abs(Math.cos(b.a)) * b.t.h / 2 + Math.abs(Math.sin(b.a)) * b.t.w * .28;
+    if (b.y < gy && b.vy < 0) {
+      if (b.vy < -60 && !RM.matches) for (let i = 0; i < 4; i++) fx.push({ k: 'dust', world: true, x: b.x + (Math.random() - .5) * b.t.w * .6, y: -12, vx: (Math.random() - .5) * 60, vy: 8 + Math.random() * 20, t: 0, life: .5, r: 1.5 + Math.random() * 2 });
+      b.y = gy; b.vy *= -.22; b.vx *= .55; b.w *= .4;
+      if (Math.abs(b.vy) < 14) { const flat = Math.round(b.a / Math.PI) * Math.PI; b.a += (flat - b.a) * .3; b.vy = 0; if (Math.abs(b.a - flat) < .02) { b.a = flat; b.rest = true; b.y = -13 + b.t.h / 2; } }
+    }
+  }
+}
+
+/* ---------- 그리기 ---------- */
+let skyFill = null, skyDark = null;
+const stars = [], hills = [], clouds = [], homes = [];
+{ const r = STDG.rng(4127);
+  for (let i = 0; i < 46; i++) stars.push([r(), r() * .78, r() * 1.2 + .5, r() * 6]);
+  for (let k = 0; k < 3; k++) { const a = []; for (let i = 0; i <= 12; i++) a.push(r()); hills.push(a); }
+  for (let i = 0; i < 9; i++) clouds.push([r(), 120 + i * 105 + r() * 50, 50 + r() * 50]);
+  for (const x of [.07, .2, .8, .93]) homes.push([x, 13 + r() * 6, r()]); }
+const PAL = {
+  light: { sky: ['#4a5688', '#8f83b0', '#eab58f'], star: .55, cloud: 'rgba(255,236,220,.3)', hill: ['#8a7fa8', '#6a6590', '#474a70'], roof: '#2f3352', wall: '#6d5f73', grass: '#3f5a50', soil: '#2f443f', moon: '#fff3cf' },
+  dark: { sky: ['#0b1230', '#1c2852', '#3a4470'], star: 1, cloud: 'rgba(160,175,220,.16)', hill: ['#2c3560', '#222a4c', '#181f3a'], roof: '#0d1226', wall: '#3a3448', grass: '#1f3a36', soil: '#142826', moon: '#fbeec4' },
+};
+const Y0 = () => Hp - GROUND + camY * S * zoom;                 // 받침돌 윗면의 화면 높이
+const topOfScreen = py => (Y0() - py) / (S * zoom);             // 화면 높이 → 탑의 높이
+function hill(a, base, amp, col, par) { const y = base + camY * S * par; if (y - amp > Hp) return; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, Hp); for (let i = 0; i < a.length; i++) { const x = Wp * i / (a.length - 1), yy = y - a[i] * amp; if (!i) ctx.lineTo(0, yy); else { const px = Wp * (i - 1) / (a.length - 1), pyy = y - a[i - 1] * amp; ctx.bezierCurveTo((px + x) / 2, pyy, (px + x) / 2, yy, x, yy); } } ctx.lineTo(Wp, Hp); ctx.closePath(); ctx.fill(); }
+function scenery(now) {
+  const P = DK.matches ? PAL.dark : PAL.light;
+  if (!skyFill || skyDark !== DK.matches) { skyDark = DK.matches; skyFill = ctx.createLinearGradient(0, 0, 0, Hp); P.sky.forEach((c, i) => skyFill.addColorStop(i / 2, c)); }
+  ctx.fillStyle = skyFill; ctx.fillRect(0, 0, Wp, Hp);
+  ctx.fillStyle = '#fff'; for (const [x, y, r, p] of stars) { ctx.globalAlpha = P.star * (1 - y * .7) * (.55 + (RM.matches ? .2 : .35 * Math.sin(now / 900 + p))); ctx.beginPath(); ctx.arc(x * Wp, (y * Hp + camY * S * .03) % Hp, r, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  // 달: 테가 옅은 둥근 달에 얼룩 몇
+  const mx = Wp * .27, my = Hp * .27 + Math.min(40, camY * .03), mr = Math.min(24, Wp * .06);
+  ctx.fillStyle = 'rgba(255,240,200,.12)'; ctx.beginPath(); ctx.arc(mx, my, mr * 1.7, 0, 7); ctx.fill();
+  ctx.fillStyle = P.moon; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(190,165,110,.28)'; for (const [x, y, r] of [[-.3, -.2, .26], [.28, .22, .2], [.1, -.5, .13], [-.35, .42, .12]]) { ctx.beginPath(); ctx.arc(mx + x * mr, my + y * mr, r * mr, 0, 7); ctx.fill(); }
+  ctx.fillStyle = P.cloud; for (const [x, y, w] of clouds) { const yy = Hp - GROUND - y * S * .7 + camY * S * .5; if (yy < -20 || yy > Hp + 20) continue; for (const [ox, q] of [[-.3, .7], [.25, 1]]) { ctx.beginPath(); ctx.ellipse(x * Wp + ox * w * S, yy + q * 5, w * S * .5 * q, 5 * S * q * .7, 0, 0, 7); ctx.fill(); } }
+  const g = Hp - GROUND + 13 * S;
+  hill(hills[0], g - 62, 60, P.hill[0], .22); hill(hills[1], g - 34, 48, P.hill[1], .4);
+  // 산 아래 마을 집: 불 켜진 창
+  const hy = g - 4 + camY * S * .7;
+  if (hy - 50 < Hp) {
+    for (const [x, w, q] of homes) { const X = x * Wp, W = w * S, H = W * .55; ctx.fillStyle = P.wall; ctx.fillRect(X - W * .42, hy - H, W * .84, H + 14); ctx.fillStyle = P.roof; ctx.beginPath(); ctx.moveTo(X - W * .72, hy - H + 2); ctx.quadraticCurveTo(X - W * .4, hy - H - 2, X - W * .3, hy - H - W * .36); ctx.lineTo(X + W * .3, hy - H - W * .36); ctx.quadraticCurveTo(X + W * .4, hy - H - 2, X + W * .72, hy - H + 2); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ffd27a'; ctx.fillRect(X - W * .2 + q * 3, hy - H * .72, W * .18, H * .42); ctx.fillRect(X + W * .06, hy - H * .72, W * .18, H * .42); }
+    hill(hills[2], g - 2, 12, P.hill[2], .75);
+  }
+}
+function pill(txt, x, y, align) { // 어떤 바탕에서도 읽히는 글
+  ctx.font = '600 14' + FONT; const w = ctx.measureText(txt).width + 20, x0 = align === 'left' ? x : x - w / 2;
+  ctx.fillStyle = 'rgba(16,20,40,.72)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y - 14, w, 28, 14) : ctx.rect(x0, y - 14, w, 28); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x0 + w / 2, y + 1); ctx.textBaseline = 'alphabetic';
+}
 function render(now) {
+  const k = S * zoom, P = DK.matches ? PAL.dark : PAL.light;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const lvl = camY / TC.HGT;
-  // 하늘 그라데이션은 높이가 조금 바뀔 때만 새로 만든다
-  const sk = Math.round(lvl * 4) + ':' + Hp;
-  if (sk !== skyKey) {
-    skyKey = sk; const [top, bot, night] = skyAt(Math.round(lvl * 4) / 4);
-    skyGrad = ctx.createLinearGradient(0, 0, 0, Hp); skyGrad.addColorStop(0, top); skyGrad.addColorStop(1, bot); skyNight = night;
+  scenery(now);
+  const y0 = Y0(), cx = Wp / 2;
+  // 땅과 받침돌, 옆의 등불
+  if (y0 - 40 * k < Hp) { // 받침돌은 땅에 반쯤 묻혀 있어 탑과 함께 기운다
+    ctx.save(); ctx.translate(cx, y0); ctx.rotate(s.lean); base(0, 0, k); ctx.restore();
+    const g = y0 + 13 * k; ctx.fillStyle = P.soil; ctx.fillRect(0, g, Wp, Hp - g + 400); ctx.fillStyle = P.grass; ctx.fillRect(0, g, Wp, 7 * k);
+    ctx.fillStyle = P.grass; for (let i = 0; i < 24; i++) { const x = (i * 37 % 100) / 100 * Wp; ctx.beginPath(); ctx.moveTo(x - 3, g + 1); ctx.lineTo(x, g - 4 - i % 3 * 2); ctx.lineTo(x + 3, g + 1); ctx.fill(); }
+    lamp(cx + 82 * k, g, k, now);
   }
-  const night = skyNight;
-  ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, Wp, Hp);
-  // 빗나가 끝나면 짧게 흔들린다 (하늘은 그대로, 탑만)
-  const sh = shakeT * shakeT * 6;
-  if (sh > 0) ctx.translate((Math.random() - .5) * sh, (Math.random() - .5) * sh * .5);
-  if (night > 0) {
-    for (const [x, y, r, p] of stars) { ctx.globalAlpha = night * (.5 + .5 * Math.sin(now / 700 + p)); ctx.fillStyle = '#fff'; ctx.fillRect(x * Wp, y * Hp, r, r); }
-    ctx.globalAlpha = 1;
+  pole(y0, k, P);
+  // 탑 (기운 만큼 통째로 돌아간다)
+  const showing = drop && drop.res.type !== 'miss' ? s.stones.length - 1 : s.stones.length; // 내려앉는 중인 돌은 따로 그린다
+  ctx.save(); ctx.translate(cx, y0); ctx.rotate(s.lean);
+  const stand = wreck && wreck.ph === 0 ? wreck.from : showing;
+  for (let i = 0; i < stand; i++) { const t = s.stones[i], y = -(t.y + t.h / 2) * k; if (y0 + y > Hp + 60) continue; ctx.save(); ctx.translate(t.x * k, y); put(t, k); ctx.restore(); }
+  if (wreck && wreck.ph === 0) { ctx.save(); ctx.translate(wreck.px * k, -wreck.py * k); ctx.rotate(wreck.th * wreck.dir); for (let i = wreck.from; i < s.stones.length; i++) { const t = s.stones[i]; ctx.save(); ctx.translate((t.x - wreck.px) * k, -(t.y + t.h / 2 - wreck.py) * k); put(t, k); ctx.restore(); } ctx.restore(); }
+  if (warn && (!s.over || (wreck && wreck.ph === 0)) && !(drop && !s.over)) gauge(warn, k, now);
+  if (band && !drop && !s.over) { // 놓아도 되는 폭
+    const y = -s.top * k - 5; ctx.strokeStyle = '#b8f5c8'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(band[0] * k, y - 5); ctx.lineTo(band[0] * k, y); ctx.lineTo(band[1] * k, y); ctx.lineTo(band[1] * k, y - 5); ctx.stroke();
   }
-  // 뒤쪽 조각 먼저
-  const drawChunk = c => {
-    const cc = boxCenter(c.b, c.y0, c.y1);
-    const k = S * camZoom;
-    const ox = c.dx * k * 0.2, oy = -c.dy * k;
-    ctx.save(); ctx.translate(ox, oy);
-    box(c.b, c.y0, c.y1, c.hue, { rot: c.rot, center: cc, alpha: Math.max(0, 1 - c.t / 3) });
-    ctx.restore();
-  };
-  for (const c of chunks) if (c.behind) drawChunk(c);
-  // 받침대
-  const base = { x0: -TC.SIZE / 2, x1: TC.SIZE / 2, z0: -TC.SIZE / 2, z1: TC.SIZE / 2 };
-  box(base, -30, 0, (hueBase + 200) % 360);
-  // 쌓인 판 (화면 밖 아래는 건너뜀)
-  for (let i = 0; i < placed.length; i++) {
-    const p = placed[i];
-    const yTop = P(0, p.y1, 0)[1];
-    if (yTop > Hp + 200) continue;
-    let y0 = p.y0, y1 = p.y1;
-    if (i === placed.length - 1 && landBounce > 0) { const d = Math.sin(landBounce * Math.PI) * 0.12; y1 -= d; }
-    box(p.b, y0, y1, p.hue);
-  }
-  // 완벽 반짝임
-  for (const f of fx) {
-    const p = f.t / f.life;
-    if (f.k === 'ring') {
-      const m = 0.6 + p * 1.6;
-      const b = f.b, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
-      const hw = (b.x1 - b.x0) / 2 + m, hd = (b.z1 - b.z0) / 2 + m;
-      const pts = [P(cx - hw, f.y, cz - hd), P(cx + hw, f.y, cz - hd), P(cx + hw, f.y, cz + hd), P(cx - hw, f.y, cz + hd)];
-      ctx.strokeStyle = `rgba(255,255,255,${1 - p})`; ctx.lineWidth = 3 * (1 - p) + 1;
-      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.stroke();
-    }
-  }
-  // 움직이는 판
-  if (!s.over) {
-    const b = TC.curBox(s), y0 = s.level * TC.HGT;
-    box(b, y0, y0 + TC.HGT, layerColor(s.level));
-  }
-  for (const c of chunks) if (!c.behind) drawChunk(c);
-  for (const p of sparks) { ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.col; ctx.fillRect(p.x - p.sz / 2, p.y - p.sz / 2, p.sz, p.sz); }
-  ctx.globalAlpha = 1;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // 글자는 흔들지 않는다
-  // 글자
+  ctx.restore();
+  // 흩어진 돌
+  if (wreck) for (const b of wreck.free) { ctx.save(); ctx.translate(cx + b.x * k, y0 - b.y * k); ctx.rotate(b.a); put(b.t, k); ctx.restore(); }
+  // 매달린 돌과 내려앉는 돌
+  if (!s.over) hanging(cx, y0, k);
+  if (drop) { const p = Math.min(1, drop.t / TC.FALL), e = p * p, t = drop.st, miss = drop.res.type === 'miss', ly = t.y + t.h / 2, tx = t.x + s.lean * ly, y1 = ly - s.lean * t.x, yy = drop.y0 + t.h / 2 + (y1 - drop.y0 - t.h / 2) * e; ctx.save(); ctx.translate(cx + (drop.x0 + (miss ? 0 : (tx - drop.x0) * e)) * k, y0 - yy * k); ctx.rotate(s.lean * e); put(t, k); ctx.restore(); }
+  if (!s.over || (wreck && wreck.ph === 0)) scale(k);
+  // 먼지와 글
   ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-  const rise = RM.matches ? 0 : 1;
   for (const f of fx) {
-    const p = f.t / f.life;
-    if (f.k === 'txt' || f.k === 'txt2') {
-      ctx.globalAlpha = 1 - p * p;
-      ctx.font = (f.k === 'txt' ? (f.big ? '800 28px' : '800 22px') : '700 15px') + ' system-ui, sans-serif';
-      ctx.fillStyle = f.warn ? '#ffd166' : '#fff'; ctx.strokeStyle = f.warn ? 'rgba(0,0,0,.45)' : 'rgba(0,0,0,.25)'; ctx.lineWidth = 3;
-      const y = Math.max(Hp * 0.2, 100) - p * 24 * rise + (f.k === 'txt2' ? 24 : 0); // 위의 큰 층 수와 겹치지 않게
-      ctx.strokeText(f.txt, Wp / 2, y); ctx.fillText(f.txt, Wp / 2, y);
-    } else if (f.k === 'plus') { // +1: 쌓은 판 윗면 가운데에서
-      const b = f.b, [x, y] = P((b.x0 + b.x1) / 2, f.y, (b.z0 + b.z1) / 2);
-      ctx.globalAlpha = 1 - p * p; ctx.font = '800 18px system-ui, sans-serif';
-      ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 3;
-      const ty = y - 14 - p * 30 * rise;
-      ctx.strokeText(f.txt, x, ty); ctx.fillText(f.txt, x, ty);
-    }
+    const p = f.t / f.life, L = f.world ? 0 : s.lean, x = cx + (f.x + L * f.y) * k, y = y0 - (f.y - L * f.x) * k;
+    if (f.k === 'dust') { ctx.globalAlpha = (1 - p) * .6; ctx.fillStyle = '#e9dcc4'; ctx.beginPath(); ctx.arc(x, y, f.r * k * (1 + p), 0, 7); ctx.fill(); continue; }
+    ctx.globalAlpha = 1 - p * p; ctx.font = '800 ' + f.px + FONT; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(16,20,40,.8)'; ctx.fillStyle = f.warn ? '#ffd166' : f.good ? '#b8f5c8' : '#fff';
+    const yy = y - 14 - (RM.matches ? 0 : p * 22); ctx.strokeText(f.txt, x, yy); ctx.fillText(f.txt, x, yy);
   }
   ctx.globalAlpha = 1;
-  // 맞수·내 최고 깃발: 그 층의 윗면 높이에 점선과 이름표 (왼쪽 가장자리). 탑이 가까워지면 화면에 들어온다
-  if (!s.over) for (const f of flagList) {
-    const fy = P(0, f[0] * TC.HGT, 0)[1];
-    if (fy < 84 || fy > Hp - 40) continue; // 위의 큰 층 수, 아래 길잡이와 겹치지 않게
-    ctx.textAlign = 'left'; ctx.font = '700 13px system-ui, sans-serif'; ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.fillStyle = '#fff';
-    ctx.strokeText(f[1], 8, fy - 6); ctx.fillText(f[1], 8, fy - 6);
-    ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.9)';
-    ctx.beginPath(); ctx.moveTo(6, fy); ctx.lineTo(Wp * 0.3, fy); ctx.stroke(); ctx.setLineDash([]);
-    ctx.textAlign = 'center';
-  }
-  // 큰 층 수 (놓을 때 살짝 튄다)
-  ctx.font = '800 ' + Math.round(44 * (1 + .18 * levelPop)) + 'px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.85)';
-  ctx.fillText(String(s.level), Wp / 2, 58);
-  if (!started && !s.over) {
-    ctx.font = '600 15px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.9)';
-    ctx.fillText('판을 누르면 떨어진다', Wp / 2, Hp - 24);
-  } else if (s.over) { // 끝난 탑을 보는 동안: 다시 하는 길을 판 위에 적어 둔다
-    ctx.font = '600 15px system-ui, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.fillStyle = '#fff';
-    ctx.strokeText('판을 누르면 새 판', Wp / 2, Hp - 24); ctx.fillText('판을 누르면 새 판', Wp / 2, Hp - 24);
-  }
+  if (!started && !s.over) pill('판을 누르면 돌이 내려앉는다', cx, Hp * .62);
+  else if (tip && !s.over && !paused) { ctx.globalAlpha = Math.min(1, tip.t * 3); pill(tip.txt, cx, Hp - 20); ctx.globalAlpha = 1; }
+  else if (s.over && wreck && wreck.t > 1.4) pill('판을 누르면 새 판', cx, Hp - 18);
   if (paused) {
-    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, Hp / 2 - 40, Wp, 80);
-    ctx.fillStyle = '#fff'; ctx.font = '800 22px system-ui, sans-serif'; ctx.fillText('멈춤', Wp / 2, Hp / 2 - 6);
-    ctx.font = '600 15px system-ui, sans-serif'; ctx.fillText('누르면 이어 한다', Wp / 2, Hp / 2 + 20);
+    ctx.fillStyle = 'rgba(16,20,40,.66)'; ctx.fillRect(0, 0, Wp, Hp);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = '800 22' + FONT; ctx.fillText('멈춤', cx, Hp / 2 - 4); ctx.font = '600 15' + FONT; ctx.fillText('누르면 이어 한다', cx, Hp / 2 + 22);
   }
-  if (flashT > 0) { ctx.fillStyle = `rgba(255,255,255,${flashT * 0.18})`; ctx.fillRect(0, 0, Wp, Hp); }
+}
+// 받침돌: 금줄을 두른 너럭바위
+function base(cx, y0, k) {
+  const w = TC.BASE.w / 2 * k; ctx.fillStyle = '#6e7480'; ctx.strokeStyle = '#3b404c'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(cx - w, y0); ctx.lineTo(cx + w, y0); ctx.quadraticCurveTo(cx + w + 11 * k, y0 + 7 * k, cx + w + 5 * k, y0 + 15 * k); ctx.lineTo(cx + w - 4 * k, y0 + 40 * k); ctx.lineTo(cx - w + 3 * k, y0 + 40 * k); ctx.lineTo(cx - w - 7 * k, y0 + 15 * k); ctx.quadraticCurveTo(cx - w - 10 * k, y0 + 6 * k, cx - w, y0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(240,244,255,.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - w + 2, y0 + 1.5); ctx.lineTo(cx + w - 2, y0 + 1.5); ctx.stroke();
+  ctx.strokeStyle = '#d9b46a'; ctx.lineWidth = 2.5 * k * .7; ctx.beginPath(); ctx.moveTo(cx - w - 6 * k, y0 + 6 * k); ctx.quadraticCurveTo(cx, y0 + 12 * k, cx + w + 7 * k, y0 + 6 * k); ctx.stroke();
+  ctx.fillStyle = '#f7f3e6'; for (const q of [-.62, -.2, .22, .64]) { const x = cx + q * w, y = y0 + (11 - q * q * 5) * k * .82; ctx.beginPath(); ctx.moveTo(x - 1.8 * k, y); ctx.lineTo(x + 1.8 * k, y); ctx.lineTo(x + 1.1 * k, y + 5.5 * k); ctx.lineTo(x - 1.6 * k, y + 4.8 * k); ctx.fill(); }
+}
+function lamp(x, g, k, now) {
+  const y = g - 27 * k, b = RM.matches ? 1 : 1 + Math.sin(now / 420) * .05;
+  const gl = ctx.createRadialGradient(x, y, 2, x, y, 26 * k * b); gl.addColorStop(0, 'rgba(255,205,110,.55)'); gl.addColorStop(1, 'rgba(255,205,110,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, 26 * k * b, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#3a2c25'; ctx.lineWidth = 2.4 * k * .8; ctx.beginPath(); ctx.moveTo(x + 7 * k, g + 3 * k); ctx.lineTo(x + 7 * k, y - 11 * k); ctx.lineTo(x - 2 * k, y - 11 * k); ctx.moveTo(x, y - 11 * k); ctx.lineTo(x, y - 6 * k); ctx.stroke();
+  ctx.fillStyle = '#ffd98a'; ctx.beginPath(); ctx.ellipse(x, y, 5.6 * k, 6.6 * k, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#b5652c'; ctx.lineWidth = 1; for (const q of [-.45, 0, .45]) { ctx.beginPath(); ctx.ellipse(x, y, Math.abs(q) * 5.6 * k + .3, 6.6 * k, 0, 0, 7); ctx.stroke(); } ctx.fillStyle = '#7a3b22'; ctx.fillRect(x - 3 * k, y - 7.6 * k, 6 * k, 2 * k); ctx.fillRect(x - 3 * k, y + 5.6 * k, 6 * k, 2 * k);
+}
+// 줄에 매달린 돌: 위쪽 대나무 장대를 따라 오간다. 돌 가운데에서 다림줄이 내려온다
+function hanging(cx, y0, k) {
+  const t = s.hand[s.pick], x = cx + s.x * S, top = HANG, w = t.w * S * .36, inn = drop ? Math.min(1, drop.t / TC.FALL) : 1;
+  ctx.strokeStyle = '#5d7a4a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-4, 9); ctx.lineTo(Wp + 4, 9); ctx.stroke(); ctx.strokeStyle = '#8fb06f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-4, 7.5); ctx.lineTo(Wp + 4, 7.5); ctx.stroke();
+  ctx.fillStyle = '#3f5733'; for (let q = .08; q < 1; q += .14) ctx.fillRect(q * Wp, 5.5, 2.5, 7);
+  ctx.globalAlpha = inn; ctx.strokeStyle = '#e6cf9a'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(x, 14); ctx.lineTo(x - w, top + 1); ctx.moveTo(x, 14); ctx.lineTo(x + w, top + 1); ctx.stroke();
+  ctx.fillStyle = '#7a4a2a'; ctx.beginPath(); ctx.arc(x, 11, 6.5, 0, 7); ctx.fill(); ctx.fillStyle = '#e6cf9a'; ctx.beginPath(); ctx.arc(x, 11, 2.2, 0, 7); ctx.fill();
+  if (!drop) { // 다림줄: 놓아도 되는 폭 안이면 추가 차고, 벗어나면 빈 추
+    const bot = top + t.h * S, ty = y0 - s.top * k - 15, lx = s.x - s.lean * s.top, inside = !band || (lx >= band[0] && lx <= band[1]);
+    if (ty > bot + 8) { ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, bot); ctx.lineTo(x, ty - 6); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 5, ty - 6); ctx.lineTo(x + 5, ty - 6); ctx.lineTo(x, ty + 4); ctx.closePath(); if (inside) { ctx.fillStyle = '#fff'; ctx.fill(); } else { ctx.strokeStyle = '#ffb3a6'; ctx.stroke(); } }
+  }
+  ctx.save(); ctx.translate(x, top + t.h * S / 2); put(t, S); ctx.restore(); ctx.globalAlpha = 1;
+}
+// 가장 위태로운 이음매: 닿은 폭과 그 위 무게의 한가운데
+function gauge(j, k, now) {
+  const a = Math.abs(j.r), y = -j.y * k, x0 = j.a * k, x1 = j.b * k, c = Math.max(j.a - 6, Math.min(j.b + 6, j.c)) * k, col = a > .8 ? '#ff8a70' : a > .55 ? '#ffd166' : '#ffffff';
+  ctx.lineCap = 'butt'; ctx.strokeStyle = 'rgba(16,20,40,.85)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x0 - 1, y); ctx.lineTo(x1 + 1, y); ctx.stroke();
+  ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.moveTo(x0, y - 6); ctx.lineTo(x0, y + 6); ctx.moveTo(x1, y - 6); ctx.lineTo(x1, y + 6); ctx.stroke();
+  const big = a > .8 && !RM.matches ? 1 + .18 * Math.sin(now / 90) : 1;
+  ctx.fillStyle = 'rgba(16,20,40,.9)'; ctx.beginPath(); ctx.arc(c, y, 7 * big, 0, 7); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(c, y, 4.8 * big, 0, 7); ctx.fill();
+  if (a > .8) { const d = j.r > 0 ? 1 : -1, ex = (d > 0 ? x1 : x0) + d * 13; ctx.fillStyle = 'rgba(16,20,40,.85)'; ctx.beginPath(); ctx.arc(ex + d * 2, y, 10, 0, 7); ctx.fill(); ctx.fillStyle = col; ctx.font = '800 15' + FONT; ctx.textAlign = 'center'; ctx.fillText('!', ex + d * 2, y + 5.5); }
+}
+// 옆의 저울: 무거운 쪽 접시가 내려간다
+function scale(k) {
+  const w = 74, h = 74, x = Wp - w - 6, y = Math.max(96, Hp * .34), cx = x + w / 2, l = s.lean, q = Math.max(-1, Math.min(1, l / (TC.TILT * .7))), a = q * .42, m = Math.abs(l);
+  ctx.fillStyle = 'rgba(16,20,40,.6)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 10) : ctx.rect(x, y, w, h); ctx.fill();
+  const py = y + 17; ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.5;
+  for (let i = -4; i <= 4; i++) { const t = i * .105 * Math.PI / 1.26 * .4, r0 = 27, r1 = i % 4 ? 30 : 33; for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx + d * Math.cos(t) * r0, py + Math.sin(t) * r0); ctx.lineTo(cx + d * Math.cos(t) * r1, py + Math.sin(t) * r1); ctx.stroke(); } }
+  ctx.strokeStyle = '#e6cf9a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, py); ctx.lineTo(cx, y + 48); ctx.moveTo(cx - 9, y + 49); ctx.lineTo(cx + 9, y + 49); ctx.stroke();
+  const c = Math.cos(a) * 24, n = Math.sin(a) * 24; ctx.beginPath(); ctx.moveTo(cx - c, py - n); ctx.lineTo(cx + c, py + n); ctx.stroke();
+  for (const d of [-1, 1]) { const px = cx + d * c, yy = py + d * n, hv = d * q > .1; ctx.strokeStyle = 'rgba(230,207,154,.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, yy); ctx.lineTo(px - 8, yy + 13); ctx.moveTo(px, yy); ctx.lineTo(px + 8, yy + 13); ctx.stroke(); ctx.fillStyle = hv ? '#ffd166' : '#e6cf9a'; ctx.beginPath(); ctx.arc(px, yy + 13, 8.5, 0, Math.PI); ctx.fill(); }
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, py, 3, 0, 7); ctx.fill();
+  const side = q < 0 ? '왼쪽' : '오른쪽', txt = m < .008 ? '반듯하다' : m < .055 ? '조금 ' + side : m < .14 ? side + '!' : side + '!!';
+  ctx.fillStyle = m < .055 ? '#fff' : m < .14 ? '#ffd166' : '#ffa08c'; ctx.font = '700 13' + FONT; ctx.textAlign = 'center'; ctx.fillText(txt, cx, y + h - 7);
+}
+// 왼쪽 장대: 다섯 층마다 눈금, 다음 맞수와 내 최고의 띠. 아직 안 쌓은 높이는 돌 하나의 평균 높이로 어림한다
+function levelY(n) { return n < s.stones.length ? s.stones[n].y : s.top + (n - s.n) * TC.AVG_H; }
+function pole(y0, k, P) {
+  const x = 13, g = Math.min(Hp + 10, y0 + 13 * k); ctx.fillStyle = '#6b4c34'; ctx.fillRect(x - 3, 16, 6, g - 16); ctx.fillStyle = '#93704e'; ctx.fillRect(x - 3, 16, 2, g - 16);
+  const step = zoom < .55 ? 10 : 5;
+  ctx.textAlign = 'left'; ctx.font = '700 13' + FONT; ctx.lineJoin = 'round';
+  for (let n = step; n < 400; n += step) {
+    const y = y0 - levelY(n) * k; if (y < 22) break; if (y > Hp - 6) continue;
+    ctx.fillStyle = '#e6cf9a'; ctx.fillRect(x - 5, y - 1.5, 12, 3); if (flags.some(f => Math.abs(y0 - levelY(f[0]) * k - y) < 18)) continue;
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(16,20,40,.7)'; ctx.fillStyle = '#fff'; ctx.strokeText(n, x + 10, y + 4.5); ctx.fillText(n, x + 10, y + 4.5);
+  }
+  for (const [n, txt, rv] of flags) {
+    const y = y0 - levelY(n) * k; if (y < 84 || y > Hp - 16) continue;
+    const w = ctx.measureText(txt).width + 16; ctx.fillStyle = rv ? '#c9442f' : '#2f6b8f'; ctx.beginPath(); ctx.moveTo(x, y - 11); ctx.lineTo(x + w + 8, y - 11); ctx.lineTo(x + w + 1, y); ctx.lineTo(x + w + 8, y + 11); ctx.lineTo(x, y + 11); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(txt, x + 8, y + 4.7);
+  }
 }
 
 /* ---------- 입력 ---------- */
-cv.addEventListener('pointerdown', e => { e.preventDefault(); if (e.button === 0 || e.pointerType !== 'mouse') tap(); });
+cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.focus({ preventScroll: true }); } catch (err) {} if (e.button === 0 || e.pointerType !== 'mouse') tap(); });
 cv.addEventListener('contextmenu', e => e.preventDefault());
+for (const i of [0, 1]) $('st' + i).addEventListener('click', () => { choose(i); try { cv.focus({ preventScroll: true }); } catch (e) {} }); // 고른 뒤 스페이스가 돌을 내리게 초점을 판으로
 window.addEventListener('keydown', e => {
-  if (e.code === 'Space' || e.code === 'Enter') {
-    e.preventDefault();
-    if (e.repeat) return;
-    if (s.over && performance.now() - endT > 1200) { newGame(); return; }
-    tap();
-  } else if ((e.code === 'KeyP' || e.code === 'Escape') && started && !s.over && !document.querySelector('.overlay.show')) { e.preventDefault(); paused = !paused; last = 0; }
+  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.overlay.show')) return;
+  const on = e.target && e.target.closest && e.target.closest('button, a, summary, input, select, textarea');
+  if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') { if (on) return; e.preventDefault(); if (!e.repeat) tap(); }
+  else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { if (on && !on.closest('#hand')) return; e.preventDefault(); choose(e.code === 'ArrowLeft' ? 0 : 1); }
+  else if ((e.code === 'KeyP' || e.code === 'Escape') && started && !s.over) { e.preventDefault(); paused = !paused; last = 0; }
 });
-$('newBtn').onclick = newGame;
+$('newBtn').onclick = () => { newGame(); try { cv.focus({ preventScroll: true }); } catch (e) {} };
 $('soundBtn').onclick = toggleSound;
-// '하는 법' 아래 공통 소리 단추를 누르거나 다른 탭에서 바꾸면 이 단추 글도 따라간다
 document.querySelector('details.help').addEventListener('click', e => { if (e.target.closest && e.target.closest('.stdg-set')) soundLabel(); });
 window.addEventListener('storage', soundLabel); window.addEventListener('pageshow', soundLabel);
-let rsz; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { layout(); idle = 0; }, 120); });
+let rsz; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(layout, 120); });
+if (DK.addEventListener) DK.addEventListener('change', () => { idle = 0; });
 // 다른 탭으로 가거나 화면을 끄면 멈춘다. 돌아와서 판을 누르면 이어 한다
 document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden && started && !s.over) paused = true; });
 soundLabel(); layout(); newGame();
 requestAnimationFrame(frame);
+// 카드 그림용: 일곱 층 쌓인 보기 좋은 판을 차린다 (땅과 마을이 가운데에 오게 화면을 조금 내린다)
+window.__demo = () => {
+  s = TC.create(STDG.rng(20)); sprites.clear(); started = true; paused = false; drop = wreck = tip = null; tips = 9; fx.length = 0;
+  for (const x of [2, -7, 8, -4, 9, -10, 3]) { s.x = x; s.lean = 0; s.wait = 0; const r = TC.place(s); if (!r || r.type !== 'stand') break; s.lean = s.leanTo = s.sum; warn = r.bad; }
+  s.wait = 0; s.ph = 1.2; camY = camMin = -26; handUI(); hud(); return s.n;
+};
 </script>
 </body>
 </html>

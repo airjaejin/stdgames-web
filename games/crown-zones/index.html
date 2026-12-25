@@ -3,487 +3,627 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>구역 왕관 · STDGames</title>
-<meta name="claude:search" content="구역 왕관: 생각하는 퍼즐. 규칙: 가로줄, 세로줄, 색 구역마다 왕관 하나. 왕관끼리 닿지 않는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<title>구역 등불 · STDGames</title>
+<meta name="claude:search" content="구역 등불: 생각하는 퍼즐. 규칙: 가로줄, 세로줄, 구역마다 등불을 하나씩 켠다. 등불끼리 닿지 않는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="가로줄, 세로줄, 색 구역마다 왕관 하나. 왕관끼리 닿지 않는다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="가로줄, 세로줄, 구역마다 등불을 하나씩 켠다. 등불끼리 닿지 않는다. 무료, 가입 없이 브라우저에서 바로 한다.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/crown-zones/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="구역 왕관 · STDGames">
-<meta property="og:description" content="가로줄, 세로줄, 색 구역마다 왕관 하나. 왕관끼리 닿지 않는다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:title" content="구역 등불 · STDGames">
+<meta property="og:description" content="가로줄, 세로줄, 구역마다 등불을 하나씩 켠다. 등불끼리 닿지 않는다. 무료, 가입 없이 브라우저에서 바로 한다.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/crown-zones/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/crown-zones/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"구역 왕관","description":"가로줄, 세로줄, 색 구역마다 왕관 하나. 왕관끼리 닿지 않는다.","url":"https://airjaejin.github.io/stdgames-web/games/crown-zones/index.html","image":"https://airjaejin.github.io/stdgames-web/games/crown-zones/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"구역 등불","description":"가로줄, 세로줄, 구역마다 등불을 하나씩 켠다. 등불끼리 닿지 않는다.","url":"https://airjaejin.github.io/stdgames-web/games/crown-zones/index.html","image":"https://airjaejin.github.io/stdgames-web/games/crown-zones/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
-  .sizes { display: flex; justify-content: center; margin: 0 0 6px; }
-  .rule { margin-bottom: 6px; }
-  .hud { gap: 6px; margin: 4px 0 8px; flex-wrap: nowrap; }
-  .hud .stat { min-width: 0; flex: 1 1 0; max-width: 84px; padding: 2px 4px; }
-  .hud .stat b { font-size: 17px; }
-  .msg { text-align: center; font-size: 14px; color: var(--muted); margin: 6px 0 0; min-height: 40px; line-height: 1.4; word-break: keep-all; }
+  .rule { margin-bottom: 6px; word-break: keep-all; text-wrap: balance; }
+  /* 크기 고르기와 상태를 한 줄에 */
+  .bar { display: flex; justify-content: center; align-items: stretch; gap: 6px; margin: 0 0 8px; }
+  .bar .seg button { padding: 0 9px; min-width: 44px; min-height: 46px; }
+  .bar .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; min-width: 58px; padding: 1px 6px; text-align: center; }
+  .bar .stat b { display: block; font-size: 17px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+  .bar .stat span { display: block; font-size: 13px; line-height: 1.3; color: var(--muted); }
+  .board-area { margin: 0 -8px; }
+  #cv { border-radius: 8px; }
+  .msg { text-align: center; font-size: 14px; color: var(--muted); margin: 6px 0 0; min-height: 40px; line-height: 1.4; word-break: keep-all; text-wrap: balance; }
   .msg.hint { color: var(--ink); font-weight: 600; }
-  .msg.bad { color: var(--bad-text); font-weight: 600; }   /* 어긴 왕관의 까닭 */
-  .msg { text-wrap: balance; }
+  .msg.bad { color: var(--bad-text); font-weight: 600; }
   .controls { margin: 8px 0; }
+  @media (max-width: 340px) { .bar { gap: 4px; } .bar .seg button { min-width: 40px; padding: 0 6px; } .bar .stat { min-width: 48px; padding: 1px 3px; } }
+  @media (max-width: 300px) { .bar { flex-wrap: wrap; } }
 </style>
 </head>
 <body>
 <div class="topbar">
   <a href="../../index.html" aria-label="목록으로">← 목록</a>
-  <h1>구역 왕관</h1>
+  <h1>구역 등불</h1>
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">가로줄, 세로줄, 색 구역마다 왕관 하나. 왕관끼리 닿지 않는다.</p>
-  <div class="sizes">
-    <div class="seg" id="sizeSeg">
+  <p class="rule">가로줄, 세로줄, 구역마다 등불을 하나씩 켠다. 등불끼리 닿지 않는다.</p>
+  <div class="bar">
+    <div class="seg" id="sizeSeg" role="group" aria-label="마을 크기">
       <button data-n="6">6×6</button>
       <button data-n="7">7×7</button>
       <button data-n="8">8×8</button>
       <button data-n="9">9×9</button>
     </div>
-  </div>
-  <div class="hud">
     <div class="stat"><b id="time">0:00</b><span>시간</span></div>
-    <div class="stat"><b id="crowns">0/0</b><span>왕관</span></div>
-    <div class="stat"><b id="best">-</b><span>최고</span></div>
-    <div class="stat"><b id="solved">0</b><span>푼 판</span></div>
+    <div class="stat" id="lampStat"><b id="lamps">0/0</b><span>등불</span></div>
   </div>
   <div class="board-area" id="area"><canvas id="cv"></canvas></div>
-  <p class="msg" id="msg"></p>
+  <p class="msg" id="msg" aria-live="polite"></p>
   <div class="controls">
     <button class="btn" id="undoBtn">되돌리기</button>
-    <button class="btn" id="clearBtn">모두 지우기</button>
+    <button class="btn" id="clearBtn">모두 끄기</button>
     <button class="btn" id="hintBtn">힌트</button>
   </div>
   <details class="help">
     <summary>하는 법</summary>
     <ul>
-      <li>칸을 누를 때마다 빈 칸 → × 표시 → 왕관 → 빈 칸 순서로 바뀝니다.</li>
-      <li>누른 채 끌면 지나가는 빈 칸에 ×를 한꺼번에 칩니다.</li>
-      <li>같은 가로줄·세로줄·구역에 왕관이 둘이거나, 왕관끼리 (대각선 포함) 붙으면 빨갛게 보입니다.</li>
-      <li>답은 늘 하나뿐입니다. 왕관을 모두 바르게 놓으면 끝납니다.</li>
-      <li>힌트는 다음 한 걸음(왕관이나 ×)을 까닭과 함께 놓아 준다. 틀린 왕관이나 ×가 있으면 그것부터 알려 준다.</li>
+      <li>밤의 마을 지도다. 담장으로 나뉜 골목 하나가 한 구역이다. 가로줄, 세로줄, 골목마다 등불이 꼭 하나씩 켜진다. 등불끼리는 대각선으로도 닿지 않는다.</li>
+      <li><b>우물</b>에는 등불을 켤 수 없다. 그 대신 우물의 위아래양옆 네 칸 가운데 꼭 하나에 등불이 있다.</li>
+      <li>칸을 누르면 등불이 켜진다. 등불을 다시 누르면 그늘 점, 한 번 더 누르면 빈 칸이 된다.</li>
+      <li>등불을 켜면 더 켤 수 없는 칸이 모두 밝아진다. 밝은 칸을 누르면 왜 안 되는지 알려 준다.</li>
+      <li>등불이 없다고 여기는 칸은 길게 누르거나 끌어서 그늘 점을 찍는다. 점이 있는 칸에서 끌기 시작하면 지운다.</li>
+      <li>답은 늘 하나다. 힌트는 다음 한 걸음을 까닭과 함께 보여 주고, 틀린 곳이 있으면 그것부터 고친다.</li>
     </ul>
   </details>
 </div>
 <script src="../../shared/stdg.js"></script>
+<script id="core">
+// 구역 등불 규칙 (DOM 없음). 판 p = { n, reg[칸]=구역, wells[칸…], sol[줄]=세로줄, pat[구역]=무늬 }
+// marks[칸]: 0 빈칸, 1 그늘 점, 2 등불
+var CZ = (function () {
+  var ZONES = ['기와', '물결', '풀밭', '돌길', '모래', '마루', '밭이랑', '꽃밭', '대숲'];
+  function nb4(v, n) {
+    var r = (v / n) | 0, c = v % n, o = [];
+    if (r > 0) o.push(v - n); if (r < n - 1) o.push(v + n);
+    if (c > 0) o.push(v - 1); if (c < n - 1) o.push(v + 1);
+    return o;
+  }
+  function shuffle(a, rnd) { for (var i = a.length - 1; i > 0; i--) { var j = (rnd() * (i + 1)) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  // 등불 자리: 가로줄마다 하나, 세로줄 겹침 없음, 이웃 줄과 대각선으로도 닿지 않음
+  function place(n, rnd) {
+    var p = [], used = [];
+    function go(r) {
+      if (r === n) return true;
+      var cols = []; for (var c = 0; c < n; c++) cols.push(c); shuffle(cols, rnd);
+      for (var i = 0; i < n; i++) {
+        var k = cols[i]; if (used[k] || (r && Math.abs(p[r - 1] - k) < 2)) continue;
+        used[k] = true; p[r] = k; if (go(r + 1)) return true; used[k] = false;
+      }
+      return false;
+    }
+    return go(0) ? p : null;
+  }
+  // 등불에서 골목을 키운다. 골목마다 자라는 힘을 달리해 큰 골목과 작은 골목이 섞인다
+  function grow(n, sol, rnd) {
+    var N = n * n, reg = [], pow = [], i, left = N - n;
+    for (i = 0; i < N; i++) reg.push(-1);
+    for (i = 0; i < n; i++) { reg[i * n + sol[i]] = i; pow.push(0.25 + rnd()); }
+    while (left > 0) {
+      var v = (rnd() * N) | 0; if (reg[v] < 0) continue;
+      if (rnd() > pow[reg[v]]) continue;
+      var nb = nb4(v, n).filter(function (w) { return reg[w] < 0; }); if (!nb.length) continue;
+      reg[nb[(rnd() * nb.length) | 0]] = reg[v]; left--;
+    }
+    return reg;
+  }
+  // 답 세기 (limit 개까지). wells 를 비우면 우물 규칙 없이 센다
+  function solve(p, limit) {
+    var n = p.n, reg = p.reg, at = [], sols = [], cu = 0, ru = 0, isW = [], byRow = [], i;
+    for (i = 0; i < n * n; i++) isW.push(false);
+    for (i = 0; i < n; i++) { byRow.push([]); at.push(-9); }
+    p.wells.forEach(function (w) { isW[w] = true; byRow[(w / n) | 0].push(w % n); });
+    function cnt(r, c) { // 우물 (r, c) 곁의 등불 수. 아직 안 놓은 줄은 세지 않는다
+      return (r > 0 && at[r - 1] === c ? 1 : 0) + (at[r] === c - 1 || at[r] === c + 1 ? 1 : 0) + (r + 1 < n && at[r + 1] === c ? 1 : 0);
+    }
+    function fits(r) {
+      var k;
+      if (r > 0) for (k = 0; k < byRow[r - 1].length; k++) if (cnt(r - 1, byRow[r - 1][k]) !== 1) return false;
+      if (r === n - 1) for (k = 0; k < byRow[r].length; k++) if (cnt(r, byRow[r][k]) !== 1) return false;
+      return true;
+    }
+    (function go(r) {
+      if (r === n) { sols.push(at.slice()); return sols.length >= limit; }
+      for (var c = 0; c < n; c++) {
+        var v = r * n + c, g = reg[v];
+        if (isW[v] || (cu >> c & 1) || (ru >> g & 1) || (r && Math.abs(at[r - 1] - c) < 2)) continue;
+        at[r] = c;
+        if (!fits(r)) continue;
+        cu |= 1 << c; ru |= 1 << g;
+        if (go(r + 1)) return true;
+        cu &= ~(1 << c); ru &= ~(1 << g);
+      }
+      at[r] = -9;
+      return false;
+    })(0);
+    return sols;
+  }
+  function joined(n, reg, g, skip) { // 칸 skip 을 빼도 골목 g 가 이어져 있는가
+    var cells = [], v; for (v = 0; v < n * n; v++) if (reg[v] === g && v !== skip) cells.push(v);
+    if (!cells.length) return false;
+    var seen = {}, st = [cells[0]], k = 1; seen[cells[0]] = 1;
+    while (st.length) nb4(st.pop(), n).forEach(function (w) { if (w !== skip && reg[w] === g && !seen[w]) { seen[w] = 1; k++; st.push(w); } });
+    return k === cells.length;
+  }
+
+  // ---- 셈의 바탕: 하나씩 있어야 하는 모둠(가로줄, 세로줄, 골목, 우물 곁)과 함께 켤 수 없는 칸
+  function frame(p) {
+    if (p._f) return p._f;
+    var n = p.n, N = n * n, units = [], i, j, v, w, isW = [];
+    p.wells.forEach(function (x) { isW[x] = true; });
+    var open = function (x) { return !isW[x]; };
+    for (i = 0; i < n; i++) { var r = [], c = []; for (j = 0; j < n; j++) { r.push(i * n + j); c.push(j * n + i); } units.push({ t: 'row', i: i, cells: r.filter(open) }, { t: 'col', i: i, cells: c.filter(open) }); }
+    for (i = 0; i < n; i++) { var z = []; for (v = 0; v < N; v++) if (p.reg[v] === i && !isW[v]) z.push(v); units.push({ t: 'zone', i: i, cells: z }); }
+    p.wells.forEach(function (x, k) { units.push({ t: 'well', i: k, at: x, cells: nb4(x, n).filter(open) }); });
+    var clash = [];
+    for (v = 0; v < N; v++) { clash.push(new Array(N).fill(false)); }
+    units.forEach(function (u) { u.cells.forEach(function (a) { u.cells.forEach(function (b) { if (a !== b) clash[a][b] = true; }); }); });
+    for (v = 0; v < N; v++) for (w = 0; w < N; w++) if (v !== w && Math.abs(((v / n) | 0) - ((w / n) | 0)) < 2 && Math.abs(v % n - w % n) < 2) clash[v][w] = true;
+    return Object.defineProperty(p, '_f', { value: { units: units, clash: clash, isW: isW }, enumerable: false, configurable: true })._f;
+  }
+  function lampsOf(marks) { var o = []; for (var i = 0; i < marks.length; i++) if (marks[i] === 2) o.push(i); return o; }
+  // 등불을 더 켤 수 있는 칸인가: 우물이 아니고, 켠 등불과 부딪치지 않는다 (그늘 점은 따지지 않는다)
+  function lit(p, marks) {
+    var F = frame(p), L = lampsOf(marks), o = [];
+    for (var v = 0; v < marks.length; v++) o.push(L.some(function (x) { return x !== v && F.clash[x][v]; }));
+    return o;
+  }
+  function zone(p, g) { return ZONES[p.pat[g]] + ' 골목'; }
+  var NTH = ['첫', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'];
+  function uName(p, u) { return u.t === 'row' ? NTH[u.i] + ' 번째 가로줄' : u.t === 'col' ? NTH[u.i] + ' 번째 세로줄' : u.t === 'zone' ? zone(p, u.i) : '우물 곁'; }
+  // 이 칸에 켤 수 없는 까닭: { lamp 부딪치는 등불, why 한 문장, tag 짧은 말 }. 켤 수 있으면 null
+  function block(p, marks, v) {
+    var F = frame(p), n = p.n, L = lampsOf(marks), i, x, R = function (k) { return (k / n) | 0; };
+    if (F.isW[v]) return { lamp: -1, why: '우물에는 등불을 켤 수 없다. 우물 곁 네 칸 가운데 꼭 하나에 켠다.', tag: '우물' };
+    for (i = 0; i < L.length; i++) {
+      x = L[i]; if (x === v || !F.clash[x][v]) continue;
+      if (Math.abs(R(x) - R(v)) < 2 && Math.abs(x % n - v % n) < 2) return { lamp: x, why: '옆 등불과 닿는 칸이다. 등불끼리는 대각선으로도 닿지 않는다.', tag: '닿음' };
+      if (R(x) === R(v)) return { lamp: x, why: NTH[R(v)] + ' 번째 가로줄에는 이미 등불이 있다.', tag: '같은 가로줄' };
+      if (x % n === v % n) return { lamp: x, why: NTH[v % n] + ' 번째 세로줄에는 이미 등불이 있다.', tag: '같은 세로줄' };
+      if (p.reg[x] === p.reg[v]) return { lamp: x, why: zone(p, p.reg[v]) + '에는 이미 등불이 있다.', tag: '같은 골목' };
+      return { lamp: x, why: '이 칸 옆 우물은 곁에 이미 등불이 있다. 우물 곁의 등불은 꼭 하나다.', tag: '우물 곁' };
+    }
+    return null;
+  }
+  // 등불이 없는데 켤 곳도 없어진 모둠 (어디선가 잘못 켰다는 뜻). 없으면 null
+  function stuck(p, marks) {
+    var F = frame(p), L = lit(p, marks), order = ['zone', 'well', 'row', 'col'], out = null;
+    F.units.forEach(function (u) {
+      if (u.cells.some(function (c) { return marks[c] === 2 || !L[c]; })) return;
+      if (!out || order.indexOf(u.t) < order.indexOf(out.t)) out = u;
+    });
+    return out && { cells: out.cells.slice(), at: out.t === 'well' ? out.at : -1, why: uName(p, out) + '에 켤 곳이 없어졌다. 켜 둔 등불 가운데 틀린 것이 있다.' };
+  }
+  function won(p, marks) { // 모둠마다 꼭 하나씩이고 서로 부딪치지 않는다
+    var F = frame(p), L = lampsOf(marks);
+    return L.length === p.n && !L.some(function (v) { return F.isW[v] || block(p, marks, v); }) &&
+      F.units.every(function (u) { return u.cells.filter(function (v) { return marks[v] === 2; }).length === 1; });
+  }
+
+  // 다음 한 걸음: { kind, lamp 켤 칸, shade [그늘 칠 칸], at 짚을 칸, area [점선으로 두를 칸], why 까닭 }. 틀린 표시는 없다고 본다
+  function next(p, marks) {
+    var F = frame(p), L = lit(p, marks), ok = [], N = marks.length, v, i, j, u, w;
+    for (v = 0; v < N; v++) ok.push(marks[v] === 0 && !F.isW[v] && !L[v]);
+    var U = F.units.filter(function (x) { return !x.cells.some(function (c) { return marks[c] === 2; }); })
+      .map(function (x) { return { u: x, a: x.cells.filter(function (c) { return ok[c]; }) }; });
+    // 골목과 우물을 먼저 본다 (사람 눈에 먼저 들어온다)
+    U.sort(function (a, b) { var o = { zone: 0, well: 1, row: 2, col: 2 }; return o[a.u.t] - o[b.u.t]; });
+    // 1. 한 곳뿐
+    for (i = 0; i < U.length; i++) if (U[i].a.length === 1) {
+      u = U[i].u;
+      return { kind: 'only', lamp: U[i].a[0], shade: [], at: U[i].a[0], area: u.cells.slice(), why: u.t === 'well' ? '우물의 위아래양옆 가운데 등불을 켤 수 있는 곳은 이 칸뿐이다.' : uName(p, u) + '에 등불을 켤 수 있는 곳은 이 칸뿐이다.' };
+    }
+    // 2. 한 모둠의 남은 자리가 모두 다른 모둠 안에 있다 → 그 모둠의 나머지는 비운다
+    for (i = 0; i < U.length; i++) for (j = 0; j < U.length; j++) {
+      if (i === j || !U[i].a.length || U[j].a.length <= U[i].a.length) continue;
+      if (!U[i].a.every(function (c) { return U[j].u.cells.indexOf(c) >= 0; })) continue;
+      var rest = U[j].a.filter(function (c) { return U[i].a.indexOf(c) < 0; }); if (!rest.length) continue;
+      return { kind: 'inside', lamp: -1, shade: rest, at: -1, area: U[i].a.slice(), why: (U[i].u.t === 'well' ? '우물 곁의 등불은' : uName(p, U[i].u) + '의 등불은') + ' 점선 칸 가운데 하나라, ' + uName(p, U[j].u) + '의 다른 칸은 그늘이다.' };
+    }
+    // 3. 여기 켜면 어떤 모둠에 켤 곳이 없어진다. 남은 자리가 적은 모둠의 까닭부터 (알아보기 쉽다)
+    var best = null;
+    for (v = 0; v < N; v++) if (ok[v]) for (i = 0; i < U.length; i++) {
+      if (!U[i].a.length || U[i].u.cells.indexOf(v) >= 0 || (best && best.k <= U[i].a.length)) continue;
+      if (U[i].a.every(function (c) { return F.clash[v][c]; })) best = { v: v, i: i, k: U[i].a.length };
+    }
+    if (best) { u = U[best.i]; return { kind: 'kills', lamp: -1, shade: [best.v], at: best.v, area: u.a.slice(), why: '여기에 켜면 ' + (u.u.t === 'well' ? '우물 곁' : uName(p, u.u)) + '의 점선 칸에 등불을 켤 수 없어 그늘이다.' }; }
+    // 4. 두 골목이 두 줄을 나눠 가진다 (또는 두 줄의 남은 자리가 두 골목에만 있다)
+    var sets = [['zone', 'row', '가로줄'], ['zone', 'col', '세로줄'], ['row', 'zone', '골목'], ['col', 'zone', '골목']];
+    for (w = 0; w < sets.length; w++) {
+      var A = U.filter(function (x) { return x.u.t === sets[w][0]; }), B = U.filter(function (x) { return x.u.t === sets[w][1]; });
+      for (var size = 2; size <= 3; size++) {
+        var hit = pickSets(A, B, size);
+        if (hit) return { kind: 'share', lamp: -1, shade: hit.rest, at: -1, area: hit.cells,
+          why: (sets[w][0] === 'zone' ? hit.as.map(function (x) { return uName(p, x.u); }).join('·') : (size === 2 ? '두 ' : '세 ') + (sets[w][0] === 'row' ? '가로줄(' : '세로줄(') + hit.as.map(function (x) { return x.u.i + 1; }).join('·') + '번째)') +
+            '의 등불은 점선 칸, 곧 ' + (size === 2 ? '두 ' : '세 ') + sets[w][2] + '에만 있어 그 ' + sets[w][2] + '의 다른 칸은 그늘이다.' };
+      }
+    }
+    return null;
+  }
+  function pickSets(A, B, size) {
+    var idx = [];
+    function test() {
+      var cells = []; idx.forEach(function (i) { A[i].a.forEach(function (c) { if (cells.indexOf(c) < 0) cells.push(c); }); });
+      var bs = B.filter(function (x) { return x.u.cells.some(function (c) { return cells.indexOf(c) >= 0; }); });
+      if (bs.length !== size) return null;
+      if (!cells.every(function (c) { return bs.some(function (x) { return x.u.cells.indexOf(c) >= 0; }); })) return null;
+      var rest = []; bs.forEach(function (x) { x.a.forEach(function (c) { if (cells.indexOf(c) < 0) rest.push(c); }); });
+      return rest.length ? { cells: cells, rest: rest, as: idx.map(function (i) { return A[i]; }) } : null;
+    }
+    function go(from) {
+      if (idx.length === size) return test();
+      for (var i = from; i < A.length; i++) { idx.push(i); var r = go(i + 1); idx.pop(); if (r) return r; }
+      return null;
+    }
+    return go(0);
+  }
+  // 까닭 있는 걸음만으로 끝까지 풀리는가. 걸음의 종류별 수를 돌려준다 (안 되면 null)
+  function logic(p) {
+    var marks = new Array(p.n * p.n).fill(0), use = { only: 0, inside: 0, kills: 0, share: 0 }, left = p.n, guard = 0;
+    while (left > 0 && guard++ < 400) {
+      var s = next(p, marks); if (!s) return null;
+      use[s.kind]++;
+      if (s.lamp >= 0) { marks[s.lamp] = 2; left--; } s.shade.forEach(function (c) { marks[c] = 1; });
+    }
+    return left ? null : use;
+  }
+  var WELLS = { 6: [1, 1], 7: [1, 2], 8: [2, 3], 9: [2, 3] };
+  // 어려움: 걸음마다 드는 초(가정)를 더한 값. 크기마다 이 안에 드는 판만 낸다 (너무 쉽거나 막막한 판을 거른다)
+  var COST = { only: 4, inside: 7, kills: 9, share: 20 }, BAND = { 6: [40, 110], 7: [60, 140], 8: [80, 180], 9: [100, 230] };
+  function cost(use) { var s = 0; for (var k in COST) s += COST[k] * use[k]; return s; }
+  // 우물 자리: 등불이 아니고 위아래양옆 가운데 꼭 하나만 등불인 칸. 우물끼리는 두 칸 넘게 떨어뜨린다
+  function pickWells(n, sol, k, rnd) {
+    var lamp = {}, cand = [], out = []; sol.forEach(function (c, r) { lamp[r * n + c] = 1; });
+    for (var v = 0; v < n * n; v++) if (!lamp[v] && nb4(v, n).filter(function (w) { return lamp[w]; }).length === 1) cand.push(v);
+    shuffle(cand, rnd);
+    for (var i = 0; i < cand.length && out.length < k; i++) if (out.every(function (w) { return Math.abs(((w / n) | 0) - ((cand[i] / n) | 0)) + Math.abs(w % n - cand[i] % n) > 2; })) out.push(cand[i]);
+    return out.length === k ? out.sort(function (a, b) { return a - b; }) : null;
+  }
+  // 답이 하나뿐이고, 까닭 있는 걸음만으로 풀리고, 우물이 없으면 답이 둘 이상인 판을 만든다. 시간 안에 못 만들면 null
+  function make(n, rnd, ms) {
+    var t0 = Date.now(), tries = 0, spare = null;
+    while (Date.now() - t0 < ms) {
+      tries++;
+      var sol = place(n, rnd), kw = WELLS[n][0] + ((rnd() * (WELLS[n][1] - WELLS[n][0] + 1)) | 0), wells = sol && pickWells(n, sol, kw, rnd); if (!wells) continue;
+      var reg = grow(n, sol, rnd), p = { n: n, reg: reg, wells: wells, sol: sol }, uniq = false;
+      for (var it = 0; it < 50; it++) {
+        var s = solve(p, 2); if (s.length === 1) { uniq = true; break; }
+        var alt = s[0].some(function (c, r) { return c !== sol[r]; }) ? s[0] : s[1], cand = [], moved = false;
+        alt.forEach(function (c, r) { if (c !== sol[r]) cand.push(r * n + c); }); shuffle(cand, rnd);
+        for (var k = 0; k < cand.length && !moved; k++) { // 다른 답의 등불 칸을 옆 골목에 붙여 그 답을 깬다
+          var v = cand[k], nb = nb4(v, n).filter(function (w) { return reg[w] !== reg[v]; });
+          if (!nb.length || !joined(n, reg, reg[v], v)) continue;
+          reg[v] = reg[nb[(rnd() * nb.length) | 0]]; moved = true;
+        }
+        if (!moved) break;
+      }
+      if (!uniq) continue;
+      var size = new Array(n).fill(0); reg.forEach(function (g) { size[g]++; });
+      if (size.filter(function (x) { return x < 2; }).length > (n < 8 ? 0 : 1) || Math.max.apply(null, size) > n * 2.6) continue;
+      var pat = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8], rnd).slice(0, n);
+      p.pat = pat; p.use = logic(p); if (!p.use) continue;
+      p.cost = cost(p.use); p.tries = tries; spare = spare || p;
+      if (p.cost < BAND[n][0] || p.cost > BAND[n][1]) continue;
+      if (solve({ n: n, reg: reg, wells: [] }, 2).length > 1) return p; // 우물이 있어야만 답이 하나
+    }
+    return spare;
+  }
+  return { ZONES: ZONES, WELLS: WELLS, nb4: nb4, solve: solve, make: make, frame: frame, lit: lit, block: block, stuck: stuck, zone: zone, won: won, next: next, logic: logic, BAND: BAND };
+})();
+if (typeof module !== 'undefined') module.exports = CZ;
+</script>
 <script>
 'use strict';
-/*CORE-START*/
-// 왕관 자리: 줄마다 한 칸, 세로줄 겹침 없음, 이웃 줄과 대각선으로도 닿지 않음
-function czPerm(n, rnd) {
-  const p = new Array(n).fill(-1), used = new Array(n).fill(false);
-  function go(r) {
-    if (r === n) return true;
-    const cols = [];
-    for (let c = 0; c < n; c++) cols.push(c);
-    for (let i = n - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [cols[i], cols[j]] = [cols[j], cols[i]]; }
-    for (const c of cols) {
-      if (used[c] || (r > 0 && Math.abs(p[r - 1] - c) <= 1)) continue;
-      used[c] = true; p[r] = c;
-      if (go(r + 1)) return true;
-      used[c] = false;
-    }
-    p[r] = -1;
-    return false;
-  }
-  return go(0) ? p : null;
-}
-function czNbrs4(v, n) {
-  const r = (v / n) | 0, c = v % n, o = [];
-  if (r > 0) o.push(v - n); if (r < n - 1) o.push(v + n);
-  if (c > 0) o.push(v - 1); if (c < n - 1) o.push(v + 1);
-  return o;
-}
-// 왕관에서 구역을 무작위로 키운다
-function czGrow(n, perm, rnd) {
-  const N = n * n, reg = new Int8Array(N).fill(-1);
-  for (let r = 0; r < n; r++) reg[r * n + perm[r]] = r;
-  let left = N - n;
-  while (left > 0) {
-    const v = (rnd() * N) | 0;
-    if (reg[v] !== -1) continue;
-    const nb = czNbrs4(v, n).filter(w => reg[w] !== -1);
-    if (!nb.length) continue;
-    reg[v] = reg[nb[(rnd() * nb.length) | 0]];
-    left--;
-  }
-  return reg;
-}
-// 풀이 수 세기 (limit개까지). 답 배열도 돌려준다
-function czSolve(n, reg, limit) {
-  const sols = [], p = new Array(n);
-  let colUsed = 0, regUsed = 0;
-  function go(r) {
-    if (r === n) { sols.push(p.slice()); return sols.length >= limit; }
-    for (let c = 0; c < n; c++) {
-      if (colUsed & (1 << c)) continue;
-      if (r > 0 && Math.abs(p[r - 1] - c) <= 1) continue;
-      const g = reg[r * n + c];
-      if (regUsed & (1 << g)) continue;
-      colUsed |= 1 << c; regUsed |= 1 << g; p[r] = c;
-      if (go(r + 1)) return true;
-      colUsed &= ~(1 << c); regUsed &= ~(1 << g);
-    }
-    return false;
-  }
-  go(0);
-  return sols;
-}
-function czConnectedWithout(n, reg, g, skip) {
-  const N = n * n, cells = [];
-  for (let v = 0; v < N; v++) if (reg[v] === g && v !== skip) cells.push(v);
-  if (!cells.length) return false;
-  const seen = new Set([cells[0]]), st = [cells[0]];
-  while (st.length) {
-    const v = st.pop();
-    for (const w of czNbrs4(v, n)) if (w !== skip && reg[w] === g && !seen.has(w)) { seen.add(w); st.push(w); }
-  }
-  return seen.size === cells.length;
-}
-// 답이 하나뿐인 판을 만든다. 답이 여럿이면 다른 답의 왕관 칸을 이웃 구역으로 옮겨 그 답을 깬다
-function czMake(n, rnd, budgetMs) {
-  const t0 = Date.now();
-  let attempts = 0;
-  while (Date.now() - t0 < budgetMs) {
-    attempts++;
-    const perm = czPerm(n, rnd);
-    if (!perm) continue;
-    const reg = czGrow(n, perm, rnd);
-    const crownSet = new Set(perm.map((c, r) => r * n + c));
-    for (let it = 0; it < 60; it++) {
-      const sols = czSolve(n, reg, 2);
-      if (sols.length === 1) return { n, reg: Array.from(reg), sol: sols[0], attempts };
-      const alt = sols.find(s => s.some((c, r) => c !== perm[r]));
-      const cand = [];
-      alt.forEach((c, r) => { const v = r * n + c; if (!crownSet.has(v)) cand.push(v); });
-      let moved = false;
-      for (let tries = 0; tries < 12 && !moved; tries++) {
-        const v = cand[(rnd() * cand.length) | 0];
-        const nb = czNbrs4(v, n).filter(w => reg[w] !== reg[v]);
-        if (!nb.length) continue;
-        if (!czConnectedWithout(n, reg, reg[v], v)) continue;
-        reg[v] = reg[nb[(rnd() * nb.length) | 0]];
-        moved = true;
-      }
-      if (!moved) break;
-    }
-  }
-  return null;
-}
-// 놓인 왕관 중 규칙을 어기는 칸
-function czConflicts(n, reg, crowns) {
-  const bad = new Set();
-  for (let i = 0; i < crowns.length; i++) for (let j = i + 1; j < crowns.length; j++) {
-    const a = crowns[i], b = crowns[j];
-    const ra = (a / n) | 0, ca = a % n, rb = (b / n) | 0, cb = b % n;
-    if (ra === rb || ca === cb || reg[a] === reg[b] || (Math.abs(ra - rb) <= 1 && Math.abs(ca - cb) <= 1)) { bad.add(a); bad.add(b); }
-  }
-  return bad;
-}
-/*CORE-END*/
-
 STDG.init('crown-zones');
 const $ = id => document.getElementById(id);
-const cv = $('cv'), ctx = cv.getContext('2d');
-const EXTRA = ['#9a6b3f', '#64748b'];
+const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
+const RM = !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ls = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 막힘 */ } },
 };
-let size = +(ls.get('stdg:crown-zones:size') || 7);
-let puz, marks, history, done, cell, dpr, colors, t0, timerId, drag = null, hintCells = null, hints = 0, nearSaid = false, lastV = -1;
-/* 맞수 (걸린 초, 적을수록 좋다): [거북, 토끼, 여우]. 크기마다 판 30개를 게임의 힌트 걸음으로 끝까지 풀어 셈했다
-   (한 곳뿐인 자리 4.2초, 한 줄에 몰린 구역과 두면 막히는 칸 6초, 여러 줄을 함께 따지는 자리 20초 → 가운데 값 60 · 80 · 74 · 109초. 크기 차례로 고르게 다듬었다).
-   여우가 그 값, 토끼는 두 배, 거북은 네 배 */
-const RIVAL = { 6: [240, 120, 60], 7: [300, 150, 75], 8: [360, 180, 90], 9: [480, 240, 120] };
-
-function readColors() {
-  const cs = getComputedStyle(document.documentElement);
-  const g = k => cs.getPropertyValue(k).trim();
-  colors = { ink: g('--ink'), line: g('--line'), panel: g('--panel'), muted: g('--muted'), bad: g('--bad'), warn: g('--warn'), pal: [] };
-  for (let i = 1; i <= 8; i++) colors.pal.push(g('--c' + i));
-  colors.pal.push(...EXTRA);
-}
-const bestKey = () => 'stdg:crown-zones:best:' + size;
+let size = +(ls.get('stdg:crown-zones:size') || 6); if (![6, 7, 8, 9].includes(size)) size = 6;
+let puz, marks, history, done, t0, timerId, hints = 0, nearSaid = false, usedShade = ls.get('stdg:crown-zones:shade') === '1';
+let cell = 40, pad = 4, dpr = 1, bg = null; // bg: 골목 무늬와 담장을 미리 그려 둔 바탕
+let guide = null, spread = null, drag = null, holdT = 0; // guide: 힌트나 막힌 까닭이 짚는 칸, spread: 번지는 불빛
+/* 맞수 (걸린 초, 적을수록 좋다): [거북, 토끼, 여우]. 크기마다 판 200개를 힌트와 같은 걸음으로 끝까지 풀어 걸음 수를 세고,
+   걸음마다 초를 매겨 더했다 (한 곳뿐인 자리 4초, 남은 자리가 한 줄이나 골목에 몰린 것 7초, 켜면 막히는 칸 9초, 두세 줄을 함께 보는 것 20초).
+   가운데 값 77 · 90 · 110 · 146초. 여우가 그 값(10초 눈금으로 다듬음), 토끼는 두 배, 거북은 네 배 */
+const RIVAL = { 6: [320, 160, 80], 7: [360, 180, 90], 8: [440, 220, 110], 9: [600, 300, 150] };
+const bestKey = n => 'stdg:crown-zones:best:' + n;
 const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-function showBest() { const b = ls.get(bestKey()); $('best').textContent = b === null ? '-' : fmt(+b); }
 
 function newGame() {
-  let p = czMake(size, Math.random, 1200);
-  if (!p) p = czMake(Math.max(6, size - 1), Math.random, 1500) || czMake(6, Math.random, 5000);
-  puz = p;
-  marks = new Array(puz.n * puz.n).fill(0); // 0 빈칸, 1 ×, 2 왕관
-  history = []; done = false; hintCells = null; hints = 0; nearSaid = false; lastV = -1; setMsg('');
-  STDG.goal(RIVAL[puz.n], { dir: 'low', unit: '초', key: 'N' + puz.n }); /* 판을 못 만들어 작은 판이 나오면 그 크기로 센다 */
+  puz = CZ.make(size, Math.random, 700) || CZ.make(size, Math.random, 1500) || CZ.make(6, Math.random, 5000);
+  marks = new Array(puz.n * puz.n).fill(0);
+  history = []; done = false; guide = null; spread = null; drag = null; hints = 0; nearSaid = false;
+  STDG.hideOverlay();
+  STDG.goal(RIVAL[puz.n], { dir: 'low', unit: '초', key: 'N' + puz.n });
   STDG.start(); STDG.progress(0);
-  document.querySelectorAll('#sizeSeg button').forEach(b => b.classList.toggle('on', +b.dataset.n === size));
-  showBest();
-  t0 = Date.now();
-  clearInterval(timerId);
-  timerId = setInterval(tick, 500);
-  tick();
-  resize();
-  update();
+  document.querySelectorAll('#sizeSeg button').forEach(b => { const on = +b.dataset.n === size; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  t0 = Date.now(); clearInterval(timerId); timerId = setInterval(tick, 500); tick();
+  setMsg(); update(); resize();
 }
 function elapsed() { return Math.floor((Date.now() - t0) / 1000); }
 function tick() { if (!done) { const s = elapsed(); $('time').textContent = fmt(s); STDG.live(s); } }
 
+// ---------- 그리기 ----------
+/* 밤의 마을 지도라 판은 밝은 화면에서도 어둡다. 골목마다 [바탕, 무늬 선, 무늬 선 2] : 모두 남색에 가까운 어두운 색이고 구별은 무늬와 담장이 한다 */
+const SKIN = [
+  ['#2b3458', '#55629a', '#1f2645'], // 기와
+  ['#17395a', '#3f79a8', '#122c47'], // 물결
+  ['#1d3f47', '#4e8a78', '#16323a'], // 풀밭
+  ['#363b52', '#6b7290', '#272b3f'], // 돌길
+  ['#3f3a50', '#8b7f8c', '#302c40'], // 모래
+  ['#3c2f47', '#6f5570', '#2a2036'], // 마루
+  ['#27324a', '#6d6a5a', '#1b2438'], // 밭이랑
+  ['#33305e', '#8f7fc4', '#262349'], // 꽃밭
+  ['#143848', '#3d8390', '#0f2a37'], // 대숲
+];
+const PAT = [
+  function roof(c, w, u, a, b) { // 기와: 겹친 둥근 기와
+    const r = u / 4; c.lineWidth = Math.max(1, u * 0.035);
+    for (let y = 0, k = 0; y < w + r; y += r * 1.15, k++) for (let x = (k % 2 ? r : 0) - r; x < w + r; x += r * 2) { c.beginPath(); c.arc(x + r, y, r * 0.96, 0, Math.PI); c.fillStyle = k % 2 ? b : 'transparent'; c.fill(); c.strokeStyle = a; c.stroke(); }
+  },
+  function wave(c, w, u, a) { // 물결
+    c.strokeStyle = a; c.lineWidth = Math.max(1, u * 0.045); const st = u / 3, h = u * 0.06;
+    for (let y = st / 2, k = 0; y < w; y += st, k++) { c.beginPath(); for (let x = -u; x < w + u; x += u / 2) { const o = k % 2 ? u / 4 : 0; c.moveTo(x + o, y); c.quadraticCurveTo(x + o + u / 8, y - h * 2, x + o + u / 4, y); } c.stroke(); }
+  },
+  function grass(c, w, u, a) { // 풀밭: 세 갈래 풀
+    c.strokeStyle = a; c.lineWidth = Math.max(1, u * 0.04); c.lineCap = 'round';
+    for (let y = u * 0.3, k = 0; y < w; y += u / 2, k++) for (let x = u * (k % 2 ? 0.5 : 0.22); x < w; x += u * 0.56) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - u * 0.15); c.moveTo(x, y); c.lineTo(x - u * 0.08, y - u * 0.1); c.moveTo(x, y); c.lineTo(x + u * 0.08, y - u * 0.1); c.stroke(); }
+  },
+  function cobble(c, w, u, a, b) { // 돌길: 둥근 돌
+    c.lineWidth = Math.max(1, u * 0.03); const st = u / 2.5;
+    for (let y = st / 2, k = 0; y < w + st; y += st * 0.86, k++) for (let x = (k % 2 ? st / 2 : 0); x < w + st; x += st) { c.beginPath(); c.ellipse(x, y, st * 0.42, st * 0.34, 0, 0, Math.PI * 2); c.fillStyle = b; c.fill(); c.strokeStyle = a; c.stroke(); }
+  },
+  function sand(c, w, u, a) { // 모래: 잔 점
+    c.fillStyle = a; const st = u / 4;
+    for (let y = st / 2, k = 0; y < w; y += st, k++) for (let x = (k % 2 ? st / 2 : 0) + st / 4; x < w; x += st) { c.beginPath(); c.arc(x, y, Math.max(0.8, u * 0.028), 0, Math.PI * 2); c.fill(); }
+  },
+  function planks(c, w, u, a, b) { // 마루: 긴 널
+    c.lineWidth = Math.max(1, u * 0.035); const st = u / 4;
+    for (let y = 0, k = 0; y < w; y += st, k++) { c.strokeStyle = a; c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); for (let x = (k % 2 ? u * 0.75 : u * 0.25); x < w; x += u) { c.moveTo(x, y); c.lineTo(x, y + st); } c.stroke(); }
+  },
+  function furrow(c, w, u, a) { // 밭이랑: 비스듬한 골
+    c.strokeStyle = a; c.lineWidth = Math.max(1, u * 0.05); const st = u / 3.2;
+    c.beginPath(); for (let k = -w; k < w; k += st) { c.moveTo(k, 0); c.lineTo(k + w, w); } c.stroke();
+  },
+  function bloom(c, w, u, a, b) { // 꽃밭: 네 잎 꽃
+    const st = u / 2;
+    for (let y = st / 2, k = 0; y < w; y += st, k++) for (let x = (k % 2 ? st : st / 2); x < w; x += st) { c.fillStyle = a; for (let q = 0; q < 4; q++) { const t = q * Math.PI / 2 + Math.PI / 4; c.beginPath(); c.arc(x + Math.cos(t) * u * 0.055, y + Math.sin(t) * u * 0.055, u * 0.045, 0, Math.PI * 2); c.fill(); } c.fillStyle = b; c.beginPath(); c.arc(x, y, u * 0.025, 0, Math.PI * 2); c.fill(); }
+  },
+  function bamboo(c, w, u, a) { // 대숲: 마디 있는 대
+    c.strokeStyle = a; const st = u / 3;
+    for (let x = st / 2, k = 0; x < w; x += st, k++) { c.lineWidth = Math.max(1, u * 0.045); c.beginPath(); c.moveTo(x, 0); c.lineTo(x, w); c.stroke(); c.lineWidth = Math.max(1, u * 0.03); c.beginPath(); for (let y = (k % 2 ? u * 0.2 : u * 0.45); y < w; y += u * 0.5) { c.moveTo(x - u * 0.06, y); c.lineTo(x + u * 0.06, y); } c.stroke(); }
+  },
+];
 function resize() {
-  const top = $('area').getBoundingClientRect().top + window.scrollY;
-  const W = Math.min($('area').clientWidth || 340, 520, Math.max(280, (window.innerHeight || 667) - top - 100));
-  dpr = window.devicePixelRatio || 1;
-  cell = Math.floor(W / puz.n);
-  const px = cell * puz.n;
-  cv.style.width = px + 'px'; cv.style.height = px + 'px';
-  cv.width = Math.round(px * dpr); cv.height = Math.round(px * dpr);
-  draw();
+  const top = area.getBoundingClientRect().top + window.scrollY, below = document.querySelector('.controls').offsetHeight + 16 + 46;
+  const W = Math.min(area.clientWidth || 340, 520, Math.max(268, (window.innerHeight || 667) - top - below - 6));
+  dpr = Math.min(3, window.devicePixelRatio || 1); pad = 3;
+  cell = Math.floor((W - pad * 2) / puz.n);
+  const px = cell * puz.n + pad * 2;
+  cv.style.width = cv.style.height = px + 'px'; cv.width = cv.height = Math.round(px * dpr);
+  paintGround(); draw();
 }
-
-function crownPath(x, y, s) {
-  const w = s * 0.56, h = s * 0.42, l = x - w / 2, t = y - h / 2;
-  ctx.beginPath();
-  ctx.moveTo(l, t + h);
-  ctx.lineTo(l, t + h * 0.15);
-  ctx.lineTo(l + w * 0.27, t + h * 0.55);
-  ctx.lineTo(l + w * 0.5, t);
-  ctx.lineTo(l + w * 0.73, t + h * 0.55);
-  ctx.lineTo(l + w, t + h * 0.15);
-  ctx.lineTo(l + w, t + h);
-  ctx.closePath();
-}
-
-function draw() {
-  const n = puz.n, s = cell, reg = puz.reg;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = colors.panel; ctx.fillRect(0, 0, s * n, s * n);
-  const crowns = [];
-  marks.forEach((m, v) => { if (m === 2) crowns.push(v); });
-  const bad = czConflicts(n, reg, crowns);
-  for (let v = 0; v < n * n; v++) {
-    const x = (v % n) * s, y = ((v / n) | 0) * s;
-    ctx.globalAlpha = 0.38; ctx.fillStyle = colors.pal[reg[v]];
-    ctx.fillRect(x, y, s, s);
-    if (bad.has(v)) { ctx.globalAlpha = 0.45; ctx.fillStyle = colors.bad; ctx.fillRect(x, y, s, s); }
-    ctx.globalAlpha = 1;
-  }
-  // 얇은 격자
-  ctx.strokeStyle = colors.line; ctx.lineWidth = 1; ctx.beginPath();
-  for (let i = 1; i < n; i++) {
-    ctx.moveTo(i * s + 0.5, 0); ctx.lineTo(i * s + 0.5, s * n);
-    ctx.moveTo(0, i * s + 0.5); ctx.lineTo(s * n, i * s + 0.5);
-  }
-  ctx.stroke();
-  // 구역 경계 굵게
-  ctx.strokeStyle = colors.ink; ctx.lineWidth = Math.max(2, s * 0.06); ctx.lineCap = 'round'; ctx.beginPath();
+function edges(f) { // 골목이 갈리는 변마다 f(x1, y1, x2, y2)
+  const n = puz.n, g = puz.reg, s = cell;
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
     const v = r * n + c;
-    if (c < n - 1 && reg[v] !== reg[v + 1]) { ctx.moveTo((c + 1) * s, r * s); ctx.lineTo((c + 1) * s, (r + 1) * s); }
-    if (r < n - 1 && reg[v] !== reg[v + n]) { ctx.moveTo(c * s, (r + 1) * s); ctx.lineTo((c + 1) * s, (r + 1) * s); }
-  }
-  ctx.stroke();
-  ctx.lineWidth = Math.max(2, s * 0.06);
-  ctx.strokeRect(ctx.lineWidth / 2, ctx.lineWidth / 2, s * n - ctx.lineWidth, s * n - ctx.lineWidth);
-  // 표시
-  for (let v = 0; v < n * n; v++) {
-    const x = (v % n + 0.5) * s, y = (((v / n) | 0) + 0.5) * s;
-    if (marks[v] === 1) {
-      ctx.strokeStyle = colors.ink; ctx.globalAlpha = 0.55; ctx.lineWidth = Math.max(1.5, s * 0.05);
-      const d = s * 0.13;
-      ctx.beginPath(); ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d); ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d); ctx.stroke();
-      ctx.globalAlpha = 1;
-    } else if (marks[v] === 2) {
-      crownPath(x, y, s);
-      ctx.fillStyle = bad.has(v) ? colors.bad : colors.ink; ctx.fill();
-      /* 어긴 왕관은 색만이 아니라 칸 안쪽 테두리로도 보인다 (어두운 화면에서 붉은 바탕이 잘 안 보인다) */
-      if (bad.has(v)) { ctx.strokeStyle = colors.bad; ctx.lineWidth = 3; ctx.strokeRect(x - s / 2 + 4.5, y - s / 2 + 4.5, s - 9, s - 9); }
-    }
-  }
-  // 힌트가 가리키는 칸: 굵은 점선 테두리
-  if (hintCells) {
-    ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = colors.warn; ctx.lineWidth = 3;
-    for (const v of hintCells.area) ctx.strokeRect((v % n) * s + 3, ((v / n) | 0) * s + 3, s - 6, s - 6);
-    ctx.setLineDash([]); ctx.lineWidth = 4;
-    if (hintCells.at >= 0) ctx.strokeRect((hintCells.at % n) * s + 2, ((hintCells.at / n) | 0) * s + 2, s - 4, s - 4);
-    ctx.restore();
+    if (c < n - 1 && g[v] !== g[v + 1]) f((c + 1) * s, r * s, (c + 1) * s, (r + 1) * s);
+    if (r < n - 1 && g[v] !== g[v + n]) f(c * s, (r + 1) * s, (c + 1) * s, (r + 1) * s);
   }
 }
-// 어긴 왕관의 까닭 한 문장: 방금 누른 칸(lastV)이 낀 쌍부터, 없으면 어긴 것 가운데 한 쌍
-function clashText() {
-  if (!puz || !marks) return '';
-  const n = puz.n, R = x => (x / n) | 0, C = x => x % n, crowns = [];
-  marks.forEach((m, i) => { if (m === 2) crowns.push(i); });
-  const bad = czConflicts(n, puz.reg, crowns); if (!bad.size) return '';
-  const near = (a, b) => Math.abs(R(a) - R(b)) <= 1 && Math.abs(C(a) - C(b)) <= 1;
-  let pair = null;
-  for (const a of crowns) for (const b of crowns) if (a < b && (R(a) === R(b) || C(a) === C(b) || puz.reg[a] === puz.reg[b] || near(a, b)) && (!pair || a === lastV || b === lastV)) pair = [a, b];
-  const [a, b] = pair, why = R(a) === R(b) ? '같은 가로줄에 있다' : C(a) === C(b) ? '같은 세로줄에 있다' : puz.reg[a] === puz.reg[b] ? '같은 색 구역에 있다' : '대각선으로 닿아 있다';
-  return bad.size > 2 ? '빨간 왕관 ' + bad.size + '개가 어긋났다. 그 가운데 둘은 ' + why + '.' : '빨간 왕관 둘이 ' + why + '.';
+function paintGround() {
+  const n = puz.n, s = cell, w = s * n;
+  bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height;
+  const c = bg.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = '#0b1022'; c.fillRect(0, 0, w + pad * 2, w + pad * 2);
+  c.translate(pad, pad);
+  for (let g = 0; g < n; g++) {
+    const k = puz.pat[g], sk = SKIN[k]; c.save(); c.beginPath();
+    puz.reg.forEach((x, v) => { if (x === g) c.rect((v % n) * s, ((v / n) | 0) * s, s + 0.5, s + 0.5); });
+    c.clip(); c.fillStyle = sk[0]; c.fillRect(0, 0, w, w); c.globalAlpha = 0.55; PAT[k](c, w, s, sk[1], sk[2]); c.restore();
+  }
+  // 칸 사이는 가는 틈
+  c.strokeStyle = 'rgba(8, 12, 28, .55)'; c.lineWidth = 1; c.beginPath();
+  for (let i = 1; i < n; i++) { c.moveTo(i * s, 0); c.lineTo(i * s, w); c.moveTo(0, i * s); c.lineTo(w, i * s); }
+  c.stroke();
+  // 담장: 그림자, 담, 담 위의 기와
+  const wall = (lw, col, dx, dy, dash) => { c.save(); c.translate(dx, dy); c.lineCap = dash ? 'butt' : 'round'; c.strokeStyle = col; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); edges((a, b, d, e) => { c.moveTo(a, b); c.lineTo(d, e); }); c.stroke(); c.restore(); };
+  const T = Math.max(5, s * 0.13);
+  wall(T, 'rgba(4, 7, 18, .6)', 1, 2); wall(T, '#0d1328', 0, 0); wall(T * 0.56, '#a9b4d8', 0, 0); wall(T * 0.56, '#7683b0', 0, 0, [Math.max(2, s * 0.06), Math.max(2, s * 0.06)]);
+  c.strokeStyle = '#a9b4d8'; c.lineWidth = pad; c.strokeRect(-pad / 2, -pad / 2, w + pad, w + pad);
+  puz.wells.forEach(v => well(c, (v % n + 0.5) * s, (((v / n) | 0) + 0.5) * s, s));
 }
-function setMsg(t, hint) {
-  const m = $('msg'), clash = t ? '' : clashText();
-  m.textContent = t || clash || (marks && marks.some(x => x) ? '' : '칸을 한 번 누르면 ×, 두 번 누르면 왕관이다.');
-  m.classList.toggle('hint', !!hint); m.classList.toggle('bad', !!clash);
+// 우물: 돌을 두른 둥근 우물. 네 쪽의 작은 홈이 '위아래양옆'을 가리킨다
+function well(c, x, y, s) {
+  const R = s * 0.34;
+  c.fillStyle = 'rgba(5, 8, 20, .55)'; c.beginPath(); c.arc(x + 1, y + 2, R * 1.12, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#c3cbe2'; for (let q = 0; q < 4; q++) { const t = q * Math.PI / 2; c.save(); c.translate(x, y); c.rotate(t); c.beginPath(); c.moveTo(R * 1.38, 0); c.lineTo(R * 1.08, -R * 0.24); c.lineTo(R * 1.08, R * 0.24); c.closePath(); c.fill(); c.restore(); }
+  c.fillStyle = '#7f89a8'; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#3a4260'; c.lineWidth = Math.max(1, s * 0.035); c.beginPath(); for (let q = 0; q < 8; q++) { const t = q * Math.PI / 4 + Math.PI / 8; c.moveTo(x + Math.cos(t) * R * 0.62, y + Math.sin(t) * R * 0.62); c.lineTo(x + Math.cos(t) * R, y + Math.sin(t) * R); } c.stroke();
+  c.fillStyle = '#0a1a38'; c.beginPath(); c.arc(x, y, R * 0.66, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#2f5f93'; c.lineWidth = Math.max(1, s * 0.03); c.beginPath(); c.arc(x, y, R * 0.42, Math.PI * 0.15, Math.PI * 0.75); c.stroke();
+  // 물에 비친 달
+  c.fillStyle = '#dfe7ff'; c.beginPath(); c.arc(x - R * 0.16, y - R * 0.18, R * 0.2, 0, Math.PI * 2); c.fill(); c.fillStyle = '#0a1a38'; c.beginPath(); c.arc(x - R * 0.06, y - R * 0.24, R * 0.18, 0, Math.PI * 2); c.fill();
 }
-// 힌트: 틀린 표시 → 한 곳뿐인 줄·구역 → 한 줄에 몰린 구역 → 두면 어딘가가 막히는 칸 → 답 칸 하나
-function hint() {
-  if (done || !puz) return;
-  const n = puz.n, reg = puz.reg, sol = puz.sol, N = n * n, isSol = v => sol[(v / n) | 0] === v % n;
-  const R = v => (v / n) | 0, C = v => v % n;
-  const touch = (a, b) => R(a) === R(b) || C(a) === C(b) || reg[a] === reg[b] || (Math.abs(R(a) - R(b)) <= 1 && Math.abs(C(a) - C(b)) <= 1);
-  const lines = []; // [이름, 칸들]
-  for (let i = 0; i < n; i++) { const r = [], c = []; for (let j = 0; j < n; j++) { r.push(i * n + j); c.push(j * n + i); } lines.push([(i + 1) + '번째 가로줄', r], [(i + 1) + '번째 세로줄', c]); }
-  for (let g = 0; g < n; g++) { const cs = []; for (let v = 0; v < N; v++) if (reg[v] === g) cs.push(v); lines.push(['이 색 구역', cs]); }
-  const crowns = []; for (let v = 0; v < N; v++) if (marks[v] === 2) crowns.push(v);
-  const say = (t, at, area, act) => { history.push(marks.slice()); if (act) act(); hints++; hintCells = { at, area: area || [] }; update(); setMsg('힌트: ' + t, true); STDG.fx.tap(); STDG.fx.flash($('msg')); checkWin(); };
-  const wrong = crowns.find(v => !isSol(v));
-  if (wrong !== undefined) {
-    const other = crowns.find(w => w !== wrong && touch(w, wrong));
-    return say(other !== undefined ? '빨간 왕관은 다른 왕관과 같은 줄·구역이거나 맞닿아 있어 뺐다.' : '이 칸의 왕관은 답이 아니라 뺐다. 여기 두면 다른 줄이나 구역에 왕관 둘 곳이 모자란다.', wrong, [], () => { marks[wrong] = 0; });
-  }
-  const badX = marks.findIndex((m, v) => m === 1 && isSol(v));
-  if (badX >= 0) return say('이 칸의 ×를 지웠다. 여기가 왕관 자리다.', badX, [], () => { marks[badX] = 0; });
-  // 왕관을 둘 수 있는 칸: 놓인 왕관과 안 닿고, ×가 없는 칸
-  const ok = new Uint8Array(N); for (let v = 0; v < N; v++) ok[v] = marks[v] === 0 && !crowns.some(w => touch(w, v)) ? 1 : 0;
-  const has = cells => cells.some(v => marks[v] === 2);
-  for (const [name, cells] of lines) {
-    if (has(cells)) continue;
-    const av = cells.filter(v => ok[v]);
-    if (av.length === 1) return say(name + '에 왕관을 둘 수 있는 곳은 이 칸뿐이다.', av[0], cells, () => { marks[av[0]] = 2; });
-  }
-  for (const [name, cells] of lines) { // 구역의 빈 자리가 한 줄에 몰리면 그 줄의 다른 칸은 ×
-    if (!name.startsWith('이 색') || has(cells)) continue;
-    const av = cells.filter(v => ok[v]); if (!av.length) continue;
-    for (const [key, ln] of [[R, '가로줄'], [C, '세로줄']]) {
-      if (!av.every(v => key(v) === key(av[0]))) continue;
-      const xs = []; for (let v = 0; v < N; v++) if (key(v) === key(av[0]) && reg[v] !== reg[av[0]] && marks[v] === 0) xs.push(v);
-      if (xs.length) return say('점선 구역의 왕관은 이 ' + ln + '에 있으니, 같은 ' + ln + '의 다른 칸은 모두 ×다.', -1, av.concat(xs), () => { xs.forEach(v => { marks[v] = 1; }); });
-    }
-  }
-  for (let v = 0; v < N; v++) { // 여기 두면 어떤 줄이나 구역에 둘 곳이 없어지는 칸
-    if (!ok[v]) continue;
-    for (const [name, cells] of lines) {
-      if (has(cells) || cells.includes(v)) continue;
-      if (cells.some(w => ok[w]) && cells.every(w => !ok[w] || touch(v, w))) return say('여기에 왕관을 두면 점선 칸(' + name.replace('이 색 ', '') + ')에 둘 곳이 없어져 ×다.', v, cells.filter(w => ok[w]), () => { marks[v] = 1; });
-    }
-  }
-  const r = sol.findIndex((c, r) => marks[r * n + c] !== 2); if (r < 0) return;
-  const v = r * n + sol[r];
-  say('줄 몇 개를 함께 따져야 하는 자리라 답 왕관 하나를 놓았다.', v, [], () => { marks[v] = 2; });
+// 한지 등: 처마 있는 지붕, 문살을 댄 종이 몸통, 받침과 술
+function lantern(c, x, y, s, a) {
+  const w = s * 0.42, h = s * 0.4, t = y - h * 0.42;
+  const gl = c.createRadialGradient(x, y, s * 0.06, x, y, s * 0.78); gl.addColorStop(0, 'rgba(255, 206, 110,' + 0.75 * a + ')'); gl.addColorStop(0.45, 'rgba(255, 176, 74,' + 0.3 * a + ')'); gl.addColorStop(1, 'rgba(255, 170, 70, 0)');
+  c.fillStyle = gl; c.fillRect(x - s * 0.5, y - s * 0.5, s, s);
+  c.strokeStyle = '#e8c98a'; c.lineWidth = Math.max(1, s * 0.03); c.beginPath(); c.arc(x, t - s * 0.13, s * 0.045, 0, Math.PI * 2); c.stroke();
+  c.fillStyle = '#3b2116'; c.strokeStyle = '#8a5a34'; c.lineWidth = Math.max(0.8, s * 0.02);
+  c.beginPath(); c.moveTo(x - w * 0.72, t - s * 0.015); c.quadraticCurveTo(x - w * 0.3, t - s * 0.03, x - w * 0.16, t - s * 0.105); c.lineTo(x + w * 0.16, t - s * 0.105); c.quadraticCurveTo(x + w * 0.3, t - s * 0.03, x + w * 0.72, t - s * 0.015); c.lineTo(x + w * 0.6, t + s * 0.03); c.lineTo(x - w * 0.6, t + s * 0.03); c.closePath(); c.fill(); c.stroke();
+  const b = t + s * 0.03, L = (k, yy) => x + k * w * (0.5 - 0.06 * yy); // 몸통은 아래로 조금 좁다
+  const pg = c.createRadialGradient(x, b + h * 0.52, s * 0.02, x, b + h * 0.5, h * 0.72); pg.addColorStop(0, '#fffdf0'); pg.addColorStop(0.45, '#ffe7a6'); pg.addColorStop(1, '#f7a63f');
+  c.fillStyle = pg; c.beginPath(); c.moveTo(L(-1, 0), b); c.lineTo(L(1, 0), b); c.lineTo(L(1, 1), b + h); c.lineTo(L(-1, 1), b + h); c.closePath(); c.fill();
+  c.strokeStyle = '#5b3218'; c.lineWidth = Math.max(1, s * 0.035); c.stroke();
+  c.lineWidth = Math.max(0.7, s * 0.018); c.strokeStyle = 'rgba(110, 58, 22, .75)'; c.beginPath();
+  for (const k of [-0.36, 0.36]) { c.moveTo(L(k, 0), b); c.lineTo(L(k, 1), b + h); } for (const q of [0.24, 0.76]) { c.moveTo(L(-1, q), b + h * q); c.lineTo(L(1, q), b + h * q); } c.stroke();
+  c.fillStyle = '#3b2116'; c.fillRect(x - w * 0.52, b + h, w * 1.04, Math.max(1.5, s * 0.045));
+  c.fillStyle = '#e2574c'; c.fillRect(x - Math.max(1, s * 0.02), b + h + s * 0.045, Math.max(2, s * 0.04), s * 0.075);
 }
-
+function draw() {
+  if (!puz || !bg) return;
+  const n = puz.n, s = cell, N = n * n, X = v => (v % n) * s, Y = v => ((v / n) | 0) * s;
+  const F = CZ.frame(puz), lit = CZ.lit(puz, marks), st = done ? null : CZ.stuck(puz, marks);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(bg, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, pad * dpr, pad * dpr);
+  // 불빛: 켠 등불 때문에 더 켤 수 없는 칸이 밝아진다. 막 켠 등불에서 번져 나간다
+  let p = 1; if (spread) { p = Math.min(1, (performance.now() - spread.t) / 220); }
+  ctx.globalCompositeOperation = 'lighter'; // 빛을 더하므로 골목의 색과 무늬가 그대로 살아 있다
+  for (let v = 0; v < N; v++) {
+    if ((!lit[v] && marks[v] !== 2) || F.isW[v]) continue;
+    let a = 1; if (spread && p < 1 && !spread.was[v]) { const d = Math.hypot(v % n - spread.v % n, ((v / n) | 0) - ((spread.v / n) | 0)); a = Math.max(0, Math.min(1, p * (n + 1) - d)); }
+    if (a > 0) { ctx.fillStyle = 'rgba(112, 70, 12,' + 0.62 * a + ')'; ctx.fillRect(X(v), Y(v), s, s); }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  // 그늘 점: 이지러진 작은 달
+  for (let v = 0; v < N; v++) if (marks[v] === 1) {
+    const x = X(v) + s / 2, y = Y(v) + s / 2, r = Math.max(3.4, s * 0.115);
+    ctx.fillStyle = 'rgba(6, 9, 22, .8)'; ctx.beginPath(); ctx.arc(x, y, r * 1.45, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#aebbe4'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#0a1024'; ctx.beginPath(); ctx.arc(x + r * 0.45, y - r * 0.25, r * 0.88, 0, Math.PI * 2); ctx.fill();
+  }
+  // 우물 곁에 등불이 켜지면 물에 불빛이 비친다
+  F.units.forEach(u => { if (u.t !== 'well' || !u.cells.some(c => marks[c] === 2)) return; const x = X(u.at) + s / 2, y = Y(u.at) + s / 2; ctx.fillStyle = 'rgba(255, 196, 96, .9)'; ctx.beginPath(); ctx.arc(x, y, s * 0.2, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff3c8'; ctx.beginPath(); ctx.arc(x - s * 0.04, y - s * 0.04, s * 0.09, 0, Math.PI * 2); ctx.fill(); });
+  for (let v = 0; v < N; v++) if (marks[v] === 2) lantern(ctx, X(v) + s / 2, Y(v) + s / 2, s, 1);
+  // 짚어 주는 테두리: 어두운 선 위에 밝은 선이라 어느 골목에서나 보인다
+  const box = (v, col, dash, lw) => { const i = lw / 2 + 2; for (const [k, w] of [['#070b1a', lw + 2.5], [col, lw]]) { ctx.strokeStyle = k; ctx.lineWidth = w; ctx.setLineDash(k === col && dash ? [5, 4] : []); ctx.strokeRect(X(v) + i, Y(v) + i, s - i * 2, s - i * 2); } ctx.setLineDash([]); };
+  if (st) { st.cells.forEach(v => { if (!guide || !guide.area.includes(v)) box(v, '#ff9384', true, 2); }); if (st.at >= 0) box(st.at, '#ff9384', false, 2.5); }
+  if (guide) { guide.area.forEach(v => box(v, '#fff1bd', true, 2)); if (guide.at >= 0) box(guide.at, guide.bad ? '#ff9384' : '#ffffff', false, 2.5); }
+  if (spread) { if (p < 1) requestAnimationFrame(draw); else spread = null; }
+}
+// 판 아래 한 줄: 준 글 → 켤 곳이 없어진 까닭 → 처음에 알아야 할 것 → 빈 줄
+function setMsg(t, cls) {
+  const m = $('msg'), st = !t && puz && !done ? CZ.stuck(puz, marks) : null, lamps = marks ? marks.filter(x => x === 2).length : 0;
+  let s = t || (st && st.why) || '';
+  if (!s && !done) s = !lamps ? '칸을 눌러 등불을 켠다. 우물은 위아래양옆 네 칸 가운데 꼭 하나에 등불이 있다.' : !usedShade ? '등불이 없을 칸은 길게 누르거나 끌어서 그늘 점을 찍는다.' : '';
+  m.textContent = s; m.className = 'msg' + (cls ? ' ' + cls : st ? ' bad' : '');
+}
 function update() {
-  const crowns = marks.filter(m => m === 2).length;
-  $('crowns').textContent = crowns + '/' + puz.n;
-  $('solved').textContent = STDG.stats().wins;
-  /* 누를 수 없는 단추는 흐리게. 진행 띠는 어기지 않은 왕관 수 */
+  const k = marks.filter(m => m === 2).length;
+  $('lamps').textContent = k + '/' + puz.n;
   $('undoBtn').disabled = done || !history.length; $('clearBtn').disabled = done || !marks.some(m => m); $('hintBtn').disabled = done;
-  const cr = []; marks.forEach((m, v) => { if (m === 2) cr.push(v); });
-  STDG.progress(done ? 1 : Math.min(1, (cr.length - czConflicts(puz.n, puz.reg, cr).size) / puz.n));
+  STDG.progress(done ? 1 : k / puz.n);
   draw();
 }
-
-function checkWin() {
-  const n = puz.n, crowns = [];
-  marks.forEach((m, v) => { if (m === 2) crowns.push(v); });
-  if (crowns.length !== n || czConflicts(n, puz.reg, crowns).size) return;
-  const regs = new Set(crowns.map(v => puz.reg[v]));
-  if (regs.size !== n) return;
-  done = true;
-  clearInterval(timerId);
-  const secs = elapsed();
-  $('time').textContent = fmt(secs);
-  STDG.finish({ win: true, score: secs, dir: 'low', unit: '초', help: hints });
-  const prev = ls.get(bestKey());
-  const rec = prev === null || secs < +prev;
-  if (rec) ls.set(bestKey(), secs);
-  showBest(); update();
-  hintCells = null; draw(); setMsg('다 놓았다! ' + fmt(secs) + ' 걸렸다. 새 판을 누르면 다음 판이다.', true); /* 끝 창을 닫아도 판 아래에 남는다 */
-  STDG.overlay('다 놓았어요!', `${n}×${n} · ${fmt(secs)}` + (hints ? ' · 힌트 ' + hints + '번' : '') + (rec && prev !== null ? '\n새 기록!' : ''),
-    [{ label: '판 보기' }, { label: '다음 판', primary: true, onClick: newGame }]);
-}
-
-/* 손맛: 방금 누른 칸 v 가 무엇이 됐는가에 따라. × 는 여린 소리, 왕관은 '왕관' 칸이 튀고, 규칙을 어긴 왕관은 그 칸에서 까닭이 떠오르며 흔들린다 */
-function feel(v) {
-  if (marks[v] === 1) return STDG.fx.tap();
-  if (marks[v] === 0) return STDG.fx.back();
-  const n = puz.n, R = x => (x / n) | 0, C = x => x % n, el = $('crowns').parentNode, crowns = [];
-  marks.forEach((m, i) => { if (m === 2) crowns.push(i); });
-  const bad = czConflicts(n, puz.reg, crowns);
-  if (bad.has(v)) {
-    const q = cv.getBoundingClientRect(), others = crowns.filter(w => w !== v);
-    const why = others.some(w => R(w) === R(v) || C(w) === C(v)) ? '같은 줄' : others.some(w => puz.reg[w] === puz.reg[v]) ? '같은 구역' : '서로 닿음';
-    return STDG.fx.bad(el, why, { at: { x: q.left + (C(v) + .5) * cell, y: q.top + R(v) * cell }, small: true }); /* 칸 위쪽 가장자리에서 떠올라 왕관을 가리지 않는다 */
+// ---------- 두기 ----------
+function commit(before) { history.push(before); guide = null; }
+function light(v, before, was) { marks[v] = 2; if (!RM) spread = { v, t: performance.now(), was }; }
+function press(v) {
+  if (done) return;
+  const before = marks.slice();
+  if (marks[v] === 0) {
+    const b = CZ.block(puz, marks, v);
+    if (b) { guide = { at: b.lamp >= 0 ? b.lamp : v, area: b.lamp >= 0 ? [v] : CZ.frame(puz).units.filter(u => u.at === v)[0].cells, bad: true }; setMsg(b.why, 'bad'); draw(); STDG.fx.bad(null, b.tag, { at: over(v), small: true }); return; }
+    const was = CZ.lit(puz, marks); commit(before); light(v, before, was); setMsg(); update();
+    const k = marks.filter(m => m === 2).length;
+    if (k === puz.n - 1 && !nearSaid && !CZ.stuck(puz, marks)) { nearSaid = true; STDG.fx.pop($('lampStat'), '하나 남았다', { at: { x: innerWidth / 2, y: $('lampStat').getBoundingClientRect().top } }); } else STDG.fx.pop($('lampStat'));
+    checkWin(); return;
   }
-  if (!bad.size && crowns.length === n - 1 && !nearSaid) { nearSaid = true; return STDG.fx.pop(el, '하나 남았다'); } /* 판마다 한 번 */
-  STDG.fx.pop(el);
+  commit(before); if (marks[v] === 2) { marks[v] = 1; shaded(); } else marks[v] = 0;
+  setMsg(); update(); STDG.fx.back();
 }
-function cellAt(e) {
-  const rect = cv.getBoundingClientRect();
-  const c = Math.floor((e.clientX - rect.left) / cell), r = Math.floor((e.clientY - rect.top) / cell);
-  if (r < 0 || c < 0 || r >= puz.n || c >= puz.n) return -1;
-  return r * puz.n + c;
+function shaded() { if (!usedShade) { usedShade = true; ls.set('stdg:crown-zones:shade', '1'); } }
+function shade(v) { // 오른쪽 단추, X 글쇠: 그늘 점 찍고 지우기
+  if (done || CZ.frame(puz).isW[v] || marks[v] === 2) return false;
+  const before = marks.slice(); marks[v] = marks[v] ? 0 : 1; shaded(); commit(before); setMsg(); update(); STDG.fx.tap(); return true;
+}
+function over(v) { const q = cv.getBoundingClientRect(); return { x: q.left + pad + (v % puz.n + 0.5) * cell, y: q.top + pad + ((v / puz.n) | 0) * cell }; }
+function checkWin() {
+  if (!CZ.won(puz, marks)) return;
+  done = true; clearInterval(timerId); guide = null;
+  const secs = elapsed(), n = puz.n; $('time').textContent = fmt(secs);
+  STDG.finish({ win: true, score: secs, dir: 'low', unit: '초', help: hints });
+  const prev = ls.get(bestKey(n)), rec = prev === null || secs < +prev; if (rec) ls.set(bestKey(n), secs);
+  setMsg('마을이 다 밝았다. ' + fmt(secs) + ' 걸렸다. 새 판을 누르면 다음 마을이다.', 'hint'); update();
+  setTimeout(() => STDG.overlay('마을이 다 밝았다', n + '×' + n + ' · ' + fmt(secs) + (hints ? ' · 힌트 ' + hints + '번' : '') + (rec ? '' : ' · ' + n + '×' + n + ' 최고 ' + fmt(+prev)),
+    [{ label: '판 보기' }, { label: '다음 마을', primary: true, onClick: newGame }]), RM ? 0 : 320);
+}
+// 힌트: 틀린 등불 → 틀린 그늘 점 → 다음 한 걸음과 까닭 (CZ.next)
+function hint() {
+  if (done) return;
+  const n = puz.n, sol = v => puz.sol[(v / n) | 0] === v % n, before = marks.slice();
+  const say = (t, g) => { history.push(before); hints++; guide = g; setMsg('힌트: ' + t, 'hint'); update(); STDG.fx.tap(); STDG.fx.flash($('msg')); checkWin(); };
+  const w = marks.findIndex((m, v) => m === 2 && !sol(v));
+  if (w >= 0) {
+    marks[w] = 1; // 틀린 등불을 끄고, 그 자리에 켜 두면 무엇이 막히는지 말한다
+    const t = marks.map(m => (m === 2 ? 2 : 0)); t.forEach((m, v) => { if (m === 2 && !sol(v)) t[v] = 0; }); t[w] = 2;
+    const s = CZ.stuck(puz, t);
+    return say(s ? '이 등불은 틀렸다. 켜 두면 점선 칸(' + s.why.split('에 켤')[0] + ')에 켤 곳이 없어 껐다.' : '이 등불은 틀렸다. 여기 켜 두면 끝까지 이어지는 답이 없어 껐다.', { at: w, area: s ? s.cells : [] });
+  }
+  const x = marks.findIndex((m, v) => m === 1 && sol(v));
+  if (x >= 0) { marks[x] = 0; return say('여기는 그늘이 아니다. 점을 지웠으니 이 칸을 다시 따져 본다.', { at: x, area: [] }); }
+  const s = CZ.next(puz, marks);
+  if (s) {
+    if (s.lamp >= 0) light(s.lamp, before, CZ.lit(puz, marks)); s.shade.forEach(v => { marks[v] = 1; });
+    return say(s.why, { at: s.at, area: s.area });
+  }
+  const r = puz.sol.findIndex((c, i) => marks[i * n + c] !== 2), v = r * n + puz.sol[r];
+  light(v, before, CZ.lit(puz, marks)); say('여러 줄을 함께 따져야 하는 자리라 등불 하나를 대신 켰다.', { at: v, area: [] });
+}
+function undo() { if (done || !history.length) return; marks = history.pop(); guide = null; spread = null; setMsg(); update(); STDG.fx.back(); }
+
+// ---------- 입력 ----------
+function cellAt(e) { const q = cv.getBoundingClientRect(), c = Math.floor((e.clientX - q.left - pad) / cell), r = Math.floor((e.clientY - q.top - pad) / cell); return r < 0 || c < 0 || r >= puz.n || c >= puz.n ? -1 : r * puz.n + c; }
+function paint(v) { // 끌어서 찍기: 비어 있고 밝지 않은 칸에만. 점에서 끌기 시작했으면 지운다
+  if (v < 0 || CZ.frame(puz).isW[v]) return;
+  if (drag.wipe ? marks[v] === 1 : marks[v] === 0 && !drag.lit[v]) { marks[v] = drag.wipe ? 0 : 1; drag.n++; draw(); }
 }
 cv.addEventListener('pointerdown', e => {
-  if (done) return;
+  if (done || e.button) return;
   const v = cellAt(e); if (v < 0) return;
-  cv.setPointerCapture(e.pointerId);
-  drag = { start: v, moved: false, before: marks.slice() };
+  try { cv.setPointerCapture(e.pointerId); } catch (_) { /* 가짜 누름 */ }
+  drag = { v, last: v, moved: false, n: 0, before: marks.slice(), wipe: marks[v] === 1, lit: CZ.lit(puz, marks) };
+  clearTimeout(holdT); holdT = setTimeout(() => { if (!drag || drag.moved) return; paint(drag.v); if (drag.n) { drag.moved = true; STDG.fx.tap(); } }, 380); // 길게 누르면 점을 찍고, 그대로 끌면 이어서 찍는다
 });
 cv.addEventListener('pointermove', e => {
   if (!drag) return;
-  const v = cellAt(e); if (v < 0) return;
-  if (v !== drag.start && !drag.moved) {
-    drag.moved = true;
-    if (marks[drag.start] === 0) marks[drag.start] = 1;
-  }
-  if (drag.moved && marks[v] === 0) { marks[v] = 1; draw(); }
+  const v = cellAt(e); if (v < 0 || v === drag.last) return;
+  if (!drag.moved) { drag.moved = true; clearTimeout(holdT); paint(drag.v); }
+  // 빠르게 끌어도 사이 칸을 빠뜨리지 않는다
+  const n = puz.n, a = drag.last, dr = ((v / n) | 0) - ((a / n) | 0), dc = v % n - a % n, k = Math.max(Math.abs(dr), Math.abs(dc));
+  for (let i = 1; i <= k; i++) paint(Math.round(((a / n) | 0) + dr * i / k) * n + Math.round(a % n + dc * i / k));
+  drag.last = v;
 });
-function up() {
-  if (!drag) return;
-  const d = drag; drag = null;
-  if (!d.moved) { marks[d.start] = (marks[d.start] + 1) % 3; lastV = d.start; }
-  const ch = marks.some((m, i) => m !== d.before[i]);
-  if (ch) { history.push(d.before); hintCells = null; setMsg(''); }
-  update();
-  if (ch) { if (d.moved) STDG.fx.tap(); else feel(d.start); } /* 끌어서 친 × 는 한 번만 소리 낸다 */
-  checkWin();
+function up(e) {
+  clearTimeout(holdT); if (!drag) return; const d = drag; drag = null;
+  if (!d.moved) { if (e.type === 'pointerup') press(d.v); return; }
+  if (d.n) { if (!d.wipe) shaded(); commit(d.before); setMsg(); update(); STDG.fx.tap(); }
 }
-cv.addEventListener('pointerup', up);
-cv.addEventListener('pointercancel', up);
-// 키보드: Enter 는 누르기와 같다 (빈칸 → × → 왕관 → 빈칸)
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('contextmenu', e => { e.preventDefault(); if (e.pointerType === 'touch' || (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents)) return; const v = cellAt(e); if (v >= 0) shade(v); });
 STDG.kbGrid(cv, { rows: () => puz.n, cols: () => puz.n,
-  rect: (r, c) => ({ x: c * cell, y: r * cell, w: cell, h: cell }),
-  act: (r, c) => {
-    if (done) return;
-    const v = r * puz.n + c, before = marks.slice();
-    marks[v] = (marks[v] + 1) % 3; lastV = v;
-    history.push(before); hintCells = null; setMsg('');
-    update(); feel(v); checkWin();
-  },
-  help: '방향키로 칸을 고르고 Enter 나 Space 를 누를 때마다 빈칸, ×, 왕관으로 바뀐다.' });
-
-$('newBtn').onclick = () => { STDG.fx.tap(); newGame(); };
-$('undoBtn').onclick = () => { if (!done && history.length) { marks = history.pop(); hintCells = null; setMsg(''); STDG.fx.back(); update(); } };
-$('hintBtn').onclick = hint;
-$('clearBtn').onclick = () => { if (!done && marks.some(m => m)) { history.push(marks.slice()); marks.fill(0); hintCells = null; setMsg(''); STDG.fx.back(); update(); } };
-$('sizeSeg').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  size = +b.dataset.n; ls.set('stdg:crown-zones:size', size); STDG.fx.tap(); newGame();
+  rect: (r, c) => ({ x: pad + c * cell, y: pad + r * cell, w: cell, h: cell }),
+  act: (r, c) => press(r * puz.n + c), keys: { x: (r, c) => shade(r * puz.n + c) },
+  say: (r, c) => { const v = r * puz.n + c; return (r + 1) + '째 줄 ' + (c + 1) + '째 칸, ' + (CZ.frame(puz).isW[v] ? '우물' : CZ.zone(puz, puz.reg[v]) + ', ' + (marks[v] === 2 ? '등불' : marks[v] === 1 ? '그늘 점' : CZ.lit(puz, marks)[v] ? '밝은 칸' : '빈 칸')); },
+  help: '방향키로 칸을 고르고 Enter 로 등불을 켜고 끈다. X 는 그늘 점, H 는 힌트, Z 는 되돌리기.' });
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || document.querySelector('.overlay.show') || /^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName || '')) return;
+  if (e.code === 'KeyH') hint(); else if (e.code === 'KeyZ') undo();
 });
+$('newBtn').onclick = () => { STDG.fx.tap(); newGame(); };
+$('undoBtn').onclick = undo;
+$('hintBtn').onclick = hint;
+$('clearBtn').onclick = () => { if (!done && marks.some(m => m)) { commit(marks.slice()); marks = marks.map(() => 0); setMsg(); STDG.fx.back(); update(); } };
+$('sizeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; size = +b.dataset.n; ls.set('stdg:crown-zones:size', size); STDG.fx.tap(); newGame(); });
 window.addEventListener('resize', () => { if (puz) resize(); });
-if (window.matchMedia) {
-  const mq = window.matchMedia('(prefers-color-scheme: dark)');
-  if (mq.addEventListener) mq.addEventListener('change', () => { readColors(); if (puz) draw(); });
-}
-readColors();
+// 카드 그림용: 늘 같은 7×7 마을에 등불 셋을 켜고 그늘 점을 조금 찍은 모습
+window.__demo = seed => {
+  size = 7; newGame(); puz = CZ.make(7, STDG.rng(seed || '별빛 마을 1'), 5000) || puz; marks = new Array(49).fill(0); [1, 3, 5].forEach(r => { marks[r * 7 + puz.sol[r]] = 2; });
+  const L = CZ.lit(puz, marks); let k = 0; for (let v = 0; v < 49 && k < 3; v++) if (!marks[v] && !L[v] && !CZ.frame(puz).isW[v] && puz.sol[(v / 7) | 0] !== v % 7) { marks[v] = 1; k++; }
+  spread = null; setMsg(); update(); resize();
+};
 newGame();
 </script>
 </body>

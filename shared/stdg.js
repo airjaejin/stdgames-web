@@ -130,6 +130,21 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
+  // 규칙을 새로 짠 게임 (2026-12-25): 옛 규칙의 최고·맞수·방·그림자를 한 번 비운다. 한 판 수, 한 날, 숙련, 도장은 남긴다. 옛 기록을 불러오면 다시 한 번 비운다
+  const REMADE = ['clue-rooms', 'domino-zones', 'crown-zones', 'slide-out', 'arrow-escape', 'five-lines', 'dot-chain', 'planet-merge', 'tower-stack', 'gap-flyer', 'pin-circle', 'ball-bricks', 'match3-rush', 'solo-capture', 'budget-merge', 'rule-dice', 'trap-fox', 'bubble-pick'];
+  function remade() {
+    const get1 = k => { try { return JSON.parse(localStorage.getItem(PREFIX + k)); } catch (e) { return null; } }, put1 = (k, v) => localStorage.setItem(PREFIX + k, JSON.stringify(v)), is = s => REMADE.includes(s);
+    try {
+      if (!HAS_DOM || REPLAY || localStorage.getItem(PREFIX + 'remade') === '1') return;
+      for (const k of Object.keys(localStorage)) if (REMADE.some(s => k.startsWith(PREFIX + s + ':'))) localStorage.removeItem(k);
+      for (const s of REMADE) { const d = get1(s); if (!d || typeof d !== 'object') continue; for (const k of ['fbest', 'fdir', 'dir', 'unit', 'top', 'tdir', 'wb', 'mb', 'rv']) delete d[k]; d.best = null; d.recent = []; put1(s, d); }
+      const lg = get1('log'); if (lg && Array.isArray(lg.a)) { for (const x of lg.a) if (Array.isArray(x) && is(x[1])) { x[2] = null; if (x.length > 5) x[5] = ''; if (x.length > 6) x[6] = ''; } put1('log', lg); }
+      const gh = get1('ghost'); if (gh && typeof gh === 'object') { for (const k of Object.keys(gh)) if (is(k.split('|')[0])) delete gh[k]; put1('ghost', gh); }
+      const rm = get1('rooms'); if (rm && typeof rm === 'object') { for (const k of Object.keys(rm)) if (rm[k] && is(rm[k].s)) delete rm[k]; put1('rooms', rm); }
+      const se = get1('series'); if (se && typeof se === 'object') { for (const k of Object.keys(se)) if (se[k] && Array.isArray(se[k].c) && se[k].c.some(c => !decodeRoom(c))) delete se[k]; put1('series', se); }
+      localStorage.setItem(PREFIX + 'remade', '1');
+    } catch (e) { /* 저장이 막힌 브라우저 */ }
+  }
   const fmt = v => (typeof v === 'number' && isFinite(v)) ? (Number.isInteger(v) ? v.toLocaleString('ko-KR') : String(Math.round(v * 100) / 100)) : String(v);
   const better = (a, b, dir) => b === null || b === undefined || (dir === 'low' ? a < b : a > b);
 
@@ -140,10 +155,10 @@
   const range = (n, f) => Array.from({ length: n }, (_, i) => f(i + 1));
   const ROOM_GAMES = [ // 차례를 바꾸지 않는다 (방 코드에 이 번호가 담긴다). 새 게임은 맨 뒤에 (32개까지). 셋째 값: 오늘의 게임 방의 기본 고르기
     [null], /* 지운 게임 자리 (20장 1분 카드) */ ['quick-math'], ['number-hunt', ['4', '5', '6'], '5'], ['reaction'], ['memory-cards', ['4x4', '4x5', '6x6'], '4x4'], ['one-stroke'],
-    [null, ['new', 'old']], /* 지운 게임 자리 (쏠리는 블록 놓기). 번호를 지키려고 남긴다 */ ['planet-merge'], ['tower-stack'], ['gap-flyer'], ['ball-bricks'], ['match3-rush'],
+    [null, ['new', 'old']], /* 지운 게임 자리 (쏠리는 블록 놓기). 번호를 지키려고 남긴다 */ [null], [null], [null], [null], /* 규칙을 새로 짠 다섯 게임의 옛 번호 (옛 방의 기록과 섞이지 않게 맨 뒤의 새 번호를 쓴다) */ [null],
     [null], /* 지운 게임 자리 (낱말 맞히기) */ ['liar-baseball', ['lie', 'plain']], ['mix-pour', range(200, i => 'new-' + i).concat(range(100, i => 'old-' + i))],
-    ['budget-merge', ['64', '128', '256']], ['pattern-iq'], ['light-bend', ['5', '6'], '5'], ['mobile-balance', ['1', '2', '3', '4', 'm'], 'm'],
-    ['peg-jump', ['s', 'm', 'l'], 's'], ['hidden-ships', ['6', '7'], '6'], ['disc-move', ['3', '4', '5'], '4'],
+    [null], ['pattern-iq'], ['light-bend', ['5', '6'], '5'], ['mobile-balance', ['1', '2', '3', '4', 'm'], 'm'],
+    ['peg-jump', ['s', 'm', 'l'], 's'], ['hidden-ships', ['6', '7'], '6'], ['disc-move', ['3', '4', '5'], '4'], ['planet-merge'], ['tower-stack'], ['gap-flyer'], ['ball-bricks'], ['match3-rush'], ['budget-merge', ['5', '6', '7'], '6'],
   ];
   const SEEDS = 2097152; // 2^21 판
   const DAY0 = Date.UTC(2026, 0, 1);
@@ -1957,6 +1972,7 @@
     },
   };
 
+  remade();
   window.STDG = {
     kbGrid,
     // 결과를 알림 창 대신 판 아래에 보이는 게임: 그 자리(box)에 공통 줄(기록, 대결방 기록표, 열쇠, 취향, 다른 게임 고르기)을 채운다.
@@ -2257,6 +2273,7 @@
       let o; try { o = JSON.parse(decodeURIComponent(escape(atob(m[1])))); } catch (e) { return -1; }
       let n = 0; const games = new Set(), known = HAS_DOM && window.STDG_GAMES ? new Set(window.STDG_GAMES.map(g => g.slug)) : null;
       for (const [k, v] of Object.entries(o)) if (k.startsWith('stdg') && typeof v === 'string') { try { localStorage.setItem(k, v); n++; const g = k.split(':')[1]; if (k.split(':').length === 2 && g && (!known || known.has(g))) games.add(g); } catch (e) { /* 막힘 */ } }
+      try { if (!(PREFIX + 'remade' in o)) localStorage.removeItem(PREFIX + 'remade'); } catch (e) { /* 막힘 */ } remade();
       STDG.importedGames = games.size; // 기록이 담긴 게임 수 (첫 화면 알림에 쓴다)
       return n;
     },

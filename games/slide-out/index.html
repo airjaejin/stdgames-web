@@ -3,55 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>길 내기 · STDGames</title>
-<meta name="claude:search" content="길 내기: 생각하는 퍼즐. 규칙: 막힌 블록을 밀어 빨간 블록이 나갈 길을 연다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<title>나룻배 물길 내기 · STDGames</title>
+<meta name="claude:search" content="나룻배 물길 내기: 생각하는 퍼즐. 규칙: 통나무를 밀어 나룻배가 위로 나갈 물길을 연다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="막힌 블록을 밀어 빨간 블록이 나갈 길을 연다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="통나무를 밀어 나룻배가 위로 나갈 물길을 연다. 무료, 가입 없이 브라우저에서 바로 한다.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/slide-out/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="길 내기 · STDGames">
-<meta property="og:description" content="막힌 블록을 밀어 빨간 블록이 나갈 길을 연다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:title" content="나룻배 물길 내기 · STDGames">
+<meta property="og:description" content="통나무를 밀어 나룻배가 위로 나갈 물길을 연다. 무료, 가입 없이 브라우저에서 바로 한다.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/slide-out/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/slide-out/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"길 내기","description":"막힌 블록을 밀어 빨간 블록이 나갈 길을 연다.","url":"https://airjaejin.github.io/stdgames-web/games/slide-out/index.html","image":"https://airjaejin.github.io/stdgames-web/games/slide-out/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"나룻배 물길 내기","description":"통나무를 밀어 나룻배가 위로 나갈 물길을 연다.","url":"https://airjaejin.github.io/stdgames-web/games/slide-out/index.html","image":"https://airjaejin.github.io/stdgames-web/games/slide-out/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
-  .modes { display: flex; justify-content: center; margin: 0 0 8px; }
-  .info { text-align: center; font-size: 13px; color: var(--muted); margin: -2px 0 6px; min-height: 37px; line-height: 1.4; display: flex; align-items: center; justify-content: center; word-break: keep-all; }
-  .info.hint { color: var(--ink); font-weight: 600; }
   .rule { margin-bottom: 6px; }
-  .modes { margin-bottom: 6px !important; }
-  .hud { gap: 6px; margin: 4px 0 8px; flex-wrap: nowrap; }
-  .hud .stat { min-width: 0; flex: 1 1 0; max-width: 84px; padding: 2px 4px; }
-  .hud .stat b { font-size: 17px; font-variant-numeric: tabular-nums; }
+  .hud { gap: 6px; margin: 4px 0 6px; flex-wrap: nowrap; align-items: stretch; }
+  .hud .seg { flex: 0 0 auto; }
+  .hud .seg button { padding: 0 7px; font-size: 14px; min-width: 46px; min-height: 48px; }
+  .hud .stat { min-width: 0; flex: 1 1 0; max-width: 76px; padding: 2px 2px; }
+  .hud .stat b { font-size: 16px; }
+  .info { text-align: center; font-size: 14px; color: var(--muted); margin: 0 0 6px; min-height: 40px; line-height: 20px; display: flex; align-items: center; justify-content: center; word-break: keep-all; }
+  .info.hint { color: var(--ink); font-weight: 600; }
   .controls { margin: 8px 0; }
+  @media (max-width: 350px) { .hud .seg button { padding: 0 5px; min-width: 42px; } .hud .stat:last-child { display: none; } }
+  @media (max-width: 270px) { .hud { flex-wrap: wrap; } .hud .seg { flex: 1 0 100%; } .hud .seg button { flex: 1; padding: 0; min-width: 0; } }
 </style>
 </head>
 <body>
 <div class="topbar">
   <a href="../../index.html" aria-label="목록으로">← 목록</a>
-  <h1>길 내기</h1>
+  <h1>나룻배 물길 내기</h1>
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">막힌 블록을 밀어 빨간 블록이 나갈 길을 연다.</p>
-  <div class="modes">
+  <p class="rule">통나무를 밀어 나룻배가 위로 나갈 물길을 연다.</p>
+  <div class="hud">
     <div class="seg" id="diffSeg">
       <button data-d="easy" class="on">쉬움</button>
       <button data-d="normal">보통</button>
       <button data-d="hard">어려움</button>
     </div>
-  </div>
-  <div class="hud">
-    <div class="stat"><b id="num">-</b><span>판 번호</span></div>
+    <div class="stat"><b id="num">-</b><span>판</span></div>
     <div class="stat"><b id="moves">0</b><span>수</span></div>
     <div class="stat"><b id="min">?</b><span>최소</span></div>
-    <div class="stat"><b id="solved">0</b><span>푼 판</span></div>
   </div>
   <div class="info" id="info"></div>
   <div class="board-area" id="area"><canvas id="cv"></canvas></div>
@@ -63,350 +62,460 @@
   <details class="help">
     <summary>하는 법</summary>
     <ul>
-      <li>블록을 끌어서 민다. 가로 블록은 옆으로만, 세로 블록은 위아래로만 움직이고, 다른 블록을 넘지 못한다.</li>
-      <li>빨간 블록을 오른쪽 출구(화살표)까지 밀면 풀린다.</li>
-      <li>블록 하나를 한 번 끌어 놓으면 몇 칸을 가든 1수다. 가장 적은 수(최소)는 풀고 나면 칸에 보여 준다. 위쪽 맞수 줄의 여우 기록이 바로 그 최소 수다.</li>
-      <li>쉬움은 최소 5~10수, 보통 11~20수, 어려움 21수 이상인 판이다. 난이도마다 40판씩 있다. 판은 모두 컴퓨터가 만들고 풀어 본 것이다.</li>
-      <li>「새 판」은 아직 안 푼 판 가운데 하나를 고른다. 되돌리기는 마지막 수부터 하나씩 되돌린다.</li>
-      <li>힌트는 지금 자리에서 가장 짧은 풀이의 다음 한 수를 점선으로 보여 주고, 남은 최소 수를 알려 준다. 키보드: Z 되돌리기, H 힌트.</li>
+      <li>통나무를 끌어서 민다. 누운 통나무는 옆으로만, 선 통나무는 위아래로만 움직인다. 다른 통나무와 바위는 넘지 못하고, 바위는 꿈쩍하지 않는다.</li>
+      <li>등불 단 나룻배를 맨 위 줄까지 올리면 등불 둘 사이로 빠져나간다. 나가는 자리는 판마다 다르다.</li>
+      <li>하얀 물결은 물살 칸이다. 물결과 나란한 통나무가 그 칸에 걸치면 물결 쪽으로 막힐 때까지 흘러간다. 막던 것이 비키면 다시 흐른다. 쉬움에는 하나, 보통과 어려움에는 하나나 둘이 있다.</li>
+      <li>물결과 엇갈린 통나무와 나룻배는 흐르지 않는다. 끄는 동안에는 물살을 건널 수 있고, 물살 칸을 완전히 벗어난 곳에 놓으면 머문다.</li>
+      <li>통나무 하나를 한 번 끌어 놓으면 몇 칸을 가든 1수다. 물살에 흐른 것은 세지 않는다. 위쪽 맞수 줄의 여우 기록이 그 판의 가장 적은 수다.</li>
+      <li>쉬움은 가장 적은 수가 3~8수, 보통 9~14수, 어려움 16~51수인 판이고, 난이도마다 40판씩 있다. 「새 판」은 아직 안 푼 판으로 간다.</li>
+      <li>힌트는 가장 짧은 길의 다음 한 수를 점선으로 보여 주고 남은 수를 알려 준다.</li>
     </ul>
   </details>
 </div>
 <script src="../../shared/stdg.js"></script>
-<script>
+<script id="core">
 'use strict';
-// 판 모음: 36글자(6×6, 위에서부터 한 줄씩. '.' 빈 칸, A 빨간 블록, 다른 글자는 블록 하나) + 최소 수.
-// 만든 법: 무작위 판 → 이어진 모든 상태를 너비 우선 탐색 → 풀린 상태들에서 거꾸로 거리를 잼 → 거리가 띠 안인 상태를 고름 (Node로 미리 만들어 넣음)
-const POOL = /*POOL-START*/{"easy":[".D..KKID..FFIDAAGHE..CGHELLCJHBBBCJ.5","G.FFLLGJJDDNGAAI.N.BBI..HM.KK.HMEECC5","G.CC..GEEFF.AA..J.IIIHJ....HDDKK.BB.5","KC....KCEJBDAAEJBDFLHHH.FL..II.GG...5","..GB..IIGBJL.AAHJLCCCHFF...HKK..EEDD5","....HH.FFEE.AA..G.B.JJG.B.IIKKCCDDD.5","..DD.LCCBGGLAABF...EEFKKHJ.F..HJII..5","KHH.EEKJJ.G.BAA.G.B.DCCC.FD....FII..5",".LLDD.KKCCFF..AAHGEEBBHG...JJG...III5",".H..IIMH.FF.M.AANJ.CKKNJ.CGGEDLLBBED5","NFFFLLNKBBBI.KAA.IEEEMMG.HHCCGJJOODD5",".BBII.LLLMGGAAHM.F.JHDDFEJ.NN.EJKKCC5","CCNNDHOJJ.DHOGAA.IBG.LLIBEEF.I.KKFMM7","GIKKCCGIJJHD.IAAHD....F..EEBF....BF.7","..BB..I..DDEI.AA.ECCC..EFKJJGGFK.HHH7","GG...K..JJIK.AACIF.LECDF.LEBDFHH.BMM7","B.CCDDBEE.L.AA..LJ.IIHHJ..GGFF..KKK.7",".FF.KKGGEEBJAA..BJ.CCCBIL..D.IL..DHH7","EE..IIHKGGFFHK.AAD.BBB.D..LCCC..LJJJ7","...HGGC..HKKC..AAIBBB.FID.JJFED....E7","OJ.HHHOJLLMNEAADMNEFIDBKEFI.BKCC..GG7","...BDDJJJBG...AAGEHHHFFEC.I.K.C.I.K.7","FBB.JJFDDDKHAAGEKHC.GE..C.G..L..II.L7","LLL.FFCCCHHE.AA.BEJK.DB.JK.DGGJMM.II7","KH.E..KHIEG.AAIEGBJ.C..BJDC..B.D.FF.7","F.IIKKFGCCDD.GAA.J.G...JE.HHBLE...BL7",".LLCCMHHH.DM.AA.DBEEEFFB..KKIIGGJJ..7","..E...I.EKK.I.AAHJ.F.CHJDF.CB.DGG.B.7","E..GLLECCGJBMAAIJBMFFIDDMHN..K.HN..K7",".KBBCC.KII.D.AA.JD....JFHG.EEFHG....7","..F.GG..FCJKAA.CJKIIEEDD.B.LMM.B.LHH7",".LL.EE.FFBBICHAAKICH..K..GGDDD...JJ.7","G..J..GIIJE.AAKJE.FFKDD...CCB...HHB.7","DMMGG.DLLEEEAABJH.FFBJH..NNJ.I.CCKKI7",".BGG...B..EK.AAHEKCC.H.FIJJJLFIDD.L.7","..BBEEMNNCCDMAAL.DKIILGGKFFFJJ.HHHOO8","H..KKDHFJJJDIFAABGILLMBGI.EMCG..E.C.8","..FFII..GJJJAAG..HDDGBBH.KKCCE..LL.E8",".KKLL.GGBHHHAAB..MDDIC.M..ICFFEEE.JJ9","IE.HHHIE..CCIAAL..J..LBBJFFDDGJMMKKG9"],"normal":["GBBNNIG.MMCIJAAEC.JFFE..KL.HHHKL..DD11","KKLL.FBBDDIF..AAIF...CHH...CEE..GGJJ11",".D.....DIIEEAAC...J.CG.FJKKG.F.HH.BB11","C..BHHCIIB.DAAJ..D..JEFD..GEF...GKK.11","......HHHIIDEAAKCDE..KC.JG..C.JGFFBB11","JBNNFFJBI.HHAAI..CEEDDKC..GGKM..LL.M11","LIIGBBLNNG.EAA..KECCFFK.H.DDM.HJJ.M.11",".DDK.L.EEKGLAA..GIHHFFGIBBM.NNCCM.JJ11","LNGGJJLNHHCC.AA.IM.DDDIMF..EEKF.BB.K11","CCJJK.FFGGKEBAAN.EBDDN..L..IMMLHHI..11","NDMMEENDCCCIAAK.HIOOK.HJFF.LLJBB.GGJ11",".DDMBBKKKMFGL.AAFGL.....LHHHEIJJCCEI11",".I..F..I.JF.AACJFD..CLLDGHHEEBG..KKB11","HHMMBIEENNBIJ.AADGJ.FCDG.LFCD..LFCKK11","....KH.GD.KH.GDAAJ.BBC.J..FCEE..FCII11","..MMJJEECCGKAAFIGKLDFIGHLDB..HLDB.NN11",".LL.BE..H.BEAAH.JDGGG.JDFMMCKKFIICNN11","EELLLNMMHDDNAAH.ICGG..ICK..BBBKJJFFF11","...JII...JC.DAAJC.DHHHGG.BB..EKK.FFE11","GGFF..DD.B..AA.B..HH.BKKCC.EEJ..II.J11",".D..KK.D...BAA.HFBJJJHFBIEEEC.IGG.C.11",".IJJ..HIMM..HAAGLCKKOGLCN.OBDDNFFBEE12","BLL.KKB.NMMMAANFGOCHHFGOCI..DE.IJJDE12","..KIIIDDKH..EAAHB.E..GBFJJ.G.F.CCC..13","JLLHHEJBFFCEJBAACE.B.KII.D.K...D.GG.13","..LMIIDDLM..KAAB..K..BECGGJJECNNHHFF15","JMMHIIJCCH..KGAAFLKGOOFL.GB.ENDDB.EN15","OGJJDDOGFF..BAACENBKKCENB.I.HHMMILL.15",".DGGL..DBMLJAABM.JKNN.EEK.IHH.CCIFFF15",".KKFF.NNBBBC.AAG.CEEJG.LI.JMMLI.DDHH15","..BIFF..BI.CAAB.GCHD..GJHDEEEJ..KK..15","KFFJJJK..CC.AA..G.HHEEG..BL.II.BLDDD15",".LDD.B.L.JGBAAHJGB..H.K.E.CIK.E.CIFF16",".ILLLC.IH.DCAAHBD.MNNB..MFF.EKGGJJEK16","G.JJ.CG.DHICAADHIC.BE.FF.BEKKK...LL.16","FB..DDFBHHEEAAG..CK.G..CKLLMJ.II.MJ.16","FEEKGCF..KGCAAD.BJ.MD.BJ.MIIB..LL.HH17","IIIGG.BB.JJJAAK.H.FFK.HCDMML.CD..LEE17","..B.IIGGB.EHLFAAEHLF.CDK.F.CDKMM.JJK17","KIIFF.KG.CCE.GAAMEDJJJMED.LBBBNNLHH.19"],"hard":["HHBBJ.NN.EJLAA.E.LODDGGIO.MCCIKKMFFF22","JJ..EDNII.EDNH.AADKHBBB.KFFCGGLL.CMM22","DDL...BMLHHCBMAA.C.J.IIC.JKGFFEEKG..23","ELLGMMEKKGFFAABG.I..BCCI.NB.HJ.NDDHJ23","K.BBLLK.GEEMAAGC.M...CJJFFDDH...IIH.24","E..FMMELLF.GAAD..G..DCCG.IJJKK.IBBHH24","DD.FM.KIIFM.K.BAAJCCB..J.GEEEJ.GHHLL24",".BBBLF..CMLFAACM....EGGJKDE..JKDIIHH24","LNNK..LI.KBB.IAAJDHHC.JDMMC..GFFFEEG25","KKGGGIFN.LLIFNAAECF.HHEC..DBBBJJD.MM25","GGDDJLII.HJLMAAH..M.ECFFKKEC...BBBNN25","JIMBBBJIMDDHKIAA.HKGGE.H...EFFLL.CC.25","LLHHDI.MMMDIAAG.D.E.GFFKEJJB.KCCCB..26","L..CCHLI..JHLIAAJMKKBDJM..BDGGFFEE..26","..EBBBJ.EFHHJAAF.D..NLLDCIN.GGCIKKMM26",".HHB...N.BCCJNAA.KJMMMGKLFF.GELDDIIE27","BB.CLLJMMC..JAAD..E.HDIIE.HGGF...KKF27",".JJ.HDCFE.HDCFEAABIINL.B..NLKK.MMGG.27",".HEEBI.H.KBIAA.K.CLMMDDCL.NFFFGGNJJJ27","...KLLDHHK.JDEAABJDE..BICCF.BIMMFGG.28","KCCIINK.JM.NAAJM..D.GGBBD.HH.FEELLLF28","CCBBBLGGKKDL..AADN..JEENM.JFHHMIIFOO28","EED..H..DCCHLAA.IGLBBBIGLM.FJJ.M.FKK28","LLI..M..IDDMEAA.FHEBBBFHEG.JCC.G.JKK28",".BGGKK.B.DNNLAAD..L.JCCIF.JMMIFHHEEI28","FIIJKLF.HJKLAAH.GN.BEEGNMB.D..MB.DCC28","...CEEBLLCDHBAAMDHK.IM.GK.IJJGNNFF..29","LLDDD.II.NMMKAAN.FK.EBBFJ.EGGFJCCHH.29","HH.L..D..LFFDMAAGCDMJJGCKKN..IBBNEEI30","NGDDLLNGFFK..AA.KIMMBBKI..JCEEHHJC..30",".LLJ..NH.JFFNHAAIBEMM.IBE.CKKBDDCGG.30","FFB.L...BELGAAIE.G..IDDGHMMC..HKKCJJ30","HFFBBBH.MDDIAAMG.IEEEG...LCC...LJJKK30","JJ...KG...HKGAA.HD.BBBHDCCLIEE..LIFF30","B.DDMMB.ICFFAAIC.E.KKJHEGGGJHE.LLL..31","FFFHHK.IIMMKAACD..B.CDEEB.JJNGLL..NG32","F.LLDDFBBG.JAAEG.J..EHHK.CCCIK.MMMI.32","IIICCDKKGG.DAAFB..E.FBHHE.LLL..JJJ..32","J...DGJEEEDGAA.BHMIILBHM..LKFF...KCC36",".CBBJ.DCHHJMDAA.JMK.FIIGK.FL.GEEEL..37"]}/*POOL-END*/;
-/*CORE-START*/
-const SZ = 6, EXIT_ROW = 2, GOAL = 4;
-// 글자판 → 블록 목록 [{h, len, fix, pos}] (0번이 빨간 블록)
-function parsePuzzle(code) {
-  const grid = code.slice(0, 36), min = parseInt(code.slice(36), 10);
-  const letters = [];
-  for (const ch of grid) if (ch !== '.' && !letters.includes(ch)) letters.push(ch);
-  letters.sort((a, b) => (a === 'A' ? -1 : b === 'A' ? 1 : a < b ? -1 : 1));
-  const blocks = letters.map(ch => {
-    const cells = []; for (let i = 0; i < 36; i++) if (grid[i] === ch) cells.push(i);
-    const r0 = Math.floor(cells[0] / 6), c0 = cells[0] % 6;
-    const h = cells.every(i => Math.floor(i / 6) === r0);
-    return h ? { h: true, len: cells.length, fix: r0, pos: c0 } : { h: false, len: cells.length, fix: c0, pos: r0 };
-  });
-  return { blocks, min };
-}
-function cellsOf(b, pos) { const out = []; for (let k = 0; k < b.len; k++) out.push(b.h ? b.fix * 6 + pos + k : (pos + k) * 6 + b.fix); return out; }
-function occupancy(blocks, pos) { const o = new Array(36).fill(-1); blocks.forEach((b, i) => cellsOf(b, pos[i]).forEach(c => { o[c] = i; })); return o; }
-// 블록 i가 갈 수 있는 [가장 작은 위치, 가장 큰 위치]
-function range(blocks, pos, i) {
-  const o = occupancy(blocks, pos), b = blocks[i]; let lo = pos[i], hi = pos[i];
-  const at = p => b.h ? b.fix * 6 + p : p * 6 + b.fix;
-  while (lo - 1 >= 0 && o[at(lo - 1)] === -1) lo--;
-  while (hi + b.len <= 5 && o[at(hi + b.len)] === -1) hi++;
-  return [lo, hi];
-}
-// 너비 우선 탐색으로 최소 수 (검사용)
-function solveMin(blocks, start) {
-  const key = p => p.join(',');
-  const seen = new Set([key(start)]); let frontier = [start], d = 0;
-  while (frontier.length) {
-    const next = [];
-    for (const p of frontier) {
-      if (p[0] === GOAL) return d;
-      for (let i = 0; i < blocks.length; i++) {
-        const [lo, hi] = range(blocks, p, i);
-        for (let q = lo; q <= hi; q++) { if (q === p[i]) continue; const np = p.slice(); np[i] = q; const k = key(np); if (!seen.has(k)) { seen.add(k); next.push(np); } }
+/* 나룻배 강: 가로 6칸 × 세로 7칸.
+   판 글자 42자(윗줄부터): '.' 물, '#' 바위, 'A' 나룻배(세로 두 칸), 다른 글자는 통나무 하나. 그 뒤에 가장 적은 수, 그 뒤에 물살 칸 '~칸번호와 쪽'(U 위, R 오른쪽, D 아래, L 왼쪽).
+   만든 법: 아무렇게나 놓은 판에서 통나무를 바꿔 가며 어려운 쪽으로 오르고, 가장 짧은 풀이가 밟는 칸에 물살을 놓았다. 닿는 모든 상태를 훑어 가장 적은 수를 재고,
+   물살을 빼면 그 수가 달라지는 판, 어떻게 밀어도 못 풀게 되지 않는 판만 남겼다. */
+const River = (() => {
+  const W = 6, H = 7, N = W * H;
+  function parse(code) {
+    const m = /^([.#A-Z]{42})(\d+)((?:~\d+[URDL])*)$/.exec(code), g = m[1], rock = new Uint8Array(N), cells = {};
+    for (let i = 0; i < N; i++) { if (g[i] === '#') rock[i] = 1; else if (g[i] !== '.') (cells[g[i]] = cells[g[i]] || []).push(i); }
+    const b = Object.keys(cells).sort().map(k => { const c = cells[k], h = c[1] === c[0] + 1; return h ? { h, len: c.length, fix: Math.floor(c[0] / W), pos: c[0] % W } : { h, len: c.length, fix: c[0] % W, pos: Math.floor(c[0] / W) }; });
+    const cur = (m[3].match(/\d+[URDL]/g) || []).map(x => ({ c: parseInt(x, 10), d: 'URDL'.indexOf(x.slice(-1)) }));
+    return { b, rock, cur, min: +m[2], gate: b[0].fix, start: b.map(x => x.pos) };
+  }
+  // 조각 b 의 자리 p 에서 k째 칸
+  const at = (b, p, k) => b.h ? b.fix * W + p + k : (p + k) * W + b.fix;
+  function occupancy(P, pos) { const o = new Int8Array(N).fill(-1); for (let i = 0; i < N; i++) if (P.rock[i]) o[i] = 99; P.b.forEach((b, j) => { for (let k = 0; k < b.len; k++) o[at(b, pos[j], k)] = j; }); return o; }
+  // 조각 i 를 한 번에 끌 수 있는 [가장 작은 자리, 가장 큰 자리]
+  function range(P, pos, i, o) {
+    const b = P.b[i], end = (b.h ? W : H) - b.len; o = o || occupancy(P, pos); let lo = pos[i], hi = pos[i];
+    while (lo > 0 && o[at(b, lo - 1, 0)] === -1) lo--;
+    while (hi < end && o[at(b, hi, b.len)] === -1) hi++;
+    return [lo, hi];
+  }
+  // 물살: 결이 같은 통나무가 물살 칸에 걸쳐 있으면 막힐 때까지 흐른다. pos 를 바꾸고, 흐른 것 [{i, from, to}] 을 돌려준다
+  function settle(P, pos) {
+    const out = []; if (!P.cur.length) return out;
+    for (let again = true; again;) {
+      again = false;
+      for (const z of P.cur) {
+        const o = occupancy(P, pos), i = o[z.c]; if (i < 1 || i === 99) continue;
+        const b = P.b[i]; if (b.h !== (z.d === 1 || z.d === 3)) continue;
+        const [lo, hi] = range(P, pos, i, o), to = z.d === 1 || z.d === 2 ? hi : lo;
+        if (to !== pos[i]) { out.push({ i, from: pos[i], to }); pos[i] = to; again = true; }
       }
     }
-    frontier = next; d++;
+    return out;
   }
-  return -1;
-}
-// 지금 자리에서 가장 짧은 풀이의 첫 수 {i, q, d}. d: 남은 최소 수 (풀렸으면 0, 못 풀면 null)
-// 상태마다 칸 차지 표를 한 번만 만들고, 자리 묶음을 수 하나(6진수)로 적어 빠르게 너비 우선으로 찾는다
-function nextMove(blocks, start) { const it = nextMoveSteps(blocks, start); let r; while (!(r = it.next()).done); return r.value; }
-function* nextMoveSteps(blocks, start) {
-  const B = blocks.length, enc = p => { let k = 0; for (let j = 0; j < B; j++) k = k * 6 + p[j]; return k; };
-  if (start[0] === GOAL) return { i: -1, q: -1, d: 0 };
-  const first = new Map([[enc(start), -1]]), o = new Int8Array(36);
-  let frontier = [start], d = 0;
-  while (frontier.length) {
-    const next = []; d++;
-    let n = 0;
-    for (const p of frontier) {
-      if (++n % 1500 === 0) yield; // 화면이 멈추지 않게 조금씩
-      const f0 = first.get(enc(p));
-      o.fill(-1);
-      for (let j = 0; j < B; j++) { const b = blocks[j]; for (let k = 0; k < b.len; k++) o[b.h ? b.fix * 6 + p[j] + k : (p[j] + k) * 6 + b.fix] = j; }
-      for (let i = 0; i < B; i++) {
-        const b = blocks[i], at = b.h ? (x => b.fix * 6 + x) : (x => x * 6 + b.fix);
-        let lo = p[i], hi = p[i];
-        while (lo - 1 >= 0 && o[at(lo - 1)] === -1) lo--;
-        while (hi + b.len <= 5 && o[at(hi + b.len)] === -1) hi++;
-        for (let q = lo; q <= hi; q++) {
-          if (q === p[i]) continue; const np = p.slice(); np[i] = q; const k = enc(np);
-          if (first.has(k)) continue;
-          const f = f0 >= 0 ? f0 : i * 6 + q; first.set(k, f);
-          if (np[0] === GOAL) return { i: (f / 6) | 0, q: f % 6, d };
-          next.push(np);
+  // 조각 i 를 자리 q 에 놓는다 → { pos 새 자리들, flow 흐른 것, same 아무것도 달라지지 않았나 }
+  function move(P, pos, i, q) { const n = pos.slice(); n[i] = q; const flow = settle(P, n); return { pos: n, flow, same: n.every((v, j) => v === pos[j]) }; }
+  const open = (P, pos) => pos[0] === 0 || range(P, pos, 0)[0] === 0;
+  const done = pos => pos[0] === 0;
+  // 나룻배 앞을 막은 통나무 수
+  function blockers(P, pos) { const o = occupancy(P, pos), s = new Set(); for (let r = pos[0] - 1; r >= 0; r--) { const i = o[r * W + P.gate]; if (i > 0) s.add(i); } return s.size; }
+  // 지금 자리에서 가장 짧은 길의 첫 수 { i, q, d 남은 가장 적은 수 }. 못 풀면 null. 화면이 멈추지 않게 조금씩 셈한다 (너비 우선)
+  function* nextSteps(P, start) {
+    const B = P.b.length, key = p => { let k = 0; for (let j = 0; j < B; j++) k = k * 8 + p[j]; return k; };
+    if (done(start)) return { i: -1, q: -1, d: 0 };
+    const first = new Map([[key(start), -1]]); let front = [start], d = 0, n = 0;
+    while (front.length) {
+      const next = []; d++;
+      for (const p of front) {
+        if (++n % 400 === 0) yield n;
+        const f0 = first.get(key(p)), o = occupancy(P, p);
+        for (let i = 0; i < B; i++) {
+          const [lo, hi] = range(P, p, i, o);
+          for (let q = lo; q <= hi; q++) {
+            if (q === p[i]) continue;
+            const np = p.slice(); np[i] = q; settle(P, np); const k = key(np); if (first.has(k)) continue;
+            const f = f0 >= 0 ? f0 : i * 8 + q; first.set(k, f);
+            if (done(np)) return { i: f >> 3, q: f & 7, d };
+            next.push(np);
+          }
         }
       }
+      front = next;
     }
-    frontier = next;
+    return null;
   }
-  return null;
-}
-/*CORE-END*/
-
+  function next(P, pos) { const it = nextSteps(P, pos); let r; while (!(r = it.next()).done); return r.value; }
+  const rivals = min => [min * 2 + 2, min + Math.ceil(min / 2), min];
+  const POOL = {
+    easy: [
+      'BCDDD.BC..................#A.....A........3~3L',
+      'B#....BCCC..B.......DD...........A.....A..3~8L',
+      '.....B..CCCB.........DDD......#.A.....A...4~9R',
+      '.#BBB........CC...D..E..DFFE....A.....AGG.4~26R',
+      '...#..........BBB..C.DDD.CEEE.FF..A.GG..A.4~26L',
+      '#BBB..CDDE..C..E..C.FF#...A..G..A..G......4~8L',
+      'BCC...BDD.EE.#FFF....GG.........A.....A...4~2L',
+      '....BB#..CC.D..E..D..EF..GGEF...A.....A..#4~25R',
+      '......#BB...#CCDD..EEE.........A..FF.AGGG.4~14R',
+      '......#BB...CC..D.EEF.DG.AF..G.AF......#..4~18R',
+      '.BB#.#.C.....C..DD..E.....E.FF.GG.A.....A.4~26D',
+      '#B.....BCCC...DEE...D.....FF......AG....AG5~8L',
+      '.#..B..CCCBD.....DEE.FF...A.....A......GGG5~9R',
+      '...BBB.C...D.CEEFD.C..F...GGF....A....#A..5~17U',
+      'BB..#..CC..........DDEE..FF....A.....A.GGG5~20R',
+      '..BBBCDDD..C...EFF.#.E....AE....A....GG...5~4R',
+      '.......#B.....B.CC..BDD......EFGG.AEF#..A.5~32L',
+      'B.CC..B..#..B...#...DDE..FFFEG..A..G..A..G5~20R',
+      '...B.....B.#..CCC...DD..EEE..F..A..F..A.GG5~35D',
+      '.BB........CDDEE.C.FFG.C.A.G...A#.........6~27U',
+      '.B....CBDDD.CEEEF.C.G.F...G.F..#GA.#...A..6~8L',
+      '......#........B..CCDB..EEDFFG#AD..G.A....6~21D',
+      '.B...#.BCCDD......EEF.....F..#..FA..GGGA..6~26D',
+      '........BBB.CDDD..C.EFFF.#E..G..EA.G.HHA.#6~14L',
+      '...B..CCDBEE..DF.#..DF..GGG.....H.A...H.A.6~20D',
+      '...BBBC.DDD.CEEEFFGG....HH.......A..#..A..6~12D',
+      '......BBB...CDDD..C...#.CEEF...AGF..#AGF..7~14L',
+      'BBBCD....CD.E.FFFGE....G.....G.#A...#.A...7~2R',
+      '..B.....BCC.D.B...DEEE..D.FF..GGG.A...HHA#7~9L',
+      '....B.#CCCB...D.EE..DFF.GGG.H..A..H..A...#7~10D',
+      '..BCC#DDBEE...B...F.....F.GGGHF...AH....A.7~9L',
+      '...BBBC.DDD.C.EFF.#GE....GHHA..G..A.#.....7~15L',
+      'B.....B..C..BDDCEE.FGGG#.FHHH.....A.....A.7~26L',
+      '.BBC..D..C..D..C..DEEE..FFG.#..AG....A..#.8~26U',
+      'B.CCC.BDEEFF.D##..GGGH.....HA....HA.......8~18R',
+      '..BCDDE.BC.FEGGHHF.....F.........#A.....A.8~5L',
+      'BBB..CDDDE.C...EFCGG..F..A#.F..AHHH......#8~28D',
+      '.BCC...B....DBEEFFD...........GG.HA....HA#8~21U',
+      'BB.CC.DDD...EF.G..EF.G.#EF.HHH..#.A...IIA.8~19U',
+      'BBBC..D..C.EDFFF.E.G...E.GA....#AHHHIII...8~34L'
+    ],
+    normal: [
+      '..BB....CDDE..C.FEGHHHFEG#IA.JG.IA.J..I..J9~14D',
+      '.BCCDE.BFFDE.B.....G.HII#GAH.J..AH.J.#KK..9~3L',
+      '.BBBCCDEEFFGD.H..G..HIIJ...KKJ..#A.J...A..9~10R',
+      'BB.C.D...C.DE.FF#DEGGGHIE.J.HIKAJ...KAJ.#.9~3D',
+      '..B..#..BC....#C..DDECFG.AE.FG.AEHIJKKKHIJ9~32D',
+      'BBB.C.DDEFCGH.EFIGH.EFI.#...J.KA..J.KALLL#9~34D',
+      '......#B..CDEBFFCDEGGHCIJ..H.IJ#AHKKLLA...9~18D',
+      '.BBB#CDDEEFC.GGGFH.III.H...JJH#..AKK...A..10~23D',
+      '.BCCC.#BDEE.FGD...FGD#..FGH.....HIAJKKKIAJ10~14D',
+      '..BBCD.E..CD.EFFG.HEIIGJH.#.GJH..A.K.LLA#K10~1R',
+      'B.....B.CC.#DEEFFFD.GGHHIIA....JA..K.JLLLK10~28L',
+      'BB.CD.EFFCD.EGGGH.....H..A..II.A#.......#.10~13L~27R',
+      '.BBBCD#EFFCD.E.GHH.I.G.J.IA#.J..AK.L...K.L10~8L~11D',
+      '#BBC..DD.C..EEFGG...F....AHH#..A.I.....I..11~8D',
+      'B.....B.CCDDBEE#FGHHH.FGIIAJ.#..AJ.K.....K11~22R',
+      'BBC..DE#CFFDEGHII..GH..#J.H.AKJLL.AK.....K11~1R',
+      'B.CDDDB#C.EEFGHHIIFG...#.J.K...J.KA.LLLKA.11~3L',
+      'BBCCDEFGGGDEF.HHHI...JJIK..#.IKA....KA#LLL11~20L',
+      'B.#..CBDDEECFFGG.CHHIJ.K.LIJAK#L.JAK.L....11~20L~7L',
+      '........BB#CDD.EFC#..EFGH..IJGHA.IJ.HA.IKK12~28D',
+      '.BBBCC.DEEE..D...#.FGG..#FHII.JJHA..KKHA..12~26D',
+      '.BBCCC....D.#.EED....FG...AFG#H.AFIIH.JJKK12~22D',
+      'B..C#.BDDC..B..CEEF.GGG.FA.HHIFAJJJIKK.LLI12~7R',
+      '.B.....B.CC#DBEEFGDH..FG.HIA.JKKIA#J..ILLL12~35D',
+      'BBCDDE..C..E..C#..F.G.HHFAG...FAG.IJKKK.IJ12~21L~35D',
+      '.BCCC..BD.##.EDFFG.EDHHGIIJA....JAKK......13~8U',
+      '....BC.DEEBC.D.FF.GDHHHIGJAKKIGJA#.I.J....13~21R',
+      'B..CCCB.DD#.EEEFFGHH.IIGJJJAKK...AL.....L.13~15R',
+      '...BCCDD.B..EFFGGGE.HH#IEJJ..IKKA..ILLA...13~13L',
+      'BCDDEEBC.#FGBC..FGH..#IGHJJ.IKH.A..K..ALLK13~6D',
+      'BBCDDE..C.FE#.G.FH.IG.FH.I.JJJ.KKAL....AL.13~13D',
+      'BBBCCD#EFF.DGE.HH.GEII.JG..A.JKKLA.J.#L...13~20U~14R',
+      '.BBC.D...C.DEEECFG.HHHFG.#A..G..A.II......14~0R',
+      'B.CCD.B..ED.FFGED.HHG.II#JJJ..KA....KA....14~14R',
+      '#B.CCC.BDD#E.....EFFF..EGHHIJJG.AI..G.AKKK14~21R',
+      'BCCCDDB....E.F.GGE#FHHIE.F.AI#.JJA....KKK.14~32R',
+      'BCCDDDBEE..#F.GGH.FII.H.JJ.KH...AKLL..AK#.14~22D',
+      '...B..CDDBE.C...E#CFFFEGHA.IIGHA...GHJJJ..14~27R~34D',
+      'BCCDDDB..EF#GHHEFIG.JJFIG....IKKA.....ALL#14~24D~33U',
+      '....#.B..CCCB..#.DEEFF.DGHH.IJGA..IJGAKKLL14~26L~9R'
+    ],
+    hard: [
+      'BBC.DE.FC.DEGFC..HGFII.HJKKK.LJMMA#L.#.A#L16~36U',
+      '.B#.CC.B#...DE..FFDE..GGHIJKKLHIJA.LMMJA.L16~19D',
+      'BBCC...DE.##.DEFFG#DHHIG.J..IKLJ.A.KLJ.AMM16~14U~21R',
+      '..BCCCDDBEFF#GGE.HI.JJJHIA..#HIA...KLL.MMK17~22R',
+      'BBCCCD..EEFDGHIIF.GH..JJGKK#....ALMM..AL..17~17U~6U',
+      '...BB.CD..EECDFFF#GGHHIJKLLAIJK.MA#JK.M...18~21R',
+      '#B..C..BDDCEFB.GGEF#.HHIFJJKKI..AL....ALMM18~28R',
+      'BBBCCDEEF..D..F..GHIIJJGHKKK#.HL.AM..L.AM#18~22R',
+      '.BBBCD..EECDFFGGCDHIIJJKHLAMMK.LA...#....#18~11D~25L',
+      'BC....BCDDEEBC.FF#GG.H..I..HJJI.KKA.LLMMA.19~8L',
+      '#.B..CDDBEECF.BGGCFHHHIJ.#.AIJ...AKK.LL.MM19~28D',
+      '..BCCCDDB..EFG..#EFGHHHEF##IIJKL.A.JKL.A..20~11U',
+      'B....CBDDEECFF..GG...HIIJJJH...K.HA#.KLLA.20~13L',
+      'B.CC..B..DEEF..DGGFHHH.IJJKKKI..ALMM#.AL#.20~23U',
+      '.BCCCDEBFGGDEBF..HE.FIIHJKKALMJ..ALMJ...#.20~28R',
+      'BBB..#CDD..ECFGHHE.FG..EIIIJAK..#JAK.LLL..21~8L',
+      '#.B.CC..B.DDEE.FFG#HHI.G.AJIKK.AJLMM...L.#21~4R',
+      'BB.CC..#.DD..EFFGGHE.IIJHE.KAJHLLKAJ#.....21~20R~1L',
+      'B..CDDBEEC.FB.GHHFIIGJKK.LLJA#..#JA#MM....24~2L',
+      'BCCDDDBE.FGGBE.F.HIEJJKHI.LLK.I.A.K.MMA..#24~18D',
+      'BB.C..D..CEED..C.FGHIIIFGHJJ##.HA..KLLA..K25~12U',
+      '.BBBC.DDEEC..FGGC.HF.II#HFAJJ.K#A...K.LLMM25~28D',
+      '.B#.C.DBEEC.D#F.GGHHF.IIJJJA.KL..A.KL.MM#K25~26L~30D',
+      'BBCDDE..CFFE.GGH.....HII.JJKLL.AMK..#AM#..26~28R',
+      '.BCCDD.BEE..#BF...GGFHHIJJKALI..KALM....LM26~17U',
+      '.BBCC.DDE.FFGHEIIIGHJJJKGLLMMK....AK#...A.26~25L',
+      '#.BBCC....D.#.EEDFGHHIIFGJ.KKL.J.A.LMMMA.L27~11U',
+      'BBB.CD..E.CDFFE..DG.HHIIGJJJKKLL.A#.MMMA..27~24U',
+      'B.CCDDBEEE..B..F..GG.FHIJJKKHILAMM#ILA.#..27~32R~2R',
+      'B.CDDDB.CE....FEGG##FHHI..FJ.IK#.JALKMMMAL28~37L',
+      '....B.CCDDBEFFF..EGG.#..HIAJJ.HIA..K#.LLLK29~7L',
+      '.BBCCD.EE.#D..FGGHIIF..H..FAJJ.KLA...KLMMM29~25D',
+      '#..BBBCC.D..E..DFFE.GG.HEIIIJHKAL#J.KALMMM29~8R',
+      '..#BB.CCDEE..FDGGG.FH....IHJJKLI.A.KLMMA.K30~13U',
+      'BB.CC.DEE..FDGGG.FHHIJ.FKAIJLLKAI...KMM#..31~18U',
+      'B..CCCB.DDD.EFFGHIEJJGHIEA#GH#.AKKL.MMM.L.32~13L',
+      '..B.CC..B.DDEEBFFG.HHIIGJJJK..#A.K...ALLMM32~29U~40R',
+      '...#B.CCDDBEF.GGGEF..HHIJ.AKKIJ.AL.IJ..LMM33~7L',
+      'B#..CCBDDEEF..GHHF..GI....GIJJKKKLA...#LA.35~23U',
+      '.BBCC#.#....DDEEF.GGHHF.IJAKK#IJAL..IMML..51~26R'
+    ]
+  };
+  return { W, H, parse, at, occupancy, range, settle, move, open, done, blockers, nextSteps, next, rivals, POOL };
+})();
+if (typeof module !== 'undefined') module.exports = River;
+</script>
+<script>
+'use strict';
 STDG.init('slide-out');
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), area = document.getElementById('area');
-const $ = id => document.getElementById(id);
-const PROG_KEY = 'stdg:slide-out:solved';
+const $ = id => document.getElementById(id), cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
+const { W, H, POOL } = River, PROG_KEY = 'stdg:slide-out:solved';
 function loadProg() { try { return JSON.parse(localStorage.getItem(PROG_KEY)) || {}; } catch (e) { return {}; } }
-function saveProg(p) { try { localStorage.setItem(PROG_KEY, JSON.stringify(p)); } catch (e) {} }
+function saveProg(p) { try { localStorage.setItem(PROG_KEY, JSON.stringify(p)); } catch (e) { } }
+const mq = q => window.matchMedia ? matchMedia(q) : { matches: false }, still = () => mq('(prefers-reduced-motion: reduce)').matches;
 
-let diff = 'easy', idx = 0, puzzle, blocks, pos, startPos, moves, history, won, drag = null, exitAnim = null, hintMv = null, hints = 0;
-const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-/* 손맛: nudge 는 양쪽이 막힌 블록의 도리질 {i, t0}. wayOpen 은 빨간 블록이 출구까지 한 번에 갈 수 있는가 */
-let nudge = null;
-const wayOpen = () => !!blocks && !won && pos[0] !== GOAL && range(blocks, pos, 0)[1] === GOAL;
-/* 빨간 블록과 출구 사이를 막고 있는 블록 수 */
-function blockers() { const o = occupancy(blocks, pos), seen = new Set(); for (let c = Math.round(pos[0]) + blocks[0].len; c < 6; c++) { const i = o[EXIT_ROW * 6 + c]; if (i > 0) seen.add(i); } return seen.size; }
-/* 맞수: 판마다 가장 짧은 풀이(최소 수)에서 정한다. 여우는 최소 수, 토끼는 최소 + 최소의 절반(올림), 거북은 최소×2+2. 판마다 따로 센다 */
-function rival() { const m = puzzle.min; STDG.goal([m * 2 + 2, m + Math.ceil(m / 2), m], { dir: 'low', unit: '수', key: diff + ':' + idx }); }
+let diff = 'easy', idx = -1, P = null, pos = [], moves = 0, history = [], won = false, hints = 0, note = '';
+let drag = null, flow = null, sail = null, nudge = null, hintMv = null;
+/* drag: 끄는 중 {i, id, cur 지금(소수), lo, hi, land 놓으면 흘러가 멈출 자리들}. flow: 물살에 흐르는 모습 {m: 조각→처음 자리, t0}. sail: 나룻배가 떠나는 모습. nudge: 앞뒤가 막힌 통나무의 도리질 */
 
 function pickNext() {
-  const list = POOL[diff], prog = loadProg();
-  const unsolved = []; for (let i = 0; i < list.length; i++) if (!prog[diff + ':' + i]) unsolved.push(i);
-  if (unsolved.length) { const after = unsolved.filter(i => i > idx); return after.length ? after[0] : unsolved[0]; }
-  return (idx + 1) % list.length;
+  const L = POOL[diff], prog = loadProg(), un = []; for (let i = 0; i < L.length; i++) if (!prog[diff + ':' + i]) un.push(i);
+  if (un.length) { const a = un.filter(i => i > idx); return a.length ? a[0] : un[0]; }
+  return (idx + 1) % L.length;
 }
-function loadPuzzle(i) {
-  idx = i; puzzle = parsePuzzle(POOL[diff][i]);
-  blocks = puzzle.blocks; startPos = blocks.map(b => b.pos);
-  reset(); STDG.start(); rival();
-}
+function loadPuzzle(i) { idx = i; P = River.parse(POOL[diff][i]); reset(); STDG.start(); rival(); }
+/* 맞수: 판마다 가장 짧은 풀이에서 정한다. 여우는 가장 적은 수, 토끼는 그 1.5배(올림), 거북은 두 배 + 2. 판마다 따로 센다 */
+function rival() { STDG.goal(River.rivals(P.min), { dir: 'low', unit: '수', key: diff + ':' + idx }); }
 function reset() {
-  pos = startPos.slice(); moves = 0; history = []; won = false; drag = null; exitAnim = null; hintMv = null; hints = 0; nudge = null;
-  hud(); draw();
+  pos = P.start.slice(); moves = 0; history = []; won = false; hints = 0; note = ''; drag = flow = sail = nudge = hintMv = null; hintJob++;
+  resize(); hud();
 }
+const wayOpen = () => P && !won && River.open(P, pos);
 function hud() {
-  $('num').textContent = (idx + 1) + '/' + POOL[diff].length;
-  $('moves').textContent = moves;
-  const prog = loadProg(), rec = prog[diff + ':' + idx];
-  $('min').textContent = (won || rec) ? puzzle.min : '?';
-  $('solved').textContent = Object.keys(prog).filter(k => k.startsWith(diff + ':')).length;
-  const info = $('info');
-  info.classList.toggle('hint', !!hintMv);
-  info.textContent = hintMv ? hintMv.text : wayOpen() ? '길이 열렸다. 빨간 블록을 출구까지 민다.' : moves && !won ? '빨간 블록과 출구 사이를 블록 ' + blockers() + '개가 막고 있다.' : rec ? '이미 푼 판 · 내 기록 ' + rec + '수' : '블록을 끌어 민다. 빨간 블록(▶)을 오른쪽 출구로 뺀다.';
-  $('undoBtn').disabled = !history.length || won;
-  $('resetBtn').disabled = !moves || won;
-  $('hintBtn').disabled = won;
+  const prog = loadProg(), rec = prog[diff + ':' + idx], L = POOL[diff], n = Object.keys(prog).filter(k => k.startsWith(diff + ':')).length;
+  $('num').textContent = (idx + 1) + '/' + L.length; $('moves').textContent = moves; $('min').textContent = won || rec ? P.min : '?';
+  const e = $('info'); e.classList.toggle('hint', !!hintMv);
+  e.textContent = hintMv ? hintMv.text : note ? note : wayOpen() ? '물길이 열렸다. 나룻배를 위로 민다.' : moves && !won ? '나룻배 앞을 통나무 ' + River.blockers(P, pos) + '개가 막고 있다.'
+    : won ? '나룻배가 떠났다.' : rec ? '이미 푼 판이다. 내 기록은 ' + rec + '수.' : diff === 'easy' && TIPS[idx] ? TIPS[idx]
+    : n < 6 ? '하얀 물결은 물살 칸이다. 물결과 나란한 통나무가 걸치면 그쪽으로 끝까지 흘러간다.' : L.length + '판 가운데 ' + n + '판을 풀었다. 통나무를 끌어 물길을 낸다.';
+  $('undoBtn').disabled = !history.length || won; $('resetBtn').disabled = !moves || won; $('hintBtn').disabled = won;
 }
-function commitMove(i, np) {
-  if (np === pos[i]) return;
-  hintMv = null;
-  const was = wayOpen();
-  history.push(pos.slice()); pos[i] = np; moves++;
-  STDG.fx.tap(); STDG.live(moves);
-  if (i === 0 && np === GOAL) win();
-  hud();
-  if (!was && wayOpen()) { STDG.fx.good($('moves').parentNode); STDG.fx.flash($('info')); } /* 출구까지 길이 막 열렸다 */
+/* 쉬움 1~3판: 물살이 하는 일을 하나씩 알려 준다 */
+const TIPS = ['하얀 물결은 물살이다. 물결에 걸친 통나무는 앞이 비면 물결 쪽으로 저절로 흘러간다.', '막던 통나무를 치우면 걸린 통나무가 흘러간다. 흐른 것은 수로 세지 않는다.', '물결에 걸친 통나무가 어디로 흘러갈지 먼저 본다. 그 앞을 비워 준다.'];
+const SIDE = d => ['위', '오른쪽', '아래', '왼쪽'][d];
+function commit(i, q) {
+  if (won || q === pos[i]) return;
+  const R = River.move(P, pos, i, q), was = wayOpen(); hintMv = null; note = '';
+  flow = null;
+  if (R.flow.length) { const m = new Map(); for (const f of R.flow) if (!m.has(f.i)) m.set(f.i, f.from); if (!still()) flow = { m, t0: performance.now() }; }
+  if (R.same) { note = '물살에 밀려 제자리로 돌아왔다. 물살 칸을 벗어난 곳까지 밀어야 머문다.'; STDG.fx.bad(null); hud(); loop(); return; }
+  history.push(pos); pos = R.pos; moves++; STDG.fx.tap(); STDG.live(moves);
+  if (River.done(pos)) { win(); hud(); return; }
+  if (R.flow.length) { const f = R.flow[0], b = P.b[f.i], d = b.h ? (f.to > f.from ? 1 : 3) : (f.to > f.from ? 2 : 0); if (!wayOpen()) note = '통나무가 물살을 타고 ' + SIDE(d) + (d === 0 || d === 2 ? '로 ' : '으로 ') + Math.abs(f.to - f.from) + '칸 흘러갔다.'; }
+  hud(); loop();
+  if (!was && wayOpen()) { STDG.fx.good($('moves').parentNode); STDG.fx.flash($('info')); } /* 물길이 막 열렸다 */
 }
 function win() {
-  won = true;
-  const prog = loadProg(), k = diff + ':' + idx, old = prog[k];
-  if (!old || moves < old) prog[k] = moves; saveProg(prog);
-  STDG.finish({ win: true, score: moves, dir: 'low', unit: '수', help: hints });
-  STDG.best(Object.keys(prog).length, 'high');
-  exitAnim = { t0: performance.now() }; loop();
-  const perfect = moves <= puzzle.min;
-  setTimeout(() => STDG.overlay(perfect ? '최소 수로 풀었습니다!' : '풀었습니다!',
-    moves + '수 · 최소 ' + puzzle.min + '수' + (perfect ? '' : '\n' + (moves - puzzle.min) + '수 더 줄일 수 있다.') + (hints ? '\n힌트 ' + hints + '번' : ''), [
-      { label: '다시', onClick: () => { STDG.start(); reset(); rival(); } },
-      { label: '다음 판', primary: true, onClick: () => loadPuzzle(pickNext()) },
-    ]), 600);
+  won = true; const prog = loadProg(), k = diff + ':' + idx, old = prog[k]; if (!old || moves < old) prog[k] = moves; saveProg(prog);
+  STDG.finish({ win: true, score: moves, dir: 'low', unit: '수', help: hints }); STDG.best(Object.keys(prog).length, 'high');
+  sail = { t0: performance.now() }; loop();
+  const best = moves <= P.min;
+  setTimeout(() => STDG.overlay(best ? '가장 적은 수로 물길을 냈다' : '나룻배가 떠났다', moves + '수 · 가장 적은 수 ' + P.min + '수' + (best ? '' : '\n' + (moves - P.min) + '수 더 줄일 수 있다.') + (hints ? '\n힌트 ' + hints + '번' : ''), [
+    { label: '이 판 다시', onClick: () => { STDG.start(); reset(); rival(); } },
+    { label: '다음 판', primary: true, onClick: () => loadPuzzle(pickNext()) },
+  ]), 650);
 }
 
-// ---------- 그리기 ----------
-let colors = {}, S = 300, dpr = 1;
-function readColors() {
-  const cs = getComputedStyle(document.documentElement);
-  ['--panel', '--line', '--ink', '--muted', '--bg', '--c1', '--c2', '--c3', '--c4', '--c5', '--c7', '--good'].forEach(k => colors[k] = cs.getPropertyValue(k).trim());
-}
+// ---------- 그림 ----------
+let cell = 50, X0 = 0, Y0 = 0, CW = 300, CH = 380, dpr = 1, scene = null, C = null;
+const NIGHT = { water: ['#17405c', '#0d2438'], far: '#0a1c2c', ripple: 'rgba(160,205,235,.13)', dot: 'rgba(200,225,245,.22)', bank: ['#33472f', '#22331f'], reed: '#6f8a4a', stone: ['#6d7680', '#4b535d', '#8b949d'], moss: '#4f7a45', foam: 'rgba(225,242,255,.85)', tint: 'rgba(120,190,235,.2)', shade: 'rgba(0,0,0,.42)', path: 'rgba(255,214,125,.2)', mark: '#ffe09a', glow: 'rgba(255,196,92,' };
+const MOON = { water: ['#4d88a6', '#33667f'], far: '#2b586f', ripple: 'rgba(235,248,255,.26)', dot: 'rgba(240,250,255,.4)', bank: ['#8b9c62', '#71834f'], reed: '#4c6a33', stone: ['#a3a8a6', '#7c8384', '#c2c6c2'], moss: '#6c9355', foam: 'rgba(255,255,255,.95)', tint: 'rgba(190,230,248,.3)', shade: 'rgba(10,35,50,.36)', path: 'rgba(255,240,180,.3)', mark: '#fff3bf', glow: 'rgba(255,206,110,' };
+const BARK = [['#8a5a34', '#b88150', '#5f3b20'], ['#857a6a', '#b3a893', '#5a5145'], ['#64452f', '#8e6848', '#3f2a1b']];
+const hash = (a, b) => { let t = Math.imul(a + 3, 73856093) ^ Math.imul(b + 5, 19349663); t = Math.imul(t ^ t >>> 13, 1274126177); return ((t ^ t >>> 16) >>> 0) / 4294967296; };
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+const GATE = .72, FOOT = .22; /* 위쪽 둑과 아래쪽 물가의 높이 (칸의 몇 배) */
 function resize() {
-  const w = Math.min(area.clientWidth || 320, 520);
-  S = Math.min(area.clientWidth || 999, Math.max(240, w)); dpr = window.devicePixelRatio || 1;
-  cv.style.width = S + 'px'; cv.style.height = S + 'px';
-  cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
-  draw();
+  if (!P) return; const aw = Math.min(area.clientWidth || 320, 520), top = area.getBoundingClientRect().top + window.scrollY, room = Math.max(290, (window.innerHeight || 667) - top - 70);
+  cell = Math.floor(Math.min(aw / (W + .3), room / (H + GATE + FOOT)) * 2) / 2; CW = Math.min(aw, cell * (W + 2)); CH = cell * (H + GATE + FOOT); X0 = (CW - cell * W) / 2; Y0 = cell * GATE;
+  dpr = window.devicePixelRatio || 1; cv.style.width = CW + 'px'; cv.style.height = CH + 'px'; cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr);
+  C = mq('(prefers-color-scheme: dark)').matches ? NIGHT : MOON; paintScene(); draw();
 }
-function geom() { const pad = S * 0.05, cell = (S - pad * 2) / 6; return { pad, cell }; }
-function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-const OTHER = ['--c2', '--c3', '--c4', '--c5', '--c7'];
+function stoneShape(g, x, y, r, s) { g.beginPath(); for (let k = 0; k <= 9; k++) { const a = k % 9 / 9 * 6.283 + s, q = r * (.84 + .2 * hash(s * 100 | 0, k % 9)); k ? g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q * .92) : g.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q * .92); } g.closePath(); }
+function drawRock(g, x, y, r, s) {
+  g.lineJoin = 'round'; g.fillStyle = C.shade; stoneShape(g, x + r * .1, y + r * .16, r * 1.04, s); g.fill();
+  g.strokeStyle = C.foam; g.globalAlpha = .35; g.lineWidth = Math.max(1.5, r * .12); stoneShape(g, x, y, r * 1.08, s); g.stroke(); g.globalAlpha = 1;
+  g.fillStyle = C.stone[1]; stoneShape(g, x, y, r, s); g.fill(); g.fillStyle = C.stone[0]; stoneShape(g, x - r * .06, y - r * .1, r * .82, s); g.fill(); g.fillStyle = C.stone[2]; stoneShape(g, x - r * .2, y - r * .28, r * .42, s + 1); g.fill();
+  g.fillStyle = C.moss; g.beginPath(); g.ellipse(x + r * .3, y + r * .26, r * .3, r * .16, -.5, 0, 7); g.ellipse(x + r * .02, y + r * .5, r * .22, r * .11, .2, 0, 7); g.fill();
+}
+/* 한지 등불: 기둥 끝에 달린 등과 불빛 */
+function drawLantern(g, x, y, u) {
+  const q = g.createRadialGradient(x, y, 0, x, y, u * 1.5); q.addColorStop(0, C.glow + '.55)'); q.addColorStop(1, C.glow + '0)'); g.fillStyle = q; g.fillRect(x - u * 1.5, y - u * 1.5, u * 3, u * 3);
+  g.fillStyle = '#5a3a1c'; g.fillRect(x - u * .2, y - u * .4, u * .4, u * .09); g.fillRect(x - u * .2, y + u * .3, u * .4, u * .09);
+  g.fillStyle = '#ffe9a8'; rr(g, x - u * .27, y - u * .32, u * .54, u * .64, u * .16); g.fill(); g.strokeStyle = '#b8792a'; g.lineWidth = Math.max(1, u * .05); g.stroke();
+  g.beginPath(); for (const k of [-.09, .09]) { g.moveTo(x + k * u, y - u * .32); g.lineTo(x + k * u, y + u * .32); } g.stroke(); g.fillStyle = '#fffbe6'; g.beginPath(); g.ellipse(x, y + u * .02, u * .08, u * .14, 0, 0, 7); g.fill();
+}
+/* 물살 무늬: 물결 쪽으로 휜 거품 줄 셋 */
+function drawFlow(g, z, a) {
+  const x = X0 + (z.c % W + .5) * cell, y = Y0 + (Math.floor(z.c / W) + .5) * cell; g.save(); g.globalAlpha = a; g.translate(x, y); g.rotate(z.d * Math.PI / 2); g.strokeStyle = C.foam; g.lineCap = 'round'; g.lineJoin = 'round';
+  [[.3, .5], [.02, .8], [-.26, 1]].forEach(([k, o]) => { g.globalAlpha = a * o; g.lineWidth = Math.max(2, cell * .07); g.beginPath(); g.moveTo(-cell * .27, (k + .12) * cell); g.quadraticCurveTo(-cell * .06, (k + .02) * cell, 0, (k - .1) * cell); g.quadraticCurveTo(cell * .06, (k + .02) * cell, cell * .27, (k + .12) * cell); g.stroke(); });
+  g.restore();
+}
+/* 움직이지 않는 것: 물, 물가, 돌로 쌓은 둑과 등불, 바위, 물살 칸. 판마다 한 번만 그려 둔다 */
+function paintScene() {
+  scene = document.createElement('canvas'); scene.width = cv.width; scene.height = cv.height; const g = scene.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const bw = cell * W, bh = cell * H, s0 = idx * 13 + diff.length, h = (a, b) => hash(s0 + a, b);
+  g.save(); rr(g, 0, 0, CW, CH, 14); g.clip();
+  let q = g.createLinearGradient(0, 0, 0, CH); q.addColorStop(0, C.bank[0]); q.addColorStop(1, C.bank[1]); g.fillStyle = q; g.fillRect(0, 0, CW, CH);
+  g.fillStyle = C.far; g.fillRect(X0, 0, bw, Y0 + 2); /* 둑 너머 물 */
+  q = g.createLinearGradient(0, Y0, 0, Y0 + bh); q.addColorStop(0, C.water[0]); q.addColorStop(1, C.water[1]); g.fillStyle = q; rr(g, X0, Y0, bw, bh + cell * FOOT * .4, cell * .12); g.fill();
+  /* 나가는 물길에 비친 등불빛 */
+  const gx = X0 + P.gate * cell; q = g.createLinearGradient(0, 0, 0, Y0 + cell * 2.4); q.addColorStop(0, C.glow + '.5)'); q.addColorStop(1, C.glow + '0)'); g.fillStyle = q; for (let k = 0; k < .42; k += .035) { g.globalAlpha = .12; g.beginPath(); g.moveTo(gx + cell * k, 0); g.lineTo(gx + cell * (1 - k), 0); g.lineTo(gx + cell * (1 - k * 1.25), Y0 + cell * 2.4); g.lineTo(gx + cell * k * 1.25, Y0 + cell * 2.4); g.closePath(); g.fill(); } g.globalAlpha = 1;
+  /* 잔물결과 칸을 세기 쉽게 하는 점 */
+  g.strokeStyle = C.ripple; g.lineWidth = Math.max(1.2, cell * .03); g.lineCap = 'round';
+  for (let i = 0; i < W * H; i++) for (let k = 0; k < 2; k++) { const x = X0 + (i % W + .14 + h(i, k) * .4) * cell, y = Y0 + (Math.floor(i / W) + .22 + k * .46 + h(i, k + 2) * .2) * cell, l = cell * (.2 + h(i, k + 4) * .16); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l * .5, y - cell * .05, x + l, y); g.stroke(); }
+  g.fillStyle = C.dot; for (let r = 1; r < H; r++) for (let c = 1; c < W; c++) { g.beginPath(); g.arc(X0 + c * cell, Y0 + r * cell, Math.max(1, cell * .028), 0, 7); g.fill(); }
+  /* 돌로 쌓은 둑: 나가는 자리만 비어 있다 */
+  for (let row = 0; row < 2; row++) for (let k = -1; k < W * 2 + 1; k++) { const x = X0 + (k + .5 + row * .5) * cell * .5, y = Y0 - cell * (.17 + row * .3); if (x > gx - cell * .1 && x < gx + cell * 1.1) continue; if (x < X0 - cell * .1 || x > X0 + bw + cell * .1) continue; g.fillStyle = C.stone[row]; stoneShape(g, x, y, cell * .27, h(k, row) * 6); g.fill(); g.fillStyle = C.stone[row ? 0 : 2]; g.globalAlpha = .55; stoneShape(g, x - cell * .04, y - cell * .06, cell * .15, h(k, row) * 6); g.fill(); g.globalAlpha = 1; }
+  for (const x of [gx - cell * .13, gx + cell * 1.13]) drawLantern(g, x, Y0 - cell * .34, cell * .62);
+  /* 물가: 자갈과 갈대 */
+  for (let k = 0; k < W * 3; k++) { g.fillStyle = C.stone[k % 3]; g.beginPath(); g.ellipse(X0 + (k + .5 + h(k, 7) * .3) * cell / 3, Y0 + bh + cell * FOOT * .55, cell * (.11 + h(k, 8) * .05), cell * .075, 0, 0, 7); g.fill(); }
+  if (X0 > 9) for (const s of [0, 1]) for (let k = 0; k < 7; k++) { const x = s ? CW - X0 * (.2 + .55 * h(k, 20)) : X0 * (.2 + .55 * h(k, 21)), y = cell * (1.2 + k * 1.02 + h(k, 22 + s) * .3); g.strokeStyle = C.reed; g.lineWidth = Math.max(1.5, cell * .04); for (const a of [-1, 0, 1]) { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + a * cell * .04, y - cell * .2, x + a * Math.min(X0 * .3, cell * .16), y - cell * (a ? .3 : .42)); g.stroke(); } }
+  for (const z of P.cur) { g.fillStyle = C.tint; rr(g, X0 + z.c % W * cell + 2, Y0 + Math.floor(z.c / W) * cell + 2, cell - 4, cell - 4, cell * .2); g.fill(); drawFlow(g, z, 1); }
+  for (let i = 0; i < W * H; i++) if (P.rock[i]) drawRock(g, X0 + (i % W + .5) * cell, Y0 + (Math.floor(i / W) + .5) * cell, cell * .4, h(i, 30) * 6);
+  g.restore();
+}
+/* 위에서 본 통나무: 둥근 몸통의 껍질 결과 옹이, 한쪽 끝의 나이테. 누운 꼴로 그리고 선 것은 돌려 그린다 */
+function drawLog(cx, cy, len, vert, seed) {
+  const L = len * cell - cell * .1, T = cell * .8, B = BARK[seed % 3], g = ctx, h = k => hash(seed * 31, k);
+  g.save(); g.translate(cx, cy); g.fillStyle = C.shade; { const w = vert ? T : L, k = vert ? L : T; rr(g, -w / 2 + cell * .04, -k / 2 + cell * .08, w, k, T * .3); g.fill(); }
+  if (vert) g.rotate(Math.PI / 2);
+  const q = g.createLinearGradient(0, -T / 2, 0, T / 2); if (vert) { q.addColorStop(0, B[2]); q.addColorStop(.45, B[0]); q.addColorStop(.74, B[1]); q.addColorStop(1, B[0]); } else { q.addColorStop(0, B[0]); q.addColorStop(.26, B[1]); q.addColorStop(.58, B[0]); q.addColorStop(1, B[2]); }
+  g.fillStyle = q; rr(g, -L / 2, -T / 2, L, T, T * .3); g.fill();
+  g.save(); g.clip(); g.strokeStyle = B[2]; g.lineCap = 'round'; g.lineWidth = Math.max(1, cell * .03); g.globalAlpha = .75;
+  for (let k = 0; k < 5; k++) { const y = T * (-.34 + k * .17), n = 2 + (k + seed) % 2; for (let j = 0; j < n; j++) { const a = -L / 2 + L * ((j + h(k * 5 + j) * .5) / n), l = L / n * (.45 + h(k * 7 + j) * .35); g.beginPath(); g.moveTo(a, y); g.quadraticCurveTo(a + l * .5, y + T * (.05 - .1 * h(k + j)), a + l, y); g.stroke(); } }
+  { const kx = L * (-.28 + .3 * h(50)), ky = T * (-.12 + .22 * h(51)); g.globalAlpha = 1; g.fillStyle = B[0]; g.beginPath(); g.ellipse(kx, ky, T * .15, T * .11, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.ellipse(kx, ky, T * .06, T * .045, 0, 0, 7); g.stroke(); }
+  g.restore();
+  /* 나이테 */
+  const ex = L / 2 - T * .17; g.fillStyle = '#e8c892'; g.strokeStyle = B[2]; g.lineWidth = Math.max(1.2, cell * .035); g.beginPath(); g.ellipse(ex, 0, T * .19, T * .46, 0, 0, 7); g.fill(); g.stroke();
+  g.strokeStyle = '#a8773f'; g.lineWidth = Math.max(.9, cell * .02); for (const k of [.7, .42, .16]) { g.beginPath(); g.ellipse(ex, 0, T * .19 * k, T * .46 * k, 0, 0, 7); g.stroke(); }
+  g.restore();
+}
+/* 위에서 본 나룻배: 뱃전과 널, 이물의 등불, 삿갓 쓴 오리 사공 */
+function drawBoat(cx, cy) {
+  const g = ctx, u = cell; g.save(); g.translate(cx, cy); g.lineJoin = 'round';
+  const hull = k => { g.beginPath(); g.moveTo(-.13 * u * k, -.93 * u * k); g.quadraticCurveTo(-.4 * u * k, -.6 * u * k, -.38 * u * k, 0); g.quadraticCurveTo(-.37 * u * k, .5 * u * k, -.27 * u * k, .9 * u * k); g.lineTo(.27 * u * k, .9 * u * k); g.quadraticCurveTo(.37 * u * k, .5 * u * k, .38 * u * k, 0); g.quadraticCurveTo(.4 * u * k, -.6 * u * k, .13 * u * k, -.93 * u * k); g.closePath(); };
+  g.save(); g.translate(u * .05, u * .08); g.fillStyle = C.shade; hull(1); g.fill(); g.restore();
+  { const q = g.createRadialGradient(0, -.62 * u, 0, 0, -.62 * u, u * 1.15); q.addColorStop(0, C.glow + '.6)'); q.addColorStop(1, C.glow + '0)'); g.fillStyle = q; g.beginPath(); g.arc(0, -.62 * u, u * 1.15, 0, 7); g.fill(); }
+  g.fillStyle = '#f2d59a'; g.strokeStyle = '#7a4e1f'; g.lineWidth = Math.max(1.5, u * .04); hull(1); g.fill(); g.stroke();
+  g.fillStyle = '#b9854a'; hull(.8); g.fill(); g.save(); hull(.8); g.clip(); g.strokeStyle = '#8d5f2e'; g.lineWidth = Math.max(1, u * .025); for (const x of [-.18, 0, .18]) { g.beginPath(); g.moveTo(x * u, -u); g.lineTo(x * u, u); g.stroke(); } g.restore();
+  g.fillStyle = '#f2d59a'; g.strokeStyle = '#7a4e1f'; for (const y of [-.24, .62]) { g.beginPath(); g.rect(-.33 * u, y * u, .66 * u, .11 * u); g.fill(); g.stroke(); }
+  /* 사공 */
+  g.fillStyle = '#fff7df'; g.beginPath(); g.ellipse(0, .3 * u, .16 * u, .23 * u, 0, 0, 7); g.fill(); g.fillStyle = '#ef8a1d'; g.beginPath(); g.ellipse(0, .02 * u, .065 * u, .1 * u, 0, 0, 7); g.fill();
+  g.fillStyle = '#d8b25c'; g.strokeStyle = '#8a6320'; g.lineWidth = Math.max(1, u * .022); g.beginPath(); g.arc(0, .2 * u, .19 * u, 0, 7); g.fill(); g.stroke(); for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283; g.beginPath(); g.moveTo(Math.cos(a) * .05 * u, .2 * u + Math.sin(a) * .05 * u); g.lineTo(Math.cos(a) * .18 * u, .2 * u + Math.sin(a) * .18 * u); g.stroke(); }
+  drawLantern(g, 0, -.6 * u, u * .5);
+  g.restore();
+}
+const boxOf = (b, p) => ({ x: X0 + (b.h ? p : b.fix) * cell, y: Y0 + (b.h ? b.fix : p) * cell, w: (b.h ? b.len : 1) * cell, h: (b.h ? 1 : b.len) * cell });
+const FLOW_MS = 230;
 function draw() {
-  if (!blocks) return;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, S, S);
-  const { pad, cell } = geom();
-  // 판
-  ctx.fillStyle = colors['--line']; rr(pad * 0.4, pad * 0.4, S - pad * 0.8, S - pad * 0.8, pad * 0.5); ctx.fill();
-  ctx.fillStyle = colors['--panel']; ctx.fillRect(pad, pad, cell * 6, cell * 6);
-  ctx.strokeStyle = colors['--line']; ctx.lineWidth = 1;
-  for (let k = 1; k < 6; k++) {
-    ctx.beginPath(); ctx.moveTo(pad + k * cell, pad); ctx.lineTo(pad + k * cell, pad + 6 * cell); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(pad, pad + k * cell); ctx.lineTo(pad + 6 * cell, pad + k * cell); ctx.stroke();
+  if (!P || !scene) return; const now = performance.now(), m = cell * .05;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(scene, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (drag && drag.hi > drag.lo) { /* 끄는 동안: 갈 수 있는 길 */
+    const b = P.b[drag.i], a = boxOf(b, drag.lo), z = boxOf(b, drag.hi); ctx.save(); ctx.fillStyle = C.path; ctx.strokeStyle = C.mark; ctx.globalAlpha = .9; rr(ctx, a.x + 2, a.y + 2, z.x + z.w - a.x - 4, z.y + z.h - a.y - 4, cell * .2); ctx.fill(); ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.restore();
   }
-  // 출구
-  const ey = pad + EXIT_ROW * cell;
-  ctx.fillStyle = colors['--panel']; ctx.fillRect(pad + 6 * cell - 1, ey + 2, pad + 2, cell - 4);
-  ctx.fillStyle = colors['--c1']; ctx.globalAlpha = 0.7;
-  ctx.beginPath(); ctx.moveTo(S - pad * 0.15, ey + cell / 2); ctx.lineTo(S - pad * 0.75, ey + cell * 0.3); ctx.lineTo(S - pad * 0.75, ey + cell * 0.7); ctx.closePath(); ctx.fill();
-  ctx.globalAlpha = 1;
-  const m = cell * 0.07;
-  // 끄는 동안: 이 블록이 갈 수 있는 길을 옅은 띠와 점선으로 보인다
-  if (drag && drag.hi > drag.lo) {
-    const b = blocks[drag.i], n = drag.hi + b.len - drag.lo;
-    const x = pad + (b.h ? drag.lo : b.fix) * cell, y = pad + (b.h ? b.fix : drag.lo) * cell, w = (b.h ? n : 1) * cell, h = (b.h ? 1 : n) * cell;
-    ctx.save(); ctx.fillStyle = colors['--ink']; ctx.strokeStyle = colors['--ink'];
-    ctx.globalAlpha = 0.07; rr(x + 2, y + 2, w - 4, h - 4, cell * 0.16); ctx.fill();
-    ctx.globalAlpha = 0.5; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.restore();
+  if (drag && drag.land) for (const f of drag.land) { const q = boxOf(P.b[f.i], f.to); ctx.save(); ctx.strokeStyle = C.foam; ctx.lineWidth = Math.max(2.5, cell * .06); ctx.setLineDash([cell * .16, cell * .1]); rr(ctx, q.x + m, q.y + m, q.w - 2 * m, q.h - 2 * m, cell * .2); ctx.stroke(); ctx.restore(); } /* 놓으면 물살에 흘러가 멈출 자리 */
+  const t = flow ? Math.min(1, (now - flow.t0) / FLOW_MS) : 1;
+  const place = i => {
+    let p = pos[i]; if (drag && drag.i === i) p = drag.cur; else if (flow && flow.m.has(i)) { const a = flow.m.get(i); p = a + (p - a) * (1 - (1 - t) * (1 - t)); }
+    if (nudge && nudge.i === i) { const k = (now - nudge.t0) / 260; if (k < 1) p += Math.sin(k * Math.PI * 4) * .08 * (1 - k); }
+    if (i === 0 && sail) p = still() ? -3 : -3.2 * Math.pow(Math.min(1, (now - sail.t0) / 560), 1.4);
+    return p;
+  };
+  for (let i = P.b.length - 1; i >= 0; i--) {
+    const b = P.b[i], q = boxOf(b, place(i)), hot = drag && drag.i === i || hintMv && !drag && hintMv.i === i;
+    if (i) drawLog(q.x + q.w / 2, q.y + q.h / 2, b.len, !b.h, i + idx); else drawBoat(q.x + q.w / 2, q.y + q.h / 2);
+    if (hot) { ctx.save(); ctx.strokeStyle = C.mark; ctx.lineWidth = Math.max(3, cell * .07); rr(ctx, q.x + m, q.y + m, q.w - 2 * m, q.h - 2 * m, cell * .22); ctx.stroke(); ctx.restore(); }
   }
-  blocks.forEach((b, i) => {
-    let p = pos[i];
-    if (drag && drag.i === i) p = drag.cur;
-    if (nudge && nudge.i === i) { const k = (performance.now() - nudge.t0) / 260; if (k >= 1) nudge = null; else p += Math.sin(k * Math.PI * 4) * 0.08 * (1 - k); }
-    if (i === 0 && exitAnim) p = GOAL + (reduceMotion ? 3 : Math.min(3, (performance.now() - exitAnim.t0) / 70));
-    const x = pad + (b.h ? p : b.fix) * cell, y = pad + (b.h ? b.fix : p) * cell;
-    const w = (b.h ? b.len : 1) * cell, h = (b.h ? 1 : b.len) * cell;
-    ctx.save();
-    if (i === 0 && exitAnim) { ctx.beginPath(); ctx.rect(0, 0, S, S); ctx.clip(); }
-    ctx.fillStyle = i === 0 ? colors['--c1'] : colors[OTHER[(i - 1) % OTHER.length]];
-    if (i !== 0) ctx.globalAlpha = 0.85;
-    rr(x + m, y + m, w - 2 * m, h - 2 * m, cell * 0.16); ctx.fill();
-    ctx.globalAlpha = 1;
-    // 움직이는 방향 표시 (가는 줄)
-    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = Math.max(2, cell * 0.06); ctx.lineCap = 'round';
-    ctx.beginPath();
-    if (b.h) { ctx.moveTo(x + cell * 0.35, y + h / 2); ctx.lineTo(x + w - cell * 0.35, y + h / 2); }
-    else { ctx.moveTo(x + w / 2, y + cell * 0.35); ctx.lineTo(x + w / 2, y + h - cell * 0.35); }
-    ctx.stroke();
-    /* 빨간 블록은 색 말고도 출구 쪽 화살촉으로 알아본다 */
-    if (i === 0) { const ax = x + w - cell * 0.32, ay = y + h / 2, q = cell * 0.17; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.moveTo(ax + q, ay); ctx.lineTo(ax - q * 0.7, ay - q); ctx.lineTo(ax - q * 0.7, ay + q); ctx.closePath(); ctx.fill(); }
-    if ((drag && drag.i === i) || (hintMv && !drag && hintMv.i === i)) { ctx.strokeStyle = colors['--ink']; ctx.lineWidth = hintMv && !drag ? 4 : 2; rr(x + m, y + m, w - 2 * m, h - 2 * m, cell * 0.16); ctx.stroke(); }
-    ctx.restore();
-  });
-  // 힌트: 옮길 블록의 새 자리를 점선으로
-  if (hintMv && !drag && !won) {
-    const b = blocks[hintMv.i], q = hintMv.q;
-    const x = pad + (b.h ? q : b.fix) * cell, y = pad + (b.h ? b.fix : q) * cell, w = (b.h ? b.len : 1) * cell, h = (b.h ? 1 : b.len) * cell;
-    ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = colors['--ink']; ctx.lineWidth = 3; rr(x + m, y + m, w - 2 * m, h - 2 * m, cell * 0.16); ctx.stroke(); ctx.restore();
-  }
+  /* 통나무에 덮인 물살 칸도 어느 쪽인지 비쳐 보인다 */
+  if (P.cur.length) { const o = River.occupancy(P, pos); for (const z of P.cur) if (o[z.c] >= 0) drawFlow(ctx, z, o[z.c] === 0 ? .85 : P.b[o[z.c]].h === (z.d % 2 === 1) ? .72 : .45); }
+  if (hintMv && !drag && !won) { const q = boxOf(P.b[hintMv.i], hintMv.q); ctx.save(); ctx.setLineDash([cell * .16, cell * .1]); ctx.strokeStyle = C.mark; ctx.lineWidth = Math.max(3, cell * .07); rr(ctx, q.x + m, q.y + m, q.w - 2 * m, q.h - 2 * m, cell * .22); ctx.stroke(); ctx.restore(); }
 }
 let raf = 0;
 function loop() {
   if (raf) return;
-  const step = () => { raf = 0; draw(); if ((exitAnim && performance.now() - exitAnim.t0 < 400) || nudge) raf = requestAnimationFrame(step); };
+  const step = () => { raf = 0; const now = performance.now(); if (flow && now - flow.t0 >= FLOW_MS) flow = null; if (nudge && now - nudge.t0 >= 260) nudge = null; draw(); if (flow || nudge || sail && now - sail.t0 < 600) raf = requestAnimationFrame(step); };
   raf = requestAnimationFrame(step);
 }
 
 // ---------- 끌기 ----------
-function hit(e) {
-  const rect = cv.getBoundingClientRect(); const { pad, cell } = geom();
-  const c = Math.floor((e.clientX - rect.left - pad) / cell), r = Math.floor((e.clientY - rect.top - pad) / cell);
-  if (r < 0 || r > 5 || c < 0 || c > 5) return -1;
-  return occupancy(blocks, pos)[r * 6 + c];
-}
+function hit(e) { const q = cv.getBoundingClientRect(), c = Math.floor((e.clientX - q.left - X0) / cell), r = Math.floor((e.clientY - q.top - Y0) / cell); return r < 0 || r >= H || c < 0 || c >= W ? -1 : River.occupancy(P, pos)[r * W + c]; }
+function grab(i, id, e) { const [lo, hi] = River.range(P, pos, i); drag = { i, id, sx: e ? e.clientX : 0, sy: e ? e.clientY : 0, from: pos[i], cur: pos[i], lo, hi, at: pos[i], land: null }; flow = null; draw(); }
+function pull(v) { drag.cur = Math.max(drag.lo, Math.min(drag.hi, v)); const q = Math.round(drag.cur); if (q !== drag.at) { drag.at = q; const R = q === pos[drag.i] ? null : River.move(P, pos, drag.i, q); drag.land = R && R.flow.length ? [...new Map(R.flow.map(f => [f.i, f])).values()] : null; } draw(); }
 area.addEventListener('pointerdown', e => {
-  e.preventDefault();
-  if (won || drag) return;
-  const i = hit(e); if (i < 0) return;
-  const [lo, hi] = range(blocks, pos, i);
-  drag = { i, id: e.pointerId, sx: e.clientX, sy: e.clientY, start: pos[i], cur: pos[i], lo, hi };
-  try { area.setPointerCapture(e.pointerId); } catch (_) {}
-  draw();
+  e.preventDefault(); if (won || drag || !P) return; const i = hit(e);
+  if (i === 99) { note = '바위는 꿈쩍하지 않는다. 바위를 비켜 갈 길을 찾는다.'; hintMv = null; hud(); draw(); return; }
+  if (i < 0) return; grab(i, e.pointerId, e); try { area.setPointerCapture(e.pointerId); } catch (_) { }
 });
-area.addEventListener('pointermove', e => {
-  if (!drag || e.pointerId !== drag.id) return;
-  const { cell } = geom(); const b = blocks[drag.i];
-  const d = (b.h ? e.clientX - drag.sx : e.clientY - drag.sy) / cell;
-  drag.cur = Math.max(drag.lo, Math.min(drag.hi, drag.start + d));
+area.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; pull(drag.from + (P.b[drag.i].h ? e.clientX - drag.sx : e.clientY - drag.sy) / cell); });
+function letGo(e) {
+  if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null;
+  if (e.type === 'pointerup' && Math.round(d.cur) !== pos[d.i]) commit(d.i, Math.round(d.cur));
+  else if (e.type === 'pointerup' && d.lo === d.hi) { STDG.fx.bad(null); hintMv = null; note = d.i ? '이 통나무는 앞뒤가 막혀 지금은 움직이지 못한다.' : '나룻배는 앞뒤가 막혔다. 앞을 막은 통나무부터 치운다.'; hud(); if (!still()) { nudge = { i: d.i, t0: performance.now() }; loop(); } }
   draw();
-});
-function endDrag(e) {
-  if (!drag || e.pointerId !== drag.id) return;
-  const i = drag.i, np = Math.round(drag.cur), stuck = drag.lo === drag.hi;
-  drag = null;
-  commitMove(i, np); draw();
-  if (stuck && e.type === 'pointerup') { /* 양쪽이 막힌 블록: 흔들고 까닭을 알린다 */
-    STDG.fx.bad(); if (!hintMv) { $('info').classList.remove('hint'); $('info').textContent = '이 블록은 앞뒤가 막혀 지금은 움직이지 못한다.'; }
-    if (!reduceMotion) { nudge = { i, t0: performance.now() }; loop(); }
-  }
 }
-area.addEventListener('pointerup', endDrag);
-area.addEventListener('pointercancel', endDrag);
+area.addEventListener('pointerup', letGo); area.addEventListener('pointercancel', letGo);
 area.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-// 키보드: 블록 위에서 Enter 로 잡고, 방향키로 밀고, Enter 로 놓는다 (Esc 는 그만두기)
-const kbHead = i => { const b = blocks[i], k = b.h ? b.fix * 6 + Math.round(drag ? drag.cur : pos[i]) : Math.round(drag ? drag.cur : pos[i]) * 6 + b.fix; return [Math.floor(k / 6), k % 6]; };
-const kb = STDG.kbGrid(cv, { rows: () => 6, cols: () => 6,
-  rect: (r, c) => { const { pad, cell } = geom(); return { x: pad + c * cell, y: pad + r * cell, w: cell, h: cell }; },
-  move: (r, c, dr, dc) => {
-    if (!drag || drag.id !== 'kb') return false;
-    const b = blocks[drag.i], d = b.h ? dc : dr; if (!d) return true;
-    drag.cur = Math.max(drag.lo, Math.min(drag.hi, drag.cur + d)); draw();
-    const h = kbHead(drag.i); kb.set(Math.max(0, Math.min(5, h[0])), Math.max(0, Math.min(5, h[1]))); return true;
-  },
-  act: (r, c) => {
-    if (won) return;
-    if (drag && drag.id === 'kb') { const i = drag.i, np = Math.round(drag.cur); drag = null; commitMove(i, np); draw(); return; }
-    if (drag) return;
-    const i = occupancy(blocks, pos)[r * 6 + c]; if (i < 0 || i === undefined) return;
-    const [lo, hi] = range(blocks, pos, i);
-    drag = { i, id: 'kb', start: pos[i], cur: pos[i], lo, hi }; draw();
-  },
+// 키보드: 통나무 위에서 Enter 로 잡고, 방향키로 밀고, Enter 로 놓는다 (Esc 는 그만두기)
+const kb = STDG.kbGrid(cv, { rows: () => H, cols: () => W, rect: (r, c) => ({ x: X0 + c * cell, y: Y0 + r * cell, w: cell, h: cell }),
+  move: (r, c, dr, dc) => { if (!drag || drag.id !== 'kb') return false; const b = P.b[drag.i], d = b.h ? dc : dr; if (!d) return true; pull(drag.cur + d); const k = River.at(b, Math.round(drag.cur), 0); kb.set(Math.floor(k / W), k % W); return true; },
+  act: (r, c) => { if (won) return; if (drag && drag.id === 'kb') { const i = drag.i, q = Math.round(drag.cur); drag = null; commit(i, q); draw(); return; } if (drag) return; const i = River.occupancy(P, pos)[r * W + c]; if (i >= 0 && i !== 99) grab(i, 'kb'); },
   keys: { Escape: () => { if (drag && drag.id === 'kb') { drag = null; draw(); } } },
-  help: '방향키로 블록을 고르고 Enter 로 잡는다. 방향키로 밀고 Enter 로 놓는다. Esc 는 그만두기.' });
+  say: (r, c) => { const k = r * W + c, i = River.occupancy(P, pos)[k], z = P.cur.find(x => x.c === k); return (r + 1) + '째 줄 ' + (c + 1) + '째 칸, ' + (i === 99 ? '바위' : i === 0 ? '나룻배' : i > 0 ? (P.b[i].h ? '누운' : '선') + ' 통나무' : '물') + (z ? ', ' + SIDE(z.d) + ' 물살' : '') + (drag ? ', 잡고 있다' : ''); },
+  help: '방향키로 통나무를 고르고 Enter 로 잡는다. 방향키로 밀고 Enter 로 놓는다. Esc 그만두기, Z 되돌리기, H 힌트.' });
 
-$('undoBtn').onclick = () => { if (!history.length || won) return; pos = history.pop(); moves--; hintMv = null; nudge = null; STDG.fx.back(); STDG.live(moves); hud(); draw(); };
+function undo() { if (!history.length || won || drag) return; pos = history.pop(); moves--; hintMv = nudge = flow = null; note = ''; STDG.fx.back(); STDG.live(moves); hud(); draw(); }
 let hintJob = 0;
 function hint() {
-  if (won || !blocks || drag) return;
-  const job = ++hintJob, at = pos.slice(), it = nextMoveSteps(blocks, at);
+  if (won || !P || drag) return; const job = ++hintJob, at = pos.join(), it = River.nextSteps(P, pos.slice());
   (function step() {
-    if (job !== hintJob || won || pos.join() !== at.join()) return; // 그사이 블록을 옮겼다
-    const t0 = performance.now(); let r;
-    while (!(r = it.next()).done) if (performance.now() - t0 > 12) { if (!hintMv) { $('info').textContent = '힌트를 찾는 중…'; } setTimeout(step, 0); return; }
-    showHint(r.value);
+    if (job !== hintJob || won || pos.join() !== at) return; /* 그사이 통나무를 옮겼다 */
+    const t0 = performance.now(); let r; while (!(r = it.next()).done) if (performance.now() - t0 > 12) { if (!hintMv) $('info').textContent = '힌트를 찾는 중…'; setTimeout(step, 0); return; }
+    show(r.value);
   })();
 }
-function showHint(r) {
-  if (!r || r.i < 0) return;
-  hints++; STDG.fx.tap();
-  const b = blocks[r.i], dir = b.h ? (r.q > pos[r.i] ? '오른쪽' : '왼쪽') : (r.q > pos[r.i] ? '아래' : '위');
-  const steps = Math.abs(r.q - pos[r.i]);
-  hintMv = { i: r.i, q: r.q, text: '힌트: 테두리 친 ' + (r.i === 0 ? '빨간 ' : '') + '블록을 ' + dir + '으로 ' + steps + '칸, 점선 자리까지 민다. 그러면 남은 최소 수가 ' + (r.d - 1) + '수다.' };
+function show(r) {
+  if (!r || r.i < 0) { note = '이대로는 물길이 열리지 않는다. 되돌리기를 누른다.'; hud(); return; }
+  hints++; STDG.fx.tap(); note = '';
+  const b = P.b[r.i], k = r.q - pos[r.i], d = b.h ? (k > 0 ? 1 : 3) : (k > 0 ? 2 : 0), R = River.move(P, pos, r.i, r.q), own = R.flow.find(f => f.i === r.i), other = R.flow.filter(f => f.i !== r.i).length;
+  hintMv = { i: r.i, q: r.q, text: '힌트: 테두리 친 ' + (r.i ? '통나무를 ' : '나룻배를 ') + SIDE(d) + (d === 0 || d === 2 ? '로 ' : '으로 ') + Math.abs(k) + (r.d === 1 ? '칸 민다. 그러면 바로 나간다.' : (own ? '칸 밀면 더 흘러간다. ' : other ? '칸 밀면 다른 것이 흐른다. ' : '칸 민다. ') + '그 뒤로 ' + (r.d - 1) + '수면 나간다.') };
   hud(); draw();
 }
-$('hintBtn').onclick = hint;
-document.addEventListener('keydown', e => {
-  if (e.ctrlKey && (e.key === 'z' || e.key === 'Z')) { $('undoBtn').onclick(); e.preventDefault(); return; }
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 'z' || e.key === 'Z') $('undoBtn').onclick();
-  else if (e.key === 'h' || e.key === 'H') hint();
-});
-$('resetBtn').onclick = () => { if (won) return; if (moves) STDG.fx.back(); reset(); rival(); };
+$('undoBtn').onclick = undo; $('hintBtn').onclick = hint;
+$('resetBtn').onclick = () => { if (won || !moves) return; STDG.fx.back(); reset(); rival(); };
 $('newBtn').onclick = () => loadPuzzle(pickNext());
-document.querySelectorAll('#diffSeg button').forEach(b => b.onclick = () => {
-  diff = b.dataset.d;
-  document.querySelectorAll('#diffSeg button').forEach(x => x.classList.toggle('on', x === b));
-  idx = -1; loadPuzzle(pickNext());
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.altKey || document.querySelector('.overlay.show')) return;
+  if (e.key === 'z' || e.key === 'Z' || e.key === 'ㅋ') { undo(); e.preventDefault(); } else if (!e.ctrlKey && (e.key === 'h' || e.key === 'H' || e.key === 'ㅗ')) hint();
 });
-
-readColors();
-if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); const f = () => { readColors(); draw(); }; mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }
+function setDiff(d) { diff = d; document.querySelectorAll('#diffSeg button').forEach(x => { x.classList.toggle('on', x.dataset.d === d); x.setAttribute('aria-pressed', x.dataset.d === d); }); idx = -1; loadPuzzle(pickNext()); }
+document.querySelectorAll('#diffSeg button').forEach(b => { b.onclick = () => setDiff(b.dataset.d); });
+{ const m = mq('(prefers-color-scheme: dark)'), f = () => resize(); m.addEventListener ? m.addEventListener('change', f) : m.addListener && m.addListener(f); }
 window.addEventListener('resize', resize);
-idx = -1;
-resize();
-loadPuzzle(pickNext());
+/* 카드 그림용: 물살이 있는 판 */
+window.__demo = (d, i) => { setDiff(d || 'normal'); loadPuzzle(i || 0); };
+setDiff('easy');
 </script>
 </body>
 </html>

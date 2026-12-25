@@ -3,239 +3,161 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>1분 셋 맞추기 · STDGames</title>
-<meta name="claude:search" content="1분 셋 맞추기: 손 빠르기 게임. 규칙: 이웃한 둘을 바꿔 같은 것 셋을 맞춘다. 1분 동안 점수를 모은다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<title>손님 빵 맞추기 · STDGames</title>
+<meta name="claude:search" content="손님 빵 맞추기: 손 빠르기 게임. 규칙: 이웃한 빵을 바꿔 셋을 맞춘다. 손님이 시킨 빵을 채워 주면 점수가 크다. 90초. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="이웃한 둘을 바꿔 같은 것 셋을 맞춘다. 1분 동안 점수를 모은다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="이웃한 빵을 바꿔 셋을 맞춘다. 손님이 시킨 빵을 채워 주면 점수가 크다. 90초. 무료, 가입 없이 브라우저에서 바로 한다.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/match3-rush/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="1분 셋 맞추기 · STDGames">
-<meta property="og:description" content="이웃한 둘을 바꿔 같은 것 셋을 맞춘다. 1분 동안 점수를 모은다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:title" content="손님 빵 맞추기 · STDGames">
+<meta property="og:description" content="이웃한 빵을 바꿔 셋을 맞춘다. 손님이 시킨 빵을 채워 주면 점수가 크다. 90초. 무료, 가입 없이 브라우저에서 바로 한다.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/match3-rush/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/match3-rush/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"1분 셋 맞추기","description":"이웃한 둘을 바꿔 같은 것 셋을 맞춘다. 1분 동안 점수를 모은다.","url":"https://airjaejin.github.io/stdgames-web/games/match3-rush/index.html","image":"https://airjaejin.github.io/stdgames-web/games/match3-rush/og.jpg","inLanguage":"ko","genre":"타일·카드 맞추기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"손님 빵 맞추기","description":"이웃한 빵을 바꿔 셋을 맞춘다. 손님이 시킨 빵을 채워 주면 점수가 크다. 90초.","url":"https://airjaejin.github.io/stdgames-web/games/match3-rush/index.html","image":"https://airjaejin.github.io/stdgames-web/games/match3-rush/og.jpg","inLanguage":"ko","genre":"타일·카드 맞추기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
-  .rule { word-break: keep-all; }
-  .phase { text-align: center; font-size: 14px; color: var(--muted); margin: -4px 0 8px; min-height: 1.5em; font-weight: 600; }
-  .phase.combo { color: var(--accent-text); }
-  .timebar { height: 6px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; max-width: 480px; overflow: hidden; }
-  .timebar i { display: block; height: 100%; background: var(--good); width: 100%; transition: background .3s; }
-  .timebar i.low { background: var(--bad); }
-  .phase.bad { color: var(--bad); }
-  @media (prefers-color-scheme: dark) { .phase.bad { color: #ff8a7a; } }
-  /* 손맛: 마지막 10초엔 시간 칸이 빨갛고 굵어지며 이름이 '곧 끝' 으로 바뀐다 */
-  .hud .stat { transition: border-color .15s, box-shadow .15s; }
-  .hud .stat.low { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad), var(--shadow); }
-  .hud .stat.low b { color: var(--bad); font-weight: 900; }
-  .hud .stat.low span { color: var(--bad); font-weight: 700; }
-  @media (prefers-color-scheme: dark) { .hud .stat.low b, .hud .stat.low span { color: #ff8a7a; } }
-  .phase { width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; } /* 글 폭만큼만: 튀길 때 옆으로 넘치지 않게 */
+  :root { --tray: #f1e3c8; --tray2: #dfcba4; --rim: #a8743c; --p0: #cfe0fb; --p1: #ffd2cc; --p2: #cdebc9; --p3: #e3d3f7; --p4: #fdeaa3; --p5: #ffd9ec; }
+  @media (prefers-color-scheme: dark) { :root { --tray: #33291d; --tray2: #45382a; --rim: #7b572f; --p0: #35507c; --p1: #7c3f3a; --p2: #346139; --p3: #57427d; --p4: #6e5c1f; --p5: #7b3f62; } }
+  .rule { word-break: keep-all; margin-bottom: 6px; }
+  .hud { gap: 6px; margin: 2px 0 6px; flex-wrap: nowrap; } .hud .stat { min-width: 0; flex: 1 1 0; padding: 2px 4px; transition: border-color .15s, box-shadow .15s; } .hud .stat b { font-size: 17px; } .hud .stat span { white-space: nowrap; font-size: 13px; letter-spacing: -.3px; }
+  /* 손맛: 마지막 10초엔 시간 칸이 빨갛고 굵어지며 이름이 '곧 끝' 으로 바뀐다. 갓 구운 빵이 있으면 그 칸과 손님 카드에 테를 두른다 */
+  .hud .stat.low { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad), var(--shadow); } .hud .stat.low b { color: var(--bad); font-weight: 900; } .hud .stat.low span { color: var(--bad); font-weight: 700; }
+  .hud .stat.on { border-color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn), var(--shadow); }
+  .guests { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-width: 480px; margin: 0 auto; }
+  .guest { position: relative; border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(var(--paper), var(--panel) 62%); color: var(--ink); padding: 4px 2px 5px; min-height: 84px; cursor: pointer; box-shadow: var(--shadow); font-variant-numeric: tabular-nums; }
+  .guests.hot .guest { border: 2px dashed var(--warn); padding: 3px 1px 4px; }
+  .guest .top { display: flex; align-items: center; justify-content: center; gap: 4px; height: 36px; } .guest .fc svg { width: 34px; height: 34px; display: block; } .guest .br { width: 36px; height: 36px; }
+  .guest .n { font-size: 13px; color: var(--muted); } .guest .n b { font-size: 16px; color: var(--ink); } .guest .tip { font-size: 13px; margin-left: 6px; color: var(--ink); }
+  .guest .pip { display: flex; justify-content: center; gap: 2px; height: 7px; margin: 2px 6px 0; position: absolute; left: 0; right: 0; bottom: 5px; } .guest .pip i { flex: 1 1 0; max-width: 10px; border-radius: 3px; border: 1px solid var(--muted); } .guest .pip i.on { background: var(--good); border-color: var(--good); }
+  .guest { padding-bottom: 14px !important; }
+  .phase { text-align: center; font-size: 13.5px; color: var(--muted); margin: 4px auto 5px; min-height: 20px; line-height: 1.45; font-weight: 600; word-break: keep-all; } .phase.good { color: var(--ink); } .phase.bad { color: var(--bad); }
+  @media (prefers-color-scheme: dark) { .phase.bad, .hud .stat.low b, .hud .stat.low span { color: #ff8a7a; } }
 </style>
 </head>
 <body>
 <div class="topbar">
   <a href="../../index.html" aria-label="목록으로">← 목록</a>
-  <h1>1분 셋 맞추기</h1>
+  <h1>손님 빵 맞추기</h1>
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">이웃한 둘을 바꿔 같은 것 셋을 맞춘다. 1분 동안 점수를 모은다.</p>
+  <p class="rule">이웃한 빵을 바꿔 셋을 맞춘다. 손님이 시킨 빵을 채워 주면 점수가 크다. 90초.</p>
   <div class="hud">
     <div class="stat" id="scoreStat"><b id="score">0</b><span>점수</span></div>
-    <div class="stat" id="timeStat"><b id="time">60</b><span id="timeLbl">초</span></div>
+    <div class="stat" id="timeStat"><b id="time">90</b><span id="timeLbl">초</span></div>
+    <div class="stat" id="hotStat"><b id="hot">0</b><span>갓 구운 빵</span></div>
     <div class="stat"><b id="best">-</b><span>최고</span></div>
   </div>
-  <div class="timebar"><i id="tbar"></i></div>
-  <div class="phase" id="phase"></div>
+  <div class="guests" id="guests"></div>
+  <div class="phase" id="phase" aria-live="polite"></div>
   <div class="board-area" id="area"><canvas id="cv"></canvas></div>
   <details class="help">
     <summary>하는 법</summary>
     <ul>
-      <li>조각을 옆이나 위아래 조각 쪽으로 끌면 둘이 자리를 바꾼다. 눌러서 고른 뒤 이웃 조각을 눌러도 된다.</li>
-      <li>바꾼 뒤 같은 조각이 가로나 세로로 셋 이상 이어져야만 바뀐다. 아니면 제자리로 돌아간다.</li>
-      <li>맞춘 조각은 사라지고 위 조각이 떨어진다. 떨어져서 또 맞으면 연쇄: 두 번째는 점수 ×2, 세 번째는 ×3...</li>
-      <li><b>넷</b>을 맞추면 줄 조각(줄무늬)이 생긴다. 가로로 맞추면 가로줄, 세로로 맞추면 세로줄을 통째로 지운다. ㄱ·ㅗ 모양 다섯도 줄 조각.</li>
-      <li><b>다섯</b>을 한 줄로 맞추면 무지개 조각이 생긴다. 아무 조각과 바꾸면 그 종류를 판에서 모두 지운다. 무지개끼리 바꾸면 판 전체.</li>
-      <li>첫 수를 두면 60초가 흐른다. 5초 동안 손을 놓으면 둘 수 있는 곳을 깜박여 알려 준다. 둘 곳이 없으면 판을 섞는다.</li>
-      <li>PC에서는 화살표로 칸을 옮기고 스페이스로 고른 뒤, 화살표로 이웃과 바꾼다. 다른 탭으로 가면 시간이 멈춘다.</li>
+      <li>빵을 옆이나 위아래 빵 쪽으로 끌면 둘이 자리를 바꾼다. 눌러서 고른 뒤 이웃 빵을 눌러도 된다. 같은 빵이 셋 이상 이어질 때만 바뀐다.</li>
+      <li>맞춘 빵은 그 빵을 시킨 손님이 받아 간다. 시킨 빵은 하나에 20점, 아무도 시키지 않은 빵은 5점이다.</li>
+      <li>손님이 시킨 만큼 다 채우면 카드에 적힌 <b>웃돈</b>을 받고 다음 손님이 선다. 적게 시키고 웃돈이 큰 손님부터 채우면 좋다.</li>
+      <li>넷 이상을 한꺼번에 맞추면 <b>갓 구운 빵</b>이 하나 생긴다 (셋까지). 있을 때 손님을 누르면 그 손님의 주문 셋을 채운다.</li>
+      <li>첫 빵을 바꾸면 90초가 흐른다. 5초 동안 손을 놓으면 바꿀 만한 곳을 깜박여 알려 준다. 바꿀 곳이 없으면 판을 섞는다.</li>
+      <li>같은 판이면 누가 하든 손님의 차례와 줄마다 내려오는 빵이 같다.</li>
+      <li>PC에서는 화살표로 칸을 옮기고 스페이스로 고른 뒤, 화살표로 이웃과 바꾼다. 손님은 1, 2, 3으로 누른다. 다른 탭으로 가면 시간이 멈춘다.</li>
     </ul>
   </details>
 </div>
 <script src="../../shared/stdg.js"></script>
+<script src="../../shared/art.js"></script>
 <script id="core">
-// 1분 셋 맞추기 엔진. 판은 길이 64 배열(위에서 아래로), 칸마다 {id, t, sp}
-// t: 0..5 종류, 무지개는 t=-1. sp: '' 보통, 'h' 가로줄 지움, 'v' 세로줄 지움, 'bomb' 무지개
-var M3 = (function () {
-  var N = 8, T = 6, nid = 1;
-  function tile(t, sp) { return { id: nid++, t: t, sp: sp || '' }; }
-  function same(a, b) { return !!(a && b && a.t >= 0 && a.t === b.t); }
-  function adjacent(a, b) { var ax = a % N, bx = b % N; return (Math.abs(a - b) === 1 && Math.floor(a / N) === Math.floor(b / N)) || (Math.abs(a - b) === N && ax === bx); }
-  // 셋 이상 이어진 줄들 {cells, dir, t}
-  function runs(g) {
-    var out = [], r, c, e, k, cells;
-    for (r = 0; r < N; r++) for (c = 0; c < N; c = e) {
-      e = c + 1; while (e < N && same(g[r * N + c], g[r * N + e])) e++;
-      if (e - c >= 3) { cells = []; for (k = c; k < e; k++) cells.push(r * N + k); out.push({ cells: cells, dir: 'h', t: g[r * N + c].t }); }
-    }
-    for (c = 0; c < N; c++) for (r = 0; r < N; r = e) {
-      e = r + 1; while (e < N && same(g[r * N + c], g[e * N + c])) e++;
-      if (e - r >= 3) { cells = []; for (k = r; k < e; k++) cells.push(k * N + c); out.push({ cells: cells, dir: 'v', t: g[r * N + c].t }); }
-    }
+'use strict';
+/* 손님 빵 맞추기의 규칙. 판은 가로 7 × 세로 6, 칸마다 { id, t } (t 0~5: 빵 종류).
+ * 맞춘 빵은 그 빵을 시킨 손님에게 가고, 시킨 만큼 채우면 웃돈을 받는다. 연쇄 배수나 줄을 지우는 조각은 없다. */
+const BK = (function () {
+  const W = 7, H = 6, NN = W * H, T = 6, BREAD = ['식빵', '바게트', '크루아상', '단팥빵', '꽈배기', '머핀'];
+  const GUESTS = ['turtle', 'rabbit', 'fox', 'bear', 'squirrel', 'duck', 'owl', 'cat'], GNAME = { turtle: '거북', rabbit: '토끼', fox: '여우', bear: '곰', squirrel: '다람쥐', duck: '오리', owl: '부엉이', cat: '고양이' };
+  const HOTMAX = 3, HOTFILL = 3, SOLD = 20, SPARE = 5; // 갓 구운 빵은 셋까지, 하나로 셋을 채운다. 시킨 빵은 하나 20점, 남는 빵은 5점
+  let nid = 1; const tile = t => ({ id: nid++, t });
+  const adjacent = (a, b) => (Math.abs(a - b) === 1 && Math.floor(a / W) === Math.floor(b / W)) || Math.abs(a - b) === W;
+  function runs(g) { // 셋 이상 이어진 줄
+    const out = [], same = (a, b) => g[a] && g[b] && g[a].t === g[b].t;
+    for (let r = 0; r < H; r++) for (let c = 0, e; c < W; c = e) { e = c + 1; while (e < W && same(r * W + c, r * W + e)) e++; if (e - c >= 3) out.push(Array.from({ length: e - c }, (_, k) => r * W + c + k)); }
+    for (let c = 0; c < W; c++) for (let r = 0, e; r < H; r = e) { e = r + 1; while (e < H && same(r * W + c, e * W + c)) e++; if (e - r >= 3) out.push(Array.from({ length: e - r }, (_, k) => (r + k) * W + c)); }
     return out;
   }
-  function swap(g, a, b) { var t = g[a]; g[a] = g[b]; g[b] = t; }
-  function validSwap(g, a, b) {
-    if (!adjacent(a, b) || !g[a] || !g[b]) return false;
-    if (g[a].sp === 'bomb' || g[b].sp === 'bomb') return true;
-    swap(g, a, b); var ok = runs(g).length > 0; swap(g, a, b);
-    return ok;
+  function groups(g) { // 겹치는 줄은 한 묶음으로: { t, cells }
+    const G = []; for (const L of runs(g)) { const n = { t: g[L[0]].t, set: new Set(L) }; for (let k = G.length - 1; k >= 0; k--) if (L.some(i => G[k].set.has(i))) { G[k].set.forEach(i => n.set.add(i)); G.splice(k, 1); } G.push(n); }
+    return G.map(x => ({ t: x.t, cells: [...x.set].sort((a, b) => a - b) }));
   }
-  function findMove(g) {
-    for (var i = 0; i < N * N; i++) {
-      if (i % N < N - 1 && validSwap(g, i, i + 1)) return [i, i + 1];
-      if (i + N < N * N && validSwap(g, i, i + N)) return [i, i + N];
+  const swap = (g, a, b) => { const t = g[a]; g[a] = g[b]; g[b] = t; };
+  function validSwap(g, a, b) { if (!adjacent(a, b) || !g[a] || !g[b] || g[a].t === g[b].t) return false; swap(g, a, b); const ok = runs(g).length > 0; swap(g, a, b); return ok; }
+  function moves(g) { const o = []; for (let i = 0; i < NN; i++) { if (i % W < W - 1 && validSwap(g, i, i + 1)) o.push([i, i + 1]); if (i + W < NN && validSwap(g, i, i + W)) o.push([i, i + W]); } return o; }
+  function makeBoard(rng) { for (;;) { const g = []; for (let i = 0; i < NN; i++) { let t; do t = Math.floor(rng() * T); while ((i % W > 1 && g[i - 1].t === t && g[i - 2].t === t) || (i >= 2 * W && g[i - W].t === t && g[i - 2 * W].t === t)); g.push(tile(t)); } if (moves(g).length) return g; } }
+  // 손님: 지금 있는 손님과 겹치지 않는 얼굴과 빵. 웃돈은 시킨 수만큼에 0·40·80 을 더한 것이라 많이 시켰다고 늘 좋은 손님은 아니다
+  function guest(S) {
+    const who = GUESTS.filter(n => !S.orders.some(o => o && o.who === n) && n !== S.lastWho), ts = [0, 1, 2, 3, 4, 5].filter(t => !S.orders.some(o => o && o.t === t) && t !== S.lastT), R = S.guestRng;
+    const need = 4 + Math.floor(R() * 6), extra = Math.floor(R() * 3) * 40; return { who: who[Math.floor(R() * who.length)], t: ts[Math.floor(R() * ts.length)], need, got: 0, tip: need * 10 + extra };
+  }
+  /* 한 판. mk(이름) 은 씨앗에서 갈라 만든 난수: 첫 판, 세로줄마다 채워지는 빵, 손님, 섞기를 따로 쓴다.
+   * 그래서 같은 씨앗이면 누가 하든 손님의 차례와 세로줄마다 내려오는 빵이 같다 */
+  function create(mk) {
+    const S = { g: makeBoard(mk('b')), fill: Array.from({ length: W }, (_, c) => mk('f' + c)), guestRng: mk('g'), mixRng: mk('m'), orders: [null, null, null], lastWho: '', lastT: -1, hot: 0, score: 0, served: 0 };
+    for (let i = 0; i < 3; i++) S.orders[i] = guest(S); return S;
+  }
+  // 빵 n 개를 손님 i 에게. 다 채우면 웃돈을 받고 다음 손님이 선다
+  function give(S, i, n) { const o = S.orders[i], k = Math.min(n, o.need - o.got); o.got += k; let gain = k * SOLD, done = null; if (o.got >= o.need) { gain += o.tip; done = o; S.served++; S.lastWho = o.who; S.lastT = o.t; S.orders[i] = null; S.orders[i] = guest(S); } S.score += gain; return { i, n: k, gain, done }; }
+  // 맞은 빵을 한 번 치운다. 치울 것이 없으면 null
+  function clear(S) {
+    const G = groups(S.g); if (!G.length) return null; const out = { cells: [], events: [], hot: 0, gain: 0 }, s0 = S.score;
+    for (const x of G) {
+      const n = x.cells.length; out.cells.push(...x.cells); x.cells.forEach(c => { S.g[c] = null; }); const i = S.orders.findIndex(o => o.t === x.t); let used = 0;
+      if (i >= 0) { const e = give(S, i, n); used = e.n; out.events.push(Object.assign(e, { t: x.t, cells: x.cells })); } else out.events.push({ i: -1, n: 0, gain: 0, done: null, t: x.t, cells: x.cells });
+      S.score += (n - used) * SPARE; if (n >= 4 && S.hot < HOTMAX) { S.hot++; out.hot++; }
     }
-    return null;
+    out.gain = S.score - s0; return out;
   }
-  function pickNoRun(g, i, rng) {
-    var r = Math.floor(i / N), c = i % N;
-    for (var tries = 0; tries < 50; tries++) {
-      var t = Math.floor(rng() * T);
-      if (c >= 2 && g[i - 1] && g[i - 2] && g[i - 1].t === t && g[i - 2].t === t) continue;
-      if (r >= 2 && g[i - N] && g[i - 2 * N] && g[i - N].t === t && g[i - 2 * N].t === t) continue;
-      return t;
-    }
-    return Math.floor(rng() * T);
+  // 떨어뜨리고 위에서 채운다: { id, c, from, to } (from 음수는 판 위에서 새로)
+  function drop(S) {
+    const g = S.g, mv = []; for (let c = 0; c < W; c++) { let w = H - 1; for (let r = H - 1; r >= 0; r--) { const x = g[r * W + c]; if (!x) continue; if (r !== w) { g[w * W + c] = x; g[r * W + c] = null; mv.push({ id: x.id, c, from: r, to: w }); } w--; } const gap = w + 1; for (let r = w; r >= 0; r--) { const x = tile(Math.floor(S.fill[c]() * T)); g[r * W + c] = x; mv.push({ id: x.id, c, from: r - gap, to: r }); } } return mv;
   }
-  function makeBoard(rng) {
-    for (;;) {
-      var g = [];
-      for (var i = 0; i < N * N; i++) { g.push(null); g[i] = tile(pickNoRun(g, i, rng)); }
-      if (!runs(g).length && findMove(g)) return g;
-    }
+  function mix(S) { const g = S.g, R = S.mixRng; for (let n = 0; n < 300; n++) { for (let i = NN - 1; i > 0; i--) swap(g, i, Math.floor(R() * (i + 1))); if (!runs(g).length && moves(g).length) return; } S.g = makeBoard(R); }
+  // 갓 구운 빵 하나로 손님 i 의 주문 셋을 채운다
+  function useHot(S, i) { if (S.hot < 1 || !S.orders[i]) return null; S.hot--; return give(S, i, HOTFILL); }
+  // 바꿔 볼 만한 곳: 바로 얻는 점수가 가장 큰 자리 (알려 주기와 봇이 쓴다)
+  function best(S) {
+    let b = null, bv = -1; for (const [a, z] of moves(S.g)) { swap(S.g, a, z); let v = 0; for (const x of groups(S.g)) { const o = S.orders.find(q => q.t === x.t), n = x.cells.length, k = o ? Math.min(n, o.need - o.got) : 0; v += k * SOLD + (n - k) * SPARE + (o ? o.tip * k / o.need : 0) + (o && o.got + k >= o.need ? 30 : 0) + (n >= 4 && S.hot < HOTMAX ? 70 : 0); } swap(S.g, a, z); if (v > bv) { bv = v; b = [a, z]; } } return b;
   }
-  // 지울 칸과 새로 생길 특수 조각. swap = [a, b](바꾼 뒤 자리) 또는 null(연쇄)
-  function clearSet(g, sw) {
-    var kill = {}, created = [], i, k;
-    function add(j) { if (g[j] && !kill[j]) { kill[j] = 1; queue.push(j); } }
-    var queue = [], bombDone = {};
-    if (sw && g[sw[0]] && g[sw[1]] && (g[sw[0]].sp === 'bomb' || g[sw[1]].sp === 'bomb')) {
-      var A = g[sw[0]], B = g[sw[1]];
-      if (A.sp === 'bomb' && B.sp === 'bomb') { for (i = 0; i < N * N; i++) add(i); }
-      else {
-        var bi = A.sp === 'bomb' ? sw[0] : sw[1], oi = bi === sw[0] ? sw[1] : sw[0], tt = g[oi].t;
-        bombDone[bi] = 1; add(bi);
-        for (i = 0; i < N * N; i++) if (g[i] && g[i].t === tt) add(i);
-      }
-    } else {
-      var rs = runs(g);
-      // 겹치는 줄끼리 묶기
-      var groups = [];
-      rs.forEach(function (run) {
-        var hit = groups.filter(function (gr) { return run.cells.some(function (c) { return gr.set[c]; }); });
-        var ng = { set: {}, runs: [run], t: run.t };
-        run.cells.forEach(function (c) { ng.set[c] = 1; });
-        hit.forEach(function (gr) { for (var c in gr.set) ng.set[c] = 1; ng.runs = ng.runs.concat(gr.runs); groups.splice(groups.indexOf(gr), 1); });
-        groups.push(ng);
-      });
-      groups.forEach(function (gr) {
-        var cells = Object.keys(gr.set).map(Number), longest = gr.runs[0];
-        gr.runs.forEach(function (r) { if (r.cells.length > longest.cells.length) longest = r; });
-        cells.forEach(add);
-        var sp = longest.cells.length >= 5 ? 'bomb' : (longest.cells.length === 4 || cells.length >= 5) ? longest.dir : '';
-        if (sp) {
-          var at = -1;
-          if (sw) for (k = 0; k < 2; k++) if (gr.set[sw[k]]) at = sw[k];
-          if (at < 0) at = longest.cells[Math.floor(longest.cells.length / 2)];
-          created.push({ cell: at, sp: sp, t: sp === 'bomb' ? -1 : gr.t });
-        }
-      });
-    }
-    // 지워지는 특수 조각이 터진다
-    while (queue.length) {
-      i = queue.shift(); var tl = g[i];
-      if (!tl.sp) continue;
-      var r = Math.floor(i / N), c = i % N;
-      if (tl.sp === 'h') for (k = 0; k < N; k++) add(r * N + k);
-      else if (tl.sp === 'v') for (k = 0; k < N; k++) add(k * N + c);
-      else if (tl.sp === 'bomb' && !bombDone[i]) {
-        bombDone[i] = 1;
-        var cnt = [0, 0, 0, 0, 0, 0];
-        for (k = 0; k < N * N; k++) if (g[k] && !kill[k] && g[k].t >= 0) cnt[g[k].t]++;
-        var best = cnt.indexOf(Math.max.apply(null, cnt));
-        if (cnt[best] > 0) for (k = 0; k < N * N; k++) if (g[k] && g[k].t === best) add(k);
-      }
-    }
-    return { kill: Object.keys(kill).map(Number), created: created };
-  }
-  function applyClear(g, res) {
-    res.kill.forEach(function (i) { g[i] = null; });
-    res.created.forEach(function (c) { g[c.cell] = tile(c.t, c.sp); });
-  }
-  // 떨어뜨리고 위에서 채운다. moves: {id, c, from, to} (from 음수는 판 위에서 새로)
-  function gravity(g, rng) {
-    var moves = [];
-    for (var c = 0; c < N; c++) {
-      var w = N - 1;
-      for (var r = N - 1; r >= 0; r--) {
-        var tl = g[r * N + c]; if (!tl) continue;
-        if (r !== w) { g[w * N + c] = tl; g[r * N + c] = null; moves.push({ id: tl.id, c: c, from: r, to: w }); }
-        w--;
-      }
-      var gap = w + 1;
-      for (var r2 = w; r2 >= 0; r2--) { var nt = tile(Math.floor(rng() * T)); g[r2 * N + c] = nt; moves.push({ id: nt.id, c: c, from: r2 - gap, to: r2 }); }
-    }
-    return moves;
-  }
-  function shuffle(g, rng) {
-    for (var tries = 0; tries < 200; tries++) {
-      for (var i = g.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)); swap(g, i, j); }
-      if (!runs(g).length && findMove(g)) return true;
-    }
-    // 섞어도 안 되면 새 판
-    var ng = makeBoard(rng); for (var k = 0; k < g.length; k++) g[k] = ng[k];
-    return true;
-  }
-  function points(n, combo) { return n * 10 * combo; }
-  return { N: N, T: T, tile: tile, adjacent: adjacent, runs: runs, swap: swap, validSwap: validSwap, findMove: findMove, makeBoard: makeBoard, clearSet: clearSet, applyClear: applyClear, gravity: gravity, shuffle: shuffle, points: points };
+  return { W, H, NN, T, BREAD, GUESTS, GNAME, HOTMAX, HOTFILL, SOLD, SPARE, adjacent, runs, groups, swap, validSwap, moves, create, clear, drop, mix, useHot, best, guest };
 })();
-if (typeof module !== 'undefined') module.exports = M3;
+if (typeof module !== 'undefined') module.exports = BK;
 </script>
 <script>
 'use strict';
 STDG.init('match3-rush');
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
-const N = M3.N, TIME = 60000;
-let rng, g, score, busy, over, started, tEnd, lastInput, hint, sel, combo, maxCombo = 0, gameId = 0;
+const { W, H, NN } = BK, TIME = 90000;
+let st, busy, over, started, tEnd, lastInput, hint, sel, gameId = 0, firstTime = false;
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cur = -1;     // 키보드 커서
 const pos = {};   // id -> {r, c} 그리는 자리 (없으면 판 자리)
-// 자리 객체를 다시 쓴다 (프레임마다 새 객체를 만들지 않게)
 function setPos(id, r, c) { const o = pos[id]; if (o) { o.r = r; o.c = c; } else pos[id] = { r, c }; }
 const scl = {};   // id -> 크기 배율
-/* 맞수 기록: 봇으로 잰 값 (판 60개씩, 화면 움직임 시간을 넣어 60초). 아무 수나 3초에 하나 두면 중앙 1,320점, 1.2~1.5초에 하나면 2,250~2,690점,
-   가장 많이 지우는 수를 0.7초에 하나 두면 중앙 3,960점 · 위쪽 25%가 4,460점 */
-const RIVALS = [1200, 2500, 4500];
-let firstTime = false; // 아직 한 판도 끝내지 않은 사람: 둘 곳을 바로 깜박여 알려 준다
-const START_TIP = () => firstTime ? '깜박이는 둘을 맞바꾼다 · 첫 수부터 60초' : '첫 수를 두면 60초가 흐른다';
+/* 맞수 기록: 봇으로 잰 값 (판 80개씩, 화면 움직임 시간을 넣어 90초). 아무 데나 3초에 하나 바꾸면 가운데 값 2,245점,
+   주문을 보고 2.5초에 하나면 3,520점, 1.6초에 하나면 4,950점 */
+const RIVALS = [2000, 3500, 5000];
+const START_TIP = () => firstTime ? '깜박이는 둘을 맞바꾼다. 첫 빵부터 90초가 흐른다.' : '첫 빵을 바꾸면 90초가 흐른다.';
+function say(t, c) { const p = $('phase'); if (p.textContent !== t) p.textContent = t; p.classList.toggle('good', c === 'good'); p.classList.toggle('bad', c === 'bad'); }
 
 function newGame() {
   gameId++;
-  rng = STDG.rng(STDG.round()); // 첫 판, 채워지는 보석, 섞기 모두 이 판의 씨앗으로 정한다
-  g = M3.makeBoard(rng); score = 0; busy = false; over = false; started = false; tEnd = 0;
-  lastInput = performance.now(); hint = null; sel = -1; combo = 0; maxCombo = 0; pausedLeft = -1;
+  const seed = STDG.round(); st = BK.create(k => STDG.rng(seed + '|' + k)); // 첫 판, 내려오는 빵, 손님, 섞기를 모두 이 판의 씨앗에서 갈라 쓴다
+  busy = false; over = false; started = false; tEnd = 0; lastInput = performance.now(); hint = null; sel = -1; pausedLeft = -1;
   for (const k in pos) delete pos[k]; for (const k in scl) delete scl[k];
   firstTime = !(STDG.stats().finishes > 0);
-  STDG.hideOverlay(); STDG.goal(RIVALS, { dir: 'high', unit: '점' }); STDG.start();
-  $('phase').textContent = START_TIP(); $('phase').classList.remove('combo', 'bad');
-  hud();
+  STDG.hideOverlay(); STDG.goal(RIVALS, { dir: 'high', unit: '점' }); STDG.start(); say(START_TIP()); guests(); hud();
 }
 let bestCache = null;
 function bestVal() { if (bestCache === null) { const b = STDG.stats().best; bestCache = b == null ? '-' : b; } return bestCache; }
@@ -244,29 +166,32 @@ function timeLeft() { return !started ? TIME : Math.max(0, (pausedLeft >= 0 ? pa
 const hudLast = {};
 function setText(id, v) { if (hudLast[id] !== v) { hudLast[id] = v; $(id).textContent = v; } }
 function hud() {
-  setText('score', score);
-  setText('best', bestVal());
-  const tl = timeLeft();
-  setText('time', Math.ceil(tl / 1000));
-  const w = Math.round(tl / TIME * 400) / 4, low = tl < 10000;
-  if (hudLast.w !== w) { hudLast.w = w; $('tbar').style.width = w + '%'; }
-  if (hudLast.low !== low) { hudLast.low = low; $('tbar').classList.toggle('low', low); }
+  setText('score', st.score); setText('best', bestVal());
+  if (hudLast.ht !== st.hot) { hudLast.ht = st.hot; $('hot').textContent = st.hot; $('hotStat').classList.toggle('on', st.hot > 0); $('guests').classList.toggle('hot', st.hot > 0); }
+  const tl = timeLeft(), low = tl < 10000; setText('time', Math.ceil(tl / 1000));
   // 마지막 10초: 시간 칸을 빨갛고 굵게, '10초 남음' 이 한 번 떠오르고, 초가 바뀔 때마다 숫자가 튄다 (소리를 켰으면 마지막 5초는 째깍)
   const hot = started && !over && tl > 0 && low;
-  if (hudLast.hot !== hot) {
-    hudLast.hot = hot; $('timeStat').classList.toggle('low', hot); $('timeLbl').textContent = hot ? '곧 끝' : '초';
-    if (hot) STDG.fx.float($('tbar').parentElement, '10초 남음', true); // 시간 막대 가운데서 (숫자를 가리지 않게)
-  }
+  if (hudLast.hot !== hot) { hudLast.hot = hot; $('timeStat').classList.toggle('low', hot); $('timeLbl').textContent = hot ? '곧 끝' : '초'; if (hot) STDG.fx.float($('timeStat'), '10초 남음', true); }
   const sec = hot ? Math.ceil(tl / 1000) : 0;
   if (hudLast.sec !== sec) { hudLast.sec = sec; if (sec) { STDG.fx.anim($('time'), 'stdg-bump'); if (sec <= 5) STDG.fx.sfx('tap'); } }
-  const pg = started ? Math.round((1 - tl / TIME) * 60) : 0; // 진행 띠: 흐른 시간 (1초마다)
-  if (hudLast.pg !== pg) { hudLast.pg = pg; STDG.progress(pg / 60); }
+  const pg = started ? Math.round((1 - tl / TIME) * 90) : 0; // 진행 띠: 흐른 시간 (1초마다)
+  if (hudLast.pg !== pg) { hudLast.pg = pg; STDG.progress(pg / 90); }
+}
+// 손님 셋: 얼굴, 시킨 빵, 받은 수, 웃돈
+function guests(anim) {
+  const el = $('guests');
+  if (!el.children.length) for (let i = 0; i < 3; i++) { const b = document.createElement('button'); b.className = 'guest'; b.innerHTML = '<span class="top"><i class="fc"></i><canvas class="br" width="72" height="72"></canvas></span><span class="n"></span><span class="pip"></span><span class="tip"></span>'; b.onclick = () => useHot(i); el.append(b); }
+  st.orders.forEach((o, i) => {
+    const b = el.children[i], key = o.who + o.t + o.need; b.style.setProperty('--paper', 'var(--p' + o.t + ')');
+    if (b.dataset.k !== key) { b.dataset.k = key; b.querySelector('.fc').innerHTML = window.STDG_ART ? STDG_ART.face(o.who) : BK.GNAME[o.who]; const c = b.querySelector('.br').getContext('2d'); c.clearRect(0, 0, 72, 72); bread(c, o.t, 36, 36, 30); if (anim) STDG.fx.anim(b, 'stdg-bump'); }
+    b.querySelector('.n').innerHTML = '<b>' + o.got + '</b>/' + o.need; b.querySelector('.pip').innerHTML = Array.from({ length: o.need }, (_, k) => '<i class="' + (k < o.got ? 'on' : '') + '"></i>').join(''); b.querySelector('.tip').textContent = '웃돈 ' + o.tip;
+    b.setAttribute('aria-label', BK.GNAME[o.who] + ' 손님, ' + BK.BREAD[o.t] + ' ' + o.need + '개 가운데 ' + o.got + '개, 웃돈 ' + o.tip + '점');
+  });
 }
 // 판 칸 자리(여럿이면 가운데)를 화면 자리로: 떠오르는 글을 그 자리에 띄운다
 function cellXY(cells) {
-  const b = cv.getBoundingClientRect(), cell = S / N; let x = 0, y = 0;
-  cells.forEach(i => { x += i % N; y += Math.floor(i / N); });
-  return { x: b.left + (x / cells.length + 0.5) * cell, y: b.top + (y / cells.length + 0.5) * cell };
+  const b = cv.getBoundingClientRect(); let x = 0, y = 0; cells.forEach(i => { x += i % W; y += Math.floor(i / W); });
+  return { x: b.left + PAD + (x / cells.length + 0.5) * cell, y: b.top + PAD + (y / cells.length + 0.5) * cell };
 }
 // 다른 탭으로 가면 시간을 멈춘다
 let pausedLeft = -1;
@@ -277,164 +202,112 @@ document.addEventListener('visibilitychange', () => {
 
 const frame = () => new Promise(r => requestAnimationFrame(r));
 async function animate(ms, fn) {
-  if (RM) ms = 1;
-  const t0 = performance.now(), my = gameId;
+  if (RM) ms = 1; const t0 = performance.now(), my = gameId;
   for (;;) { await frame(); if (my !== gameId) throw new Error('stale'); const p = Math.min(1, (performance.now() - t0) / ms); fn(p); if (p >= 1) break; }
 }
 const ease = p => p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-
-async function trySwap(a, b) {
-  try { await doSwap(a, b); } catch (e) { if (e.message !== 'stale') throw e; }
-}
+async function trySwap(a, b) { try { await doSwap(a, b); } catch (e) { if (e.message !== 'stale') throw e; } }
 async function doSwap(a, b) {
-  if (busy || over || !M3.adjacent(a, b)) return;
+  if (busy || over || !BK.adjacent(a, b)) return;
   busy = true; hint = null; sel = -1; lastInput = performance.now();
-  const A = g[a], B = g[b], ra = [Math.floor(a / N), a % N], rb = [Math.floor(b / N), b % N];
-  const valid = M3.validSwap(g, a, b);
-  await animate(120, p => { const e = ease(p);
-    setPos(A.id, ra[0] + (rb[0] - ra[0]) * e, ra[1] + (rb[1] - ra[1]) * e);
-    setPos(B.id, rb[0] + (ra[0] - rb[0]) * e, rb[1] + (ra[1] - rb[1]) * e); });
+  const g = st.g, A = g[a], B = g[b], ra = [Math.floor(a / W), a % W], rb = [Math.floor(b / W), b % W], valid = BK.validSwap(g, a, b);
+  await animate(120, p => { const e = ease(p); setPos(A.id, ra[0] + (rb[0] - ra[0]) * e, ra[1] + (rb[1] - ra[1]) * e); setPos(B.id, rb[0] + (ra[0] - rb[0]) * e, rb[1] + (ra[1] - rb[1]) * e); });
   if (!valid) {
-    // 손맛: 틀림 소리·진동, 두 칸 사이에 ✗, 까닭은 아래 줄에 (첫 수 전에는 시작 안내를 그대로 둔다)
-    STDG.fx.bad(null); STDG.fx.float(cellXY([a, b]), '✗', true);
-    { const ph = $('phase'); ph.textContent = started ? '셋이 이어지지 않아 되돌렸다' : '셋이 이어지지 않아 되돌렸다 · 깜박이는 둘을 바꿔 본다'; ph.classList.remove('combo'); ph.classList.add('bad'); }
-    if (!started) hint = M3.findMove(g); /* 첫 수 전에 틀리면 둘 곳을 바로 알려 준다 (시간은 아직 흐르지 않는다) */
-    await animate(140, p => { const e = ease(p);
-      setPos(A.id, rb[0] + (ra[0] - rb[0]) * e, rb[1] + (ra[1] - rb[1]) * e);
-      setPos(B.id, ra[0] + (rb[0] - ra[0]) * e, ra[1] + (rb[1] - ra[1]) * e); });
+    // 손맛: 틀림 소리·진동, 두 칸 사이에 ✗, 까닭은 아래 줄에
+    STDG.fx.bad(null); STDG.fx.float(cellXY([a, b]), '✗', true); say(started ? '셋이 이어지지 않아 되돌렸다.' : '셋이 이어지지 않아 되돌렸다. 깜박이는 둘을 바꿔 본다.', 'bad');
+    if (!started) hint = BK.best(st); /* 첫 수 전에 틀리면 바꿀 곳을 바로 알려 준다 (시간은 아직 흐르지 않는다) */
+    await animate(140, p => { const e = ease(p); setPos(A.id, rb[0] + (ra[0] - rb[0]) * e, rb[1] + (ra[1] - rb[1]) * e); setPos(B.id, ra[0] + (rb[0] - ra[0]) * e, ra[1] + (rb[1] - ra[1]) * e); });
     delete pos[A.id]; delete pos[B.id]; busy = false; return;
   }
-  delete pos[A.id]; delete pos[B.id];
-  M3.swap(g, a, b);
+  delete pos[A.id]; delete pos[B.id]; BK.swap(g, a, b);
   if (!started) { started = true; tEnd = performance.now() + TIME; }
-  await resolve([a, b]);
-  busy = false; lastInput = performance.now();
-  if (started && timeLeft() <= 0) end();
+  await settle(); busy = false; lastInput = performance.now(); if (started && timeLeft() <= 0) end();
 }
-
-async function resolve(sw) {
-  combo = 0;
-  for (;;) {
-    const res = M3.clearSet(g, sw);
-    if (!res.kill.length) break;
-    combo++; maxCombo = Math.max(maxCombo, combo);
-    const gain = M3.points(res.kill.length, combo);
-    score += gain; STDG.live(score);
-    const ph = $('phase');
-    const made = res.created.map(c => c.sp === 'bomb' ? '무지개 조각' : '줄 조각');
-    ph.textContent = (combo > 1 ? '연쇄 ×' + combo + '  +' + gain : '+' + gain) + (made.length ? ' · ' + [...new Set(made)].join(', ') : '');
-    ph.classList.toggle('combo', combo > 1); ph.classList.remove('bad');
-    // 손맛: 지운 자리에서 점수가 떠오르고, 연쇄가 이어질수록 음이 높다. 점수 칸이 튀고 연쇄 줄도 튄다
-    STDG.fx.float(cellXY(res.kill), '+' + gain);
-    STDG.fx.combo(null, combo);
-    STDG.fx.anim($('scoreStat'), 'stdg-bump');
-    if (combo > 1) STDG.fx.anim(ph, 'stdg-bump');
-    const dying = res.kill.map(i => g[i].id);
-    await animate(150, p => dying.forEach(id => scl[id] = p < 0.35 ? 1 + p * 0.5 : Math.max(0, 1.17 * (1 - (p - 0.35) / 0.65))));
-    dying.forEach(id => delete scl[id]);
-    M3.applyClear(g, res);
-    res.created.forEach(c => scl[g[c.cell].id] = 1);
-    hud();
-    const mv = M3.gravity(g, rng);
-    let far = 0; mv.forEach(m => { far = Math.max(far, m.to - m.from); setPos(m.id, m.from, m.c); });
-    const dur = Math.min(240, 110 + 18 * far);   // 연쇄 사이 기다림을 짧게 (손이 묶이지 않게)
-    await animate(dur, p => {
-      for (const m of mv) { const d = m.to - m.from, pp = Math.min(1, p * far / Math.max(d, 0.0001) * 0.5 + p * 0.5); setPos(m.id, m.from + d * pp * pp, m.c); }
-    });
+const JOSA = w => ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? '이' : '가');
+// 손님이 받아 갔다: 점수가 떠오르고, 다 채웠으면 카드가 튀며 다음 손님이 선다
+function served(e, at) {
+  const o = e.done, card = $('guests').children[e.i];
+  if (o) { STDG.fx.good(null); STDG.fx.float(card, '웃돈 +' + o.tip); say(BK.GNAME[o.who] + ' 손님' + JOSA('님') + ' ' + BK.BREAD[o.t] + ' ' + o.need + '개를 받아 갔다. +' + (e.gain), 'good'); }
+  else { STDG.fx.anim(card, 'stdg-bump'); const q = st.orders[e.i]; say(BK.GNAME[q.who] + ' 손님에게 ' + BK.BREAD[q.t] + ' ' + e.n + '개. 앞으로 ' + (q.need - q.got) + '개.'); }
+  if (at) STDG.fx.float(at, '+' + e.gain);
+}
+async function settle() {
+  for (let step = 1; ; step++) {
+    const ids = st.g.map(t => t.id), r = BK.clear(st); if (!r) break; STDG.live(st.score);
+    r.events.forEach(e => { if (e.i >= 0) served(e, cellXY(e.cells)); else { STDG.fx.float(cellXY(e.cells), '+' + e.cells.length * BK.SPARE); if (r.events.length === 1) say(BK.BREAD[e.t] + '은 아무도 시키지 않았다. 하나에 5점.'.replace(/^은/, ((BK.BREAD[e.t].charCodeAt(BK.BREAD[e.t].length - 1) - 0xac00) % 28) ? '은' : '는')); } });
+    if (r.hot) { STDG.fx.float($('hotStat'), '갓 구운 빵 +1'); STDG.fx.anim($('hotStat'), 'stdg-bump'); }
+    STDG.fx.combo(null, step); STDG.fx.anim($('scoreStat'), 'stdg-bump'); guests(true); hud();
+    // 치운 빵은 그림만 잠깐 남겨 두고 줄어들게 한다
+    const gone = r.cells.map(i => ({ i, id: ids[i], t: r.events.find(e => e.cells.includes(i)).t })); fading = gone; await animate(150, p => { fadeS = p < 0.35 ? 1 + p * 0.5 : Math.max(0, 1.17 * (1 - (p - 0.35) / 0.65)); }); fading = [];
+    const mv = BK.drop(st); let far = 0; mv.forEach(m => { far = Math.max(far, m.to - m.from); setPos(m.id, m.from, m.c); });
+    await animate(Math.min(240, 110 + 18 * far), p => { for (const m of mv) { const d = m.to - m.from, pp = Math.min(1, p * far / Math.max(d, 0.0001) * 0.5 + p * 0.5); setPos(m.id, m.from + d * pp * pp, m.c); } });
     mv.forEach(m => delete pos[m.id]);
-    sw = null;
   }
-  if (!M3.findMove(g)) {
-    STDG.toast('둘 곳이 없어 섞습니다');
-    await animate(180, p => g.forEach(t => scl[t.id] = 1 - p * 0.8));
-    M3.shuffle(g, rng);
-    await animate(180, p => g.forEach(t => scl[t.id] = 0.2 + p * 0.8));
-    g.forEach(t => delete scl[t.id]);
-  }
+  if (!BK.moves(st.g).length) { STDG.toast('바꿀 곳이 없어 판을 섞는다'); await animate(180, p => st.g.forEach(t => { scl[t.id] = 1 - p * 0.8; })); BK.mix(st); await animate(180, p => st.g.forEach(t => { scl[t.id] = 0.2 + p * 0.8; })); for (const k in scl) delete scl[k]; }
 }
-
+// 갓 구운 빵으로 손님의 주문 셋을 채운다
+function useHot(i) {
+  if (over) return; lastInput = performance.now();
+  if (!st.hot) { STDG.fx.tap(); return say('넷 이상을 맞추면 갓 구운 빵이 생긴다. 그때 손님을 누르면 셋을 채운다.'); }
+  const e = BK.useHot(st, i); STDG.live(st.score); served(e, null); STDG.fx.float($('guests').children[i], '갓 구운 빵', { info: true, small: true }); STDG.fx.anim($('scoreStat'), 'stdg-bump'); guests(true); hud();
+}
 function end() {
-  if (over) return;
-  over = true; hint = null; sel = -1;
-  STDG.finish({ win: true, score, dir: 'high', unit: '점' });
-  const old = STDG.stats().best;
-  const isNew = STDG.best(score, 'high'); bestCache = null;
-  hud(); $('phase').textContent = '시간 끝 · ' + score.toLocaleString('ko-KR') + '점' + (maxCombo >= 2 ? ' · 가장 긴 연쇄 ×' + maxCombo : ''); $('phase').classList.remove('combo', 'bad'); /* 끝난 뒤에도 결과가 판 위에 남는다 */
-  setTimeout(() => STDG.overlay('시간 끝', '점수 ' + score + (maxCombo >= 2 ? ' · 가장 긴 연쇄 ×' + maxCombo : '') + (isNew ? '\n새 최고 기록입니다.' : '\n최고 ' + old), [
-    { label: '판 보기' }, { label: '다시', primary: true, onClick: newGame },
-  ]), 300);
+  if (over) return; over = true; hint = null; sel = -1;
+  STDG.finish({ win: true, score: st.score, dir: 'high', unit: '점' });
+  const old = STDG.stats().best, isNew = STDG.best(st.score, 'high'); bestCache = null;
+  hud(); say('가게 문을 닫았다. 손님 ' + st.served + '명, ' + st.score.toLocaleString('ko-KR') + '점.'); /* 끝난 뒤에도 결과가 판 위에 남는다 */
+  setTimeout(() => STDG.overlay('오늘 장사 끝', '손님 ' + st.served + '명에게 빵을 내고 ' + st.score.toLocaleString('ko-KR') + '점을 벌었다.' + (isNew ? '\n새 최고 기록이다.' : '\n최고 기록은 ' + old + '점.'), [{ label: '판 보기' }, { label: '다시', primary: true, onClick: newGame }]), 300);
 }
 
 // ---------- 그리기 ----------
-let colors = { t: [] }, S = 300, dpr = 1;
-function readColors() {
-  const cs = getComputedStyle(document.documentElement);
-  ['--panel', '--line', '--ink', '--muted', '--bg', '--accent'].forEach(k => colors[k] = cs.getPropertyValue(k).trim());
-  colors.t = [1, 2, 3, 4, 5, 6].map(k => cs.getPropertyValue('--c' + k).trim());
+let colors = {}, S = 300, HH = 260, PAD = 4, cell = 40, dpr = 1, fading = [], fadeS = 1, sprite = [];
+function readColors() { const cs = getComputedStyle(document.documentElement); ['--panel', '--line', '--ink', '--bg', '--accent', '--tray', '--tray2', '--rim', '--p0', '--p1', '--p2', '--p3', '--p4', '--p5'].forEach(k => { colors[k] = cs.getPropertyValue(k).trim(); }); sprite = []; }
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+// 빵 여섯 가지. 겉모양이 서로 뚜렷이 다르다. r 은 반 크기
+function bread(c, t, x, y, r) {
+  c.save(); c.translate(x, y); c.scale(r, r); c.lineJoin = 'round'; c.lineCap = 'round'; const line = (col, w) => { c.strokeStyle = col; c.lineWidth = w; c.stroke(); }, fill = col => { c.fillStyle = col; c.fill(); };
+  if (t === 0) { // 식빵: 위가 둥근 네모
+    const p = k => { c.beginPath(); c.moveTo(-0.62 * k, 0.8 * k); c.lineTo(-0.62 * k, -0.08); c.bezierCurveTo(-1.02 * k, -0.3 * k, -0.8 * k, -0.86 * k, -0.32 * k, -0.78 * k); c.quadraticCurveTo(0, -0.94 * k, 0.32 * k, -0.78 * k); c.bezierCurveTo(0.8 * k, -0.86 * k, 1.02 * k, -0.3 * k, 0.62 * k, -0.08); c.lineTo(0.62 * k, 0.8 * k); c.closePath(); }; p(1); fill('#b86f2c'); line('#6b3a10', 0.08); p(0.78); fill('#ffe9bd'); }
+  else if (t === 1) { // 바게트: 비스듬한 긴 빵
+    c.rotate(-Math.PI / 4); rr(c, -1.06, -0.33, 2.12, 0.66, 0.33); fill('#e0963d'); line('#7a4312', 0.08); for (const k of [-0.58, -0.08, 0.42]) { c.beginPath(); c.moveTo(k, 0.17); c.lineTo(k + 0.24, -0.17); line('#ffe7b8', 0.13); } }
+  else if (t === 2) { // 크루아상: 초승달
+    c.translate(0, 0.2); c.beginPath(); c.moveTo(-0.95, 0.5); c.bezierCurveTo(-1.06, -0.42, -0.46, -0.94, 0, -0.94); c.bezierCurveTo(0.46, -0.94, 1.06, -0.42, 0.95, 0.5); c.bezierCurveTo(0.7, 0.44, 0.52, 0.1, 0.36, -0.02); c.quadraticCurveTo(0, -0.2, -0.36, -0.02); c.bezierCurveTo(-0.52, 0.1, -0.7, 0.44, -0.95, 0.5); c.closePath(); fill('#f0ae4a'); line('#8a4c12', 0.08); for (const [a, b, d, e] of [[-0.2, -0.88, -0.22, -0.12], [0.2, -0.88, 0.22, -0.12], [-0.66, -0.58, -0.46, 0.06], [0.66, -0.58, 0.46, 0.06]]) { c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); line('#a86118', 0.09); } }
+  else if (t === 3) { // 단팥빵: 둥글고 납작한 빵, 가운데 깨
+    c.beginPath(); c.ellipse(0, 0.04, 0.88, 0.8, 0, 0, 7); fill('#8f4d1f'); line('#4d2509', 0.08); c.beginPath(); c.ellipse(-0.3, -0.34, 0.3, 0.17, -0.5, 0, 7); fill('rgba(255,225,180,.5)'); c.beginPath(); c.arc(0, 0.08, 0.32, 0, 7); fill('#6b3512'); for (const [a, b] of [[-0.14, 0.02], [0.02, -0.06], [0.15, 0.06], [-0.05, 0.18], [0.12, 0.22]]) { c.beginPath(); c.ellipse(a, b, 0.055, 0.035, 0.6, 0, 7); fill('#fff1cf'); } }
+  else if (t === 4) { // 꽈배기: 세로로 꼬인 두 가닥, 설탕
+    c.rotate(0.3); for (const [k, q] of [[-0.62, 0.5], [-0.2, -0.5], [0.22, 0.5], [0.62, -0.5]]) { c.save(); c.translate(0, k); c.rotate(q); c.beginPath(); c.ellipse(0, 0, 0.6, 0.27, 0, 0, 7); fill('#dba05a'); line('#83501c', 0.08); c.restore(); } for (const [a, b] of [[-0.3, -0.72], [0.18, -0.52], [-0.2, -0.3], [0.32, -0.08], [-0.34, 0.1], [0.06, 0.24], [0.34, 0.5], [-0.12, 0.62], [-0.34, 0.76]]) { c.beginPath(); c.arc(a, b, 0.062, 0, 7); fill('#fffdf5'); } }
+  else { // 머핀: 종이컵 위로 부푼 빵, 산딸기
+    c.beginPath(); c.moveTo(-0.66, 0.1); c.lineTo(-0.46, 0.86); c.lineTo(0.46, 0.86); c.lineTo(0.66, 0.1); c.closePath(); fill('#3f8f9c'); line('#1c4d56', 0.08); for (const k of [-0.3, 0, 0.3]) { c.beginPath(); c.moveTo(k * 1.25, 0.16); c.lineTo(k * 0.95, 0.8); line('#c9ecf0', 0.07); } c.beginPath(); c.moveTo(-0.84, 0.14); c.bezierCurveTo(-1.02, -0.36, -0.6, -0.72, 0, -0.7); c.bezierCurveTo(0.6, -0.72, 1.02, -0.36, 0.84, 0.14); c.closePath(); fill('#f6cf86'); line('#9a621d', 0.08); c.beginPath(); c.arc(0, -0.72, 0.2, 0, 7); fill('#d2313f'); line('#7d1420', 0.06); for (const [a, b] of [[-0.42, -0.24], [0.4, -0.3], [0.04, -0.08]]) { c.beginPath(); c.arc(a, b, 0.09, 0, 7); fill('#7a4a1c'); } }
+  c.restore();
 }
 function resize() {
-  const w = Math.min(area.clientWidth || 320, 480);
-  S = Math.min(area.clientWidth || 999, Math.max(240, Math.floor(w))); dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.style.width = S + 'px'; cv.style.height = S + 'px';
-  cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
+  const top = area.getBoundingClientRect().top + window.scrollY, w = Math.min(area.clientWidth || 320, 480, Math.max(270, ((window.innerHeight || 667) - top - 14) * W / H)); // 작은 폰에서도 판이 한 화면에 든다
+  S = Math.min(area.clientWidth || 999, Math.floor(w)); PAD = Math.max(3, S * 0.012); cell = (S - 2 * PAD) / W; HH = Math.round(cell * H + 2 * PAD); dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.style.width = S + 'px'; cv.style.height = HH + 'px'; cv.width = Math.round(S * dpr); cv.height = Math.round(HH * dpr); sprite = [];
 }
-function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-function poly(cx, cy, r, n, rot) { ctx.beginPath(); for (let k = 0; k < n; k++) { const a = rot + k * Math.PI * 2 / n; k ? ctx.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)) : ctx.moveTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); } ctx.closePath(); }
-function shape(t, cx, cy, r) {
-  switch (t) {
-    case 0: ctx.beginPath(); ctx.arc(cx, cy, r * 0.9, 0, Math.PI * 2); break;
-    case 1: rr(cx - r * 0.8, cy - r * 0.8, r * 1.6, r * 1.6, r * 0.25); break;
-    case 2: poly(cx, cy + r * 0.12, r * 1.0, 3, -Math.PI / 2); break;
-    case 3: poly(cx, cy, r * 1.0, 4, -Math.PI / 2); break;
-    case 4: poly(cx, cy, r * 0.92, 6, 0); break;
-    default: { ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rad = k % 2 ? r * 0.45 : r * 1.0; k ? ctx.lineTo(cx + rad * Math.cos(a), cy + rad * Math.sin(a)) : ctx.moveTo(cx + rad * Math.cos(a), cy + rad * Math.sin(a)); } ctx.closePath(); }
-  }
+function spriteOf(t) { // 유산지 한 장과 빵을 미리 그려 둔다
+  if (sprite[t]) return sprite[t]; const n = Math.ceil(cell * dpr), c = document.createElement('canvas'); c.width = c.height = n; const q = c.getContext('2d'), m = n * 0.06; q.fillStyle = colors['--p' + t]; rr(q, m, m, n - 2 * m, n - 2 * m, n * 0.2); q.fill(); bread(q, t, n / 2, n / 2, n * 0.355); return (sprite[t] = c);
 }
-function drawTile(tl, x, y, cell, s) {
-  const cx = x + cell / 2, cy = y + cell / 2, r = cell * 0.36 * s;
-  if (r <= 0.5) return;
-  if (tl.sp === 'bomb') {
-    for (let k = 0; k < 6; k++) { ctx.fillStyle = colors.t[k]; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, k * Math.PI / 3, (k + 1) * Math.PI / 3); ctx.closePath(); ctx.fill(); }
-    ctx.fillStyle = colors['--panel']; ctx.beginPath(); ctx.arc(cx, cy, r * 0.45, 0, Math.PI * 2); ctx.fill();
-    return;
-  }
-  ctx.fillStyle = colors.t[tl.t]; shape(tl.t, cx, cy, r); ctx.fill();
-  if (tl.sp === 'h' || tl.sp === 'v') {
-    ctx.save(); shape(tl.t, cx, cy, r); ctx.clip();
-    ctx.fillStyle = 'rgba(255,255,255,.75)';
-    for (let k = -1; k <= 1; k++) { if (tl.sp === 'h') ctx.fillRect(cx - r * 1.2, cy + k * r * 0.5 - r * 0.09, r * 2.4, r * 0.18); else ctx.fillRect(cx + k * r * 0.5 - r * 0.09, cy - r * 1.2, r * 0.18, r * 2.4); }
-    ctx.restore();
-  } else {
-    ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.beginPath(); ctx.arc(cx - r * 0.3, cy - r * 0.32, r * 0.22, 0, Math.PI * 2); ctx.fill();
-  }
-}
+function drawTile(t, x, y, s) { if (s <= 0.02) return; const o = cell * (1 - s) / 2; ctx.drawImage(spriteOf(t), x + o, y + o, cell * s, cell * s); }
 function draw() {
-  if (!g) return;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, S, S);
-  const cell = S / N, now = performance.now();
-  for (let i = 0; i < N * N; i++) {
-    const x = (i % N) * cell, y = Math.floor(i / N) * cell;
-    ctx.fillStyle = ((i % N) + Math.floor(i / N)) % 2 ? colors['--panel'] : colors['--line'];
-    ctx.globalAlpha = ((i % N) + Math.floor(i / N)) % 2 ? 1 : 0.45; ctx.fillRect(x, y, cell, cell); ctx.globalAlpha = 1;
-  }
-  const ring = i => { ctx.strokeStyle = colors['--accent']; ctx.lineWidth = 3; rr((i % N) * cell + 2, Math.floor(i / N) * cell + 2, cell - 4, cell - 4, cell * 0.18); ctx.stroke(); };
+  if (!st) return; const now = performance.now(), g = st.g;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, S, HH);
+  ctx.fillStyle = colors['--rim']; rr(ctx, 0, 0, S, HH, 12); ctx.fill(); ctx.fillStyle = colors['--tray']; rr(ctx, PAD * 0.7, PAD * 0.7, S - PAD * 1.4, HH - PAD * 1.4, 10); ctx.fill();
+  ctx.strokeStyle = colors['--tray2']; ctx.lineWidth = 1; ctx.beginPath(); for (let k = 1; k < H * 2; k++) { const y = PAD + k * cell / 2; ctx.moveTo(PAD, y); ctx.lineTo(S - PAD, y); } ctx.stroke(); /* 식힘망의 가는 줄 */
+  const ring = i => { ctx.strokeStyle = colors['--accent']; ctx.lineWidth = 3; rr(ctx, PAD + (i % W) * cell + 2, PAD + Math.floor(i / W) * cell + 2, cell - 4, cell - 4, cell * 0.2); ctx.stroke(); };
+  ctx.save(); ctx.beginPath(); ctx.rect(0, PAD * 0.7, S, HH - PAD * 1.4); ctx.clip();
+  for (let i = 0; i < NN; i++) { const t = g[i]; if (!t) continue; const p = pos[t.id], r = p ? p.r : Math.floor(i / W), c = p ? p.c : i % W; drawTile(t.t, PAD + c * cell, PAD + r * cell, scl[t.id] !== undefined ? scl[t.id] : 1); }
+  for (const f of fading) drawTile(f.t, PAD + (f.i % W) * cell, PAD + Math.floor(f.i / W) * cell, fadeS);
+  ctx.restore();
   if (sel >= 0) ring(sel);
   if (hint && Math.floor(now / 350) % 2 === 0) { if (hint[0] !== sel) ring(hint[0]); if (hint[1] !== sel) ring(hint[1]); }
-  if (cur >= 0 && cur !== sel) { ctx.strokeStyle = colors['--ink']; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); rr((cur % N) * cell + 3, Math.floor(cur / N) * cell + 3, cell - 6, cell - 6, cell * 0.16); ctx.stroke(); ctx.setLineDash([]); }
-  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, S, S); ctx.clip();
-  for (let i = 0; i < N * N; i++) {
-    const tl = g[i]; if (!tl) continue;
-    const p = pos[tl.id], r = p ? p.r : Math.floor(i / N), c = p ? p.c : i % N;
-    drawTile(tl, c * cell, r * cell, cell, scl[tl.id] !== undefined ? scl[tl.id] : 1);
-  }
-  ctx.restore();
-  if (over) { ctx.fillStyle = colors['--bg']; ctx.globalAlpha = 0.5; ctx.fillRect(0, 0, S, S); ctx.globalAlpha = 1; }
+  if (cur >= 0 && cur !== sel) { ctx.strokeStyle = colors['--ink']; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); rr(ctx, PAD + (cur % W) * cell + 3, PAD + Math.floor(cur / W) * cell + 3, cell - 6, cell - 6, cell * 0.18); ctx.stroke(); ctx.setLineDash([]); }
+  if (over) { ctx.fillStyle = colors['--bg']; ctx.globalAlpha = 0.5; ctx.fillRect(0, 0, S, HH); ctx.globalAlpha = 1; }
 }
 function tickLoop() {
-  if (g) {
+  if (st) {
     if (started && !over && timeLeft() <= 0 && !busy) end();
-    if (!busy && !over && !hint && performance.now() - lastInput > (firstTime && !started ? 900 : 5000)) hint = M3.findMove(g);
+    if (!busy && !over && !hint && performance.now() - lastInput > (firstTime && !started ? 900 : 5000)) hint = BK.best(st);
     hud(); draw();
   }
   requestAnimationFrame(tickLoop);
@@ -442,59 +315,40 @@ function tickLoop() {
 
 // ---------- 입력 ----------
 let down = null;
-function cellAt(e) {
-  const r = cv.getBoundingClientRect(), c = Math.floor((e.clientX - r.left) / (S / N)), rw = Math.floor((e.clientY - r.top) / (S / N));
-  return c >= 0 && c < N && rw >= 0 && rw < N ? rw * N + c : -1;
-}
+function cellAt(e) { const r = cv.getBoundingClientRect(), c = Math.floor((e.clientX - r.left - PAD) / cell), w = Math.floor((e.clientY - r.top - PAD) / cell); return c >= 0 && c < W && w >= 0 && w < H ? w * W + c : -1; }
 area.addEventListener('pointerdown', e => {
-  e.preventDefault(); lastInput = performance.now(); hint = null; cur = -1;
-  if (busy || over) return;
-  const i = cellAt(e); if (i < 0) return;
-  down = { i, x: e.clientX, y: e.clientY, moved: false };
-  try { area.setPointerCapture(e.pointerId); } catch (_) {}
+  e.preventDefault(); lastInput = performance.now(); hint = null; cur = -1; if (busy || over) return;
+  const i = cellAt(e); if (i < 0) return; down = { i, x: e.clientX, y: e.clientY, moved: false }; try { area.setPointerCapture(e.pointerId); } catch (_) {}
 });
 area.addEventListener('pointermove', e => {
-  if (!down || down.moved) return;
-  const dx = e.clientX - down.x, dy = e.clientY - down.y, th = S / N * 0.35;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < th) return;
-  down.moved = true;
-  const i = down.i, c = i % N;
-  let j = -1;
-  if (Math.abs(dx) > Math.abs(dy)) j = dx > 0 ? (c < N - 1 ? i + 1 : -1) : (c > 0 ? i - 1 : -1);
-  else j = dy > 0 ? (i + N < N * N ? i + N : -1) : (i - N >= 0 ? i - N : -1);
-  sel = -1;
-  if (j >= 0) trySwap(i, j);
+  if (!down || down.moved) return; const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.max(Math.abs(dx), Math.abs(dy)) < cell * 0.35) return;
+  down.moved = true; const i = down.i, c = i % W; let j = -1;
+  if (Math.abs(dx) > Math.abs(dy)) j = dx > 0 ? (c < W - 1 ? i + 1 : -1) : (c > 0 ? i - 1 : -1); else j = dy > 0 ? (i + W < NN ? i + W : -1) : (i - W >= 0 ? i - W : -1);
+  sel = -1; if (j >= 0) trySwap(i, j);
 });
-area.addEventListener('pointerup', e => {
-  if (!down) return;
-  const d = down; down = null;
-  if (d.moved || busy || over) return;
-  if (sel >= 0 && M3.adjacent(sel, d.i)) { const a = sel; sel = -1; trySwap(a, d.i); }
-  else sel = sel === d.i ? -1 : d.i;
+area.addEventListener('pointerup', () => {
+  if (!down) return; const d = down; down = null; if (d.moved || busy || over) return;
+  if (sel >= 0 && BK.adjacent(sel, d.i)) { const a = sel; sel = -1; trySwap(a, d.i); } else sel = sel === d.i ? -1 : d.i;
 });
 area.addEventListener('pointercancel', () => { down = null; });
 area.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 $('newBtn').onclick = newGame;
-// 키보드: 화살표로 칸 옮기기, 스페이스/엔터로 고르기, 고른 뒤 화살표로 바꾸기
+// 키보드: 화살표로 칸 옮기기, 스페이스/엔터로 고르기, 고른 뒤 화살표로 바꾸기. 1·2·3 은 손님
 document.addEventListener('keydown', e => {
-  const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
-  if (!d && e.key !== ' ' && e.key !== 'Enter') return;
-  if (e.target.closest && e.target.closest('button, summary, a')) { if (!d) return; }
-  e.preventDefault(); lastInput = performance.now(); hint = null;
-  if (over) return;
-  if (cur < 0) cur = sel >= 0 ? sel : 27;
+  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.overlay.show')) return;
+  if (/^[123]$/.test(e.key)) { useHot(+e.key - 1); return; }
+  const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key]; if (!d && e.key !== ' ' && e.key !== 'Enter') return;
+  if (e.target.closest && e.target.closest('button, summary, a') && !d) return;
+  e.preventDefault(); lastInput = performance.now(); hint = null; if (over) return; if (cur < 0) cur = sel >= 0 ? sel : 17;
   if (!d) { if (!busy) sel = sel === cur ? -1 : cur; return; }
-  const r = Math.floor(cur / N) + d[0], c = cur % N + d[1];
-  if (r < 0 || r >= N || c < 0 || c >= N) return;
-  const j = r * N + c;
-  if (sel >= 0 && sel === cur) { if (!busy) { sel = -1; cur = j; trySwap(j - d[0] * N - d[1], j); } }
-  else cur = j;
+  const r = Math.floor(cur / W) + d[0], c = cur % W + d[1]; if (r < 0 || r >= H || c < 0 || c >= W) return; const j = r * W + c;
+  if (sel >= 0 && sel === cur) { if (!busy) { const a = cur; sel = -1; cur = j; trySwap(a, j); } } else cur = j;
 });
 
 readColors();
-if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); const f = () => readColors(); mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }
+if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'), f = () => readColors(); mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }
 window.addEventListener('resize', resize);
-resize(); newGame(); requestAnimationFrame(tickLoop);
+newGame(); resize(); requestAnimationFrame(tickLoop);
 </script>
 </body>
 </html>

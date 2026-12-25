@@ -3,24 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>N수 합치기 · STDGames</title>
-<meta name="claude:search" content="N수 합치기: 생각하는 퍼즐. 규칙: 정해진 수 안에 목표 수를 만든다. 매일 같은 판. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<title>바위 사이 합치기 · STDGames</title>
+<meta name="claude:search" content="바위 사이 합치기: 생각하는 퍼즐. 규칙: 바위 사이로 등불을 밀어 같은 수끼리 합친다. 정해진 횟수 안에 목표 수를 만든다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="정해진 수 안에 목표 수를 만든다. 매일 같은 판. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="바위 사이로 등불을 밀어 같은 수끼리 합친다. 정해진 횟수 안에 목표 수를 만든다. 무료, 가입 없이 브라우저에서 바로 한다.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/budget-merge/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="N수 합치기 · STDGames">
-<meta property="og:description" content="정해진 수 안에 목표 수를 만든다. 매일 같은 판. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:title" content="바위 사이 합치기 · STDGames">
+<meta property="og:description" content="바위 사이로 등불을 밀어 같은 수끼리 합친다. 정해진 횟수 안에 목표 수를 만든다. 무료, 가입 없이 브라우저에서 바로 한다.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/budget-merge/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/budget-merge/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"N수 합치기","description":"정해진 수 안에 목표 수를 만든다. 매일 같은 판.","url":"https://airjaejin.github.io/stdgames-web/games/budget-merge/index.html","image":"https://airjaejin.github.io/stdgames-web/games/budget-merge/og.jpg","inLanguage":"ko","genre":"합치기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"바위 사이 합치기","description":"바위 사이로 등불을 밀어 같은 수끼리 합친다. 정해진 횟수 안에 목표 수를 만든다.","url":"https://airjaejin.github.io/stdgames-web/games/budget-merge/index.html","image":"https://airjaejin.github.io/stdgames-web/games/budget-merge/og.jpg","inLanguage":"ko","genre":"합치기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
 <link rel="stylesheet" href="../../shared/base.css">
 <style>
+  :root { --yard: #c9cfdb; --stone: #eceff4; --stone2: #e2e6ee; --seam: #b7bfce; --rock: #7f8794; --rock2: #a3abb8; --rock3: #5f6773; --moss: #6f9a5b; --plan: #4a5570; }
+  @media (prefers-color-scheme: dark) { :root { --yard: #161c28; --stone: #28303f; --stone2: #232b39; --seam: #3a4457; --rock: #69738a; --rock2: #8a94ab; --rock3: #4a5265; --moss: #6f9a5b; --plan: #c3cde6; } }
   .modes { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; }
   .hud .stat.low b { color: var(--bad); }
   .daynote { text-align: center; font-size: 13px; color: var(--muted); margin: -2px 0 6px; min-height: 37px; line-height: 1.4; word-break: keep-all; display: flex; align-items: center; justify-content: center; }
@@ -37,27 +39,27 @@
 <body>
 <div class="topbar">
   <a href="../../index.html" aria-label="목록으로">← 목록</a>
-  <h1>N수 합치기</h1>
+  <h1>바위 사이 합치기</h1>
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">정해진 수 안에 목표 수를 만든다. 매일 같은 판.</p>
+  <p class="rule">바위 사이로 등불을 밀어 같은 수끼리 합친다. 정해진 횟수 안에 목표 수를 만든다.</p>
   <div class="modes">
     <div class="seg" id="modeSeg">
       <button data-mode="daily" class="on">오늘의 판</button>
       <button data-mode="practice">연습</button>
     </div>
-    <div class="seg" id="targetSeg" hidden>
-      <button data-t="64">64</button>
-      <button data-t="128" class="on">128</button>
-      <button data-t="256">256</button>
+    <div class="seg" id="targetSeg" hidden aria-label="목표 수">
+      <button data-t="5">5</button>
+      <button data-t="6" class="on">6</button>
+      <button data-t="7">7</button>
     </div>
   </div>
   <div class="daynote" id="dayNote"></div>
   <div class="hud">
-    <div class="stat" id="leftStat"><b id="left">0</b><span>남은 수</span></div>
-    <div class="stat"><b id="target">128</b><span>목표</span></div>
-    <div class="stat"><b id="score">0</b><span>점수</span></div>
+    <div class="stat" id="leftStat"><b id="left">0</b><span>남은 횟수</span></div>
+    <div class="stat"><b id="target">6</b><span>목표</span></div>
+    <div class="stat"><b id="top">1</b><span>큰 등불</span></div>
     <div class="stat"><b id="best">-</b><span>기록</span></div>
   </div>
   <div class="board-area" id="area"><canvas id="cv"></canvas></div>
@@ -68,71 +70,78 @@
   <details class="help">
     <summary>하는 법</summary>
     <ul>
-      <li>판을 위아래, 옆으로 밀면(스와이프, 키보드 화살표나 WASD) 모든 수가 그쪽으로 쏠리고, 부딪친 같은 수 둘이 합쳐진다.</li>
-      <li>한 번 밀 때마다 1수를 쓰고 빈 칸에 새 수(2, 가끔 4)가 하나 나온다. 아무것도 움직이지 않는 쪽으로 밀면 수를 쓰지 않는다.</li>
-      <li>남은 수 안에 목표 수(예: 128)를 만들면 이긴다. 수를 다 쓰거나 더 밀 곳이 없으면 진다.</li>
-      <li>「오늘의 판」은 날짜로 새 수가 나오는 자리를 정한다. 같은 날 같은 순서로 밀면 누구나 같은 판이 된다. 평일은 128을 90수 안에, 주말은 256을 170수 안에.</li>
-      <li>「연습」은 판이 매번 바뀐다. 목표 64(50수), 128(90수), 256(170수) 가운데 고른다.</li>
-      <li>기록은 목표를 만든 가장 적은 수다. 되돌리기는 없다.</li>
-      <li>수는 빠듯하다. 컴퓨터로 해 보면 한 수 앞만 보고 밀면 절반쯤 닿고, 두 수 앞까지 따지면 거의 닿는다. 큰 수를 한 귀퉁이에 모아 두면 좋다.</li>
-      <li>힌트는 두 수 앞까지 따져 본 쪽을 까닭과 함께 알려 주고, 판 위에 화살표로도 보인다. 수를 쓰지 않는다.</li>
+      <li>판을 위아래, 옆으로 민다 (손가락으로 밀기, 키보드 화살표나 WASD). 등불이 바위나 벽에 닿을 때까지 미끄러진다.</li>
+      <li>같은 수의 등불 둘이 부딪치면 <b>하나 큰 수</b>가 된다. 3과 3이 만나면 4다. 바위 너머의 등불과는 합쳐지지 않는다.</li>
+      <li>점선 고리는 다음 등불이 놓일 자리와 수다. 그 자리에 등불이 있으면 가장 가까운 빈 칸에 놓인다 (같으면 위쪽, 왼쪽 먼저).</li>
+      <li>새 등불은 1이거나 2다. 셋 가운데 둘은 1, 하나는 2로 나온다.</li>
+      <li>남은 횟수 안에 목표 수를 만들면 이긴다. 횟수를 다 쓰거나 더 밀 곳이 없으면 진다. 아무것도 움직이지 않는 쪽으로 밀면 횟수를 쓰지 않는다.</li>
+      <li>「오늘의 판」은 바위와 새 등불이 날마다 정해진다. 같은 날 같은 차례로 밀면 누구나 같은 판이 된다. 평일은 6을 42번 안에, 주말은 7을 80번 안에. 「연습」은 5(22번), 6(42번), 7(80번) 가운데 고른다.</li>
+      <li>기록은 목표를 만든 가장 적은 횟수다. 힌트는 세 번 앞까지 밀어 본 쪽을 까닭과 함께 알려 준다. 횟수를 쓰지 않는다.</li>
     </ul>
   </details>
 </div>
 <script src="../../shared/stdg.js"></script>
+<script id="core">
+'use strict';
+/* 바위 사이 합치기의 규칙. 판은 5×5, 값은 0 빈 칸, -1 바위, 1부터는 등불의 수.
+ * 밀면 등불이 바위나 벽, 다른 등불에 닿을 때까지 미끄러지고, 같은 수 둘이 부딪치면 하나 큰 수가 된다. */
+const BM = (function () {
+  const N = 5, NN = N * N, ROCK = -1;
+  const L = [[], [], [], []]; // 0 왼쪽, 1 오른쪽, 2 위, 3 아래. 각 줄은 쏠리는 쪽부터
+  for (let a = 0; a < N; a++) { const r = [], c = []; for (let b = 0; b < N; b++) { r.push(a * N + b); c.push(b * N + a); } L[0].push(r); L[1].push(r.slice().reverse()); L[2].push(c); L[3].push(c.slice().reverse()); }
+  const NB = Array.from({ length: NN }, (_, i) => { const r = Math.floor(i / N), c = i % N, o = []; if (r) o.push(i - N); if (r < N - 1) o.push(i + N); if (c) o.push(i - 1); if (c < N - 1) o.push(i + 1); return o; });
+  function slide(b, d) {
+    const nb = b.slice(), moves = [], merged = []; let changed = false;
+    for (const line of L[d]) {
+      let k = 0, last = -1; // k: 다음에 놓일 자리, last: 아직 합칠 수 있는 마지막 등불의 자리
+      for (let j = 0; j < N; j++) { const i = line[j], v = b[i]; if (v === ROCK) { k = j + 1; last = -1; continue; } if (!v) continue;
+        if (last >= 0 && nb[last] === v) { nb[i] = 0; nb[last] = v + 1; moves.push({ from: i, to: last, v }); merged.push(last); last = -1; changed = true; continue; }
+        const to = line[k++]; if (to !== i) { nb[to] = v; nb[i] = 0; changed = true; } moves.push({ from: i, to, v }); last = to; }
+    }
+    return { b: nb, changed, moves, merged };
+  }
+  const canMove = b => [0, 1, 2, 3].some(d => slide(b, d).changed);
+  // 바위 셋: 저마다 다른 가로줄과 세로줄에. 빈 칸이 한 덩어리로 이어지지 않으면 다시 고른다
+  function rocksOf(rng) {
+    for (;;) { const at = []; while (at.length < 3) { const i = Math.floor(rng() * NN); if (at.every(j => Math.floor(j / N) !== Math.floor(i / N) && j % N !== i % N)) at.push(i); }
+      const seen = new Set(at), q = [at.includes(0) ? 1 : 0]; seen.add(q[0]); for (let h = 0; h < q.length; h++) for (const v of NB[q[h]]) if (!seen.has(v)) { seen.add(v); q.push(v); } if (seen.size === NN) return at; }
+  }
+  // 새 등불의 수: 셋에 하나는 2, 나머지는 1. 셋씩 섞어 내므로 한쪽으로 몰리지 않는다
+  function bag(S) { if (!S.bag.length) { const a = [1, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(S.rng() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } S.bag = a; } return S.bag.pop(); }
+  // 다음 등불이 나올 자리와 수를 미리 정한다 (빈 칸이 없으면 바위가 아닌 아무 칸)
+  function plan(S) { let e = []; S.b.forEach((v, i) => { if (!v) e.push(i); }); if (!e.length) S.b.forEach((v, i) => { if (v !== ROCK) e.push(i); }); S.next = { i: e[Math.floor(S.rng() * e.length)], v: bag(S) }; }
+  // 정한 자리에 놓는다. 거기에 이미 등불이 있으면 가장 가까운 빈 칸 (같으면 위쪽, 왼쪽 먼저)
+  const dist = (a, b) => Math.abs(Math.floor(a / N) - Math.floor(b / N)) + Math.abs(a % N - b % N);
+  function landing(b, i) { if (!b[i]) return i; let best = -1; for (let j = 0; j < NN; j++) if (!b[j] && (best < 0 || dist(i, j) < dist(i, best))) best = j; return best; }
+  function create(rng) {
+    const S = { b: new Array(NN).fill(0), rng, bag: [], next: null }; for (const i of rocksOf(rng)) S.b[i] = ROCK;
+    S.first = []; for (let k = 0; k < 3; k++) { plan(S); S.b[S.next.i] = S.next.v; S.first.push(S.next.i); } plan(S); return S;
+  }
+  // 한 번 민다. 움직이는 것이 없으면 changed 가 false 이고 아무것도 바뀌지 않는다
+  function push(S, d, target) { const r = slide(S.b, d); if (!r.changed) return r; S.b = r.b; r.put = -1; if (!S.b.some(v => v >= target)) { r.put = landing(S.b, S.next.i); if (r.put >= 0) S.b[r.put] = S.next.v; plan(S); } return r; }
+  // ---------- 봇 (힌트와 한도를 정할 때) ----------
+  // 판이 좋은 정도: 빈 칸, 붙어 있는 같은 수, 큰 등불. 이웃한 수의 차가 크면 깎는다 (값은 봇이 목표 6에 이르는 횟수가 가장 적어지게 다듬었다)
+  const POW = [0, 0.3, 0.9, 2.7, 8.1, 24.3, 72.9, 218.7, 656.1];
+  function worth(b) {
+    let s = 0;
+    for (let i = 0; i < NN; i++) { const v = b[i]; if (!v) { s += 4; continue; } if (v < 0) continue; let m = 9; for (const j of NB[i]) if (b[j] > 0) m = Math.min(m, Math.abs(b[j] - v)); s += POW[v] - (m === 9 ? v * 0.8 : m * (1 + v * 0.04)) + (m === 0 ? 1.7 : 0); }
+    return s;
+  }
+  // depth 번 앞까지 민 가운데 가장 좋은 판의 값. 다음 등불은 알고, 그다음부터는 모른다고 본다 (모르는 만큼 빈 칸 하나를 뺀다)
+  function look(b, next, depth) {
+    let best = -Infinity; for (let d = 0; d < 4; d++) { const r = slide(b, d); if (!r.changed) continue; if (next) { const p = landing(r.b, next.i); if (p >= 0) r.b[p] = next.v; }
+      const v = r.merged.length * 0.5 + (depth > 1 ? look(r.b, null, depth - 1) : worth(r.b)); if (v > best) best = v; } return best === -Infinity ? -1e6 : best;
+  }
+  function botDir(S, depth) { let best = -Infinity, bd = -1; for (let d = 0; d < 4; d++) { const r = slide(S.b, d); if (!r.changed) continue; const p = landing(r.b, S.next.i); if (p >= 0) r.b[p] = S.next.v; const v = r.merged.length * 0.5 + (depth > 1 ? look(r.b, null, depth - 1) : worth(r.b)); if (v > best) { best = v; bd = d; } } return bd; }
+  const BUDGET = { 5: 22, 6: 42, 7: 80 };
+  function dailySetting(day) { const [y, m, d] = day.split('-').map(Number), w = new Date(y, m - 1, d).getDay(), target = w === 0 || w === 6 ? 7 : 6; return { target, budget: BUDGET[target] }; }
+  return { N, NN, ROCK, NB, slide, canMove, rocksOf, landing, create, push, botDir, worth, BUDGET, dailySetting };
+})();
+if (typeof module !== 'undefined') module.exports = BM;
+</script>
 <script>
 'use strict';
-/*CORE-START*/
-// 밀어 합치기 판. 판은 길이 N*N 배열, 0은 빈 칸.
-function makeMerge(N) {
-  const R = [], C = [];
-  for (let r = 0; r < N; r++) { const a = [], b = []; for (let c = 0; c < N; c++) { a.push(r * N + c); b.push(c * N + r); } R.push(a); C.push(b); }
-  // 0 왼쪽, 1 오른쪽, 2 위, 3 아래. 각 줄은 쏠리는 쪽부터.
-  const DIRS = [R, R.map(l => l.slice().reverse()), C, C.map(l => l.slice().reverse())];
-  function slide(b, d) {
-    const nb = b.slice(); let score = 0, changed = false, maxM = 0;
-    const moves = [], merged = [];
-    for (const line of DIRS[d]) {
-      const src = [];
-      for (const i of line) if (b[i]) src.push(i);
-      let k = 0;
-      for (let j = 0; j < src.length; j++) {
-        const v = b[src[j]], to = line[k];
-        if (j + 1 < src.length && b[src[j + 1]] === v) {
-          moves.push({ from: src[j], to, v }, { from: src[j + 1], to, v });
-          nb[to] = v * 2; score += v * 2; if (v * 2 > maxM) maxM = v * 2; merged.push(to); j++;
-        } else { moves.push({ from: src[j], to, v }); nb[to] = v; }
-        k++;
-      }
-      for (; k < N; k++) nb[line[k]] = 0;
-    }
-    for (let i = 0; i < nb.length; i++) if (nb[i] !== b[i]) { changed = true; break; }
-    return { b: nb, score, changed, maxM, moves, merged };
-  }
-  function canMove(b) { for (let d = 0; d < 4; d++) if (slide(b, d).changed) return true; return false; }
-  return { N, slide, canMove };
-}
-// 씨앗 난수로 빈 칸 하나에 2(90%) 또는 4(10%). 난수는 늘 두 번 쓴다.
-function spawnTile(b, rng) {
-  const e = []; for (let i = 0; i < b.length; i++) if (!b[i]) e.push(i);
-  if (!e.length) return -1;
-  const i = e[Math.floor(rng() * e.length)];
-  b[i] = rng() < 0.9 ? 2 : 4;
-  return i;
-}
-// 목표와 수 (Node 모의 실험으로 맞춤: 민 뒤 나올 새 수와 그다음 한 수까지, 두 수 앞을 기대값으로 보는 봇이 96~98% 도달.
-// 한 수 앞만 보는 봇은 50~70%라 넉넉한 수는 아니다)
-const BUDGET = { 64: 50, 128: 90, 256: 170 };
-function dailySetting(dateStr) {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const wd = new Date(y, m - 1, d).getDay();
-  const t = (wd === 0 || wd === 6) ? 256 : 128;
-  return { target: t, budget: BUDGET[t] };
-}
-/*CORE-END*/
-
 STDG.init('budget-merge');
-const E = makeMerge(4);
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), area = document.getElementById('area');
 const $ = id => document.getElementById(id);
 
@@ -141,36 +150,35 @@ function loadRec() { try { return JSON.parse(localStorage.getItem(REC_KEY)) || {
 function saveRec(r) { try { localStorage.setItem(REC_KEY, JSON.stringify(r)); } catch (e) {} }
 function recKey() { return mode === 'daily' ? 'd:' + today : 'p:' + target; }
 
-let mode = 'daily', practiceTarget = 128;
-// 같은 판 대결: ?seed= 는 그 씨앗의 연습 판 (mode 는 목표 64/128/256), ?day= 는 그날의 '오늘의 판'
+let mode = 'daily', practiceTarget = 6;
+// 같은 판 대결: ?seed= 는 그 씨앗의 연습 판 (mode 는 목표 5/6/7), ?day= 는 그날의 '오늘의 판'
 const CHL = STDG.challenge(), DAY = CHL && CHL.seed === null ? CHL.day : null;
 let dayRound = false;
 const dayKey = () => DAY || STDG.todaySeed();
 let today = dayKey();
-let seed, rng, board, target, budget, used, score, over, anim = null;
+let seed, G, board, target, budget, used, over, anim = null; // G: 규칙 쪽 판 (G.b 가 board, G.next 가 다음 등불)
 let hints = 0, hintD = -1; // 이 판에서 쓴 힌트 수, 판 위에 화살표로 보일 힌트 방향 (없으면 -1)
-/* 맞수 기록 (목표마다, 목표를 만든 수 · 적을수록 좋다): 봇으로 잰 값, 판 60개씩. 거북은 한도 안에 만들기만 하면 된다 (아래·왼쪽으로만 모는 봇이 절반쯤 닿는다).
-   토끼는 한 수 앞을 보는 봇의 중앙 (64: 38~40수, 128: 75수, 256: 144수), 여우는 두 수 앞을 보는 힌트 봇의 좋은 쪽 10~25% (34수, 64~65수, 122~125수) */
-const RIVALS = { 64: [50, 40, 34], 128: [90, 76, 65], 256: [170, 146, 125] };
+/* 맞수 기록 (목표마다, 목표를 만든 횟수 · 적을수록 좋다): 봇으로 잰 값, 판 250개씩. 거북은 한도 안에 만들기만 하면 된다 (합칠 것이 가장 많은 쪽으로만 미는 봇이 셋에 하나에서 절반쯤 닿는다).
+   토끼는 한 번 앞을 보는 봇의 가운데 값 (5: 18, 6: 34, 7: 69번), 여우는 세 번 앞을 보는 힌트 봇의 좋은 쪽 10~25% (13~14, 27~29, 54~55번) */
+const RIVALS = { 5: [22, 18, 14], 6: [42, 34, 29], 7: [80, 69, 55] };
 
+const RO = v => (v === 6 || v === 7 ? '을 ' : '를 ');
 function newGame(fresh) {
   today = dayKey();
   if (mode === 'daily') {
     if (DAY && !dayRound) { STDG.round(); dayRound = true; } // 도전 표시만 띄운다. 판은 그날의 오늘의 판
-    seed = today; const s = dailySetting(today); target = s.target; budget = s.budget;
-    noteText = today + ' 오늘의 판: ' + budget + '수 안에 ' + target; setNote('');
+    seed = today; const s = BM.dailySetting(today); target = s.target; budget = s.budget;
+    noteText = +today.slice(5, 7) + '월 ' + +today.slice(8) + '일의 판. ' + budget + '번 안에 ' + target + RO(target) + '만든다. 점선 고리는 다음 등불 자리다.'; setNote('');
   } else {
-    target = practiceTarget; budget = BUDGET[target]; STDG.setMode(String(target));
+    target = practiceTarget; budget = BM.BUDGET[target]; STDG.setMode(String(target));
     if (fresh || seed === undefined || seed === today) seed = STDG.round(); // 같은 씨앗 = 같은 새 수 자리 (같은 수를 두면 같은 판)
-    noteText = '연습: ' + budget + '수 안에 ' + target; setNote('');
+    noteText = '연습. ' + budget + '번 안에 ' + target + RO(target) + '만든다. 점선 고리는 다음 등불 자리다.'; setNote('');
   }
-  rng = STDG.rng(seed);
-  board = new Array(16).fill(0);
-  const a = spawnTile(board, rng), b = spawnTile(board, rng);
-  used = 0; score = 0; over = false; glows.length = 0; hints = 0; hintD = -1;
-  anim = { t0: performance.now(), moves: [], merged: [], spawned: [a, b], prev: null };
+  G = BM.create(STDG.rng(seed)); board = G.b;
+  used = 0; over = false; glows.length = 0; hints = 0; hintD = -1;
+  anim = { t0: performance.now(), moves: [], merged: [], spawned: G.first, prev: null };
   // 맞수: 끝낼 때 기록(쓴 수)을 넘기는 판에만 건다. 연습을 하다가 연 오늘의 판은 기록을 넘기지 않는다 (end 의 send 와 같은 조건)
-  STDG.goal(mode === 'practice' || DAY || !STDG.roundInfo() ? RIVALS[target] : null, { dir: 'low', unit: '수', key: String(target) });
+  STDG.goal(mode === 'practice' || DAY || !STDG.roundInfo() ? RIVALS[target] : null, { dir: 'low', unit: '번', key: String(target) });
   STDG.start(); hud(); loop();
 }
 
@@ -179,9 +187,9 @@ function hud() {
   $('left').textContent = left;
   $('leftStat').classList.toggle('low', left <= 10);
   $('target').textContent = target;
-  $('score').textContent = score;
+  $('top').textContent = Math.max(...board);
   const r = loadRec()[recKey()];
-  $('best').textContent = r ? r + '수' : '-';
+  $('best').textContent = r ? r + '번' : '-';
   $('retryBtn').disabled = !used && !over; /* 아직 밀지 않았으면 다시 할 것이 없다 */
   $('hintBtn').disabled = !!over;
   STDG.progress(used / budget);
@@ -189,65 +197,36 @@ function hud() {
 
 let noteText = '';
 function setNote(t, hint) { const n = $('dayNote'); n.textContent = t || noteText; n.classList.toggle('hint', !!hint); }
-// 힌트: 민 뒤 새 수가 나올 모든 경우와 그다음 한 수까지 보고 평균이 가장 좋은 쪽 (뱀 모양 가중치)
-const HW = [[15, 14, 13, 12], [8, 9, 10, 11], [7, 6, 5, 4], [0, 1, 2, 3]].flat().map(x => Math.pow(3, x));
-function heurAll(b) { // 네 귀퉁이 가운데 가장 잘 맞는 쪽으로 가중치를 돌려 본다
-  let best = -Infinity;
-  for (let t = 0; t < 8; t++) {
-    let s = 0, e = 0;
-    for (let i = 0; i < 16; i++) { let r = i >> 2, c = i & 3; if (t & 1) c = 3 - c; if (t & 2) r = 3 - r; if (t & 4) { const x = r; r = c; c = x; } const v = b[i]; s += v * HW[r * 4 + c]; if (!v) e++; }
-    s += e * 4 * HW[12]; if (s > best) best = s;
-  }
-  return best;
-}
-function hintDir(b) {
-  let best = -Infinity, bd = -1;
-  for (let d = 0; d < 4; d++) {
-    const s = E.slide(b, d); if (!s.changed) continue;
-    const e = []; s.b.forEach((v, i) => { if (!v) e.push(i); });
-    let ev = 0;
-    for (const i of e) for (const [v, pr] of [[2, 0.9], [4, 0.1]]) {
-      const nb = s.b.slice(); nb[i] = v; let m = -Infinity;
-      for (let d2 = 0; d2 < 4; d2++) { const s2 = E.slide(nb, d2); if (s2.changed) m = Math.max(m, heurAll(s2.b)); }
-      ev += pr * (m === -Infinity ? heurAll(nb) - 1e15 : m);
-    }
-    ev /= Math.max(1, e.length);
-    if (ev > best) { best = ev; bd = d; }
-  }
-  return bd;
-}
-const DNAME = ['왼쪽', '오른쪽', '위', '아래'];
+// 힌트: 다음 등불까지 놓고 세 번 앞까지 밀어 본 가운데 가장 좋은 쪽
+const DNAME = ['왼쪽', '오른쪽', '위', '아래'], DRO = ['왼쪽으로', '오른쪽으로', '위로', '아래로'];
 function hint() {
   if (over) return;
-  const d = hintDir(board); if (d < 0) return;
-  const s = E.slide(board, d), pairs = s.merged.length;
+  const d = BM.botDir(G, 3); if (d < 0) return;
+  const s = BM.slide(board, d), n = s.merged.length, big = n ? Math.max(...s.merged.map(i => s.b[i])) : 0;
   hints++; hintD = d; if (!anim) draw(); /* 판 위에도 화살표로 보인다 */
-  setNote('힌트: ' + DNAME[d] + '으로 민다. ' + (pairs ? '같은 수 ' + pairs + '쌍이 합쳐지고, ' : '') + '두 수 앞을 봐도 빈 칸이 가장 넉넉하다.', true);
+  setNote('힌트: ' + DRO[d] + ' 민다. ' + (n ? (n > 1 ? n + '쌍이 합쳐지고 ' : '') + big + (/[1367]/.test(big) ? '이' : '가') + ' 생긴다. 세 번 앞까지 봐도 가장 낫다.' : '지금은 합쳐지지 않지만 다음에 합칠 등불이 나란히 놓인다.'), true);
 }
 function move(d) {
   if (over) return;
   setNote('');
   if (anim) anim = null; // 이전 움직임은 바로 끝냄
-  const res = E.slide(board, d);
-  if (!res.changed) { setNote(DNAME[d] + (d < 2 ? '으로는' : '로는') + ' 움직이는 수가 없다. 수는 쓰지 않았다.', true); STDG.fx.bad(cv, null, { buzz: false }); return; }
-  const prev = board, prevMax = Math.max(...prev);
-  board = res.b; used++; score += res.score; hintD = -1; STDG.live(used);
-  let spawned = [];
+  const prev = board, prevMax = Math.max(...prev), res = BM.push(G, d, target);
+  if (!res.changed) { setNote(DRO[d] + '는 움직이는 등불이 없다. 횟수는 쓰지 않았다.', true); STDG.fx.bad(cv, null, { buzz: false }); return; }
+  board = G.b; used++; hintD = -1; STDG.live(used);
   const reached = board.some(v => v >= target);
-  if (!reached) { const s = spawnTile(board, rng); if (s >= 0) spawned = [s]; }
-  anim = { t0: performance.now(), moves: res.moves, merged: res.merged, spawned, prev };
+  anim = { t0: performance.now(), moves: res.moves, merged: res.merged, spawned: res.put >= 0 ? [res.put] : [], prev };
   hud(); mergeFx(res, prevMax); loop();
   if (reached) return end(true);
-  if (used >= budget) return end(false, '수를 다 썼습니다.');
-  if (!E.canMove(board)) return end(false, '더 밀 곳이 없습니다.');
+  if (used >= budget) return end(false, '횟수를 다 썼다.');
+  if (!BM.canMove(board)) return end(false, '더 밀 곳이 없다.');
 }
 
 function end(win, why) {
   over = true;
-  // 견줄 수는 목표를 만든 수(적을수록 좋음). 못 만들면 견줄 수가 없다.
-  // 그냥 연 오늘의 판은 씨앗이 없으니, 앞서 둔 연습 판의 씨앗으로 도전장이 나가지 않게 수를 넘기지 않는다
+  // 견줄 값은 목표를 만든 횟수(적을수록 좋음). 못 만들면 견줄 값이 없다.
+  // 그냥 연 오늘의 판은 씨앗이 없으니, 앞서 둔 연습 판의 씨앗으로 도전장이 나가지 않게 값을 넘기지 않는다
   const send = win && (mode === 'practice' || DAY || !STDG.roundInfo());
-  STDG.finish(send ? { win, score: used, dir: 'low', unit: '수', help: hints } : { win, help: hints });
+  STDG.finish(send ? { win, score: used, dir: 'low', unit: '번', help: hints } : { win, help: hints });
   const linkBtns = send && STDG.roundInfo(); // 끝 알림에 '도전장 보내기', '같은 판 다시' 가 붙는다
   let title, text;
   if (win) {
@@ -255,22 +234,22 @@ function end(win, why) {
     const isNew = !old || used < old;
     if (isNew) { rec[k] = used; saveRec(rec); }
     if (mode === 'daily') STDG.best(used, 'low');
-    title = '성공!';
-    text = used + '수 만에 ' + target + '을 만들었습니다. (' + (budget - used) + '수 남김)' + (isNew ? '\n새 기록입니다.' : '\n기록: ' + old + '수');
+    title = '등불이 켜졌다';
+    text = used + '번 만에 ' + target + RO(target) + '만들었다. ' + (budget - used) + '번 남겼다.' + (isNew ? '\n새 기록이다.' : '\n기록은 ' + old + '번.');
   } else {
     const mx = Math.max(...board);
-    title = '실패';
-    text = why + '\n가장 큰 수 ' + mx + ' · 목표 ' + target;
+    title = '조금 모자랐다';
+    text = why + '\n가장 큰 등불 ' + mx + ', 목표 ' + target + '.';
   }
   hud();
-  setNote(win ? '성공 · ' + used + '수 만에 ' + target + ' (' + (budget - used) + '수 남김)' : '실패 · ' + why + ' 가장 큰 수 ' + Math.max(...board), true); /* 끝난 뒤에도 결과가 판 위에 남는다 */
+  setNote(win ? used + '번 만에 ' + target + RO(target) + '만들었다.' : why + ' 가장 큰 등불은 ' + Math.max(...board) + '.', true); /* 끝난 뒤에도 결과가 판 위에 남는다 */
   setTimeout(() => STDG.overlay(title, text, [
     ...(linkBtns ? [] : [{ label: '같은 판 다시', primary: !win, onClick: () => newGame(false) }]),
     { label: mode === 'daily' ? '연습하기' : '다음 판', primary: win, onClick: () => { if (mode === 'daily') setMode('practice'); else newGame(true); } },
   ]), 350);
 }
 
-// ---------- 손맛: 합친 자리에 +점수, 한 번에 여러 쌍이면 음이 올라간다, 새로 가장 큰 수(64 이상)는 빛 고리 ----------
+// ---------- 손맛: 한 번에 여러 쌍이면 음이 올라간다, 새로 가장 큰 등불(4 이상)은 빛 고리 ----------
 const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 const glows = []; // {i, t0}: 빛 고리 (동작 줄이기면 그리지 않는다)
 const GLOW_MS = 420;
@@ -279,33 +258,22 @@ function mergeFx(res, prevMax) {
   if (left === 10 || left === 5) STDG.fx.anim($('leftStat'), 'stdg-shake'); // 수가 빠듯해질 때 한 번씩
   if (!k) return;
   if (k >= 2) STDG.fx.combo(null, k); else STDG.fx.pop(null);
-  STDG.fx.anim($('score').parentNode, 'stdg-bump');
-  const big = res.maxM >= 64 && res.maxM > prevMax;
+  const maxM = Math.max(...res.merged.map(i => board[i])), big = maxM >= 4 && maxM > prevMax;
+  if (maxM > prevMax) STDG.fx.anim($('top').parentNode, 'stdg-bump');
   if (big) {
     STDG.fx.sfx('ok'); STDG.fx.anim($('target').parentNode, 'stdg-bump');
-    if (!RM.matches) for (const i of res.merged) if (board[i] === res.maxM) glows.push({ i, t0: performance.now() + SLIDE_MS });
+    if (!RM.matches) for (const i of res.merged) if (board[i] === maxM) glows.push({ i, t0: performance.now() + SLIDE_MS });
   }
-  // 밀기 움직임(SLIDE_MS)이 끝나 타일이 자리에 닿을 때 떠오른다
-  const merged = res.merged.slice(), vals = merged.map(i => board[i]);
-  setTimeout(() => {
-    const rc = cv.getBoundingClientRect(), { cell } = geom();
-    merged.forEach((i, n) => { const [x, y] = cellXY(i); STDG.fx.float({ x: rc.left + x + cell / 2, y: rc.top + y + cell * 0.12 }, '+' + vals[n]); });
-  }, SLIDE_MS);
 }
 
 // ---------- 그리기 ----------
 let colors = {}, S = 300, dpr = 1;
 function readColors() {
   const cs = getComputedStyle(document.documentElement);
-  ['--panel', '--line', '--ink', '--muted', '--bg', '--accent'].forEach(k => colors[k] = cs.getPropertyValue(k).trim());
+  ['--panel', '--line', '--ink', '--muted', '--bg', '--accent', '--yard', '--stone', '--stone2', '--seam', '--rock', '--rock2', '--rock3', '--moss', '--plan'].forEach(k => colors[k] = cs.getPropertyValue(k).trim());
 }
-function tileStyle(v) {
-  const k = Math.log2(v);
-  const hue = (205 - k * 27 + 720) % 360;
-  const light = Math.max(34, 86 - k * 5);
-  const sat = 45 + Math.min(k * 3, 30);
-  return { bg: 'hsl(' + hue + ',' + sat + '%,' + light + '%)', fg: light > 60 ? '#1f2328' : '#ffffff' };
-}
+// 종이 등불의 빛: 수가 클수록 짙다. 크기와 살의 수도 함께 달라져 색을 몰라도 구별된다
+const PAPER = ['', '#fff4cf', '#ffe49b', '#ffd06c', '#ffb757', '#ff9f52', '#ff8a5c', '#ff7f7a', '#f78fb3'];
 function resize() {
   const top = area.getBoundingClientRect().top + window.scrollY;
   const w = Math.min(area.clientWidth || 320, 520, Math.max(280, (window.innerHeight || 667) - top - 68));
@@ -314,27 +282,37 @@ function resize() {
   cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
   draw();
 }
-function geom() { const gap = S * 0.025, cell = (S - gap * 5) / 4; return { gap, cell }; }
-function cellXY(i) { const { gap, cell } = geom(); return [gap + (i % 4) * (cell + gap), gap + Math.floor(i / 4) * (cell + gap)]; }
+const N = BM.N;
+function geom() { const gap = S * 0.014, pad = S * 0.024, cell = (S - 2 * pad - gap * (N - 1)) / N; return { gap, pad, cell }; }
+function cellXY(i) { const { gap, pad, cell } = geom(); return [pad + (i % N) * (cell + gap), pad + Math.floor(i / N) * (cell + gap)]; }
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-function drawTile(x, y, v, sc) {
-  const { cell } = geom(); const s = cell * sc, o = (cell - s) / 2;
-  const st = tileStyle(v);
-  ctx.fillStyle = st.bg; rr(x + o, y + o, s, s, s * 0.12); ctx.fill();
-  ctx.fillStyle = st.fg;
-  const digits = String(v).length;
-  ctx.font = '700 ' + (s * (digits <= 2 ? 0.44 : digits === 3 ? 0.36 : 0.28)) + 'px system-ui, sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(String(v), x + cell / 2, y + cell / 2 + s * 0.02);
+function drawTile(x, y, v, sc) { // 등불: 종이 몸, 수만큼의 살, 위아래 나무 테, 술
+  const { cell } = geom(), u = cell * sc * (0.70 + 0.036 * Math.min(v, 8)), w = u * 0.52, h = u * 0.42;
+  ctx.save(); ctx.translate(x + cell / 2, y + cell * 0.49);
+  ctx.strokeStyle = '#8a4a1d'; ctx.lineWidth = Math.max(1, u * 0.03); ctx.beginPath(); ctx.moveTo(0, h); ctx.lineTo(0, h + u * 0.13); ctx.stroke();
+  const g = ctx.createRadialGradient(0, 0, u * 0.05, 0, 0, w); g.addColorStop(0, '#fffbe9'); g.addColorStop(0.55, PAPER[Math.min(v, 8)]); g.addColorStop(1, PAPER[Math.min(v, 8)]);
+  ctx.beginPath(); ctx.ellipse(0, 0, w, h, 0, 0, 7); ctx.fillStyle = g; ctx.fill(); ctx.save(); ctx.clip();
+  ctx.strokeStyle = 'rgba(120,60,20,.34)'; ctx.lineWidth = Math.max(0.8, u * 0.018);
+  for (let k = 0; k < v; k++) { const q = v === 1 ? 0 : -0.78 + 1.56 * k / (v - 1); ctx.beginPath(); ctx.ellipse(0, 0, Math.abs(q) * w + 0.01, h, 0, q < 0 ? Math.PI / 2 : -Math.PI / 2, q < 0 ? Math.PI * 1.5 : Math.PI / 2); ctx.stroke(); }
+  ctx.restore(); ctx.strokeStyle = '#a5591f'; ctx.lineWidth = Math.max(1, u * 0.026); ctx.beginPath(); ctx.ellipse(0, 0, w, h, 0, 0, 7); ctx.stroke();
+  ctx.fillStyle = '#7a3f17'; for (const q of [-1, 1]) { rr(-w * 0.42, q * h - u * 0.05, w * 0.84, u * 0.1, u * 0.03); ctx.fill(); }
+  ctx.font = '800 ' + (u * 0.5) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.strokeStyle = PAPER[Math.min(v, 8)]; ctx.lineWidth = u * 0.11; ctx.strokeText(String(v), 0, u * 0.02); ctx.fillStyle = '#3a1a06'; ctx.fillText(String(v), 0, u * 0.02);
+  ctx.restore();
+}
+const ROCKS = [[[-0.44, 0.2], [-0.4, -0.12], [-0.16, -0.38], [0.18, -0.34], [0.42, -0.06], [0.45, 0.24], [0.2, 0.38], [-0.26, 0.37]], [[-0.45, 0.25], [-0.32, -0.2], [-0.05, -0.34], [0.26, -0.4], [0.44, 0], [0.4, 0.3], [0.08, 0.39], [-0.3, 0.36]], [[-0.42, 0.12], [-0.26, -0.3], [0.06, -0.41], [0.34, -0.22], [0.46, 0.14], [0.32, 0.36], [-0.06, 0.38], [-0.36, 0.33]]];
+function drawRock(x, y, k) {
+  const { cell } = geom(), P = ROCKS[k % 3].map(p => [x + cell * (0.5 + p[0]), y + cell * (0.5 + p[1])]), poly = L => { ctx.beginPath(); L.forEach((p, j) => (j ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); };
+  ctx.lineJoin = 'round'; ctx.fillStyle = colors['--rock']; ctx.strokeStyle = colors['--rock3']; ctx.lineWidth = Math.max(1.5, cell * 0.04); poly(P); ctx.fill(); ctx.stroke();
+  const m = [x + cell * 0.46, y + cell * 0.5]; ctx.fillStyle = colors['--rock2']; poly([P[1], P[2], P[3], m]); ctx.fill(); ctx.fillStyle = colors['--rock3']; poly([m, P[4], P[5], P[6]]); ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.fillStyle = colors['--moss']; for (const [a, b, r] of [[-0.24, 0.27, 0.1], [-0.1, 0.32, 0.08], [0.02, 0.3, 0.06]]) { ctx.beginPath(); ctx.arc(x + cell * (0.5 + a), y + cell * (0.5 + b), cell * r, 0, 7); ctx.fill(); }
 }
 const SLIDE_MS = 100, POP_MS = 120;
 function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, S, S);
-  ctx.fillStyle = colors['--line']; rr(0, 0, S, S, S * 0.03); ctx.fill();
-  const { cell } = geom();
-  for (let i = 0; i < 16; i++) { const [x, y] = cellXY(i); ctx.fillStyle = colors['--panel']; rr(x, y, cell, cell, cell * 0.12); ctx.fill(); }
-  if (!board) return;
+  ctx.fillStyle = colors['--yard']; rr(0, 0, S, S, S * 0.03); ctx.fill();
+  const { cell } = geom(); if (!board) return; let rocks = 0;
+  for (let i = 0; i < BM.NN; i++) { const [x, y] = cellXY(i); ctx.fillStyle = colors[(i * 7) % 3 ? '--stone' : '--stone2']; rr(x, y, cell, cell, cell * (0.05 + (i * 5 % 4) * 0.025)); ctx.fill(); ctx.strokeStyle = colors['--seam']; ctx.lineWidth = 1; ctx.stroke(); if (board[i] === BM.ROCK) drawRock(x, y, rocks++); }
   const t = anim ? performance.now() - anim.t0 : 1e9;
   if (anim && anim.prev && t < SLIDE_MS) {
     const p = t / SLIDE_MS, e = 1 - (1 - p) * (1 - p);
@@ -344,9 +322,11 @@ function draw() {
     }
     return;
   }
+  // 다음 등불이 놓일 자리: 점선 고리와 수. 등불이 있는 칸이면 고리만 두른다
+  if (!over && G.next) { const [x, y] = cellXY(G.next.i), cx = x + cell / 2, cy = y + cell / 2; ctx.save(); ctx.strokeStyle = colors['--plan']; ctx.lineWidth = Math.max(1.6, cell * 0.032); ctx.setLineDash([cell * 0.09, cell * 0.07]); ctx.beginPath(); ctx.arc(cx, cy, cell * 0.37, 0, 7); ctx.stroke(); ctx.restore(); if (!board[G.next.i]) { ctx.fillStyle = colors['--plan']; ctx.font = '700 ' + cell * 0.32 + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(G.next.v), cx, cy + 1); } }
   const pt = anim ? (anim.prev ? t - SLIDE_MS : t) : 1e9;
-  for (let i = 0; i < 16; i++) {
-    if (!board[i]) continue;
+  for (let i = 0; i < BM.NN; i++) {
+    if (board[i] < 1) continue;
     let sc = 1;
     if (anim && pt < POP_MS) {
       const p = pt / POP_MS;
@@ -355,7 +335,7 @@ function draw() {
     }
     const [x, y] = cellXY(i); drawTile(x, y, board[i], sc);
   }
-  // 빛 고리: 새로 가장 큰 수가 된 타일 둘레가 한 번 퍼진다
+  // 빛 고리: 새로 가장 큰 등불의 둘레가 한 번 퍼진다
   const now = performance.now();
   for (const g of glows) {
     const a = (now - g.t0) / GLOW_MS; if (a < 0 || a >= 1) continue;
@@ -365,7 +345,7 @@ function draw() {
   }
   // 힌트 화살표: 밀 쪽을 판 한가운데에 (다음 수를 두면 사라진다)
   if (hintD >= 0 && !over) {
-    const v = [[-1, 0], [1, 0], [0, -1], [0, 1]][hintD], L = S * 0.16, w = S * 0.055; /* 타일의 숫자를 가리지 않을 만큼만 */
+    const v = [[-1, 0], [1, 0], [0, -1], [0, 1]][hintD], L = S * 0.16, w = S * 0.055; /* 등불의 수를 가리지 않을 만큼만 */
     ctx.save(); ctx.translate(S / 2, S / 2); ctx.rotate(Math.atan2(v[1], v[0])); ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(-L, -w / 2); ctx.lineTo(L * 0.3, -w / 2); ctx.lineTo(L * 0.3, -w * 1.4); ctx.lineTo(L, 0); ctx.lineTo(L * 0.3, w * 1.4); ctx.lineTo(L * 0.3, w / 2); ctx.lineTo(-L, w / 2); ctx.closePath();
     ctx.globalAlpha = 0.9; ctx.strokeStyle = colors['--panel']; ctx.lineWidth = 4; ctx.stroke();
@@ -418,12 +398,12 @@ document.querySelectorAll('#targetSeg button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#targetSeg button').forEach(x => x.classList.toggle('on', x === b));
   newGame(true);
 });
-$('newBtn').onclick = () => { if (mode === 'daily') STDG.toast('오늘의 판은 하루에 하나입니다. 처음부터 다시 둡니다.'); newGame(true); };
+$('newBtn').onclick = () => { if (mode === 'daily') STDG.toast('오늘의 판은 하루에 하나다. 처음부터 다시 둔다.'); newGame(true); };
 $('retryBtn').onclick = () => newGame(false);
 $('hintBtn').onclick = hint;
 
 if (CHL) { // 도전장으로 열면 그 판의 모드와 목표로 (저장하지 않는다)
-  if (!DAY) { mode = 'practice'; if (BUDGET[+CHL.mode]) practiceTarget = +CHL.mode; }
+  if (!DAY) { mode = 'practice'; if (BM.BUDGET[+CHL.mode]) practiceTarget = +CHL.mode; }
   document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
   document.querySelectorAll('#targetSeg button').forEach(x => x.classList.toggle('on', +x.dataset.t === practiceTarget));
   $('targetSeg').hidden = mode !== 'practice';
