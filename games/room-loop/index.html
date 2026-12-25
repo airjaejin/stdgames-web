@@ -336,7 +336,7 @@ function newGame() {
   resize(); update(false);
 }
 function elapsed() { return Math.floor((Date.now() - t0) / 1000); }
-function tick() { if (done) return; const s = elapsed(); $('time').textContent = fmt(s); if (s !== shownSec) { shownSec = s; STDG.live(s); } }
+function tick() { if (done) return; if (STDG.held()) t0 = Date.now(); const s = elapsed(); $('time').textContent = fmt(s); if (s !== shownSec) { shownSec = s; STDG.live(s); } }
 
 function resize() {
   const W = Math.min($('area').clientWidth || 340, 520);

@@ -332,7 +332,7 @@ function startTimer() {
   clearInterval(timerId); lastTick = Date.now();
   timerId = setInterval(() => {
     const now = Date.now();
-    if (G && !G.done && !document.hidden) { G.time += (now - lastTick) / 1000; document.getElementById('time').textContent = fmt(G.time); STDG.live(Math.floor(G.time)); }
+    if (G && !G.done && !document.hidden && !STDG.held()) { G.time += (now - lastTick) / 1000; document.getElementById('time').textContent = fmt(G.time); STDG.live(Math.floor(G.time)); }
     lastTick = now;
   }, 1000);
 }

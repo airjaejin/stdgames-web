@@ -1080,7 +1080,7 @@ $('newBtn').onclick = () => {
 };
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.k !== tab) openTab(b.dataset.k); });
 let tick = Date.now();
-setInterval(() => { const n = Date.now(); if (G && !G.done && !busy && !document.hidden) { G.time += Math.min(2, (n - tick) / 1000); $('time').textContent = fmt(G.time); STDG.live(Math.floor(G.time)); save(); } tick = n; }, 1000);
+setInterval(() => { const n = Date.now(); if (G && !G.done && !busy && !document.hidden && !STDG.held()) { G.time += Math.min(2, (n - tick) / 1000); $('time').textContent = fmt(G.time); STDG.live(Math.floor(G.time)); save(); } tick = n; }, 1000);
 document.addEventListener('visibilitychange', () => { tick = Date.now(); });
 markTabs(); openTab(tab);
 </script>

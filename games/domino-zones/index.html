@@ -999,7 +999,7 @@ document.addEventListener('keydown', e => {
   if (a !== play && (/^arrow/.test(k) || /^[0-9]$/.test(k))) play.focus(); // 아무것도 고르지 않은 채 방향키나 숫자를 누르면 판으로 간다
   if (document.activeElement === play && kbKey(k)) e.preventDefault();
 });
-setInterval(() => { if (pz && !done && !document.hidden) { elapsed++; $('time').textContent = fmt(elapsed); STDG.live(elapsed); if (elapsed % 5 === 0) save(); } }, 1000);
+setInterval(() => { if (pz && !done && !document.hidden && !STDG.held()) { elapsed++; $('time').textContent = fmt(elapsed); STDG.live(elapsed); if (elapsed % 5 === 0) save(); } }, 1000);
 window.addEventListener('resize', layout);
 /* 카드 그림과 시험용: 앞의 n개를 제자리에 놓은 모습 */
 window.__demo = n => { const k = n === undefined ? Math.ceil(pz.doms.length * 0.6) : n; pz.steps.slice(0, k).forEach(({ m }) => { if (pos[m.d]) return; rot[m.d] = (flatOf(m.a, m.b) ? 0 : 1) + (m.x === pz.doms[m.d][0] ? 0 : 2); setPos(m.d, { a: m.a, b: m.b }); }); changed(); };

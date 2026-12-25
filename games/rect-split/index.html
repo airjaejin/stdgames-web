@@ -264,7 +264,7 @@ function startTimer() {
   clearInterval(timerId); lastTick = Date.now();
   timerId = setInterval(() => {
     const now = Date.now();
-    if (G && !G.done && !document.hidden) { G.time += (now - lastTick) / 1000; document.getElementById('time').textContent = fmt(G.time); const s = Math.floor(G.time); if (s !== G.sec) { G.sec = s; STDG.live(s); } }
+    if (G && !G.done && !document.hidden && !STDG.held()) { G.time += (now - lastTick) / 1000; document.getElementById('time').textContent = fmt(G.time); const s = Math.floor(G.time); if (s !== G.sec) { G.sec = s; STDG.live(s); } }
     lastTick = now;
   }, 1000);
 }

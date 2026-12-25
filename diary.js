@@ -1,5 +1,5 @@
 /* 첫 화면의 창 가운데 기록과 친구에 관한 것: 놀이 일지, 친구 한 사람, 세 판 승부, 선물 상자.
- * index.html 이 STDG_MORE(H) 를 불러 쓴다. H: { by(slug→게임), fmt, mins(분 글), dayOf(시각→날짜), md(날짜→'12월 24일'), today, duel(날짜→그날의 세 게임), dayUrl(게임, 날짜), open()(열린 게임 Set), vs()(겨루기 창), suggest(열린 게임)→[{g, why}], redraw() }
+ * index.html 이 STDG_MORE(H) 를 불러 쓴다. H: { by(slug→게임), fmt, mins(분 글), dayOf(시각→날짜), md(날짜→'12월 24일'), today, duel(날짜→그날의 세 게임), dayUrl(게임, 날짜), open()(열린 게임 Set), vs()(겨루기 창), past()(지난 날의 게임 창), suggest(열린 게임)→[{g, why}] 선물 후보, pic(게임)→그림, redraw() }
  * 기록은 모두 stdg.js 의 것을 읽는다 (STDG.log, STDG.friends, STDG.room, STDG.mail, STDG.series). 여기서는 그리기만 한다 */
 (function () {
   const CSS = `
@@ -88,6 +88,7 @@
         b.dataset.i = e.i; ls.appendChild(b); if (st.open === e.i) ls.appendChild(panel(e, box));
       }
       if (list.length > st.n) { const m = document.createElement('button'); m.type = 'button'; m.className = 'btn more2'; m.textContent = '더 보기 (' + (list.length - st.n) + '판 남음)'; m.onclick = () => { st.n += 24; diary(box); }; ls.appendChild(m); }
+      if (H.past) { const m = document.createElement('button'); m.type = 'button'; m.className = 'btn more2'; m.id = 'logPast'; m.textContent = '지난 날의 게임 하기'; m.onclick = () => H.past(); box.appendChild(m); }
       S.dress(box);
     }
     function panel(e, box) {
@@ -183,11 +184,20 @@
       const r = document.createElement('div'); r.className = 'serrow'; for (const [k, t] of [['day', '오늘의 세 판으로'], ['new', '새로 세 판 뽑기']]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.style.flex = '1 1 0'; b.style.minHeight = '44px'; b.textContent = t; b.onclick = () => newSeries(k); r.appendChild(b); } box.appendChild(r);
     }
 
-    // ── 선물 상자 ── 오늘의 게임 셋을 다 한 날 하나: 취향에 맞는 잠긴 게임이 열쇠 없이 열린다
-    const giftReady = n => n >= 3 && !S.open.get().all && S.open.gift.day() !== H.today && Object.values(by).some(g => !H.open().has(g.slug));
+    // ── 선물 상자 ── 오늘의 게임 셋을 다 한 날마다 하나: 후보 셋 가운데 고른 잠긴 게임이 열쇠 없이 열린다. 자정이 지나도 남아 있다 (셋까지)
+    const giftReady = () => !S.open.get().all && S.open.gift.left().length > 0 && Object.values(by).some(g => !H.open().has(g.slug));
     function gift() {
-      const c = H.suggest(H.open())[0]; if (!c || !S.open.gift.take(c.g.slug)) { S.toast('오늘의 선물은 이미 열었다.'); H.redraw(); return; }
-      H.redraw(); S.overlay('🎁 선물 상자', '오늘의 게임 셋을 다 해서 게임 하나가 열렸다. 열쇠는 그대로다.', [{ label: '지금 해 보기', primary: true, onClick: () => { location.href = 'games/' + c.g.slug + '/index.html'; } }, { label: '나중에' }]);
+      const cs = H.suggest(H.open()), L = S.open.gift.left(); if (!cs.length || !L.length) { S.toast('선물은 이미 열었다.'); H.redraw(); return; }
+      S.overlay('🎁 선물 상자', (L[0] === H.today ? '오늘의' : H.md(L[0]) + '의') + ' 세 판을 다 한 선물이다. 하나를 고르면 열쇠 없이 열린다.', [{ label: '나중에 고르기' }]);
+      const pk = document.createElement('div'); pk.className = 'pk'; extra().appendChild(pk);
+      for (const c of cs.slice(0, 3)) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'pkc'; b.innerHTML = '<span class="im">' + H.pic(c.g) + '</span><span class="tx"><span class="why"></span><span class="t"></span><span class="r"></span></span>';
+        b.querySelector('.why').textContent = c.why; b.querySelector('.t').textContent = c.g.title; b.querySelector('.r').textContent = c.g.rule; b.onclick = () => giftTake(c); pk.appendChild(b);
+      }
+    }
+    function giftTake(c) {
+      if (!S.open.gift.take(c.g.slug)) { S.toast('선물은 이미 열었다.'); H.redraw(); return; }
+      H.redraw(); S.overlay('🎁 선물 상자', '고른 게임이 열렸다. 열쇠는 그대로다.', [{ label: '지금 해 보기', primary: true, onClick: () => { location.href = 'games/' + c.g.slug + '/index.html'; } }, { label: '나중에' }]);
       const box = document.createElement('div'); box.className = 'gft'; box.innerHTML = '<div class="im"><picture><source media="(prefers-color-scheme: dark)" srcset="games/' + c.g.slug + '/thumb-dark.webp"><img src="games/' + c.g.slug + '/thumb.webp" alt="" width="360" height="270"></picture></div><b></b><p></p><p></p>'; box.querySelector('b').textContent = c.g.title; box.querySelectorAll('p')[0].textContent = c.why; box.querySelectorAll('p')[1].textContent = c.g.rule; extra().appendChild(box);
       S.fx.party(90); S.fx.sfx('best');
     }

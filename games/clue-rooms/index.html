@@ -721,7 +721,7 @@ const kbd = STDG.kbGrid(cv, { rows: () => n, cols: () => n, rect: (r, c) => p ? 
   say: (r, c) => { if (!p) return ''; const v = r * n + c, i = pos.indexOf(v); return roomName(p.room[v]) + ' ' + (r + 1) + '째 줄 ' + (c + 1) + '째 칸, ' + (i >= 0 ? kid(i) : p.furn[v] >= 0 ? FURN[p.furn[v]] : '빈칸') + (p.lit[v] ? ', 불 켜짐' : '') + (p.win[v] >= 0 ? ', 창가' : ''); },
   help: '숫자로 아이를 고르고 방향키로 칸을 옮긴 다음 Enter 로 놓는다. H 힌트, Z 되돌리기, M 메모' });
 let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (p) layout(); }, 60); });
-setInterval(() => { if (p && !over() && !document.hidden) { elapsed++; $('time').textContent = fmt(elapsed); STDG.live(elapsed); if (elapsed % 5 === 0) save(); } }, 1000);
+setInterval(() => { if (p && !over() && !document.hidden && !STDG.held()) { elapsed++; $('time').textContent = fmt(elapsed); STDG.live(elapsed); if (elapsed % 5 === 0) save(); } }, 1000);
 // 카드 그림 찍기: 몇 명을 답 자리에 놓은 화면
 window.__demo = k => { pos = p.sol.map((v, i) => i < (k === undefined ? p.P - 1 : k) ? v : -1); sel = -1; noHint(); phase = 'play'; refresh(); };
 n = ls.get('size') === 6 ? 6 : 5; load();

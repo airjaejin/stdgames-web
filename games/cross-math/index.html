@@ -484,7 +484,7 @@ document.addEventListener('keydown', e => {
   if (/^[0-9]$/.test(k)) typeNum(k);
 });
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail) b.blur(); });
-setInterval(() => { if (won || document.hidden || document.querySelector('.overlay.show')) return; sec++; STDG.live(sec); if (mode !== 'run') $('time').textContent = clock(sec); if (++tick % 5 === 0) save(); }, 1000);
+setInterval(() => { if (won || document.hidden || STDG.held() || document.querySelector('.overlay.show')) return; sec++; STDG.live(sec); if (mode !== 'run') $('time').textContent = clock(sec); if (++tick % 5 === 0) save(); }, 1000);
 let wait; addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(fit, 60); });
 const cur = store.get('cur', null); if (cur && cur.m === mode && cur.on && (mode !== 'daily' || cur.day === today())) start(cur); else start();
 </script>

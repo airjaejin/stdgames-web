@@ -199,7 +199,7 @@ if (typeof module !== 'undefined') module.exports = MN;
     clearInterval(tick); const seed = D.level === 3 ? 'mn' + STDG.todaySeed() : 'mn' + Math.random();
     G = { rnd: STDG.rng(seed), i: 0, probs: [], sec: 0, help: 0, solved: 0, run: false, over: false, streak: 0, shown: -1 };
     STDG.goal(RIVAL[D.level], { dir: 'low', unit: '초', key: 'L' + key() }); STDG.start(); load();
-    let prev = performance.now(); tick = setInterval(() => { const t = performance.now(), d = (t - prev) / 1000; prev = t; if (G.run && !document.hidden) { G.sec += Math.min(d, 1.5); $('time').textContent = mmss(G.sec); liveSec(); } }, 250);
+    let prev = performance.now(); tick = setInterval(() => { const t = performance.now(), d = (t - prev) / 1000; prev = t; if (G.run && !document.hidden && !STDG.held()) { G.sec += Math.min(d, 1.5); $('time').textContent = mmss(G.sec); liveSec(); } }, 250);
   }
   // 맞수 줄: 화면 시계의 초가 바뀔 때마다. 힌트나 풀이를 본 판은 시간을 기록하지 않으므로 값을 비운다
   function liveSec() { if (G.help) return; const s = Math.floor(G.sec); if (s !== G.shown) { G.shown = s; STDG.live(s); } }
