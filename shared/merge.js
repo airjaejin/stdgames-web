@@ -8,7 +8,7 @@
 
 (function (root) {
   const P = 'stdg:', J = s => { try { return JSON.parse(s); } catch (e) { return null; } }, isO = o => !!o && typeof o === 'object' && !Array.isArray(o), O = o => isO(o) ? o : {}, N = x => Math.max(0, Math.floor(+x || 0));
-  const FIX = new Set('log rep ghost rooms series friends open stamps rank journey gift dev peers me nick anon remade v err pass shown wkseen sw probe'.split(' '));
+  const FIX = new Set('log rep ghost rooms series friends open stamps rank journey gift week dev peers me nick anon remade v err pass shown wkseen sw probe'.split(' '));
   const better = (a, b, dir) => typeof b !== 'number' || (typeof a === 'number' && (dir === 'low' ? a < b : a > b)), nm = s => String(s || '').replace(/[<>~*]/g, '').trim().slice(0, 12);
   const uni = (a, b) => [...new Set([].concat(Array.isArray(a) ? a : [], Array.isArray(b) ? b : []))], keys = (...a) => [...new Set(a.flatMap(o => Object.keys(o)))];
   const isGame = (k, v) => /^stdg:[a-z0-9-]+$/.test(k) && !FIX.has(k.slice(5)) && isO(v) && typeof v.finishes === 'number';
@@ -71,6 +71,7 @@
     if (a.late || b.late) { o.late = byDay(O(a.late), O(b.late), pick); for (const d of Object.keys(o.late)) if (d in o.daily) delete o.late[d]; }
     if (a.dtime || b.dtime) { o.dtime = {}; for (const d of keys(O(a.dtime), O(b.dtime))) { const v = d in o.daily ? o.daily[d] : O(o.late)[d], from = (A[d] === v || O(a.late)[d] === v) && O(a.dtime)[d] ? a : b, s = O(from.dtime)[d] || O(a.dtime)[d] || O(b.dtime)[d]; if (s) o.dtime[d] = s; } }
     if (a.ds || b.ds) o.ds = lastDays(byDay(O(a.ds), O(b.ds), Math.max), 60);
+    if (a.dw || b.dw) { const D = O(a.dw), E = O(b.dw), at = (x, w, d) => d in w ? w[d] | 0 : (O(x.ds)[d] | 0) || (d in O(x.daily) || d in O(x.late) ? 1 : 0); o.dw = {}; for (const d of keys(D, E)) o.dw[d] = Math.max(at(a, D, d), at(b, E, d)); o.dw = lastDays(o.dw, 60); }
     if (typeof od.best === 'number' && better(od.best, nw.best, BEST[slug] || nw.dir || dir)) o.best = od.best;
     if (a.so || b.so) o.so = hi(O(a.so), O(b.so));
     if (same) {
@@ -99,6 +100,13 @@
       for (const k of ks.slice(1)) { const q = o[k], rn = Object.assign({}, q.rn); for (const c of Object.keys(O(q.r)).concat(Object.keys(O(q.m)))) if (!rn[c]) rn[c] = [t, k]; o[to] = two(o[to], Object.assign({}, q, { rn })); o[to].was = k; delete o[k]; }
     }
     for (const k of Object.keys(o).sort((x, z) => (o[z].t || 0) - (o[x].t || 0)).slice(30)) delete o[k]; return o;
+  }
+
+  function week(a, b, me, tags) {
+    const G1 = O(a.g), G2 = O(b.g), g = {}, row = (p, q) => { if (!Array.isArray(p) || !Array.isArray(q)) return p || q; const k = x => x[0] + '~' + x[2], n = q[3] !== p[3] ? (q[3] > p[3] ? q : p) : k(q) > k(p) ? q : p; return [n[0], [...String(p[1])].map((c, i) => c > String(q[1])[i] ? c : String(q[1])[i]).join(''), n[2], n[3]]; };
+    for (const id of keys(G1, G2)) { const p = O(G1[id]), q = O(G2[id]), n = (q.t || 0) > (p.t || 0) ? q : p, c = (q.c || '') > (p.c || '') ? q : p, h = ((q.h || [])[1] || 0) > ((p.h || [])[1] || 0) ? q.h : p.h, w = {}; for (const m of keys(O(p.w), O(q.w))) w[m] = p.c >= m && !(q.c >= m) ? O(p.w)[m] || {} : q.c >= m && !(p.c >= m) ? O(q.w)[m] || {} : byDay(O(O(p.w)[m]), O(O(q.w)[m]), row); g[id] = Object.assign({}, n, { w }, c.c ? { c: c.c, r: c.r } : {}, h ? { h } : {}); }
+    for (const id of Object.keys(g).sort((x, z) => (g[z].t || 0) - (g[x].t || 0)).slice(3)) delete g[id];
+    const o = Object.assign({}, b, a, { g, f: byDay(O(a.f), O(b.f), (x, y) => list(x)[2] ? x : y), o: uni(uni(a.o, b.o), tags).filter(t => t !== me) }); return o;
   }
   const newest = (a, b, n) => { const o = byDay(a, b, (p, q) => (q && q.t || 0) > (p && p.t || 0) ? q : p); for (const k of Object.keys(o).sort((x, z) => (O(o[z]).t || 0) - (O(o[x]).t || 0)).slice(n)) delete o[k]; return o; };
   const day = t => { const D = new Date(t); return D.getFullYear() + '-' + String(D.getMonth() + 1).padStart(2, '0') + '-' + String(D.getDate()).padStart(2, '0'); };
@@ -161,6 +169,7 @@
     const e1 = O(g('series')), e2 = O(h('series')); if (keys(e1, e2).length) put('series', newest(e1, e2, 12));
 
     const tags = [mine[P + 'me'], code[P + 'me']].filter(Boolean), more = fin(B.own) > fin(A.own); if (tags.length) out[P + 'me'] = tags.length < 2 || !more ? tags[0] : tags[1];
+    { const w1 = g('week'), w2 = h('week'); if (w1 || w2) put('week', week(O(w1), O(w2), out[P + 'me'], tags)); }
     const f1 = O(g('friends')), f2 = O(h('friends')); if (keys(f1, f2).length) put('friends', folk(f1, f2, tags));
     for (const k of ['nick', 'anon']) if (!mine[P + k] && code[P + k]) out[P + k] = nm(code[P + k]);
     if (!mine['stdg-set'] && code['stdg-set']) out['stdg-set'] = code['stdg-set'];

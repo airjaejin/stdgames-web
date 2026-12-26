@@ -90,9 +90,11 @@
 
 
 
+
+
 (function () {
 
-  const MAKER = '', CONTACT = '', BUILT = '2026-12-26 · d2ce830';
+  const MAKER = '', CONTACT = '', BUILT = '2026-12-27 · c529861';
 
 
 
@@ -744,7 +746,7 @@
   async function keepState() { try { if (navigator.storage && navigator.storage.persisted) return await navigator.storage.persisted(); } catch (e) {   } return null; }
 
 
-  const NOTGAME = new Set(['log', 'rep', 'ghost', 'rooms', 'series', 'friends', 'open', 'stamps', 'rank', 'journey', 'gift', 'peers'].map(k => PREFIX + k));
+  const NOTGAME = new Set(['log', 'rep', 'ghost', 'rooms', 'series', 'friends', 'open', 'stamps', 'rank', 'journey', 'gift', 'peers', 'week'].map(k => PREFIX + k));
   function eachGame(fn) {
     try { for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIX) && !NOTGAME.has(k) && !k.startsWith(BAD) && !k.startsWith(BACK)) { let v = null; try { v = JSON.parse(localStorage.getItem(k)); } catch (e) {   } if (v && typeof v === 'object' && typeof v.finishes === 'number') fn(v, k.slice(PREFIX.length)); } } catch (e) {   }
   }
@@ -1036,8 +1038,124 @@
       return { name: k, p, rank: p === null ? null : levelOf(p), wp: o.wk === wk && typeof o.wp === 'number' && isFinite(o.wp) ? o.wp : null, w: rs.filter(x => x === 'w').length, l: rs.filter(x => x === 'l').length, d: rs.filter(x => x === 'd').length, by, res: { r: o.r || {}, m: o.m || {} }, was: o.was || '', as: code => ((o.rn || {})[code] || [])[1] || k, g: o.g || '', t: o.t || 0, pt: o.pt || 0 };
     }).sort((a, b) => b.t - a.t);
   }
-  const pfOf = n => { n = cleanName(n); if (!n) return null; const s = rankGet(), id = meId(); return n + '~' + s.p + '~' + s.wp + '~' + s.w + (id ? '~' + id : ''); };
-  const LINKSAY = '링크에는 이름, 기록, 랭크 점수, 그리고 이름이 바뀌어도 알아보게 하는 네 글자만 들어간다.';
+  const pfOf = n => { n = cleanName(n); if (!n) return null; const s = rankGet(), id = meId(); return n + '~' + s.p + '~' + s.wp + '~' + s.w + (id ? '~' + id + pfMore() : ''); };
+  const LINKBASE = '링크에는 이름, 기록, 랭크 점수, 그리고 이름이 바뀌어도 알아보게 하는 네 글자만 들어간다.';
+  const linkSay = () => { const o = wkOn() ? wkGet() : null, L = !o ? [] : [Object.keys(o.g).length ? '한 주 겨루기의 내 별' : '', o.pn || flagsOf(o) || Number.isInteger(o.tg) || Object.keys(o.g).length ? '이름표' : ''].filter(Boolean); return L.length ? LINKBASE.replace('랭크 점수,', '랭크 점수, ' + L.join(', ') + ',') : LINKBASE; };
+
+
+
+
+
+
+  const WKEY = PREFIX + 'week', WKMAX = 10, WKG = 3, wkOn = () => setGet().rank !== 0 && store.ok, weekAdd = (w, n) => dayAdd(w, n * 7), isWk = w => /^\d{4}-\d\d-\d\d$/.test(w || '') && weekOf(w + 'T12:00:00') === w;
+  const starIn = (v, day) => !v ? 0 : v.ds && v.ds[day] ? Math.min(3, v.ds[day] | 0) : (v.daily && v.daily[day] !== undefined) || (v.late && v.late[day] !== undefined) ? 1 : 0;
+
+  function myStars(w) {
+    const D = range(7, i => dayAdd(w, i - 1)), a = D.map(() => []), G = store.get('stdg-days') || {};
+    eachGame((v, k) => D.forEach((d, i) => { if (Array.isArray(G[d]) && !G[d].includes(k)) return; const n = v.dw && v.dw[d] !== undefined ? v.dw[d] | 0 : starIn(v, d); if (n > 0) a[i].push(Math.min(3, n)); }));
+    return a.map(x => x.sort((p, q) => q - p).slice(0, 3).reduce((s, n) => s + n, 0)).join('');
+  }
+  const wkSum = s => [...s].reduce((a, c) => a + +c, 0), nowMin = () => Math.floor(Date.now() / 6e4);
+
+  function badge(t) { const x = String(t || '').split('.'); return { t: /^[0-7]$/.test(x[0]) ? +x[0] : -1, p: STAMPS.some(s => s[0] === x[1]) ? x[1] : '', f: Math.min(999, Math.max(0, Math.floor(+x[2] || 0))) }; }
+  const badgeTxt = b => (b.t < 0 ? '' : b.t) + '.' + b.p + '.' + (b.f || '');
+  const wkRow = x => { if (!Array.isArray(x)) return null; const n = cleanName(x[0]); return n && /^\d{7}$/.test(x[1]) ? [n, x[1], badgeTxt(badge(x[2])), Math.min(nowMin() + 1440, Math.max(0, Math.floor(+x[3] || 0)))] : null; };
+  const wkBest = (a, b) => { if (!a || !b) return a || b; const k = x => x[0] + '~' + x[2], n = b[3] !== a[3] ? (b[3] > a[3] ? b : a) : k(b) > k(a) ? b : a; return [n[0], [...a[1]].map((c, i) => c > b[1][i] ? c : b[1][i]).join(''), n[2], n[3]]; };
+  const wkOpen = w => { const W = weekOf(); return w === W || (w === weekAdd(W, -1) && today() === W); };
+  function wkGet() {
+    const o = store.get(WKEY) || {}, O = x => isPlain(x) ? x : {}; o.g = O(o.g); o.f = O(o.f); o.o = Array.isArray(o.o) ? o.o.filter(isTag) : []; if (!REPLAY && !SEE && store.ok) wkTidy(o); return o;
+  }
+  const wkPut = o => store.put(WKEY, o);
+
+  function wkTidy(o) {
+    const W = weekOf(), L = weekAdd(W, -1), was = JSON.stringify(o);
+    for (const id of Object.keys(o.g)) {
+      const g = o.g[id]; if (!isTag(id) || !isPlain(g)) { delete o.g[id]; continue; } g.w = isPlain(g.w) ? g.w : {};
+      for (const w of Object.keys(g.w).sort()) {
+        if (!isWk(w) || !isPlain(g.w[w])) { delete g.w[w]; continue; }
+        if (w < W && !wkOpen(w) && !(g.c >= w)) {
+          const T = wkTable(o, id, w).filter(x => x.n > 0), top = T.length > 1 ? T[0].n : 0, win = T.filter(x => top && x.n === top); g.c = w; g.r = { w, win: win.map(x => x.name), n: T.length, s: top };
+          if (win.some(x => x.me) && !o.f[id + '|' + w]) o.f[id + '|' + w] = [top, T.length, ''];
+        }
+        if (w < L) delete g.w[w];
+      }
+    }
+    if (JSON.stringify(o) !== was) wkPut(o);
+  }
+
+  function wkTable(o, id, w) {
+    const rows = (o.g[id].w || {})[w] || {}, me = meId(), L = []; let s = myStars(w);
+    for (const k of Object.keys(rows)) { const r = wkRow(rows[k]); if (!r) continue; if (k === me || o.o.includes(k)) s = [...s].map((c, i) => c > r[1][i] ? c : r[1][i]).join(''); else L.push({ tag: k, name: r[0], s: r[1], n: wkSum(r[1]), me: false, b: r[2], t: r[3] }); }
+    const M = L.filter(x => x.n > 0).concat([{ tag: me, name: nickNow() || anonPeek() || '나', s, n: wkSum(s), me: true, b: myBadge(o), t: nowMin() }]).sort((a, b) => b.n - a.n || (b.me ? 1 : 0) - (a.me ? 1 : 0) || (a.tag < b.tag ? -1 : 1));
+    M.forEach(x => { x.rank = M.filter(y => y.n > x.n).length + 1; }); return M;
+  }
+  const flagsOf = o => Object.keys(o.f).length;
+
+  function myBadge(o) { o = o || wkGet(); const now = levelOf(rankGet().p).tier, p = o.pn && stampGet().got[o.pn] ? o.pn : ''; return badgeTxt({ t: Number.isInteger(o.tg) && o.tg >= 0 && o.tg <= now ? o.tg : now, p, f: flagsOf(o) }); }
+  const wkIds = o => Object.keys(o.g).sort((a, b) => (o.g[b].t || 0) - (o.g[a].t || 0) || (a < b ? -1 : 1));
+
+  function wkView(id, o) {
+    o = o || wkGet(); const g = o.g[id]; if (!g) return null; const W = weekOf(), L = weekAdd(W, -1), now = wkTable(o, id, W), me = now.find(x => x.me), oth = now.filter(x => !x.me), on = now.filter(x => x.n > 0), lastT = g.w[L] ? wkTable(o, id, L).filter(x => x.n > 0) : [];
+    return { id, W, L, now, last: lastT.length > 1 ? lastT : null, me, up: oth.filter(x => x.n > me.n).pop() || null, down: oth.find(x => x.n <= me.n) || null, all: range(7, i => on.length > 1 && on.every(x => x.s[i - 1] > '0')), res: g.r || null, h: Array.isArray(g.h) ? g.h : null, gather: today() === W && lastT.length > 1 };
+  }
+  function wkMake() { const o = wkGet(); if (Object.keys(o.g).length >= WKG) return ''; const id = newTag(); o.g[id] = { t: Date.now(), w: {} }; wkPut(o); return id; }
+
+  function wkAdd(g, w, tag, row) { const r = wkRow(row); if (!r || !isTag(tag) || !wkOpen(w) || g.c >= w) return false; const far = dayAdd(today(), 1); r[1] = [...r[1]].map((c, i) => dayAdd(w, i) > far ? '0' : c).join('');   const m = g.w[w] = g.w[w] || {}; if (!m[tag] && Object.keys(m).filter(k => k !== meId()).length >= WKMAX - 1 && tag !== meId()) return false; m[tag] = wkBest(wkRow(m[tag]), r); return true; }
+  const b64 = t => { let s = ''; for (const c of new TextEncoder().encode(t)) s += String.fromCharCode(c); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const un64 = t => { try { const s = atob(String(t).replace(/-/g, '+').replace(/_/g, '/')); return new TextDecoder().decode(Uint8Array.from(s, c => c.charCodeAt(0))); } catch (e) { return ''; } };
+
+  function wkLink(id, name, only) {
+    const o = wkGet(), g = o.g[id]; if (!g) return ''; const n = cleanName(name) || nickNow() || anonName(), W = weekOf(), L = weekAdd(W, -1), out = [id + '~' + meId()], seen = new Set();
+    for (const w of [W].concat(wkOpen(L) ? [L] : [])) { const T = wkTable(o, id, w).filter(x => (x.me && w === W) || (x.n > 0 && (x.me || !only))).slice(0, WKMAX); if (T.length) out.push(w + '*' + T.map(x => { const a = seen.has(x.tag); seen.add(x.tag); return [x.tag, a ? '' : x.me ? n : x.name, x.s, a ? '' : x.b, x.t.toString(36)].join('~'); }).join('*')); }
+    const u = PUBLIC + '?wk=' + b64(out.join('\n')); return u.length > 1500 && out.length > 2 ? PUBLIC + '?wk=' + b64(out.slice(0, 2).join('\n')) : u;
+  }
+
+  function wkTake(code) {
+    const L = un64(code).split('\n'), [id, from] = String(L[0] || '').split('~'); if (!isTag(id) || !isTag(from) || !store.ok) return null;
+    const S = L.slice(1, 4).map(x => x.split('*')).filter(x => isWk(x[0])).map(x => [x[0], x.slice(1, WKMAX + 1).map(y => y.split('~')).filter(y => y.length === 5).map(y => [y[0], [y[1], y[2], y[3], parseInt(y[4], 36)]])]); if (!S.length) return null;
+    { const nm = {}; for (const [, R] of S) for (const y of R) if (y[1][0]) nm[y[0]] = nm[y[0]] || y[1]; else if (nm[y[0]]) { y[1][0] = nm[y[0]][0]; y[1][2] = nm[y[0]][2]; } }
+    const o = wkGet(), me = meId(), isNew = !o.g[id], cur0 = S.find(x => x[0] === weekOf()); if (isNew && Object.keys(o.g).length >= WKG) return { full: 1 }; if (isNew && cur0 && cur0[1].length >= WKMAX && !cur0[1].some(x => x[0] === me)) return { full: 2 };
+    const g = o.g[id] = o.g[id] || { w: {} }, had = {}; for (const w of Object.keys(g.w)) had[w] = Object.keys(g.w[w]); let by = '', n = 0; for (const [w, R] of S) for (const [t, r] of R) { if (t === from && t !== me) by = cleanName(r[0]); if (wkAdd(g, w, t, r)) n++; }
+    if (by) g.h = [by, Date.now()]; g.t = Date.now(); wkPut(o); return { id, by, isNew, old: !n };
+  }
+
+  function wkHeard(v, id, name) {
+    if (!isWk(v[3]) || !v[6]) return; const o = wkGet(), gs = String(v[6]).split('.').filter(k => o.g[k]).slice(0, WKG); if (!gs.length) return;
+    for (const k of gs) { const g = o.g[k], t = parseInt(v[9], 36), a = wkAdd(g, v[3], id, [name, v[7], v[5], t]), b = v[8] ? wkAdd(g, weekAdd(v[3], -1), id, [name, v[8], v[5], t]) : false; if (a || b) g.h = [name, Date.now()]; } wkPut(o);
+  }
+
+  function pfMore() {
+    if (!wkOn()) return ''; const o = wkGet(), b = badge(myBadge(o)), own = b.p || b.f || Number.isInteger(o.tg) ? badgeTxt(b) : '', gs = wkIds(o), W = weekOf(), L = weekAdd(W, -1);
+    return gs.length ? '~' + [own, gs.join('.'), myStars(W), wkOpen(L) ? myStars(L) : '', nowMin().toString(36)].join('~') : own ? '~' + own : '';
+  }
+
+  const FLAG = '<svg class="stdg-flag" viewBox="0 0 14 16" width="13" height="15" aria-hidden="true" focusable="false"><path d="M3 1.6V15" stroke="var(--flag-pole)" stroke-width="2" stroke-linecap="round"/><path d="M4 2h9.4l-2.6 3.4 2.6 3.4H4z" fill="var(--flag)"/></svg>';
+  function flagEl(n) { const f = document.createElement('span'); f.className = 'stdg-fl'; f.innerHTML = FLAG + '<b aria-hidden="true"></b><span class="stdg-sr"></span>'; f.querySelector('b').textContent = n; f.lastChild.textContent = ' 깃발 ' + n + '개'; return f; }
+  function nameTag(name, b, o) {
+    o = o || {}; const x = typeof b === 'number' ? { t: levelOf(b).tier, p: '', f: 0 } : badge(b), e = document.createElement('span'), nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = name;
+    if (setGet().rank === 0 || x.t < 0) { e.append(nm); return e; } const T = document.createElement('span'), ic = document.createElement('span'); e.className = 'stdg-tgw'; T.className = 'stdg-tg t' + x.t; T.title = TIERS[x.t][1]; ic.className = 'ic'; ic.setAttribute('aria-hidden', 'true'); ic.textContent = TIERS[x.t][0]; T.append(ic, nm);
+    if (x.p) { const s = STAMPS.find(y => y[0] === x.p), p = document.createElement('span'); p.className = 'pn'; p.title = s[2]; p.setAttribute('aria-hidden', 'true'); p.textContent = s[1]; T.append(p); }
+    e.append(T); if (x.f && !o.bare) e.append(flagEl(x.f)); dress(T); return e;
+  }
+
+  function badgeOf(name, me) { if (name === me) return myBadge(); const f = friends()[name]; return !isPlain(f) || f.x ? '' : f.b && badge(f.b).t >= 0 ? f.b : typeof f.p === 'number' ? badgeTxt({ t: levelOf(f.p).tier, p: '', f: 0 }) : ''; }
+
+  const endSay = W => { const n = Math.round((new Date(dayAdd(W, 6) + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 864e5); return n < 1 ? '오늘 끝난다' : n === 1 ? '내일 끝난다' : n + '일 남았다'; };
+  function wkNear() { const o = wkGet(), id = wkIds(o)[0], v = id && wkView(id, o); return v && (v.up || v.down) ? v : null; }
+  function oppRow(r) {
+    if (!wkOn() || r.bare || r.guest) return null; const mk = (who, say, pct, sub) => { const e = document.createElement('div'), a = document.createElement('div'), b = document.createElement('b'), bar = document.createElement('div'); e.className = 'stdg-opp'; a.className = 'h'; b.textContent = say; a.append(who, b); bar.className = 'bar'; bar.setAttribute('aria-hidden', 'true'); bar.innerHTML = '<i></i>'; bar.firstChild.style.width = Math.max(4, Math.min(100, Math.round(pct * 100))) + '%'; e.append(a, bar); if (sub) { const s = document.createElement('small'); s.textContent = sub; e.append(s); } return e; };
+    const v = wkNear(); if (v) { const p = v.up || v.down, d = Math.abs(p.n - v.me.n); return mk(nameTag(p.name, p.b, { bare: 1 }), d ? '별 ' + d + '개 ' + (v.up ? '앞에 있다' : '뒤에 있다') : '별 수가 같다', v.up ? v.me.n / v.up.n : 1, '한 주 겨루기 ' + v.me.rank + '위 · ' + endSay(v.W)); }
+    if (typeof r.score !== 'number' || (r.dir === 'low' && r.win === false)) return null; const low = r.dir === 'low', u = r.unit || '', gap = x => scoreTxt(Math.round(Math.abs(x - r.score) * 100) / 100, u), pct = x => low ? (r.score ? x / r.score : 1) : (x ? r.score / x : 1), who = (ic, t) => { const e = document.createElement('span'); e.className = 'who'; e.append(ic + ' ', t); dress(e); return e; };
+    const rv = r.rival; if (rv && !rv.vs && rv.m && rv.dir === r.dir) { const n = rivalN(goalNow, r.score); if (n < 3 && rv.m[n] !== r.score) return mk(who(RIVALS[n][0], RIVALS[n][1]), RIVALS[n][1] + '까지 ' + gap(rv.m[n]), pct(rv.m[n])); }
+    const b = bestOf(r, get()); if (!b || b[1] !== r.dir || !better(b[0], r.score, r.dir)) return null; return mk(who('👤', '지난 최고의 나'), gap(b[0]) + ' 앞에 있다', pct(b[0]));
+  }
+
+  function wkSheet(id, back, label) {
+    const v = wkView(id); if (!v) return null; const md = d => +d.slice(5, 7) + '월 ' + +d.slice(8) + '일', rows = n => v.now.filter(x => x.n > 0).map(x => x.rank + '위 ' + (x.me ? n : x.name) + ' ★' + x.n).join('\n');
+    return inviteSheet({ title: '한 주 표 보내기', game: '한 주 겨루기', emo: rows(v.me.name) || '아직 별이 없다', back, backLabel: label || '돌아가기', qrSay: '친구가 카메라로 찍으면 모임에 들어온다. 표까지 보내려면 링크로 보낸다.',
+      text: '링크를 누른 친구가 모임에 들어온다. 표에 있는 사람 모두의 이름과 별이 함께 간다.', short: '링크를 누른 친구가 모임에 들어온다. 표에 있는 사람 모두의 이름과 별이 함께 간다.', note: '링크에는 사람마다 이름, 날마다의 별, 이름표, 그리고 이름이 바뀌어도 알아보게 하는 네 글자가 들어간다.',
+      make: n => ({ url: wkLink(id, n), qr: wkLink(id, n, true), text: '[STDGames 한 주 겨루기]\n' + md(v.W) + '부터 ' + md(dayAdd(v.W, 6)) + '까지\n' + (rows(n || v.me.name) ? rows(n || v.me.name) + '\n' : '') + '날마다 같은 세 판에서 별을 모은다. 눌러서 표 보기 👇' }) });
+  }
 
 
 
@@ -1144,7 +1262,7 @@
   let gamesAsked = false;
   function needGames() {
     if (!HAS_DOM || window.STDG_GAMES || gamesAsked || !pathSlug) return; gamesAsked = true;
-    for (const src of ['../../games.js?v=1b978e8b', '../../shared/pics.js?v=8a288c7e', '../../shared/art.js?v=89426d48']) { const s = document.createElement('script'); s.src = src; s.async = true; s.onerror = () => {}; s.onload = () => { nearLock(); vsDress(); dress(document.querySelector('.stdg-vs')); dress(overlayEl); skyTint(); }; document.head.appendChild(s); }
+    for (const src of ['../../games.js?v=b6f11c3c', '../../shared/pics.js?v=8a288c7e', '../../shared/art.js?v=e6552c93']) { const s = document.createElement('script'); s.src = src; s.async = true; s.onerror = () => {}; s.onload = () => { nearLock(); vsDress(); dress(document.querySelector('.stdg-vs')); dress(overlayEl); skyTint(); }; document.head.appendChild(s); }
   }
 
   function nearLock() {
@@ -1605,6 +1723,7 @@
     const rms = [Q.get('room')].concat(String(Q.get('s3') || '').split('.')).map(decodeRoom).filter(Boolean), ml = pathSlug && String(Q.get('m') || '').split('~')[0].toUpperCase();
     try { const u = new URL(location.href); u.searchParams.delete('pf'); history.replaceState(null, '', u.toString()); } catch (e) {   }
     const note = (ic, t, s, ms) => setTimeout(() => topNote(ic, t, s, false, ms), 900);
+    if (real && id && id !== store.raw(PREFIX + 'me')) wkHeard(v, id, n);
     if (real && id && id === store.raw(PREFIX + 'me')) {
       for (const rm of rms) { const room = roomGet(rm.code); if (!room || !room.me) roomPut(rm.code, { s: rm.slug, me: n, rows: (room && room.rows) || [] }); else if (!friendAt(rm.code, n, friends())) roomAka(rm.code, n, room.me); }
     } else if (real && (n === nickNow() || n === anonPeek())) {
@@ -1618,7 +1737,7 @@
           o.id = [...new Set([].concat(o.id || [], id))].slice(-6); o.rn = Object.assign({}, o.rn); o.tp = Object.assign({}, o.tp, { [id]: Math.max(p, (o.tp || {})[id] || 0) });
           for (const [k, sl] of rms.map(x => [x.code, x.slug]).concat(ml && ml.length === 5 ? [[pathSlug + ':' + ml]] : [])) { const q = o.rn[k]; aka.push([k, q ? (q[0] === id ? q[1] : '') : mv && mv.one ? mv.was : ''], [k, stale ? n : '', sl]); o.rn[k] = [id, to]; }
         }
-        if (!stale) { o.p = p; o.pt = Date.now(); if (wk && isFinite(wp) && wp >= 0 && wp <= p) { o.wp = wp; o.wk = wk; } } delete o.x; if (pathSlug) o.g = pathSlug;
+        if (!stale) { o.p = p; o.pt = Date.now(); if (badge(v[5]).t >= 0) o.b = badgeTxt(badge(v[5])); else delete o.b; if (wk && isFinite(wp) && wp >= 0 && wp <= p) { o.wp = wp; o.wk = wk; } } delete o.x; if (pathSlug) o.g = pathSlug;
       });
       sentBy = to; for (const [k, old, sl] of aka) roomAka(k, old, to, sl);
       const lv = levelOf(stale ? friends()[to].p || 0 : p); note(lv.icon, '보낸 사람: ' + to, mv ? '전에 쓰던 이름은 ' + mv.was + '. ' + (mv.one ? '친구 칸의 이름도 바꿨다.' : '친구 칸에 따로 적었다.') : '랭크 ' + lv.label + '. 친구 칸에 적었다.', mv ? 4600 : 3200);
@@ -1836,7 +1955,7 @@
     else { const x = nearOf(r); if (!x) return null; n = x.n; k = 'near'; kind = 'won'; const t = n ? RIVALS[n - 1][1] : '내 최고', g = fmt(x.gap) + x.u; fact = '아깝다! ' + t + (x.low ? '보다 ' + g + (/초|분/.test(x.u) ? ' 늦었다' : ' 더 들었다') : '까지 ' + g); }
     const el = document.createElement('div'), A = window.STDG_ART, x = n && A && A.foe ? A.foe(n, kind, Math.floor(luck() * 3)) : null, b = document.createElement('b'), s = document.createElement('span');
     el.className = 'stdg-fr'; if (x) el.innerHTML = x.face; else if (n) el.textContent = RIVALS[n - 1][0]; b.textContent = fact; s.append(b); if (x && x.text) { const q = document.createElement('small'); q.textContent = '“' + x.text + '”'; s.append(q); } el.append(s);
-    return { el, k };
+    return { el, k, kind };
   }
 
 
@@ -2168,6 +2287,13 @@
     const top = own ? kb.now : d.fbest; if (typeof top !== 'number' || (top === 0 && r.dir !== 'low')) return null;
     return ['', top === r.score && !(u === '단계' && r.win === false) ? name + '최고와 같다' : name + '최고 ' + scoreTxt(top, u) + (r.wbest ? ' · 이번 주 최고' : !own && r.place >= 2 && r.place <= 5 && r.of >= 3 ? ' · 내 기록 ' + r.place + '위' : '')];
   }
+  const STARSAY = ['★ 끝냄', '★★ 힌트 없이 토끼보다 잘함', '★★★ 힌트 없이 여우보다 잘함'];
+  const star3 = () => { if (setGet().star3) return true; let y = false; eachGame(v => { if (v.ds && Object.keys(v.ds).some(k => v.ds[k] >= 3)) y = true; }); return y; };
+
+  function roomRows(p, room, u, L) {
+    const me = myName(room), rows = room.rows, by = new Map(rows.filter((r, i) => i < 5 || r[0] === me).map((r, i) => [tableText(room, me, u, 5).split('\n')[i], r])); if (!L.some(t => by.has(t))) return; p.textContent = '';
+    L.forEach((t, i) => { const r = by.get(t); if (!r) { p.append((i && !by.has(L[i - 1]) ? '\n' : '') + t); return; } const e = document.createElement('span'), a = document.createElement('i'), b = document.createElement('b'); e.className = 'stdg-rr' + (r[0] === me ? ' me' : ''); a.textContent = rows.findIndex(x => x[1] === r[1]) + 1 + '위'; b.textContent = fmt(r[1]) + u; e.append(a, nameTag(r[0], badgeOf(r[0], me)), b); if (r[0] === me && me !== '나') { const s = document.createElement('span'); s.className = 'stdg-sr'; s.textContent = ' (나)'; e.append(s); } p.append(e); });
+  }
   function resultTwo(el, fr, I) {
     const r = lastResult, d = get(), h2 = el.querySelector('h2'), p = el.querySelector('p'), ex = el.querySelector('.stdg-extra'), foot = el.querySelector('.stdg-foot'), box = el.querySelector('.controls');
     const fin = funStats().fin, early = fin <= EARLY, vs = !!(r.rival && r.rival.vs), room = !!(cur && cur.kind !== 'free' && CH && (CH.room || CH.target !== null || cur.kind === 'challenge')) && !I.today, mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -2175,15 +2301,19 @@
 
     const num = typeof r.score === 'number' && !vs && r.unit !== '단계' && !(r.win === false && (r.dir === 'low' || r.score === 0)) && !h2.textContent.includes(fmt(r.score) + (r.unit || '')) ? scoreTxt(r.score, r.unit) : '', top = mk('div', 'stdg-top');
     if (num) top.append(mk('div', 'stdg-n', num));
-    if (r.stars) { const s = mk('div', 'stdg-stars', '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars)); s.setAttribute('role', 'img'); s.setAttribute('aria-label', '오늘의 별 셋 중 ' + r.stars); s.title = '★ 끝냄, ★★ 힌트 없이 토끼를 넘음, ★★★ 여우를 넘음'; top.append(s); }
+    if (r.stars) { const s = mk('div', 'stdg-stars', '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars)); s.setAttribute('role', 'img'); s.setAttribute('aria-label', '오늘의 별 셋 중 ' + r.stars); top.append(s);
+
+      if (r.stars >= 3) setPut('star3', 1); else if (!star3()) { const w = mk('div', 'stdg-sw');   for (const t of STARSAY) w.append(mk('span', '', t), ' '); top.append(w); } }
     if (top.childNodes.length) h2.after(top);
 
     p.dataset.full = p.textContent; let alone = ''; const L = trimText(p.textContent, r, num).filter(t => { if (/^대결방 .*아직 나 혼자다$/.test(t)) { alone = t; return false; } return true; });
     p.textContent = L.join('\n'); p.hidden = !L.length;
+    { const c0 = room && setGet().rank !== 0 ? roomCode() : null, rm = c0 && roomGet(c0); if (rm && rm.rows && !modeOff()) roomRows(p, rm, r.unit || '', L); }
 
     const old = ex.querySelector('.stdg-rec'), rk = ex.querySelector('.stdg-rank'), rt = recText(r, d); ex.innerHTML = '';
     if (rt && (rt[0] || rt[1])) { const e = mk('div', 'stdg-rec'); if (rt[0]) e.append(mk('span', 'stdg-newbest', rt[0])); if (rt[1]) e.append(rt[0] ? ' ' : '', mk('span', 'stdg-rt', rt[1])); ex.append(e); }
     if (vs && fr) ex.append(fr.el);
+    const opp = early || vs || room ? null : oppRow(r); if (opp) ex.append(opp);
 
     const jr = old && old.querySelector('.stdg-jr'), like = foot.querySelector('.stdg-like'), keyNew = Date.now() - newKeyAt < 10000, ownAll = [...box.querySelectorAll('.btn:not(.stdg-share)')]; let n = null;
     if (r.step && ownAll.some(b => b.textContent.includes(r.step.to))) r.step = null;
@@ -2192,12 +2322,13 @@
     else if (I.sr) n = { k: 'ser', t: I.sr.text, act: I.sr.next ? null : ['승부 보기', '../../index.html#series=' + I.sr.id] };
     else if (I.today && I.today.gift) n = { k: 'gift', t: '🎁 오늘의 세 판을 다 했다. 선물 상자가 왔다' };
     else if (early) n = I.key ? { k: 'key', t: I.key, act: ['새 게임 열기', '../../index.html#pick'] } : null;
+    else if (wkOn() && r.rank && r.rank.now && r.rank.now.tier > r.rank.was.tier) { const t = r.rank.now, e = mk('div', 'stdg-got'), s = mk('span'); s.append(mk('b', '', t.name + (jong(t.name) ? '이' : '가') + ' 되었다'), mk('small', '', '새 이름표가 열렸다')); e.append(s, nameTag(nickNow() || anonPeek() || '나', badgeTxt({ t: t.tier, p: '', f: 0 }))); n = { k: 'tag', el: e }; }
     else if (jr) n = { k: 'jr', el: jr, act: r.jr.k === 'done' ? ['이야기 보기', '../../index.html#journey'] : null };
     else if (fr && fr.k === 'rv') n = { k: 'rv', el: fr.el };
     else if (r.stamps && r.stamps.length) n = { k: 'st', t: r.stamps[0][1] + ' 새 도장: ' + r.stamps.map(x => x[2]).join(', ') };
     else if (I.today && !I.today.next && I.today.n >= I.today.of) n = { k: 'fin', t: '오늘의 세 판을 다 했다. 내일 새 세 판이 나온다' };
     else if (soft && r.step) n = { k: 'step', t: r.step.up ? '세 판 내리 ' + (r.step.clean ? '힌트 없이 ' : '') + '해냈다' : '쉬운 판으로 손을 풀어도 좋다', act: [r.step.to + (r.step.up ? '도 해 보기' : ' 하기'), () => { STDG.hideOverlay(); r.step.go(); }] };
-    else if (soft && fr && fr.k === 'near') n = { k: 'near', el: fr.el };
+    else if (soft && fr && fr.k === 'near' && (!opp || fr.kind === 'tip'))   n = { k: 'near', el: fr.el };
     else if (I.key && keyNew) n = { k: 'key', t: I.key, act: ['새 게임 열기', '../../index.html#pick'] };
     else if (soft && r.win && !I.today && !setGet().sound && !setGet().sndq) n = { k: 'snd', t: '소리를 켜면 손맛이 산다', act: ['🔊 소리 켜기', b => { setPut('sound', 1); unlock(); sfx('best'); b.disabled = true; b.textContent = '켰다'; }] };
     else if (soft && like && !room && !I.today) n = { k: 'like' };
@@ -2213,6 +2344,7 @@
     for (const k of ['send', 'share']) { const b = by(k); if (b && !room) b.textContent = '결과 보내기'; }
     const prim = own.find(b => b.classList.contains('primary')) || own[0] || null, first = main ? btn(main[0], main[1], ' primary stdg-next') : prim; if (first && first !== prim && prim) prim.classList.remove('primary'); if (first) first.classList.add('primary');
     const acts = [], alt = main ? [] : own.filter(b => b !== prim); if (r.win === false && alt[0]) acts.push(alt[0]);   if (n && n.act) acts.push(btn(n.act[0], n.act[1])); if (room) acts.push(by('send')); acts.push(...alt);
+    const wk = I.today && !room && !early && wkOn() ? wkIds(wkGet())[0] : ''; if (wk) { const s = resultSaved; acts.push(by('again'), btn('한 주 표 보내기', () => wkSheet(wk, () => { if (s) STDG.overlay(s[0], s[1], s[2] || [{ label: '닫기', primary: true }], { result: true }); }, '결과로 돌아가기'))); }
     if (!early || room) acts.push(by('again'), by('send'), by('share'), by('rep')); const A = acts.filter((b, i) => b && acts.indexOf(b) === i), show = n && n.k === 'like' ? [] : A.slice(0, 2), rest = [...(main ? own : []), ...A.filter(b => !show.includes(b)), ...share.filter(b => !A.includes(b))];
     box.innerHTML = ''; if (first) box.append(first); show.forEach(b => box.append(b));
     if (n && n.k === 'like') { const b = [...like.querySelectorAll('button')], q = mk('p', 'stdg-nw stdg-one', '이 게임 어떤가?'); ex.append(q); b.forEach(x => { const f = x.onclick; x.onclick = () => { f.call(x); q.textContent = +x.dataset.v > 0 ? '이런 게임을 더 보여 주겠다' : '다른 종류로 보여 주겠다'; b.forEach(y => y.remove()); }; box.append(x); }); }
@@ -2221,7 +2353,7 @@
     if (alone) m.append(mk('p', 'stdg-al', alone));
     if (old) { const q = mk('div', 'stdg-rec'); for (const s of ['.stdg-ms', '.stdg-rv', '.stdg-jr']) { const e = old.querySelector(s); if (e && !(n && n.el === e)) q.append(e); } const s = q.querySelector('.stdg-ms span'); if (s) s.textContent = s.textContent.replace(/^ · /, ''); if (q.childNodes.length) m.append(q); }
     if (rk) m.append(rk); if (r.stamps && r.stamps.length && !(n && n.k === 'st')) m.append(mk('p', 'stdg-al', r.stamps[0][1] + ' 새 도장: ' + r.stamps.map(x => x[2]).join(', ')));
-    if (r.stars) m.append(mk('p', 'stdg-al', '★ 끝냄 · ★★ 🐇 넘음 · ★★★ 🦊 넘음 (힌트 없이)'));
+    if (r.stars && !el.querySelector('.stdg-sw')) m.append(mk('p', 'stdg-al', STARSAY.join(' · ')));
     { const c = mk('div', 'controls'); rest.concat(peeks.slice(0, 1)).forEach(b => c.append(b)); if (c.childNodes.length) m.append(c); }
     if (I.key && !(n && n.k === 'key')) { const e = mk('div', 'stdg-row'); e.append(mk('span', 'stdg-key', I.key), btn('새 게임 열기', '../../index.html#pick', ' stdg-pick')); m.append(e); }
     if (reco) m.append(reco); if (like && !(n && n.k === 'like')) m.append(like);
@@ -2276,7 +2408,7 @@
 
   async function cardArt(r) {
     const A = window.STDG_ART; if (!A) return {}; const load1 = async svg => { const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await im.decode(); return im; };
-    try { const j = jrGet(), sky = await load1(A.sky({ w: 540, h: 150, now: new Date(), dark: false, lit: j ? j.cards : [], id: 'card', air: false }).svg), n = r.rival ? Math.min(3, r.rival.n) : 0, face = n ? await load1(A.face(['', 'turtle', 'rabbit', 'fox'][n]).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" ')) : null; return { sky, face }; } catch (e) { return {}; }
+    try { const j = jrGet(), sky = await load1(A.sky({ w: 540, h: 150, now: new Date(), dark: false, lit: j ? j.cards : [], id: 'card', air: false }).svg), n = r.rival ? Math.min(3, r.rival.n) : 0, tb = wkOn() ? badge(myBadge()) : null, EM = window.STDG_PICS && STDG_PICS.EM, tsv = ic => { const nm = EM && EM[ic]; return nm ? load1(STDG_PICS.mark(nm).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" ')) : null; }, tag = tb && tb.t >= 0 ? Object.assign(tb, { ic: await tsv(TIERS[tb.t][0]), st: tb.p ? await tsv(STAMPS.find(s => s[0] === tb.p)[1]) : null }) : null, face = n ? await load1(A.face(['', 'turtle', 'rabbit', 'fox'][n]).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" ')) : null; return { sky, face, tag }; } catch (e) { return {}; }
   }
   function cardImage(r, nick, code, art) {
     art = art || {};
@@ -2292,7 +2424,13 @@
     g.font = '700 70px ' + F; g.fillText(r.unit, 80 + sw + 16, 580);
     g.font = '600 46px ' + F; g.fillStyle = 'rgba(255,255,255,.92)';
     const lines = [(code ? '대결방 ' + code : '같은 판 대결') + ' · ' + today(), (Date.now() - recBestAt < 8000 ? '최고 기록 갱신!' : ''), (nick && nick !== '나' ? nick + '의 도전장' : '도전장') + ' · 넘을 수 있을까?'].filter(Boolean);
-    lines.forEach((t, i) => g.fillText(t, 80, (art.sky ? 662 : 720) + i * (art.sky ? 58 : 80)));
+    const LY = i => (art.sky ? 662 : 720) + i * (art.sky ? 58 : 80); lines.forEach((t, i) => { if (!art.tag || i < lines.length - 1 || !nick || nick === '나') g.fillText(t, 80, LY(i)); });
+    if (art.tag && nick && nick !== '나') {
+      const T = art.tag, y = LY(lines.length - 1), nw = Math.min(400, g.measureText(nick).width), W = nw + 44 + (T.ic ? 54 : 0) + (T.st ? 54 : 0); let x = 102;
+      g.fillStyle = ['#e1e6ec', '#fbd6dc', '#f0dcbd', '#cfe6f5', '#fbeec0', '#ddd7f5', '#fde39a', '#cddaff'][T.t]; g.beginPath(); g.roundRect ? g.roundRect(80, y - 44, W, 58, 16) : g.rect(80, y - 44, W, 58); g.fill();
+      if (T.ic) { g.drawImage(T.ic, x - 8, y - 38, 46, 46); x += 46; } g.fillStyle = '#1b2026'; g.fillText(nick, x, y, 400); x += nw + 6; if (T.st) g.drawImage(T.st, x, y - 38, 46, 46); x = 80 + W + 14;
+      if (T.f) { g.fillStyle = '#ffd9d3'; g.fillRect(x, y - 38, 5, 48); g.beginPath(); g.moveTo(x + 5, y - 38); g.lineTo(x + 39, y - 38); g.lineTo(x + 31, y - 25); g.lineTo(x + 39, y - 12); g.lineTo(x + 5, y - 12); g.fill(); x += 46; g.fillStyle = '#fff'; g.fillText(T.f, x, y); x += g.measureText(T.f).width + 14; }
+      g.fillStyle = 'rgba(255,255,255,.92)'; g.fillText('의 도전장', x, y, 1000 - x); }
     if (art.face) { g.beginPath(); g.arc(900, 420, 116, 0, 7); g.fillStyle = 'rgba(255,255,255,.92)'; g.fill(); g.drawImage(art.face, 812, 332, 176, 176); }
     if (art.sky) g.drawImage(art.sky, 0, 805, 1080, 300);
     g.font = '500 34px ' + F; g.fillStyle = 'rgba(255,255,255,.85)'; if (art.sky) { g.textAlign = 'right'; g.fillText('airjaejin.github.io/stdgames-web', 1000, 136); g.textAlign = 'left'; } else g.fillText('airjaejin.github.io/stdgames-web', 80, 1010);
@@ -2571,8 +2709,8 @@
     }
     sh = inviteSheet({
       title: x.inRoom ? '기록표 보내기' : '친구 부르기', game: x.game, code, emo: x.emo, name: room0.me && room0.me !== '나' ? room0.me : '',
-      text: '링크를 누르거나, QR을 찍거나, 첫 화면에 방 코드를 넣으면 친구도 같은 판을 한다.' + (r ? ' 기록표는 링크를 주고받을 때마다 쌓인다.' : '') + ' 기록표에 쓸 이름을 적는다. ' + LINKSAY,
-      short: '링크를 누른 친구도 같은 판을 한다.' + (r ? ' 기록표는 링크를 주고받을 때마다 쌓인다.' : ''), note: LINKSAY,
+      text: '링크를 누르거나, QR을 찍거나, 첫 화면에 방 코드를 넣으면 친구도 같은 판을 한다.' + (r ? ' 기록표는 링크를 주고받을 때마다 쌓인다.' : '') + ' 기록표에 쓸 이름을 적는다. ' + linkSay(),
+      short: '링크를 누른 친구도 같은 판을 한다.' + (r ? ' 기록표는 링크를 주고받을 때마다 쌓인다.' : ''), note: linkSay(),
       make, back, backLabel: x.backLabel, sent: () => { if (!at && pathSlug) back(); },
       qrSay: () => at ? '⏱ ' + clockTxt(at) + '에 같이 시작한다. 친구가 카메라로 찍는다.' : '',
       more: [{ k: 'at', label: '⏱ 같이 시작', onClick: together }].concat(r ? [{ k: 'img', label: '그림으로 저장', onClick: image }] : !pathSlug ? [{ k: 'in', label: '방에 들어가기', main: true, onClick: enter }] : []),
@@ -2789,9 +2927,17 @@
     replay: { url: repUrl, get: id => repGet()[id] || null, on: REPLAY },
     ghost: { of: k => ghosts()[k] || null, dec: ghDec, enc: ghEnc, now: () => (ghNow ? { who: ghNow.who, x: ghX, y: ghY, g: ghAt(ghNow.g, ghX) } : null) },
 
-    dayStars(s, day) { const v = load(s); return !v ? 0 : v.ds && v.ds[day] ? Math.min(3, v.ds[day] | 0) : (v.daily && v.daily[day] !== undefined) || (v.late && v.late[day] !== undefined) ? 1 : 0; },
+    dayStars(s, day) { return starIn(load(s), day); },
 
-    linkSay: LINKSAY,
+
+    week: { on: wkOn, make: wkMake, ids: () => wkIds(wkGet()), view: id => wkView(id), link: wkLink, take: wkTake, sheet: wkSheet, end: endSay, max: WKG, stars: myStars, of: weekOf,
+      drop(id) { const o = wkGet(); delete o.g[id]; wkPut(o); },
+      flags() { const o = wkGet(); return Object.keys(o.f).map(k => ({ key: k, w: k.split('|')[1], s: o.f[k][0], n: o.f[k][1], day: o.f[k][2] || '' })).sort((a, b) => a.w < b.w ? 1 : a.w > b.w ? -1 : 0); },
+      flagSeen(k) { const o = wkGet(); if (o.f[k] && !o.f[k][2]) { o.f[k][2] = today(); wkPut(o); } },
+      look() { const o = wkGet(); return { tg: o.tg, pn: o.pn || '', b: myBadge(o) }; }, setLook(x) { const o = wkGet(); if ('tg' in x) o.tg = x.tg; if ('pn' in x) o.pn = x.pn; wkPut(o); } },
+    nameTag, badgeOf, flagEl,
+
+    get linkSay() { return linkSay(); },
     series: { make: serMake, view: serView, list: () => Object.keys(sers()).map(serView).filter(Boolean).sort((a, b) => b.t - a.t), link: serLink, short: id => { const x = sers()[id]; return x ? PUBLIC + '?s3=' + x.c.map(c => c.replace('-', '')).join('.') : ''; }, take: serTake, of: serOf, settle: serSettle, who: () => { const n = nickNow(); return { name: n || anonName(), own: !!n }; }, drop(id) { const all = sers(); delete all[id]; store.put(PREFIX + 'series', all); } },
     dress, fold, sheet: inviteSheet,
 
@@ -2862,7 +3008,7 @@
       if (r.win) d.wins++;
 
       const T = today(), tf = Array.isArray(d.tf) && d.tf[0] === T ? d.tf[1] : 0, rk = [['판', tf < 3 ? 5 : 1]]; d.tf = [T, tf + 1];
-      let dayFirst = false, award = null;
+      let dayFirst = false, award = null, dsWas = 0;
       if (d.finishes === 1) rk.push(['처음 끝낸 게임', 20]);
       if (r.win) rk.push(['이김', 5]);
       if (typeof r.score === 'number' && isFinite(r.score)) {
@@ -2888,6 +3034,7 @@
           r.place = top.findIndex(x => x[0] === r.score) + 1; r.of = Math.min(5, top.length); d.top = top.slice(0, 5); d.tdir = r.dir;
         }
         d.recent = [{ t: today(), s: r.score }].concat(d.recent || []).slice(0, 5);
+        if (cur && cur.kind === 'day') dsWas = starIn(d, CH.day);
 
         if (cur && cur.kind === 'day' && CH.day <= today()) {
           const k = CH.day === today() || CH.day === r.onDay ? 'daily' : 'late'; d[k] = d[k] || {}; if (k === 'daily' && d[k][CH.day] === undefined) dayFirst = true;
@@ -2919,7 +3066,7 @@
       }
       if (r.gh === undefined) r.gh = ghFrom && typeof r.score === 'number' ? ghSave(r) : '';  
       if (cur && cur.kind === 'day' && CH && CH.day <= today() && typeof r.score === 'number') {  
-        const n = r.stars = Math.max(1, r.rival && !r.rival.vs ? r.rival.n : r.win && !(r.help > 0) ? 2 : 1); d.ds = trimDays(d.ds && typeof d.ds === 'object' ? d.ds : {}); if (!(d.ds[CH.day] >= n)) d.ds[CH.day] = n; }
+        const n = r.stars = Math.max(1, r.rival && !r.rival.vs ? r.rival.n : r.win && !(r.help > 0) ? 2 : 1); if (weekOf() > weekOf(CH.day + 'T12:00:00') && !(d.dw && d.dw[CH.day] !== undefined)) d.dw = trimDays(Object.assign({}, d.dw, { [CH.day]: dsWas }));   d.ds = trimDays(d.ds && typeof d.ds === 'object' ? d.ds : {}); if (!(d.ds[CH.day] >= n)) d.ds[CH.day] = n; }
       journeyTick(r).forEach(x => rk.push(x));  
       if (r.win && r.help === 0) { r.clean = true; d.cl = (d.cl | 0) + 1; }  
       stepTick(d, r); d.last = Date.now();
@@ -3052,7 +3199,7 @@
       try { Object.keys(localStorage).filter(k => k.startsWith('stdg')).forEach(k => localStorage.removeItem(k)); } catch (e) {   }
     },
     exportCode() {
-      if (store.ok) devId(); const o = {}; try { allKeys().filter(k => !/^stdg:(ghost|rep|err|shown|pass|wkseen|sw)$|:hold$|:thumb:|^stdg-(hi|today)$/.test(k)).forEach(k => { o[k] = localStorage.getItem(k); });   } catch (e) {   }
+      if (store.ok) devId(); const o = {}; try { allKeys().filter(k => !/^stdg:(ghost|rep|err|shown|pass|wkseen|sw)$|:hold$|:thumb:|^stdg-(hi|today|days)$/.test(k)).forEach(k => { o[k] = localStorage.getItem(k); });   } catch (e) {   }
       return 'STDG1:' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
     },
 

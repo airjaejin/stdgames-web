@@ -6,20 +6,20 @@
 <title>색줄 잇기 · STDGames</title>
 <meta name="claude:search" content="색줄 잇기: 생각하는 퍼즐. 규칙: 같은 색 점끼리 선으로 이어 판을 다 채운다. 선은 겹치지 않는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="같은 색 점끼리 선으로 이어 판을 다 채운다. 선은 겹치지 않는다. 설치도 가입도 없이 바로 한다. 무료.">
+<meta name="description" content="같은 색 실감개끼리 실로 이어 판을 다 채운다. 실은 겹치지 않는다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/color-link/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="색줄 잇기 · STDGames">
-<meta property="og:description" content="같은 색 점끼리 선으로 이어 판을 다 채운다. 선은 겹치지 않는다. 설치도 가입도 없이 바로 한다. 무료.">
+<meta property="og:description" content="같은 색 실감개끼리 실로 이어 판을 다 채운다. 실은 겹치지 않는다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/color-link/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/color-link/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"색줄 잇기","description":"같은 색 점끼리 선으로 이어 판을 다 채운다. 선은 겹치지 않는다.","url":"https://airjaejin.github.io/stdgames-web/games/color-link/index.html","image":"https://airjaejin.github.io/stdgames-web/games/color-link/og.jpg","inLanguage":"ko","genre":"선·그림 논리 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"색줄 잇기","description":"같은 색 실감개끼리 실로 이어 판을 다 채운다. 실은 겹치지 않는다.","url":"https://airjaejin.github.io/stdgames-web/games/color-link/index.html","image":"https://airjaejin.github.io/stdgames-web/games/color-link/og.jpg","inLanguage":"ko","genre":"선·그림 논리 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
+<link rel="stylesheet" href="../../shared/base.css?v=776eaf03">
 <style>
   .sizes { display: flex; justify-content: center; margin: 0 0 6px; }
   .rule { margin-bottom: 6px; }
@@ -32,12 +32,12 @@
 </head>
 <body>
 <div class="topbar">
-  <a href="../../index.html" aria-label="목록으로">← 목록</a>
+  <a href="../../index.html" aria-label="첫 화면으로">← 첫 화면</a>
   <h1>색줄 잇기</h1>
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">같은 색 점끼리 선으로 이어 판을 다 채운다. 선은 겹치지 않는다.</p>
+  <p class="rule">같은 색 실감개끼리 실로 이어 판을 다 채운다. 실은 겹치지 않는다.</p>
   <div class="sizes">
     <div class="seg" id="sizeSeg">
       <button data-n="5">5×5</button>
@@ -47,14 +47,11 @@
     </div>
   </div>
   <div class="hud">
+    <div class="stat"><b id="left">0</b><span>남은 칸</span></div>
     <div class="stat"><b id="moves">0</b><span>수</span></div>
-    <div class="stat"><b id="pairs">0/0</b><span>이은 쌍</span></div>
-    <div class="stat"><b id="fill">0%</b><span>채움</span></div>
-    <div class="stat"><b id="best">-</b><span>최소 수</span></div>
-    <div class="stat"><b id="solved">0</b><span>푼 판</span></div>
   </div>
   <div class="board-area" id="area"><canvas id="cv"></canvas></div>
-  <p class="tip" id="tip">점을 누른 채 같은 번호 점까지 끈다.</p>
+  <p class="tip" id="tip">실감개를 누른 채 같은 번호 실감개까지 끈다.</p>
   <div class="controls">
     <button class="btn" id="undoBtn">되돌리기</button>
     <button class="btn" id="resetBtn">처음부터</button>
@@ -63,17 +60,17 @@
   <details class="help">
     <summary>하는 법</summary>
     <ul>
-      <li>점을 누른 채 끌면 같은 색 선이 그려진다. 같은 색 다른 점까지 끌면 이어진다.</li>
-      <li>그린 선 중간을 누르고 끌면 그 자리부터 다시 그린다. 점을 다시 누르면 그 색 선을 새로 그린다.</li>
-      <li>다른 색 선 위로 지나가면 그 선이 끊긴다. 손을 떼기 전에 되돌아오면 끊긴 선이 돌아온다.</li>
+      <li>실감개를 누른 채 끌면 같은 색 실이 풀려 나온다. 같은 색 다른 실감개까지 끌면 이어진다.</li>
+      <li>놓은 실 중간을 누르고 끌면 그 자리부터 다시 놓는다. 실감개를 다시 누르면 그 색 실을 새로 놓는다.</li>
+      <li>다른 색 실 위로 지나가면 그 실이 끊긴다. 손을 떼기 전에 되돌아오면 끊긴 실이 돌아온다.</li>
       <li>모든 쌍을 잇고 빈 칸이 하나도 없으면 풀린다. 답은 하나가 아니어도 된다.</li>
-      <li>수: 다른 색 선을 새로 잡을 때마다 1. 쌍 수만큼이면 더 줄일 수 없다.</li>
-      <li>힌트는 한 가지 풀이에서 선 하나를 그어 준다. 내가 그은 선과 다르면 그 선을 고친다.</li>
+      <li>수: 다른 색 실을 새로 잡을 때마다 1. 쌍 수만큼이면 더 줄일 수 없다.</li>
+      <li>힌트는 한 가지 풀이에서 실 하나를 놓아 준다. 내가 놓은 실과 다르면 그 실을 고친다.</li>
     </ul>
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>선·그림 논리 퍼즐</b><a href="../one-stroke/index.html">한붓그리기</a><a href="../lights-off/index.html">불 끄기</a><a href="../pipe-flip/index.html">관 잇기 색 뒤집기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=af1f9b36"></script>
 <script>
 'use strict';
  
@@ -182,7 +179,6 @@ function readColors() {
   colors.pal.push(...EXTRA);
 }
 function bestKey() { return 'stdg:color-link:best:' + size; }
-function showBest() { const b = ls.get(bestKey()); $('best').textContent = b === null ? '-' : b; }
 
 function newGame() {
   let p = null;
@@ -196,7 +192,6 @@ function newGame() {
   moves = 0; lastColor = -1; history = []; done = false;
   STDG.start(); rival(); setTip('');
   document.querySelectorAll('#sizeSeg button').forEach(b => b.classList.toggle('on', +b.dataset.n === size));
-  showBest();
   resize();
   update();
 }
@@ -227,6 +222,37 @@ function isConnected(c) {
   return p.length >= 2 && p[p.length - 1] === (p[0] === a ? b : a);
 }
 
+
+function box(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+function yarn(p, col) {
+  const n = puz.n, s = cell, w = s * 0.25, C = p.map(v => [(v % n + 0.5) * s, (((v / n) | 0) + 0.5) * s]), mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], marks = [];
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(C[0][0], C[0][1]);
+  for (let i = 0; i < C.length; i++) {
+    const a = i ? mid(C[i - 1], C[i]) : C[0], b = i < C.length - 1 ? mid(C[i], C[i + 1]) : C[i], q = C[i];
+    if (i) ctx.quadraticCurveTo(q[0], q[1], b[0], b[1]); else ctx.lineTo(b[0], b[1]);
+    const k = i && i < C.length - 1 ? 6 : 3;
+    for (let j = 0; j < k; j++) { const t = (j + 0.5) / k, u = 1 - t, x = u * u * a[0] + 2 * u * t * q[0] + t * t * b[0], y = u * u * a[1] + 2 * u * t * q[1] + t * t * b[1]; let dx = u * (q[0] - a[0]) + t * (b[0] - q[0]), dy = u * (q[1] - a[1]) + t * (b[1] - q[1]); const d = Math.hypot(dx, dy) || 1; marks.push([x, y, dx / d, dy / d]); }
+  }
+  ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke();
+  for (const [tone, off] of [['rgba(0,0,0,.34)', 0], ['rgba(255,255,255,.42)', s * 0.055]]) {
+    ctx.strokeStyle = tone; ctx.lineWidth = Math.max(1.2, s * 0.034); ctx.beginPath();
+    for (const [x, y, dx, dy] of marks) { const X = x + dx * off, Y = y + dy * off, h = w * 0.4, l = w * 0.34; ctx.moveTo(X - dx * l - dy * h, Y - dy * l + dx * h); ctx.lineTo(X + dx * l + dy * h, Y + dy * l - dx * h); }
+    ctx.stroke();
+  }
+}
+
+function spool(x, y, c) {
+  const s = cell, W = s * 0.74, bw = s * 0.58, bh = s * 0.46, fh = s * 0.13;
+  box(x - bw / 2, y - bh / 2 - 1, bw, bh + 2, s * 0.05); ctx.fillStyle = colors.pal[c]; ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.2)'; ctx.lineWidth = Math.max(1, s * 0.022); ctx.beginPath();
+  for (let i = 1; i < 5; i++) { const Y = y - bh / 2 + bh * i / 5; ctx.moveTo(x - bw / 2 + 1, Y); ctx.lineTo(x + bw / 2 - 1, Y - s * 0.03); }
+  ctx.stroke();
+  for (const d of [-1, 1]) { box(x - W / 2, y + d * (bh / 2 + fh / 2) - fh / 2, W, fh, fh * 0.42); ctx.fillStyle = '#c4935a'; ctx.fill(); ctx.strokeStyle = '#7d5630'; ctx.lineWidth = 1.2; ctx.stroke(); }
+  ctx.fillStyle = c === 3 ? '#1f2328' : '#fff'; ctx.font = '800 ' + Math.round(s * 0.34) + 'px system-ui, sans-serif';
+  ctx.fillText(String(c + 1), x, y + 1);
+}
+
 function draw() {
   const n = puz.n, s = cell;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -248,17 +274,7 @@ function draw() {
   }
   ctx.stroke();
 
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = s * 0.32;
-  paths.forEach((p, c) => {
-    if (p.length < 2) return;
-    ctx.strokeStyle = colors.pal[c];
-    ctx.beginPath();
-    p.forEach((v, i) => {
-      const x = (v % n + 0.5) * s, y = (((v / n) | 0) + 0.5) * s;
-      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
-    });
-    ctx.stroke();
-  });
+  paths.forEach((p, c) => { if (p.length > 1) yarn(p, colors.pal[c]); });
 
   if (!done && !drag && linked() === puz.k) {
     const own = new Uint8Array(n * n); paths.forEach(p => p.forEach(v => { own[v] = 1; }));
@@ -268,17 +284,13 @@ function draw() {
   }
 
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = '700 ' + Math.round(s * 0.3) + 'px system-ui, sans-serif';
   puz.pairs.forEach(([a, b], c) => {
     for (const v of [a, b]) {
       const x = (v % n + 0.5) * s, y = (((v / n) | 0) + 0.5) * s;
-      ctx.fillStyle = colors.pal[c];
-      ctx.beginPath(); ctx.arc(x, y, s * 0.34, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = c === 3 ? '#1f2328' : '#fff';
-      ctx.fillText(String(c + 1), x, y + 1);
+      spool(x, y, c);
 
       const conn = isConnected(c), goal = drag && drag.color === c && !conn && paths[c].length && v !== paths[c][0];
-      if (conn || goal) { ctx.save(); ctx.strokeStyle = colors.ink; ctx.lineWidth = conn ? 2.5 : 3; if (goal) ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(x, y, s * 0.34 + (goal ? 5 : 3.5), 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+      if (conn || goal) { ctx.save(); ctx.strokeStyle = colors.ink; ctx.lineWidth = conn ? 2.5 : 3; if (goal) ctx.setLineDash([5, 4]); const q = s * 0.46 - (conn ? 1 : 0); box(x - q, y - q, q * 2, q * 2, s * 0.14); ctx.stroke(); ctx.restore(); }
     }
   });
 
@@ -292,9 +304,7 @@ function draw() {
 function update() {
   const r = clCheck(puz, paths);
   $('moves').textContent = moves;
-  $('pairs').textContent = r.connected + '/' + puz.k;
-  $('fill').textContent = Math.floor(r.filled * 100 / r.total) + '%';
-  $('solved').textContent = STDG.stats().wins;
+  $('left').textContent = r.total - r.filled;
   $('undoBtn').disabled = done || !history.length;
   $('resetBtn').disabled = done || paths.every(p => !p.length);
   $('hintBtn').disabled = done;
@@ -388,12 +398,12 @@ function onUp() {
     if (d.color !== lastColor) { moves++; lastColor = d.color; }
   }
   const r = update();
-  if (r.connected > d.conn) STDG.fx.anim($('pairs').parentNode, 'stdg-bump');  
+  if (r.connected > d.conn) STDG.fx.anim($('left').parentNode, 'stdg-bump');  
   if (r.win) win();
   else if (changed && r.connected === puz.k) { setTip('쌍은 다 이었지만 빈 칸이 ' + (r.total - r.filled) + '개 남았다. 판을 다 채워야 풀린다.'); STDG.fx.flash($('tip')); }
   else if (changed) setTip('');
 }
-function setTip(t) { $('tip').textContent = t || '점을 누른 채 같은 번호 점까지 끈다.'; }
+function setTip(t) { $('tip').textContent = t || '실감개를 누른 채 같은 번호 실감개까지 끈다.'; }
 
 function sameAsSol(c) { const p = paths[c], s = puz.solution[c]; return p.length === s.length && (p.every((v, i) => v === s[i]) || p.every((v, i) => v === s[s.length - 1 - i])); }
 function onSolPrefix(c) { const p = paths[c], s = puz.solution[c]; if (!p.length) return true; const t = p[0] === s[0] ? s : s.slice().reverse(); return p.every((v, i) => v === t[i]); }
@@ -415,7 +425,7 @@ function hint() {
   hints++;
   const r = update(); STDG.fx.tap();
   if (r.win) { win(); return; }
-  setTip('힌트: ' + (wrong ? (c + 1) + '번 선이 풀이와 다른 칸을 지나서 풀이대로 고쳐 그었다.' : '한 가지 풀이에서 ' + (c + 1) + '번 선은 이 길로 간다.') + (cut ? ' 겹친 선은 끊었다.' : ''));
+  setTip('힌트: ' + (wrong ? (c + 1) + '번 실이 풀이와 다른 칸을 지나서 풀이대로 고쳐 놓았다.' : '한 가지 풀이에서 ' + (c + 1) + '번 실은 이 길로 간다.') + (cut ? ' 겹친 실은 끊었다.' : ''));
   STDG.fx.flash($('tip'));
 }
 
@@ -425,7 +435,6 @@ function win() {
   const prev = ls.get(bestKey());
   let rec = false;
   if (prev === null || moves < +prev) { ls.set(bestKey(), moves); rec = prev !== null; }
-  showBest();
   update();
   const perfect = moves === puz.k;
   STDG.overlay(perfect ? '더 줄일 수 없다' : '다 이었다',
@@ -451,9 +460,9 @@ const kb = STDG.kbGrid(cv, { rows: () => puz.n, cols: () => puz.n,
     onMove(kbEv(r2, c2)); pointerPos = null;
     const p = paths[drag.color], h = p[p.length - 1]; kb.set((h / puz.n) | 0, h % puz.n); draw(); return true;
   },
-  act: (r, c) => { if (drag) onUp(); else { onDown(kbEv(r, c)); pointerPos = null; if (!drag) setTip('번호 점이나 그은 선 위에서 Enter 를 누르면 선을 잡는다.'); else draw(); } },
+  act: (r, c) => { if (drag) onUp(); else { onDown(kbEv(r, c)); pointerPos = null; if (!drag) setTip('실감개나 놓은 실 위에서 Enter 를 누르면 실을 잡는다.'); else draw(); } },
   keys: { Escape: () => onUp() },
-  help: '방향키로 칸을 고르고, 점에서 Enter 를 눌러 선을 잡은 뒤 방향키로 긋고 Enter 로 놓는다.' });
+  help: '방향키로 칸을 고르고, 실감개에서 Enter 를 눌러 실을 잡은 뒤 방향키로 끌고 Enter 로 놓는다.' });
 $('newBtn').onclick = () => { STDG.fx.tap(); newGame(); };
 $('resetBtn').onclick = resetBoard;
 $('hintBtn').onclick = hint;

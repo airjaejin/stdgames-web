@@ -10,7 +10,7 @@
 
 
 window.STDG_PLAYS = { solo: ['🧩', '풀기', '혼자 생각해서 푼다'], rec: ['⏱', '기록 겨루기', '같은 판을 각자 하고 기록을 겨룬다'], turn: ['♟️', '번갈아 두기', '한 판을 놓고 번갈아 둔다'] };
-window.STDG_GROUPS = [["추리·규칙 찾기", "단서를 보고 숨은 규칙과 답을 맞힌다"], ["셈·숫자 칸 퍼즐", "수를 넣고 셈을 맞춰 칸을 채운다"], ["선·그림 논리 퍼즐", "숫자 단서를 읽고 선을 긋거나 칸을 칠한다"], ["지뢰 찾기", "숫자를 보고 지뢰를 찾는다. 찍을 일은 없다"], ["밀기·빠져나가기", "막힌 것을 밀고 옮겨 길을 낸다"], ["타일·카드 맞추기", "놓고 옮기고 짝을 지어 판을 비운다"], ["합치기", "같은 것끼리 합쳐 더 큰 것을 만든다"], ["기억·반응·암산", "외우고, 셈하고, 재빨리 누른다"], ["손 빠르기", "때맞춰 누르고 피하고 쏜다"], ["판 놀이와 묘수", "컴퓨터와 두거나, 혼자 묘수를 푼다"], ["오래된 놀이", "고누, 윷처럼 옛날부터 하던 놀이"]];
+window.STDG_GROUPS = [["추리·규칙 찾기", "단서를 보고 숨은 규칙과 답을 맞힌다"], ["셈·숫자 칸 퍼즐", "셈을 맞춰 푼다. 숫자 칸도 있고 저울도 있다"], ["선·그림 논리 퍼즐", "숫자 단서를 읽고 선을 긋거나 칸을 칠한다"], ["지뢰 찾기", "숫자를 보고 지뢰를 찾는다. 찍을 일은 없다"], ["밀기·빠져나가기", "막힌 것을 밀고 옮겨 길을 낸다"], ["타일·카드 맞추기", "놓고 옮기고 짝을 지어 판을 비운다"], ["합치기", "같은 것끼리 합쳐 더 큰 것을 만든다"], ["기억·반응·암산", "외우고, 셈하고, 재빨리 누른다"], ["손 빠르기", "때맞춰 누르고 피하고 쏜다"], ["판 놀이와 묘수", "컴퓨터와 두거나, 혼자 묘수를 푼다"], ["오래된 놀이", "고누, 윷처럼 옛날부터 하던 놀이"]];
 window.STDG_GAMES = [
   { slug: 'think-ladder', title: '생각 사다리',      kind: 'think', group: '추리·규칙 찾기', min: 5, rule: '씨앗에서 숲까지, 다섯 문제 승급 시험에서 넷을 맞히면 한 단계 오른다. 답마다 풀이를 보여 준다.', first: 4, mix: '도형·수·논리·공간 문제 묶음 + 승급 시험', daily: 1 },
   { slug: 'pattern-iq',   title: '도형 규칙 찾기',   kind: 'think', group: '추리·규칙 찾기', min: 3, rule: '3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다.', duel: 1, alias: '도형 패턴 추리', vs: 'rec' },
@@ -33,7 +33,7 @@ window.STDG_GAMES = [
   { slug: 'room-loop',    title: '방 고리',          kind: 'think', group: '선·그림 논리 퍼즐', min: 5, rule: '방마다 한 번씩 들르는 고리 하나를 그린다. 숫자는 그 방에서 지나는 칸 수.' },
   { slug: 'rect-split',   title: '네모 나누기',      kind: 'think', group: '선·그림 논리 퍼즐', min: 5, rule: '판을 네모로 나눈다. 네모마다 숫자 하나, 넓이는 그 숫자.' },
   { slug: 'island-bridge',title: '섬 다리 잇기',     kind: 'think', group: '선·그림 논리 퍼즐', min: 5, rule: '섬의 숫자만큼 다리를 놓아 모든 섬을 잇는다. 다리는 겹치지 않는다.', alias: '다리 놓기 섬' },
-  { slug: 'color-link',   title: '색줄 잇기',        kind: 'think', group: '선·그림 논리 퍼즐', min: 3, rule: '같은 색 점끼리 선으로 이어 판을 다 채운다. 선은 겹치지 않는다.' },
+  { slug: 'color-link',   title: '색줄 잇기',        kind: 'think', group: '선·그림 논리 퍼즐', min: 3, rule: '같은 색 실감개끼리 실로 이어 판을 다 채운다. 실은 겹치지 않는다.' },
   { slug: 'one-stroke',   title: '한붓그리기',       kind: 'think', group: '선·그림 논리 퍼즐', min: 3, rule: '모든 선을 한 번씩만 지나도록 손을 떼지 않고 그린다.', first: 6, duel: 1, vs: 'rec', seek: ['한붓그리기 퍼즐'] },
   { slug: 'lights-off',   title: '불 끄기',          kind: 'think', group: '선·그림 논리 퍼즐', min: 3, rule: '칸을 누르면 그 칸과 이웃이 뒤집힌다. 불을 모두 끈다.', alias: '불 끄기 전등 스위치' },
   { slug: 'pipe-flip',    title: '관 잇기 색 뒤집기',kind: 'think', group: '선·그림 논리 퍼즐', min: 3, rule: '관을 돌려 물을 끝까지 보낸다. 물이 지나간 관은 색이 뒤집힌다.' },
@@ -51,7 +51,7 @@ window.STDG_GAMES = [
   { slug: 'trap-fox',     title: '여우 가두기', kind: 'think', group: '밀기·빠져나가기', min: 3, rule: '칸을 하나씩 막아 달아나는 여우를 가둔다. 빵을 놓으면 여우가 그쪽으로 샌다.', alias: '여우 막기 울타리' },
   { slug: 'slide-blocked',title: '막힌 칸 숫자 밀기',kind: 'think', group: '밀기·빠져나가기', min: 3, rule: '고정된 벽이 있는 판에서 숫자 조각을 밀어 차례대로 놓는다.', alias: '15퍼즐 숫자 밀기 숫자퍼즐 슬라이딩 퍼즐', seek: ['막힌 칸 숫자 밀기 · 15퍼즐', '15퍼즐이다. 벽 없는 4×4 판으로 원래 규칙도 하고, 벽을 세운 판도 한다.'] },
   { slug: 'picture-cards',title: '조각 그림 카드',   kind: 'think', group: '타일·카드 맞추기', min: 3, rule: '카드 자리를 맞바꿔 그림을 맞춘다. 맞게 붙은 카드는 한 덩어리로 움직인다.', mix: '직소 × 카드 바꾸기', daily: 1 },
-  { slug: 'mix-pour',     title: '섞이는 물감 따르기',kind: 'think', group: '타일·카드 맞추기', min: 3, rule: '물감을 따라 병마다 한 색으로 채운다. 빨강, 노랑, 파랑이 만나면 섞여 새 색이 된다.', first: 1, mix: '물 따르기 + 색 섞기', duel: 1, vs: 'rec' },
+  { slug: 'mix-pour',     title: '섞이는 물감 따르기',kind: 'think', group: '타일·카드 맞추기', min: 3, rule: '물감을 따라 통마다 한 색으로 채운다. 빨강, 노랑, 파랑이 만나면 섞여 새 색이 된다.', first: 1, mix: '물 따르기 + 색 섞기', duel: 1, vs: 'rec' },
   { slug: 'five-lines',   title: '꽃밭 다섯 줄', kind: 'think', group: '타일·카드 맞추기', min: 3, rule: '꽃을 옮겨 같은 꽃 다섯을 한 줄로 모은다. 옮길 때마다 씨앗이 꽃으로 핀다.', alias: '다섯 줄 맞추기 꽃' },
   { slug: 'clump-pop',    title: '덩어리 터뜨리기',  kind: 'think', group: '타일·카드 맞추기', min: 3, rule: '붙어 있는 같은 색 덩어리를 눌러 터뜨린다. 클수록 점수가 크다.', daily: 1 },
   { slug: 'dot-chain',    title: '번갈아 잇기', kind: 'think', group: '타일·카드 맞추기', min: 3, rule: '조각 두 가지를 번갈아 이어 지운다. 정해진 수 안에 목표를 채운다.', alias: '잇기 지우기' },
@@ -63,7 +63,7 @@ window.STDG_GAMES = [
   { slug: 'spot-diff',    title: '다른 그림 찾기',  kind: 'think', group: '기억·반응·암산', min: 3, rule: '두 그림에서 다른 곳 다섯을 찾아 누른다. 빨리 찾을수록 좋다.', duel: 3, alias: '틀린 그림 찾기 틀린그림찾기 다른그림찾기 눈썰미', vs: 'rec', seek: ['다른 그림 찾기 · 틀린그림찾기', '틀린그림찾기다.'] },
   { slug: 'n-back',       title: 'N칸 전 기억',      kind: 'think', group: '기억·반응·암산', min: 3, rule: '지금 칸이 N번 전 칸과 같으면 누른다.', alias: '기억력 엔백 n-back', seek: ['N칸 전 기억 · 엔백 연습', '엔백(N-back)이다. 1칸 전부터 3칸 전까지 고른다.'] },
   { slug: 'number-hunt',  title: '숫자 차례 찾기',   kind: 'hand',  group: '기억·반응·암산', min: 1, rule: '흩어진 숫자를 1부터 차례대로 빨리 누른다.', quick: 1, duel: 1, vs: 'rec' },
-  { slug: 'reaction',     title: '반응 속도',        kind: 'hand',  group: '기억·반응·암산', min: 1, rule: '화면 색이 바뀌는 순간 누른다. 다섯 번의 평균을 잰다.', quick: 1, duel: 1, alias: '반응속도 반사신경', vs: 'rec', seek: ['반응 속도 · 반응속도 테스트'] },
+  { slug: 'reaction',     title: '반응 속도',        kind: 'hand',  group: '기억·반응·암산', min: 1, rule: '밤 들판에 반딧불이 켜지는 순간 누른다. 다섯 번의 평균을 잰다.', quick: 1, duel: 1, alias: '반응속도 반사신경', vs: 'rec', seek: ['반응 속도 · 반응속도 테스트'] },
   { slug: 'quick-math',   title: '암산 1분',         kind: 'hand',  group: '기억·반응·암산', min: 1, rule: '1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다.', quick: 1, duel: 1, alias: '암산 계산 수학', vs: 'rec', seek: ['암산 1분 · 암산 게임'] },
   { slug: 'tower-stack',  title: '돌탑 쌓기', kind: 'hand',  group: '손 빠르기', min: 3, rule: '오가는 돌을 눌러 올린다. 무게가 한쪽으로 쏠리면 탑이 무너진다.', first: 2, duel: 1, alias: '탑쌓기 쌓기 돌탑', vs: 'rec' },
   { slug: 'gap-flyer',    title: '골짜기 날기', kind: 'hand',  group: '손 빠르기', min: 3, rule: '누르고 있으면 떠오르고, 떼면 내려간다. 벽에 닿지 않고 별을 지나간다.', duel: 1, alias: '날기 피하기 종이비행기', vs: 'rec' },

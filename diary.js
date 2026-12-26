@@ -190,6 +190,43 @@
     }
 
 
+    const DOW = ['월', '화', '수', '목', '금', '토', '일'], CNT = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'], NTH = ['첫', '둘째', '셋째'], LEFT = ['', '한', '두', '세'];
+    const mateOf = v => { const o = v.now.filter(x => !x.me); return o.length ? o.slice(0, 2).map(x => x.name).join(', ') + (o.length > 2 ? ' 외 ' + (o.length - 2) + '명' : '') : '아직 나 혼자'; };
+    const wkNow = () => { const V = S.week.ids().map(id => S.week.view(id)); return V[0] || null; };
+    function newWeek() { const id = S.week.make(); if (!id) { S.toast('모임은 셋까지다. 하나에서 나오면 새로 만들 수 있다.'); return; } H.redraw(); week(id); }
+    function week(id) {
+      const v = id && S.week.view(id); if (!v) { H.vs(); return; } const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }, add = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return H.dayOf(x); };
+      const end = add(v.W, 6), T = v.now, solo = T.length < 2, duel = H.duel(H.today), nx = duel.filter(g => (S.statsFor(g.slug).daily || {})[H.today] === undefined), send = () => S.week.sheet(id, () => week(id));
+      const play = nx.length ? { label: NTH[duel.length - nx.length] + ' 판 하러 가기', primary: !solo, onClick: () => { location.href = H.dayUrl(nx[0], H.today); } } : null, share = { label: '한 주 표 보내기', primary: solo || !play, onClick: send };
+      S.overlay('한 주 겨루기', H.md(v.W) + ' 월요일부터 ' + (v.W.slice(0, 7) === end.slice(0, 7) ? +end.slice(8) + '일' : H.md(end)) + ' 일요일까지. ' + S.week.end(v.W), (solo ? [share, play] : [play, share]).filter(Boolean).concat([{ label: '닫기' }]));
+      const box = el('div', 'wk'); extra().append(box);
+      const ids = S.week.ids(); if (ids.length > 1) { const g = el('div', 'wkg'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', '모임 고르기'); ids.slice().sort().forEach(k => { const b = el('button', 'btn', mateOf(S.week.view(k))); b.type = 'button'; b.setAttribute('aria-pressed', String(k === id)); b.onclick = () => week(k); g.append(b); }); box.append(g); }
+      const t = el('table', 'wkt'), hd = el('thead'), bd = el('tbody'), ti = DOW.map((x, i) => add(v.W, i)).indexOf(H.today), tr = (...c) => { const r = el('tr'); r.append(...c); return r; }, sc = (e, s) => { e.setAttribute('scope', s); return e; };
+      if (v.all.some(Boolean)) { const c = el('td', 'l', (CNT[T.filter(x => x.n).length] || '') + (T.filter(x => x.n).length > 2 ? '이 모두' : ' 다') + ' 한 날'); c.colSpan = 2; hd.append(tr(c, ...v.all.map(on => { const d = el('td', 'lamp'); if (on) d.innerHTML = '<span role="img" aria-label="모두 했다">🏮</span>'; return d; }), el('td'))); }
+      { const a = sc(el('th', 'l'), 'col'); a.colSpan = 2; a.innerHTML = '<span class="stdg-sr">순위와 이름</span>'; hd.append(tr(a, ...DOW.map((x, i) => { const h = sc(el('th', i === ti ? 'now' : '', x), 'col'); if (i === ti) h.setAttribute('aria-label', x + ', 오늘'); return h; }), sc(el('th', 'sum', '별'), 'col'))); }
+      for (const x of T) { const n = sc(el('th', 'nmc'), 'row'), w = el('div'); w.append(S.nameTag(x.name, x.b)); n.append(w); const r = tr(el('td', 'rk', x.n ? String(x.rank) : '·'), n, ...[...x.s].map((c, i) => el('td', i === ti ? 'now' : '', c === '0' ? '·' : c)), el('td', 'sum', String(x.n))); if (x.me) { r.className = 'me'; n.append(el('span', 'stdg-sr', ' (나)')); } bd.append(r); }
+      t.append(hd, bd); box.append(t);
+
+      const tip = el('div', 'wkb'), p = el('p'), d = v.up ? v.up.n - v.me.n : v.down ? v.me.n - v.down.n : 0, who = v.up || v.down; const miss = ti > 0 && [...v.me.s].slice(0, ti).some((c, i) => c === '0' && add(v.W, i) >= '2026-12-19');
+      if (solo) p.append(el('b', '', '아직 나 혼자다.'), ' 표를 보내면 링크를 누른 친구가 이 표에 들어온다.'); else if (who) p.append(el('b', '', v.up ? who.name + '까지 별 ' + d + '개.' : d ? who.name + '보다 별 ' + d + '개 앞섰다.' : wa(who.name) + ' 별 수가 같다.'));
+      p.append(' ' + (nx.length ? '오늘 ' + LEFT[nx.length] + ' 판이 남았다' : '오늘 세 판을 다 했다')); tip.append(p); if (miss) { const b = el('button', '', '빠진 날은 이번 주 안에 「지난 게임」에서 채운다'); b.type = 'button'; b.onclick = H.past; tip.append(b); } box.append(tip);
+      const L = v.gather ? v.last : null; if (L) box.append(el('p', 'wkn', '지난주 표는 오늘까지 더 모으고 밤 12시에 닫는다. 지금 1위는 ' + L.filter(x => x.n === L[0].n).map(x => x.name).join(', ') + ', 별 ' + L[0].n + '개.')); else if (v.res && v.res.w === v.L && v.res.win.length) box.append(el('p', 'wkn', '지난주 1위는 ' + v.res.win.join(', ') + ', 별 ' + v.res.s + '개.'));
+      if (v.h && !solo) { const h = new Date(v.h[1]), k = H.dayOf(h), hh = h.getHours(); box.append(el('p', 'wkn', '받은 링크까지의 표다. 마지막은 ' + v.h[0] + ', ' + (k === H.today ? (hh < 12 ? '오전 ' : '오후 ') + (hh % 12 || 12) + '시' : H.md(k)))); }
+      S.dress(box);
+    }
+
+    function weekBox(box) {
+      const ids = S.week.ids();
+      for (const id of ids) {
+        const v = S.week.view(id), r = document.createElement('div'); r.className = 'vsr'; r.innerHTML = '<button type="button" class="t"></button><span class="go"></span><button type="button" class="btn x">✕</button>'; const t = r.querySelector('.t'), x = r.querySelector('.x'), sm = document.createElement('small');
+        t.textContent = mateOf(v); sm.textContent = v.me.n ? v.me.rank + '위 · 별 ' + v.me.n + '개' : '이번 주는 아직 별이 없다'; t.append(sm); t.onclick = () => week(id); r.querySelector('.go').textContent = '표 보기 ›'; r.querySelector('.go').onclick = () => week(id); r.classList.add('fr');
+        x.setAttribute('aria-label', mateOf(v) + ' 모임에서 나오기'); x.onclick = () => { S.week.drop(id); H.redraw(); H.vs(); S.toast('모임에서 나왔다. 그 모임의 링크를 다시 열면 또 들어간다.'); }; box.append(r);
+      }
+      if (ids.length < S.week.max) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn wknew'; b.textContent = '새 모임 만들기'; b.onclick = newWeek; box.append(b); }
+      const p = document.createElement('p'); p.className = 'vslock'; p.textContent = '둘에서 열 사람까지. 오늘의 세 판에서 딴 별을 한 주 동안 모은다. 하루에 아홉 개까지다.'; box.append(p);
+    }
+
+
     const giftReady = () => !S.open.get().all && S.open.gift.left().length > 0 && Object.values(by).some(g => !H.open().has(g.slug));
     function gift() {
       const cs = H.suggest(H.open()), L = S.open.gift.left(); if (!cs.length || !L.length) { S.toast('선물은 이미 열었다.'); H.redraw(); return; }
@@ -206,6 +243,6 @@
       const box = document.createElement('div'); box.className = 'gft'; box.innerHTML = '<div class="im"><picture><source media="(prefers-color-scheme: dark)" srcset="games/' + c.g.slug + '/thumb-dark.webp"><img src="games/' + c.g.slug + '/thumb.webp" alt="" width="360" height="270"></picture></div><b></b><p></p><p></p>'; box.querySelector('b').textContent = c.g.title; box.querySelectorAll('p')[0].textContent = c.why; box.querySelectorAll('p')[1].textContent = c.g.rule; extra().appendChild(box);
       S.fx.party(90); S.fx.sfx('best');
     }
-    return { diary, reset() { st = { f: 'all', n: 12, day: '', open: -1 }; }, friend, series, pickSeries, newSeries, seriesBox, gift, giftReady };
+    return { diary, reset() { st = { f: 'all', n: 12, day: '', open: -1 }; }, friend, series, pickSeries, newSeries, seriesBox, week, weekBox, weekNow: wkNow, gift, giftReady };
   };
 })();
