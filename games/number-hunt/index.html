@@ -6,12 +6,12 @@
 <title>숫자 차례 찾기 · STDGames</title>
 <meta name="claude:search" content="숫자 차례 찾기: 손 빠르기 게임. 규칙: 흩어진 숫자를 1부터 차례대로 빨리 누른다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="흩어진 숫자를 1부터 차례대로 빨리 누른다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="흩어진 숫자를 1부터 차례대로 빨리 누른다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/number-hunt/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="숫자 차례 찾기 · STDGames">
-<meta property="og:description" content="흩어진 숫자를 1부터 차례대로 빨리 누른다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="흩어진 숫자를 1부터 차례대로 빨리 누른다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/number-hunt/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/number-hunt/og.jpg">
 <meta property="og:image:width" content="720">
@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"숫자 차례 찾기","description":"흩어진 숫자를 1부터 차례대로 빨리 누른다.","url":"https://airjaejin.github.io/stdgames-web/games/number-hunt/index.html","image":"https://airjaejin.github.io/stdgames-web/games/number-hunt/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
   .modes { display: flex; justify-content: center; margin: 0 0 8px; }
   .boardbox { position: relative; width: 100%; max-width: 420px; margin: 0 auto; }
@@ -35,10 +35,10 @@
   .ng.hide button { color: transparent; }
   .cover { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
   .cover[hidden] { display: none; }
-  .next { text-align: center; margin: 0 0 8px; font-size: 15px; color: var(--muted); min-height: 27px; line-height: 27px; } /* 줄 높이를 굳힌다: 글이 바뀌어도 판이 움직이지 않는다 */
+  .next { text-align: center; margin: 0 0 8px; font-size: 15px; color: var(--muted); min-height: 27px; line-height: 27px; }
   .next b { color: var(--accent-text); font-size: 18px; display: inline-block; line-height: 1; }
   .next .of { font-variant-numeric: tabular-nums; }
-  /* 손맛: 잘못 누르지 않고 이어 찾은 수. 3부터 '연속 n' 이 다음 숫자 옆에 붙는다 */
+
   .next .combo { display: inline-block; margin-left: 8px; padding: 0 8px; border: 2px solid var(--accent); border-radius: 999px; color: var(--accent-text); font-weight: 800; font-size: 14px; line-height: 18px; vertical-align: 1px; font-variant-numeric: tabular-nums; }
   @media (max-width: 300px) { .ng { gap: 3px !important; } .ng button { min-width: 0; font-size: 14px !important; border-radius: 6px; } .modes .seg button { padding: 8px 8px; } }
 </style>
@@ -74,8 +74,9 @@
       <li>4×4는 1~16, 6×6은 1~36. 최고 기록은 크기마다 따로 적는다.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>기억·반응·암산</b><a href="../reaction/index.html">반응 속도</a><a href="../quick-math/index.html">암산 1분</a><a href="../memory-cards/index.html">짝 맞추기</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
 'use strict';
 const NH = (function () {
@@ -84,7 +85,7 @@ const NH = (function () {
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
     return a;
   }
-  // 누름 판정: {next, done}
+
   function tap(s, v) {
     if (s.next > s.total) return 'over';
     if (v === s.next) { s.next++; return s.next > s.total ? 'finish' : 'ok'; }
@@ -103,19 +104,19 @@ const ng = $('ng');
 const lsGet = k => { try { return localStorage.getItem('stdg:number-hunt:' + k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem('stdg:number-hunt:' + k, v); } catch (e) {} };
 let n = Number(lsGet('size')) || 5; if (![4, 5, 6].includes(n)) n = 5;
-{ const cm = Number((STDG.challenge() || {}).mode); if ([4, 5, 6].includes(cm)) n = cm; } // 도전장의 크기가 앞선다 (저장은 하지 않는다)
+{ const cm = Number((STDG.challenge() || {}).mode); if ([4, 5, 6].includes(cm)) n = cm; }
 let s = null, els = {}, t0 = 0, raf = 0, shownSec = -1;
-/* 맞수 (초, 적을수록 좋다) [제안값]: 숫자 하나를 찾아 누르는 데 걸리는 초 × 숫자 수.
-   4×4(16개) 거북 1.4초씩 22초 · 토끼 0.95초씩 15초 · 여우 0.6초씩 10초, 5×5(25개) 1.8초씩 45초 · 1.2초씩 30초 · 0.8초씩 20초, 6×6(36개) 2.5초씩 90초 · 1.7초씩 60초 · 1.1초씩 40초 */
+
+
 const RIVAL = { 4: [22, 15, 10], 5: [45, 30, 20], 6: [90, 60, 40] };
 const nextHtml = () => '다음: <b>' + s.next + '</b><span class="of"> / ' + s.total + '</span>';
-{ const b = STDG.stats().best; if (typeof b === 'number' && b > 300) STDG.best(Math.round(b / 10) / 100, 'low'); } // 예전에 ms로 적은 최고 기록을 초로 바꾼다
+{ const b = STDG.stats().best; if (typeof b === 'number' && b > 300) STDG.best(Math.round(b / 10) / 100, 'low'); }
 
 function bestOf() { const v = lsGet('best:' + n); return v === null || isNaN(Number(v)) ? null : Number(v); }
 function showBest() { const b = bestOf(); $('best').textContent = b === null ? '-' : (b / 1000).toFixed(2); }
 function build(show) {
   cancelAnimationFrame(raf); STDG.hideOverlay();
-  // 판(숫자 배치)은 이 판의 씨앗으로 만든다: 같은 씨앗·같은 크기면 같은 판
+
   const seed = STDG.round(); STDG.setMode(String(n));
   STDG.goal(RIVAL[n], { dir: 'low', unit: '초' }); STDG.progress(0);
   const arr = NH.layout(n, STDG.rng(seed));
@@ -128,17 +129,17 @@ function build(show) {
     const b = document.createElement('button');
     b.textContent = v; b.style.fontSize = fs + 'px';
     b.addEventListener('pointerdown', e => { e.preventDefault(); onTap(v); });
-    b.addEventListener('click', e => { if (e.detail === 0) onTap(v); }); // 키보드(Enter·Space)로 누른 것
+    b.addEventListener('click', e => { if (e.detail === 0) onTap(v); });
     ng.appendChild(b); els[v] = b;
   });
   ng.classList.toggle('hide', !show);
   $('cover').hidden = show;
   $('time').textContent = '0.00'; $('miss').textContent = '0';
-  if (show) $('next').innerHTML = nextHtml(); else $('next').textContent = '시작을 누르면 숫자가 보인다'; // 덮인 판: 무엇을 누를지 한 줄
+  if (show) $('next').innerHTML = nextHtml(); else $('next').textContent = '시작을 누르면 숫자가 보인다';
   showBest();
 }
 function start() {
-  // 아직 시작하지 않은 판(덮여 있는 판)이 있으면 그 판을 연다. 이미 한 판이면 새 판
+
   if (!s || s.used) build(true);
   else { STDG.hideOverlay(); ng.classList.remove('hide'); $('cover').hidden = true; $('next').innerHTML = nextHtml(); }
   s.used = true;
@@ -149,10 +150,10 @@ function tick() {
   if (!s.running) return;
   const el = (performance.now() - t0) / 1000, sec = Math.floor(el);
   $('time').textContent = el.toFixed(2);
-  if (sec !== shownSec) { shownSec = sec; STDG.live(sec); } // 맞수 줄: 초가 바뀔 때마다
+  if (sec !== shownSec) { shownSec = sec; STDG.live(sec); }
   raf = requestAnimationFrame(tick);
 }
-// 다음 숫자 줄: 다음 숫자가 튀고, 3연속부터 '연속 n' 이 붙는다
+
 function showNext() {
   $('next').innerHTML = nextHtml() + (s.streak >= 3 ? '<span class="combo">연속 ' + s.streak + '</span>' : '');
   STDG.fx.anim($('next').querySelector('b'), 'stdg-bump');
@@ -163,7 +164,7 @@ function onTap(v) {
   if (r === 'ok' || r === 'finish') {
     s.streak++; s.maxStreak = Math.max(s.maxStreak, s.streak);
     els[v].classList.add('done');
-    // 손맛: 이어 찾을수록 음이 높아진다 (판 위에 글을 띄우면 숫자를 가리므로 소리·진동만, 다섯 개마다 판 위 줄에서 한 번 떠오른다)
+
     STDG.fx.combo(null, s.streak);
     STDG.progress((s.next - 1) / s.total);
     if (r === 'finish') finish();
@@ -183,12 +184,12 @@ function finish() {
   s.running = false;
   const ms = Math.round(performance.now() - t0);
   $('time').textContent = (ms / 1000).toFixed(2);
-  $('next').textContent = '끝 · ' + (ms / 1000).toFixed(2) + '초 · 잘못 누름 ' + s.miss + '번'; // 창을 닫아도 판 위에 결과가 남는다
-  $('cover').hidden = false; // 끝난 판 위에 시작 단추를 다시 둔다 (창을 닫은 뒤 바로 새 판을 열 수 있게)
+  $('next').textContent = '끝 · ' + (ms / 1000).toFixed(2) + '초 · 잘못 누름 ' + s.miss + '번';
+  $('cover').hidden = false;
   const old = bestOf();
   const isBest = old === null || ms < old;
   if (isBest) lsSet('best:' + n, String(ms));
-  if (n === 5) STDG.best(Math.round(ms / 10) / 100, 'low'); // 목록에 보이는 최고 기록 (초)
+  if (n === 5) STDG.best(Math.round(ms / 10) / 100, 'low');
   STDG.finish({ win: true, score: Math.round(ms / 10) / 100, dir: 'low', unit: '초' });
   showBest();
   STDG.overlay(isBest ? '새 최고 기록!' : '다 찾았다!',

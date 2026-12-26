@@ -6,7 +6,7 @@
 <title>복기 · STDGames</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon-192.png" type="image/png">
-<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/base.css?v=90035a95">
 <style>
   body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
   .bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; max-width: 620px; width: 100%; box-sizing: border-box; margin: 0 auto; }
@@ -27,31 +27,31 @@
 <body>
 <div class="bar"><h1 id="ttl">복기</h1><a class="btn" id="back" href="index.html#log">닫기</a></div>
 <div class="stage" id="stage"><iframe title="복기 판" tabindex="-1"></iframe><iframe title="다음 수의 판" tabindex="-1" aria-hidden="true"></iframe></div>
-<div class="ctl"><p id="say" aria-live="polite"></p><input type="range" id="rng" min="0" max="0" value="0" aria-label="몇째 수까지 볼지">
+<div class="ctl"><p id="say" aria-live="polite"></p><input type="range" id="rng" min="0" max="0" value="0" aria-label="볼 수 고르기">
   <div class="row"><button class="btn" id="b0" type="button" aria-label="처음으로">⏮</button><button class="btn" id="b1" type="button" aria-label="한 수 앞으로">◀</button><button class="btn primary" id="bp" type="button" aria-label="이어서 보기">▶︎▶︎</button><button class="btn" id="b2" type="button" aria-label="한 수 뒤로">▶</button><button class="btn" id="b3" type="button" aria-label="끝으로">⏭</button></div></div>
-<script src="games.js"></script>
+<script src="games.js?v=1b978e8b"></script>
 <script>
-  // 끝난 턴 게임을 한 수씩 다시 본다. 주소: ?g=게임&o=고르기&m=수.수.수&w=w|l|d&v=상대. 게임 화면을 링크 판(?m=)으로 열되 rp=1 을 붙여 아무것도 적지 않게 한다
+
   const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), g = STDG_GAMES.find(x => x.slug === Q.get('g') && x.vs === 'turn');
   const opts = (Q.get('o') || '').replace(/[^0-9A-Za-z_-]/g, '').slice(0, 24), mv = (Q.get('m') || '').split('.').filter(x => /^[0-9A-Za-z_-]{1,12}$/.test(x)).slice(0, 400), N = mv.length, F = [...document.querySelectorAll('iframe')], blank = F[1].cloneNode();
   let at = 0, front = 0, timer = 0, token = 0; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const url = k => 'games/' + g.slug + '/index.html?m=' + encodeURIComponent('AAAAA~' + opts + '~' + mv.slice(0, k).join('.') + '~0') + '&rp=1';
-  // 틀 둘을 번갈아 쓴다: 뒤의 틀에 다음 판을 열고, 다 열리면 앞으로 바꾼다 (깜빡이지 않는다)
-  // 뒤의 틀은 판마다 새로 만든다 (틀 안에서 쪽을 넘기면 방문 기록이 쌓이고 넘기는 움직임이 끼어든다)
-  const wait = {}, T = []; // T[k]: k수까지 둔 판에서 둘 차례인 쪽. 잡으면 한 번 더 두는 게임이 있어 수의 홀짝으로는 누가 두었는지 모른다
-  function load(i, k) { if (F[i].dataset.k === String(k)) return wait[i] || Promise.resolve(); const fr = blank.cloneNode(); fr.dataset.k = String(k); F[i].replaceWith(fr); F[i] = fr; return wait[i] = new Promise(res => { fr.onload = () => setTimeout(() => { try { T[k] = fr.contentWindow.__vs.turn(); } catch (e) { T[k] = 0; } res(); }, 60); fr.src = url(k); }); }
+
+
+  const wait = {}, T = [];
+  function load(i, k) { if (F[i].dataset.k === String(k)) return wait[i] || Promise.resolve(); const fr = blank.cloneNode(); fr.dataset.k = String(k); F[i].replaceWith(fr); F[i] = fr; return wait[i] = new Promise(res => { fr.onload = () => setTimeout(() => { if (F[i] === fr) { try { T[k] = fr.contentWindow.__vs.turn(); } catch (e) { T[k] = 0; } } res(); }, 60);   fr.src = url(k); }); }
   const by = k => T[0] && T[k - 1] ? ' · ' + (T[k - 1] === T[0] ? '먼저 둔 쪽' : '나중에 둔 쪽') + '이 두었다' : '';
   async function show(k) {
     k = Math.max(0, Math.min(N, k)); at = k; const my = ++token;
-    $('rng').value = k; $('rng').setAttribute('aria-valuetext', k + '수째'); $('say').textContent = k === 0 ? '시작 자리 · 모두 ' + N + '수' : k === N ? '마지막 ' + N + '수째 · ' + ({ w: '내가 이긴 판', l: '내가 진 판', d: '비긴 판' })[Q.get('w')] : k + ' / ' + N + '수' + by(k);
+    $('rng').value = k; $('rng').setAttribute('aria-valuetext', k + '수째'); $('say').textContent = k === 0 ? '시작 자리 · 모두 ' + N + '수' : k === N ? '마지막 ' + N + '수째' + ({ w: ' · 내가 이긴 판', l: ' · 내가 진 판', d: ' · 비긴 판' }[Q.get('w')] || '') : k + ' / ' + N + '수' + by(k);
     $('b0').disabled = $('b1').disabled = k === 0; $('b2').disabled = $('b3').disabled = k === N;
     if (F[front].dataset.k !== String(k)) { await load(1 - front, k); if (my !== token) return; const back = F[1 - front]; back.classList.add('on'); F[front].classList.remove('on'); F[front].setAttribute('aria-hidden', 'true'); back.removeAttribute('aria-hidden'); front = 1 - front; } else F[front].classList.add('on');
     if (k > 0 && k < N) { for (const j of [0, k - 1]) if (T[j] === undefined) { await load(1 - front, j); if (my !== token) return; } $('say').textContent = k + ' / ' + N + '수' + by(k); }
-    if (k < N) load(1 - front, k + 1); // 다음 수를 미리 연다
+    if (k < N) load(1 - front, k + 1);
     document.documentElement.dataset.at = k;
   }
   function play(on) { clearInterval(timer); timer = 0; if (on) { if (at === N) show(0); timer = setInterval(() => { if (at >= N) return play(false); show(at + 1); }, 1100); } $('bp').textContent = on ? '⏸' : '▶︎▶︎'; $('bp').setAttribute('aria-label', on ? '멈추기' : '이어서 보기'); }
-  if (!g || !N) { $('ttl').textContent = '복기할 판이 없다'; $('say').textContent = '주소가 잘렸거나 지워진 판이다. 놀이 일지에서 다시 연다.'; document.querySelectorAll('.ctl .btn, .ctl input').forEach(b => { b.disabled = true; }); }
+  if (!g || !N) { $('ttl').textContent = '다시 볼 판이 없다'; $('say').textContent = '주소가 잘렸거나 지워진 판이다. 일지에서 다시 열면 된다.'; document.querySelectorAll('.ctl .btn, .ctl input').forEach(b => { b.disabled = true; }); }
   else {
     document.title = g.title + ' 복기 · STDGames'; $('ttl').textContent = g.title; { const s = document.createElement('small'); s.textContent = '복기' + (Q.get('v') ? ' · 상대 ' + Q.get('v').slice(0, 14) : ''); $('ttl').appendChild(s); }
     $('rng').max = N; $('rng').oninput = () => { play(false); show(+$('rng').value); };

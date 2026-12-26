@@ -3,29 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>막힌 칸 숫자 밀기 · STDGames</title>
+<title>막힌 칸 숫자 밀기 · 15퍼즐 · STDGames</title>
 <meta name="claude:search" content="막힌 칸 숫자 밀기: 생각하는 퍼즐. 규칙: 고정된 벽이 있는 판에서 숫자 조각을 밀어 차례대로 놓는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="고정된 벽이 있는 판에서 숫자 조각을 밀어 차례대로 놓는다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="15퍼즐이다. 벽 없는 4×4 판으로 원래 규칙도 하고, 벽을 세운 판도 한다. 고정된 벽이 있는 판에서 숫자 조각을 밀어 차례대로 놓는다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/slide-blocked/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="막힌 칸 숫자 밀기 · STDGames">
-<meta property="og:description" content="고정된 벽이 있는 판에서 숫자 조각을 밀어 차례대로 놓는다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="고정된 벽이 있는 판에서 숫자 조각을 밀어 차례대로 놓는다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/slide-blocked/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/slide-blocked/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"막힌 칸 숫자 밀기","description":"고정된 벽이 있는 판에서 숫자 조각을 밀어 차례대로 놓는다.","url":"https://airjaejin.github.io/stdgames-web/games/slide-blocked/index.html","image":"https://airjaejin.github.io/stdgames-web/games/slide-blocked/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"막힌 칸 숫자 밀기","alternateName":"15퍼즐","description":"고정된 벽이 있는 판에서 숫자 조각을 밀어 차례대로 놓는다.","url":"https://airjaejin.github.io/stdgames-web/games/slide-blocked/index.html","image":"https://airjaejin.github.io/stdgames-web/games/slide-blocked/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
   .rule { word-break: keep-all; }
   .modes { display: flex; justify-content: center; margin: 0 0 8px; }
-  .seg button { padding: 8px 9px; font-size: 14px; }
+  .seg button { padding: 8px 9px; font-size: 14px; white-space: nowrap; }
+  @media (max-width: 374px) { .modes .seg button { padding: 8px 3px; font-size: 13px; } }
   .phase { text-align: center; font-size: 13px; color: var(--muted); margin: -4px 0 6px; min-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .phase.why { color: var(--ink); font-weight: 600; }
+  @media (max-width: 374px) { .phase.why { white-space: normal; } }
   .hud .stat b { font-variant-numeric: tabular-nums; }
   .controls { margin: 8px 0; }
 </style>
@@ -37,13 +39,13 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">고정된 벽이 있는 판에서 숫자 조각을 밀어 차례대로 놓는다.</p>
+  <p class="rule"><span id="rule1">고정된 벽이 있는 판에서</span> 숫자 조각을 밀어 차례대로 놓는다.</p>
   <div class="modes"><div class="seg" id="modeSeg">
-    <button data-m="a" class="on">3×3 벽1</button><button data-m="b">4×4 벽1</button><button data-m="c">4×4 벽2</button><button data-m="d">5×5 벽3</button>
+    <button data-m="a" class="on">3×3 벽1</button><button data-m="b">4×4 벽1</button><button data-m="c">4×4 벽2</button><button data-m="d">5×5 벽3</button><button data-m="e" aria-label="4×4 벽 없음" data-orig="벽 없는 4×4로 하기">벽 없음</button>
   </div></div>
   <div class="hud">
     <div class="stat"><b id="moves">0</b><span>수</span></div>
-    <div class="stat"><b id="opt">…</b><span>최소</span></div>
+    <div class="stat"><b id="opt">…</b><span id="optLab">최소</span></div>
     <div class="stat"><b id="best">-</b><span>내 최고</span></div>
   </div>
   <div class="phase" id="phase"></div>
@@ -61,27 +63,30 @@
       <li>짙은 빗금 칸은 <b>벽</b>이다. 움직이지 않고, 조각도 들어갈 수 없다.</li>
       <li>목표: 1, 2, 3...을 왼쪽 위부터 글 읽는 순서로, 벽 칸은 건너뛰고 차례대로 놓는다. 빈칸은 마지막(오른쪽 아래 쪽 마지막 열린 칸). 제자리에 있는 조각은 초록 테두리.</li>
       <li>판은 다 맞춘 상태에서 무작위로 밀어서 섞으므로 반드시 풀린다.</li>
-      <li>힌트는 밀 조각 하나를 점선으로 보이고 까닭을 알려 준다(작은 판은 남은 최소 수로, 5×5는 제자리와의 거리로). 되돌리기는 한 번 민 것을 무른다.</li>
+      <li><b>벽 없음</b>은 벽이 없는 4×4 판, 1880년 무렵부터 널리 퍼진 원래의 숫자 밀기(15퍼즐)다. 이 판의 '본보기'는 한 줄씩 맞추는 길의 수다. 더 짧은 길도 있다.</li>
+      <li>힌트는 밀 조각 하나를 점선으로 보이고 이유를 알려 준다(작은 판은 남은 최소 수로, 5×5는 제자리와의 거리로, 벽 없음은 한 줄씩 맞추는 차례로). 되돌리기는 한 번 민 것을 무른다.</li>
       <li>'최소'는 컴퓨터가 계산한 가장 적은 수. 3×3과 4×4에서만 계산하고, 계산이 오래 걸리면 '-'로 둔다.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>밀기·빠져나가기</b><a href="../slide-out/index.html">나룻배 물길 내기</a><a href="../crumble-push/index.html">무너지는 창고</a><a href="../switch-escape/index.html">스위치 벽 탈출</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
-// 막힌 칸 숫자 밀기 엔진. 판: 길이 W*H 배열, -1 벽, 0 빈칸, 1..n 숫자.
+
 var SB = (function () {
   var MODES = {
     a: { W: 3, H: 3, walls: 1, walk: 80, solve: true, label: '3×3 벽 1' },
     b: { W: 4, H: 4, walls: 1, walk: 45, solve: true, label: '4×4 벽 1' },
     c: { W: 4, H: 4, walls: 2, walk: 45, solve: true, label: '4×4 벽 2' },
-    d: { W: 5, H: 5, walls: 3, walk: 300, solve: false, label: '5×5 벽 3' }
+    d: { W: 5, H: 5, walls: 3, walk: 300, solve: false, label: '5×5 벽 3' },
+    e: { W: 4, H: 4, walls: 0, walk: 2000, solve: false, rows: true, label: '4×4 벽 없음' }
   };
   function neighbors(W, H, i) {
     var x = i % W, y = (i - x) / W, out = [];
     if (y > 0) out.push(i - W); if (x < W - 1) out.push(i + 1); if (y < H - 1) out.push(i + W); if (x > 0) out.push(i - 1);
     return out;
   }
-  // 벽 배치에서 정답 판
+
   function solved(W, H, wallSet) {
     var b = [], k = 1, open = [];
     for (var i = 0; i < W * H; i++) { if (wallSet[i]) b.push(-1); else { b.push(0); open.push(i); } }
@@ -99,7 +104,7 @@ var SB = (function () {
     while (st.length) { var c = st.pop(); neighbors(W, H, c).forEach(function (n) { if (!wallSet[n] && !seen[n]) { seen[n] = 1; cnt++; st.push(n); } }); }
     return cnt === open.length;
   }
-  // 열린 칸 사이 거리표: dist[tile][cell]
+
   function distTable(b, W, H) {
     var goal = solved(W, H, b.map(function (v) { return v < 0; }));
     var n = Math.max.apply(null, goal), dist = [null];
@@ -125,11 +130,11 @@ var SB = (function () {
         b[gap] = b[n]; b[n] = 0; prev = gap; gap = n;
       }
       var dist = distTable(b, W, H);
-      if (heur(b, dist) < (W * H) * 0.8) continue; // 너무 쉬운 판은 다시
+      if (heur(b, dist) < (W * H) * 0.8) continue;
       return { W: W, H: H, b: b };
     }
   }
-  // 빈칸과 같은 줄에서 사이가 막히지 않은 칸 i를 누르면 밀 수 있는 칸들(빈칸 쪽부터)
+
   function slideRun(b, W, H, i) {
     var gap = b.indexOf(0);
     if (b[i] <= 0) return null;
@@ -139,7 +144,7 @@ var SB = (function () {
     for (var c = gap + step; ; c += step) { if (b[c] < 0) return null; cells.push(c); if (c === i) break; }
     return cells;
   }
-  // 반복 깊어지는 A*(IDA*)를 조금씩 돌리는 풀이기. step(노드 수) → null(계속), {len}, {fail}
+
   function solver(b0, W, H) {
     var b = b0.slice(), dist = distTable(b, W, H), NB = [];
     for (var i = 0; i < W * H; i++) NB.push(b[i] < 0 ? [] : neighbors(W, H, i).filter(function (n) { return b[n] >= 0; }));
@@ -173,7 +178,33 @@ var SB = (function () {
       }
     };
   }
-  return { MODES: MODES, neighbors: neighbors, solved: solved, wallsOk: wallsOk, distTable: distTable, heur: heur, isSolved: isSolved, make: make, slideRun: slideRun, solver: solver };
+  
+
+  var ROWS = [[1, 2], [3, 4], [5, 6], [7, 8], [9, 13], [10, 14], [11, 12, 15]];
+  function rowStage(b) { for (var k = 0; k < ROWS.length; k++) for (var j = 0; j < ROWS[k].length; j++) if (b[ROWS[k][j] - 1] !== ROWS[k][j]) return k; return -1; }
+  function rowPath(b, k) {
+    var T = ROWS[k], lock = {}, i, j, s = b.indexOf(0), goal = 0, m = 1;
+    for (i = 0; i < k; i++) ROWS[i].forEach(function (t) { lock[t - 1] = 1; });
+    for (j = 0; j < T.length; j++) { m *= 16; s += b.indexOf(T[j]) * m; goal += (T[j] - 1) * m; }
+    var from = {}, q = [s], h, c, g, n, x, p; from[s] = -1;
+    for (h = 0; h < q.length; h++) {
+      c = q[h]; g = c % 16;
+      if (c - g === goal) { for (p = []; from[c] >= 0; c = from[c]) p.push(c % 16); return p.reverse(); }
+      n = neighbors(4, 4, g);
+      for (i = 0; i < n.length; i++) {
+        if (lock[n[i]]) continue;
+        for (x = c - g + n[i], m = 16, j = 0; j < T.length; j++, m *= 16) if (Math.floor(c / m) % 16 === n[i]) x += (g - n[i]) * m;
+        if (from[x] === undefined) { from[x] = c; q.push(x); }
+      }
+    }
+    return null;
+  }
+  function rowLen(b) {
+    var a = b.slice(), g = a.indexOf(0), len = 0, k, p, i;
+    while ((k = rowStage(a)) >= 0) { p = rowPath(a, k); if (!p) return null; for (i = 0; i < p.length; i++) { a[g] = a[p[i]]; a[p[i]] = 0; g = p[i]; } len += p.length; }
+    return len;
+  }
+  return { MODES: MODES, ROWS: ROWS, rowStage: rowStage, rowPath: rowPath, rowLen: rowLen, neighbors: neighbors, solved: solved, wallsOk: wallsOk, distTable: distTable, heur: heur, isSolved: isSolved, make: make, slideRun: slideRun, solver: solver };
 })();
 if (typeof module !== 'undefined') module.exports = SB;
 </script>
@@ -186,20 +217,25 @@ const BKEY = 'stdg:slide-blocked:best';
 function loadBest() { try { return JSON.parse(localStorage.getItem(BKEY)) || {}; } catch (e) { return {}; } }
 function saveBest(o) { try { localStorage.setItem(BKEY, JSON.stringify(o)); } catch (e) {} }
 
+const MKEY = 'stdg:slide-blocked:mode';
 let mode = 'a', W, H, b, start, goal, moves, over, opt, solveId = 0;
-let anim = null; // {t0, from: {tile: cell}}
+let model = 0;  
+try { const m = localStorage.getItem(MKEY); if (m && SB.MODES[m]) mode = m; } catch (e) {}
+let anim = null;
 let hist = [], hintCell = -1, why = '', hintId = 0, lastGap = -1;
-/* 손맛: glow 는 제자리에 막 들어간 조각의 빛 테두리, nope 는 밀리지 않는 조각의 도리질, bestOk 는 이 판에서 제자리 조각이 가장 많았던 수 */
+ 
 let glow = null, nope = null, bestOk = 0, fxRaf = 0;
 const okCount = () => b.reduce((n, v, i) => n + (v > 0 && goal[i] === v ? 1 : 0), 0);
 const tileCount = () => goal.reduce((n, v) => n + (v > 0 ? 1 : 0), 0);
-let hints = 0, firstTime = false; /* 이 판에서 쓴 힌트 수, 아직 한 판도 못 끝낸 사람인가 (첫 수 전에 밀 수 있는 조각을 짚어 준다) */
-/* 맞수 [거북, 토끼, 여우]: 판마다 풀이기가 센 최소 수에서 정한다. 거북 최소×5, 토끼 최소×2, 여우 최소 + 최소의 1/5(올림).
-   숫자 밀기는 처음 하는 사람이 최소의 네댓 배를 쓴다. 최소 수를 아직 세는 중이면 잠깐 비워 두고, 풀이기가 못 센 깊은 판은 섞은 걸음 수(최소가 이보다 클 수 없다)를 대신 쓴다.
-   5×5 는 최소를 세지 않으므로 제자리까지 거리의 합 h(판 40개의 가운데 값 54)로 어림한다: 거북 h×8, 토끼 h×5, 여우 h×3 */
+let hints = 0, firstTime = false;  
+
+
+
+
 function rival() {
   let m;
   if (opt === 'busy') { STDG.goal(null); return; }
+  if (SB.MODES[mode].rows) m = [Math.round(model * 2.5), Math.round(model * 1.5), model]; else
   if (typeof opt === 'number') m = [opt * 5, opt * 2, opt + Math.ceil(opt / 5)];
   else if (!SB.MODES[mode].solve) { const h = SB.heur(start, SB.distTable(start, W, H)); m = [h * 8, h * 5, h * 3]; }
   else { const w = SB.MODES[mode].walk; m = [w * 5, w * 2, w + Math.ceil(w / 5)]; }
@@ -207,7 +243,7 @@ function rival() {
   if (moves) STDG.live(moves);
 }
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-// 힌트: 작은 판은 한 수씩 밀어 본 뒤 남은 최소 수를 풀이기로 센다 (조금씩 나눠 계산)
+
 function showHint() {
   if (over || anim) return;
   STDG.fx.tap(); hints++;
@@ -217,12 +253,17 @@ function showHint() {
     let best = null;
     for (const n of cand) {
       const nb = b.slice(); nb[g] = nb[n]; nb[n] = 0;
-      const v = SB.heur(nb, dist) + (n === lastGap ? 3 : 0);   // 바로 되돌리는 수는 덜 고른다
+      const v = SB.heur(nb, dist) + (n === lastGap ? 3 : 0);
       if (!best || v < best.v) best = { n, v, d: dist[b[n]][g] - dist[b[n]][n] };
     }
     hintCell = best.n; why = b[best.n] + jo(b[best.n]) + ' 밀면 ' + (best.d < 0 ? '제자리에 한 칸 가까워진다.' : '다른 조각이 지나갈 길이 열린다.');
     hud(); draw();
   };
+  if (SB.MODES[mode].rows) {
+    const k = SB.rowStage(b), p = SB.rowPath(b, k), T = SB.ROWS[k], v = b[p[0]];
+    hintCell = p[0]; why = T.map((t, i) => t + (i < T.length - 1 ? (jo(t) === '을' ? '과 ' : '와 ') : jo(t))).join('') + ' 맞출 차례다. ' + v + jo(v) + (p.length > 1 ? ' 밀면 ' + (p.length - 1) + '수 남는다.' : ' 밀면 된다.');
+    hud(); draw(); return;
+  }
   if (!SB.MODES[mode].solve) { greedy(); return; }
   why = '힌트 계산 중…'; hintCell = -1; hud();
   const runs = cand.map(n => { const nb = b.slice(); nb[g] = nb[n]; nb[n] = 0; return { n, s: SB.solver(nb, W, H), len: null }; });
@@ -245,7 +286,7 @@ function showHint() {
   };
   setTimeout(slice, 0);
 }
-// 숫자 뒤 '을/를' (끝자리 읽기: 1 3 6 7 8 0 은 받침)
+
 function jo(n) { return [1, 1, 0, 1, 0, 0, 1, 1, 1, 0][n % 10] ? '을' : '를'; }
 function undo() {
   if (anim || !hist.length) return;
@@ -257,8 +298,8 @@ let gameNo = 0;
 function newGame(same) {
   gameNo++;
   if (!same || !start) {
-    const g = SB.make(mode, STDG.rng(Date.now() ^ Math.floor(Math.random() * 1e9)));
-    W = g.W; H = g.H; start = g.b.slice(); opt = null;
+    STDG.fresh(); const g = SB.make(mode, STDG.rng(Math.floor(Math.random() * 4294967296)));
+    W = g.W; H = g.H; start = g.b.slice(); opt = null; model = SB.MODES[mode].rows ? SB.rowLen(start) : 0;
     runSolver();
   }
   b = start.slice(); goal = SB.solved(W, H, b.map(v => v < 0));
@@ -284,19 +325,20 @@ function runSolver() {
 }
 function hud() {
   $('moves').textContent = moves;
-  $('opt').textContent = opt === 'busy' ? '…' : typeof opt === 'number' ? opt + '수' : '-';
+  $('opt').textContent = model ? model + '수' : opt === 'busy' ? '…' : typeof opt === 'number' ? opt + '수' : '-'; $('optLab').textContent = model ? '본보기' : '최소';
   const bb = loadBest()[mode]; $('best').textContent = bb != null ? bb + '수' : '-';
   let p = '';
   const okN = okCount(), allN = tileCount();
   STDG.progress(okN / allN);
   if (!over) {
     p = '제자리 ' + okN + '/' + allN + ' · ';
-    if (firstTime && !moves) p = '빈칸 옆 조각(세모 표시)을 누르면 빈칸으로 밀린다.';
+    if (firstTime && !moves) p = '빈칸 옆 조각(세모)을 누르면 밀린다.';
+    else if (model) p += '한 줄씩 맞추면 ' + model + '수';
     else if (opt === 'busy') p += '최소 수를 세는 중…';
     else if (typeof opt === 'number') p += '최소 ' + opt + '수로 풀 수 있다';
     else if (opt === 'skip') p += '큰 판은 최소 수를 세지 않는다';
     else p += '최소 수는 세지 못했다 (너무 깊다)';
-  } else p = '다 맞췄다 · ' + moves + '수' + (typeof opt === 'number' ? ' (최소 ' + opt + '수)' : '');
+  } else p = '다 맞췄다 · ' + moves + '수' + (model ? ' (본보기 ' + model + '수)' : typeof opt === 'number' ? ' (최소 ' + opt + '수)' : '');
   if (why && !over) p = why;
   $('phase').textContent = p;
   $('phase').classList.toggle('why', !!why && !over);
@@ -318,7 +360,7 @@ function tap(i) {
   hud(); loop();
 }
 function afterAnim() {
-  /* 제자리 조각 수가 이 판에서 가장 많아졌으면 진전이다: 막 들어간 조각이 빛난다 */
+   
   const ok = okCount(), moved = anim ? Object.keys(anim.from).map(Number) : [];
   if (ok > bestOk) { bestOk = ok; STDG.fx.good(); if (!RM) glow = { t0: performance.now(), cells: moved.map(v => b.indexOf(v)).filter(c => goal[c] === b[c]) }; }
   anim = null; draw(); if (glow || nope) fxLoop();
@@ -331,13 +373,13 @@ function finish() {
   const bb = loadBest(), old = bb[mode], isNew = old == null || moves < old;
   if (isNew) { bb[mode] = moves; saveBest(bb); }
   hud();
-  const o = typeof opt === 'number' ? '\n최소 ' + opt + '수' + (moves === opt ? ' · 최소 수로 풀었습니다!' : ' (' + (moves - opt) + '수 더)') : '';
-  const gid = gameNo, txt = moves + '수' + o + (isNew ? '\n새 기록입니다.' : '\n내 최고 ' + old + '수');
-  setTimeout(() => gid === gameNo && STDG.overlay('다 맞췄습니다!', txt , [
+  const o = model ? '\n한 줄씩 맞추는 본보기 ' + model + '수' + (moves < model ? '보다 ' + (model - moves) + '수 적다' : moves > model ? '보다 ' + (moves - model) + '수 많다' : '와 같다') : typeof opt === 'number' ? '\n최소 ' + opt + '수' + (moves === opt ? ' · 최소 수로 풀었다!' : ' (' + (moves - opt) + '수 더)') : '';
+  const gid = gameNo, txt = moves + '수' + o + (isNew ? '\n새 기록이다.' : '\n내 최고 ' + old + '수');
+  setTimeout(() => gid === gameNo && STDG.overlay('다 맞췄다!', txt , [
     { label: '같은 판 다시', onClick: () => newGame(true) }, { label: '새 판', primary: true, onClick: () => newGame() }]), 250);
 }
 
-// ---------- 그리기 ----------
+
 let colors = {}, S = 300, dpr = 1, cell = 60;
 function readColors() {
   const cs = getComputedStyle(document.documentElement);
@@ -345,10 +387,11 @@ function readColors() {
 }
 function resize() {
   const w = Math.min(area.clientWidth || 320, 420);
-  // 판과 아래 단추가 한 화면에 들도록 높이에 맞춘다
+
   const ctl = document.querySelector('.controls');
   const room = innerHeight - (area.getBoundingClientRect().top + scrollY) - (ctl ? ctl.offsetHeight + 16 : 60) - 4;
-  cell = Math.max(52, Math.min(Math.floor(w / W), Math.floor(room / H))); S = cell * W; dpr = Math.min(2, window.devicePixelRatio || 1);
+  cell = Math.min(Math.floor(w / W), Math.max(52, Math.floor(room / H))); S = cell * W;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.style.width = S + 'px'; cv.style.height = cell * H + 'px';
   cv.width = Math.round(S * dpr); cv.height = Math.round(cell * H * dpr);
   draw();
@@ -380,10 +423,10 @@ function draw() {
     ctx.lineWidth = ok ? 3 : 1.5; ctx.strokeStyle = ok ? colors['--good'] : colors['--line']; ctx.stroke();
     ctx.fillStyle = colors['--ink']; ctx.font = '700 ' + Math.round(cell * 0.4) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(String(v), x + cell / 2, y + cell / 2 + 1);
-    /* 제자리에 놓인 조각은 초록 테두리 말고도 모서리의 ✓ 로 알아본다 */
+     
     if (ok) { ctx.fillStyle = colors['--good']; ctx.font = '700 ' + Math.max(12, Math.round(cell * 0.2)) + 'px system-ui, sans-serif'; ctx.fillText('✓', x + cell * 0.84, y + cell * 0.19); }
   }
-  // 처음 온 사람의 첫 수 전: 지금 밀 수 있는 조각(빈칸 옆)에 빈칸 쪽을 가리키는 세모
+
   if (firstTime && !moves && !over && !anim) {
     const g = b.indexOf(0), gx = g % W, gy = Math.floor(g / W), q = cell * 0.09;
     ctx.fillStyle = colors['--accent'];
@@ -406,7 +449,7 @@ function draw() {
     ctx.strokeStyle = colors['--accent']; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); rr(x + 1.5, y + 1.5, cell - 3, cell - 3, cell * 0.16); ctx.stroke(); ctx.setLineDash([]);
   }
 }
-/* 미는 움직임이 끝난 뒤에도 빛 테두리와 도리질이 끝날 때까지만 다시 그린다 */
+ 
 function fxLoop() {
   if (fxRaf) return;
   const f = () => { fxRaf = 0; if (anim) return; draw(); if (glow || nope) fxRaf = requestAnimationFrame(f); };
@@ -419,7 +462,7 @@ function loop() {
   raf = requestAnimationFrame(f);
 }
 
-// ---------- 입력 ----------
+
 area.addEventListener('pointerdown', e => {
   e.preventDefault();
   const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / cell), y = Math.floor((e.clientY - r.top) / cell);
@@ -434,8 +477,9 @@ document.addEventListener('keydown', e => {
   e.preventDefault(); if (m >= 0 && b[m] > 0) tap(m);
 });
 document.querySelectorAll('#modeSeg button').forEach(btn => btn.onclick = () => {
-  mode = btn.dataset.m; document.querySelectorAll('#modeSeg button').forEach(x => x.classList.toggle('on', x === btn)); newGame();
+  mode = btn.dataset.m; try { localStorage.setItem(MKEY, mode); } catch (e) {} modeUI(); newGame();
 });
+function modeUI() { document.querySelectorAll('#modeSeg button').forEach(x => { const on = x.dataset.m === mode; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); document.getElementById('rule1').textContent = mode === 'e' ? '벽이 없는 4×4 판에서' : '고정된 벽이 있는 판에서'; }
 $('newBtn').onclick = () => newGame();
 $('restartBtn').onclick = () => newGame(true);
 $('undoBtn').onclick = undo;
@@ -444,7 +488,7 @@ $('hintBtn').onclick = showHint;
 readColors();
 if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); const f = () => { readColors(); draw(); }; mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }
 window.addEventListener('resize', resize);
-newGame();
+modeUI(); newGame();
 </script>
 </body>
 </html>

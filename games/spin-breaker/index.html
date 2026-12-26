@@ -6,12 +6,12 @@
 <title>판 돌리는 벽돌깨기 · STDGames</title>
 <meta name="claude:search" content="판 돌리는 벽돌깨기: 손 빠르기 게임. 규칙: 받침 대신 판 전체를 돌려 공을 받아 벽돌을 깬다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="받침 대신 판 전체를 돌려 공을 받아 벽돌을 깬다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="받침 대신 판 전체를 돌려 공을 받아 벽돌을 깬다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/spin-breaker/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="판 돌리는 벽돌깨기 · STDGames">
-<meta property="og:description" content="받침 대신 판 전체를 돌려 공을 받아 벽돌을 깬다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="받침 대신 판 전체를 돌려 공을 받아 벽돌을 깬다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/spin-breaker/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/spin-breaker/og.jpg">
 <meta property="og:image:width" content="720">
@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"판 돌리는 벽돌깨기","description":"받침 대신 판 전체를 돌려 공을 받아 벽돌을 깬다.","url":"https://airjaejin.github.io/stdgames-web/games/spin-breaker/index.html","image":"https://airjaejin.github.io/stdgames-web/games/spin-breaker/og.jpg","inLanguage":"ko","genre":"손 빠르기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
   .wrap { padding-bottom: 12px; }
   .hud { margin: 4px 0 8px; }
@@ -37,7 +37,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">받침 대신 판 전체를 돌려 공을 받아 벽돌을 깬다.</p>
+  <p class="rule"><span id="rule1">받침 대신 판 전체를 돌려</span> 공을 받아 벽돌을 깬다.</p>
   <div class="hud">
     <div class="stat"><b id="score">0</b><span>점수</span></div>
     <div class="stat"><b id="stage">1</b><span>판</span></div>
@@ -56,27 +56,28 @@
   <details class="help">
     <summary>하는 법</summary>
     <ul>
-      <li>둥근 판 둘레에 받침(밝은 호) 하나가 붙어 있습니다. 둘레의 나머지는 뚫려 있어서, 공이 받침을 비켜 나가면 목숨을 하나 잃습니다.</li>
-      <li>판 위를 좌우로 끌면(또는 ← →, 아래 ⟲ ⟳ 단추) 판이 돌아 받침이 공 쪽으로 갑니다. 판을 톡 누르거나 스페이스를 누르면 공이 나갑니다.</li>
-      <li>공이 받침 가운데에 맞으면 곧장 안쪽으로, 끝에 맞을수록 비스듬히 튕겨 나갑니다.</li>
-      <li>가운데 고리 모양 벽돌을 모두 깨면 다음 판. 숫자가 있는 벽돌은 그만큼 맞혀야 깨집니다. 어떤 판은 벽돌 고리가 스스로 돕니다.</li>
-      <li>목숨은 셋. 판은 12가지이고, 다 깨면 조금 더 빠르게 처음부터 다시 돕니다.</li>
+      <li>둥근 판 둘레에 받침(밝은 호) 하나가 붙어 있다. 둘레의 나머지는 뚫려 있어서, 공이 받침을 비켜 나가면 목숨을 하나 잃는다.</li>
+      <li>판 위를 좌우로 끌면(또는 ← →, 아래 ⟲ ⟳ 단추) 판이 돌아 받침이 공 쪽으로 간다. 판을 톡 누르거나 스페이스를 누르면 공이 나간다.</li>
+      <li>공이 받침 가운데에 맞으면 곧장 안쪽으로, 끝에 맞을수록 비스듬히 튕겨 나간다.</li>
+      <li>가운데 고리 모양 벽돌을 모두 깨면 다음 판. 숫자가 있는 벽돌은 그만큼 맞혀야 깨진다. 어떤 판은 벽돌 고리가 스스로 돈다.</li>
+      <li>목숨은 셋. 판은 12가지이고, 다 깨면 조금 더 빠르게 처음부터 다시 돈다.</li>
       <li>P나 Esc를 누르면 멈춘다. 다른 탭으로 가도 멈추고, 판을 누르면 이어 한다.</li>
-      <li><b>보기</b>: '판이 돈다'는 받침이 늘 화면 아래에 있고 판 전체가 돕니다. '받침이 돈다'는 판은 가만히 있고 받침이 둘레를 따라 움직입니다. 규칙은 같습니다.</li>
+      <li><b>보기</b>: '판이 돈다'는 받침이 늘 화면 아래에 있고 판 전체가 돈다. '받침이 돈다'는 판은 가만히 있고 받침이 둘레를 따라 움직인다. 규칙은 같다.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>손 빠르기</b><a href="../tail-throw/index.html">꼬리 던지는 뱀</a><a href="../twin-snakes/index.html">거울 뱀 둘</a><a href="../tower-stack/index.html">돌탑 쌓기</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
 'use strict';
-/* 판 돌리는 벽돌깨기 물리 (DOM 없음, Node 시험용). 판 반지름 1, 가운데 (0,0), 아래가 +y.
-   각도는 화면 기준 (atan2(y,x), 시계 방향이 +). */
+
+
 var SpinCore = (function () {
   const R = 1, BALL = 0.028, PT = 0.05, HW = 0.42, LIVES = 3, PAD_A = 0.022, PAD_R = 0.012;
   const TAU = Math.PI * 2;
   const norm = a => ((a % TAU) + TAU) % TAU;
   const angDiff = (a, b) => { let d = norm(a - b); if (d > Math.PI) d -= TAU; return d; };
-  // 판 배치: 고리마다 [안 반지름, 바깥 반지름, 칸 수, 단단함, 남길 칸(i,n,k,가운데각), 비켜 놓기(칸 비율), 스스로 도는 빠르기]
+
   const LAYOUTS = [
     { name: '과녁', rings: [[0.28, 0.38, 14, 1], [0.42, 0.52, 18, 1]] },
     { name: '꽃잎', rings: [[0.16, 0.26, 8, 2], [0.30, 0.40, 12, 1, i => i % 3 !== 2], [0.44, 0.54, 16, 1, i => i % 4 < 2]] },
@@ -134,7 +135,7 @@ var SpinCore = (function () {
     return true;
   }
   function rotatePad(s, d) { s.pad = norm(s.pad + d); if (s.state === 'serve') stickBall(s); }
-  // 공 중심 P에서 고리 조각 벽돌의 가장 가까운 점
+
   function closest(b, px, py, rot) {
     const rho = Math.hypot(px, py), th = Math.atan2(py, px);
     const a0 = b.a0 + rot * b.spinK;
@@ -142,7 +143,7 @@ var SpinCore = (function () {
     if (rel <= b.span) {
       if (rho < b.ra) return { qx: Math.cos(th) * b.ra, qy: Math.sin(th) * b.ra, inside: false };
       if (rho > b.rb) return { qx: Math.cos(th) * b.rb, qy: Math.sin(th) * b.rb, inside: false };
-      // 중심이 벽돌 안: 가장 얕은 쪽으로
+
       const opts = [[rho - b.ra, -1], [b.rb - rho, 1], [rho * rel, -2], [rho * (b.span - rel), 2]].sort((p, q) => p[0] - q[0]);
       return { inside: true, dir: opts[0][1], th, rho, a0 };
     }
@@ -159,7 +160,7 @@ var SpinCore = (function () {
   function step(s, h) {
     const ball = s.ball, rot = s.t;
     ball.x += ball.vx * h; ball.y += ball.vy * h;
-    // 벽돌: 가장 깊이 닿은 하나만
+
     let hit = null, hn = null, depth = 0;
     for (const b of s.bricks) {
       if (Math.abs(Math.hypot(ball.x, ball.y) - (b.ra + b.rb) / 2) > (b.rb - b.ra) / 2 + BALL + 0.01) continue;
@@ -192,7 +193,7 @@ var SpinCore = (function () {
         }
       }
     }
-    // 둘레: 받침이면 튕기고, 아니면 빠져나간다
+
     const rho = Math.hypot(ball.x, ball.y);
     const outward = (ball.vx * ball.x + ball.vy * ball.y) > 0;
     if (outward && rho + BALL >= R - PT && rho < R - PT * 0.2) {
@@ -238,22 +239,22 @@ const S = SpinCore;
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
 const KEY = 'stdg:spin-breaker:';
-// 우리 색: 단단함 1·2·3
+
 const HP_COL = ['#4cc9a6', '#f2a541', '#e05d7b'];
 let s, Wp = 340, Hp = 360, dpr = 1, RP = 150, cx = 170, cy = 180, colors = {};
 let started = false, best = null, last = 0, acc = 0, view = 'board', viewAng = 0;
 let parts = [], pops = [], shake = 0, padFlash = 0, lostFlash = null, keyL = false, keyR = false, btnL = false, btnR = false, paused = false;
-let rally = 0; /* 받침에 한 번 맞고 나서 깬 벽돌 수: 이어 깰수록 음이 오르고 ×n 이 뜬다 */
+let rally = 0;  
 const DT = 1 / 120, KEY_SPEED = 5;
-let endT = 0; // 끝난 때 (끝난 판을 보다가 판을 누르면 새 판)
-/* 맞수: 거북 200점, 토끼 1000점, 여우 4500점. 봇으로 잰 값 (판마다 40판; 받침을 돌리는 빠르기, 겨눔의 어긋남, 반응 늦음으로 사람을 흉내 냈다):
-   초속 3~4rad·어긋남 0.3rad·늦음 0.2초(처음 하는 사람) 가운데 210~300점, 초속 5.5~7rad·0.15~0.2rad(익숙한 사람) 가운데 630~1680점 (첫 판을 깨면 1260점 이상),
-   초속 9rad·0.1rad·0.1초(잘하는 사람) 가운데 3900점·넷에 한 판이 4550점 */
+let endT = 0;
+
+
+
 const GOAL = [200, 1000, 4500];
 const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-// 새 배열을 만들지 않고 살아 있는 것만 남긴다 (한 장면마다 쓰레기를 만들지 않게)
+
 function prune(a, alive) { let k = 0; for (let i = 0; i < a.length; i++) if (alive(a[i])) a[k++] = a[i]; a.length = k; }
-// 공 꼬리: 최근 10자리를 고정 크기 고리 버퍼에
+
 const TRN = 10, trX = new Float32Array(TRN), trY = new Float32Array(TRN);
 let trHead = 0, trLen = 0;
 function trPush(x, y) { const k = (trHead + trLen) % TRN; trX[k] = x; trY[k] = y; if (trLen < TRN) trLen++; else trHead = (trHead + 1) % TRN; }
@@ -293,8 +294,8 @@ function hud() {
   $('best').textContent = best == null ? '-' : best;
 }
 
-/* ---------- 소리 (기본 끔): 사이트 전체 설정(STDG.settings)을 따른다 ---------- */
-/* 아래 단추와 '하는 법' 아래 공통 단추가 같은 값을 켜고 끈다. 예전에 이 게임에서만 켜 둔 사람은 처음 한 번 전체 설정을 켜 준다 */
+ 
+ 
 let audio = null, soundOn = false, lastBlip = 0;
 try { if (localStorage.getItem(KEY + 'sound') === '1') STDG.settings.set('sound', 1); localStorage.removeItem(KEY + 'sound'); } catch (e) {}
 function readSound() { soundOn = !!STDG.settings.get().sound; }
@@ -313,13 +314,13 @@ function blip(freq, dur, vol, type) {
 function soundLabel() { readSound(); const b = $('soundBtn'); b.textContent = soundOn ? '🔊 소리 켬' : '🔇 소리 끔'; b.setAttribute('aria-pressed', String(soundOn)); }
 function toggleSound() {
   readSound(); STDG.settings.set('sound', soundOn ? 0 : 1); soundLabel();
-  const row = document.querySelector('details.help .stdg-set'); if (row && STDG.setRow) row.replaceWith(STDG.setRow()); /* 공통 단추 글도 맞춘다 */
+  const row = document.querySelector('details.help .stdg-set'); if (row && STDG.setRow) row.replaceWith(STDG.setRow());  
   lastBlip = 0; blip(500, .05, .03);
 }
-window.addEventListener('stdg-settings', soundLabel); /* 공통 단추에서 바꿔도 따라간다 */
+window.addEventListener('stdg-settings', soundLabel);  
 
-/* ---------- 입력 ---------- */
-// 오른쪽으로 끌기 = 화면 아래쪽이 오른쪽으로 가게. '판이 돈다'에서는 판이, '받침이 돈다'에서는 받침이 움직인다
+ 
+
 function turn(dxPixels) {
   if (s.over || paused) return;
   const d = dxPixels / RP * 1.8;
@@ -327,7 +328,7 @@ function turn(dxPixels) {
 }
 function launch() {
   if (paused) { paused = false; last = 0; return; }
-  if (s.over) { if (performance.now() - endT > 1200 && !document.querySelector('.overlay.show')) newGame(); return; } // 끝난 판을 보다가 판을 누르면 새 판
+  if (s.over) { if (performance.now() - endT > 1200 && !document.querySelector('.overlay.show')) newGame(); return; }
   if (s.state !== 'serve') return;
   if (!started) { started = true; STDG.start(); STDG.live(0); }
   S.launch(s, (Math.random() - .5) * 0.6);
@@ -373,17 +374,18 @@ function holdBtn(id, set) {
 }
 holdBtn('rotL', v => btnL = v);
 holdBtn('rotR', v => btnR = v);
+function ruleLine() { document.getElementById('rule1').textContent = view === 'board' ? '받침 대신 판 전체를 돌려' : '받침을 판 둘레로 돌려'; }
 document.querySelectorAll('#viewSeg button').forEach(b => b.onclick = () => {
-  view = b.dataset.v; lsSet('view', view);
+  view = b.dataset.v; lsSet('view', view); ruleLine();
   document.querySelectorAll('#viewSeg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
 });
 $('newBtn').onclick = newGame;
 $('soundBtn').onclick = toggleSound;
-// 다른 탭으로 가면 멈춘다. 돌아와서 판을 누르면 이어 한다
+
 document.addEventListener('visibilitychange', () => { last = 0; keyL = keyR = false; if (document.hidden && s.state === 'play') paused = true; });
 
-/* ---------- 사건 ---------- */
-function W2(x, y) { return [x * RP, y * RP]; } // 판 좌표 → 판 그림 좌표 (회전 전)
+ 
+function W2(x, y) { return [x * RP, y * RP]; }
 function handleEvents() {
   for (const e of s.events) {
     if (e.type === 'hit') {
@@ -399,12 +401,12 @@ function handleEvents() {
       }
       pops.push({ kind: 'ghost', b: Object.assign({}, b, { a0 }), age: 0, life: 0.25 });
       if (!RM.matches) shake = Math.min(5, shake + 1.5);
-      /* 받침에 한 번 맞고 이어 깰수록 음이 한 칸씩 오르고, 둘째부터 그 자리에 ×n 이 뜬다 */
+       
       rally++;
       lastBlip = 0; blip(250 * Math.pow(2, Math.min(rally - 1, 12) / 12), .09, .04, 'triangle');
       if (rally >= 2) { const m = a0 + b.span / 2 + viewAng, r = (b.ra + b.rb) / 2 * RP; pops.push({ kind: 'txt', txt: '×' + rally, x: cx + Math.cos(m) * r, y: cy + Math.sin(m) * r, age: 0, life: 0.6 }); }
       STDG.fx.buzz('pop'); STDG.fx.anim($('score').parentNode, 'stdg-bump');
-      /* 벽돌이 셋 남으면 한 번 알린다 (남은 벽돌은 그릴 때 테두리가 깜빡인다) */
+       
       if (s.bricks.length === 3) { STDG.fx.buzz('ok'); setTimeout(() => { lastBlip = 0; blip(784, .1, .035); }, 90); }
     } else if (e.type === 'paddle') {
       padFlash = 1; rally = 0;
@@ -445,7 +447,7 @@ function gameOver() {
     [{ label: '다시', primary: true, onClick: newGame }, { label: '판 보기' }]), 700);
 }
 
-/* ---------- 고리 ---------- */
+ 
 function frame(t) {
   requestAnimationFrame(frame);
   if (!last) last = t;
@@ -459,7 +461,7 @@ function frame(t) {
     if (s.state === 'play') trPush(s.ball.x, s.ball.y); else trLen = 0;
     acc -= DT;
   }
-  // 보기 각도: '판이 돈다'면 받침이 늘 아래(π/2)에 오게 판을 돌린다 (살짝 부드럽게 따라감)
+
   const target = view === 'board' ? Math.PI / 2 - s.pad : 0;
   const d = S.angDiff(target, viewAng);
   viewAng += d * Math.min(1, el * 30);
@@ -486,17 +488,17 @@ function render(now) {
   ctx.save();
   ctx.translate(cx + sx, cy + sy);
   ctx.rotate(viewAng);
-  // 판 바탕
+
   ctx.fillStyle = colors.dark ? '#171b22' : '#202634';
   ctx.beginPath(); ctx.arc(0, 0, S.R * RP, 0, Math.PI * 2); ctx.fill();
-  // 판이 도는 게 보이게 바닥 무늬
+
   ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 1;
   for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 0.66 * RP, Math.sin(a) * 0.66 * RP); ctx.lineTo(Math.cos(a) * 0.9 * RP, Math.sin(a) * 0.9 * RP); ctx.stroke(); }
   ctx.beginPath(); ctx.arc(0, 0, 0.66 * RP, 0, Math.PI * 2); ctx.stroke();
-  // 뚫린 둘레 (점선)
+
   ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.setLineDash([3, 7]); ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(0, 0, S.R * RP, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-  // 벽돌
+
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const few = s.bricks.length <= 3 && !s.over;
   for (const b of s.bricks) {
@@ -505,9 +507,9 @@ function render(now) {
     sector(b.ra - k, b.rb + k, a0, b.span);
     ctx.fillStyle = HP_COL[Math.min(2, b.hp - 1)]; ctx.fill();
     if (b.hit > 0) { ctx.fillStyle = `rgba(255,255,255,${b.hit * 0.55})`; ctx.fill(); }
-    // 안쪽 밝은 띠
+
     sector(b.rb - (b.rb - b.ra) * 0.28, b.rb, a0, b.span); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fill();
-    /* 거의 다 깼다: 셋 아래로 남은 벽돌은 흰 테두리가 깜빡인다 */
+     
     if (few) { sector(b.ra, b.rb, a0, b.span); ctx.strokeStyle = 'rgba(255,255,255,' + (RM.matches ? 0.7 : 0.5 + 0.35 * Math.sin(now / 130)).toFixed(2) + ')'; ctx.lineWidth = 2; ctx.stroke(); }
     if (b.hp > 1) {
       const m = a0 + b.span / 2, r = (b.ra + b.rb) / 2 * RP;
@@ -522,13 +524,13 @@ function render(now) {
     ctx.strokeStyle = `rgba(255,255,255,${1 - k})`; ctx.lineWidth = 2; ctx.stroke();
   }
   ctx.textBaseline = 'alphabetic';
-  // 받침
+
   const pw = S.PT * RP;
   ctx.strokeStyle = padFlash > 0 ? `rgb(255,${Math.round(235 - padFlash * 40)},${Math.round(160 + padFlash * 80)})` : '#ffd36e';
   ctx.lineWidth = pw * (1 + padFlash * 0.3); ctx.lineCap = 'round';
   ctx.beginPath(); ctx.arc(0, 0, (S.R - S.PT / 2) * RP, s.pad - S.HW, s.pad + S.HW); ctx.stroke();
   ctx.lineCap = 'butt';
-  // 받침 가운데 표시
+
   ctx.fillStyle = 'rgba(0,0,0,.35)';
   ctx.beginPath(); ctx.arc(Math.cos(s.pad) * (S.R - S.PT / 2) * RP, Math.sin(s.pad) * (S.R - S.PT / 2) * RP, pw * 0.18, 0, Math.PI * 2); ctx.fill();
   if (lostFlash) {
@@ -536,7 +538,7 @@ function render(now) {
     ctx.strokeStyle = `rgba(230,70,60,${1 - k})`; ctx.lineWidth = 6;
     ctx.beginPath(); ctx.arc(0, 0, S.R * RP, lostFlash.th - 0.3 - k * 0.3, lostFlash.th + 0.3 + k * 0.3); ctx.stroke();
   }
-  // 공
+
   const b = s.ball;
   if (b && s.state !== 'lostwait' && !s.over) {
     ctx.fillStyle = '#ffffff';
@@ -554,7 +556,7 @@ function render(now) {
   }
   ctx.globalAlpha = 1;
   ctx.restore();
-  // 화면 글
+
   ctx.textAlign = 'center';
   for (const p of pops) if (p.kind === 'title') {
     const k = p.age / p.life, a = Math.min(1, p.age * 6, (p.life - p.age) * 4);
@@ -565,7 +567,7 @@ function render(now) {
     ctx.strokeText(p.txt, cx, y); ctx.fillText(p.txt, cx, y);
     ctx.globalAlpha = 1;
   }
-  for (const p of pops) if (p.kind === 'txt') { /* 이어 깬 수 ×n: 깬 자리에서 잠깐 떠오른다 */
+  for (const p of pops) if (p.kind === 'txt') {  
     const k = p.age / p.life;
     ctx.globalAlpha = Math.max(0, 1 - k * k);
     ctx.font = font(800, Math.round(Math.max(14, RP * 0.1)));
@@ -573,12 +575,12 @@ function render(now) {
     ctx.strokeText(p.txt, p.x, p.y - k * 14); ctx.fillText(p.txt, p.x, p.y - k * 14);
     ctx.globalAlpha = 1;
   }
-  // 지금 판의 이름과 남은 벽돌 수: 둥근 판 밖 왼쪽 위·오른쪽 위 귀퉁이에 늘 적어 둔다
+
   ctx.font = font(600, 13); ctx.fillStyle = colors.muted;
   ctx.textAlign = 'left'; ctx.fillText(S.LAYOUTS[s.stage % S.LAYOUTS.length].name, 8, 18);
   ctx.textAlign = 'right'; ctx.fillText('벽돌 ' + s.bricks.length, Wp - 8, 18);
   ctx.textAlign = 'center';
-  if (s.over) { // 끝난 판: 결과와 다시 하는 길을 판 위에 남긴다
+  if (s.over) {
     ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, cy - 34, Wp, 68);
     ctx.fillStyle = '#fff'; ctx.font = font(800, 20); ctx.fillText('점수 ' + s.score + ' · ' + (s.stage + 1) + '판까지', cx, cy - 4);
     ctx.font = font(600, 14); ctx.fillText('판을 누르면 새 판', cx, cy + 20);
@@ -589,13 +591,13 @@ function render(now) {
   } else if (s.state === 'serve' && !s.over) {
     ctx.font = font(600, Math.round(Math.max(13, RP * 0.075)));
     ctx.fillStyle = colors.muted;
-    ctx.fillText(started ? '톡 누르면 공이 나갑니다' : '좌우로 끌어 돌리고, 톡 누르면 시작', cx, Hp - 6);
+    ctx.fillText(started ? '톡 누르면 공이 나간다' : '좌우로 끌어 돌리고, 톡 누르면 시작', cx, Hp - 6);
   }
 }
 
 let rsz; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(layout, 120); });
 if (window.matchMedia) try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors); } catch (e) {}
-view = lsGet('view', 'board') === 'paddle' ? 'paddle' : 'board';
+view = lsGet('view', 'board') === 'paddle' ? 'paddle' : 'board'; ruleLine();
 document.querySelectorAll('#viewSeg button').forEach(x => { x.classList.toggle('on', x.dataset.v === view); x.setAttribute('aria-pressed', String(x.dataset.v === view)); });
 readColors(); soundLabel(); layout(); newGame();
 requestAnimationFrame(frame);

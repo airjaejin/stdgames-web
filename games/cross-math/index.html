@@ -6,12 +6,12 @@
 <title>식 가로세로 · STDGames</title>
 <meta name="claude:search" content="식 가로세로: 생각하는 퍼즐. 규칙: 남은 숫자를 빈칸에 놓아 가로 식과 세로 식을 모두 맞춘다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="남은 숫자를 빈칸에 놓아 가로 식과 세로 식을 모두 맞춘다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="남은 숫자를 빈칸에 놓아 가로 식과 세로 식을 모두 맞춘다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/cross-math/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="식 가로세로 · STDGames">
-<meta property="og:description" content="남은 숫자를 빈칸에 놓아 가로 식과 세로 식을 모두 맞춘다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="남은 숫자를 빈칸에 놓아 가로 식과 세로 식을 모두 맞춘다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/cross-math/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/cross-math/og.jpg">
 <meta property="og:image:width" content="720">
@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"식 가로세로","description":"남은 숫자를 빈칸에 놓아 가로 식과 세로 식을 모두 맞춘다.","url":"https://airjaejin.github.io/stdgames-web/games/cross-math/index.html","image":"https://airjaejin.github.io/stdgames-web/games/cross-math/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
   :root { color-scheme: light dark; --okbg: #dcf2e3; --nobg: #fbe0dd; --slot: #eef4fe; --tile: #dbe8fd; --mark: #ffe9a8; --face: #f1efe9; }
   @media (prefers-color-scheme: dark) { :root { --okbg: #1c3d2b; --nobg: #4c2422; --slot: #1c2636; --tile: #2b4067; --mark: #5b4c14; --face: #2b2e33; } }
@@ -34,7 +34,7 @@
   .strip.ok { background: var(--okbg); border-color: var(--good); }
   .strip.no { background: var(--nobg); border-color: var(--bad); }
   .strip.look { border: 2.5px solid var(--warn); }
-  .strip.no.why { border-width: 2.5px; }   /* 안내 줄이 까닭을 말하는 틀린 식: 테두리를 굵게 */
+  .strip.no.why { border-width: 2.5px; }
   .strip.pop { animation: pop .24s ease-out; } .strip.no.pop { animation: shake .24s linear; }
   @keyframes pop { 45% { transform: scale(1.05); } }
   @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
@@ -69,8 +69,8 @@
   .say.good { border-color: var(--good); } #sayX { display: none; } .walking #sayX { display: block; } .walking .say .two { grid-template-columns: 1.1fr .8fr 1.1fr; } .say .btn { padding: 0 6px; } .say small { font-size: 13px; color: var(--muted); font-weight: 700; margin-right: 6px; }
   .talking .say { display: flex; } .talking .tray, .talking .acts, .talking .guide { visibility: hidden; }
   .toast { width: max-content; max-width: 92vw; text-align: center; }
-  @media (max-height: 760px) { .tile { height: 42px; } } /* 낮은 화면에서 타일을 키우면 11줄 판의 칸이 1px 줄어든다 */
-  @media (max-height: 740px) { .topbar { padding: 3px 12px; } .rule:not(.stdg-vs) { display: none; } /* 규칙 줄만 접는다. 맞수 줄(제목 아래)은 둔다 */ .bar { margin-bottom: 5px; } .dock { margin-top: 6px; } .acts { margin-top: 6px; } .acts .btn { min-height: 44px; } .tile { height: 40px; } .tray { row-gap: 4px; } }
+  @media (max-height: 760px) { .tile { height: 42px; } }
+  @media (max-height: 740px) { .topbar { padding: 3px 12px; } .rule:not(.stdg-vs) { display: none; } .bar { margin-bottom: 5px; } .dock { margin-top: 6px; } .acts { margin-top: 6px; } .acts .btn { min-height: 44px; } .tile { height: 40px; } .tray { row-gap: 4px; } }
   @media (prefers-reduced-motion: reduce) { .won .cell, .strip.pop, .strip.no.pop { animation: none; } .strip { transition: none; } }
 </style>
 </head>
@@ -101,14 +101,15 @@
       <li>식이 맞으면 초록으로 바뀐다. 틀리면 빨갛게 바뀌고 <span style="white-space:nowrap">=가</span> <span style="white-space:nowrap">≠로</span> 바뀐다.</li>
       <li>놓은 숫자를 누르면 다시 아래로 돌아간다. 다른 칸으로 끌면 옮겨진다.</li>
       <li>어려움에는 +, −, ×, ÷ 부호가 빈 식도 있다. 부호는 동그란 칸에 놓는다.</li>
-      <li>모든 판은 답이 하나뿐이고, 찍지 않고 풀린다. 힌트는 지금 정할 수 있는 칸과 그 까닭을 말해 주고, 다 풀면 ‘풀이 보기’에서 한 칸씩 까닭을 볼 수 있다.</li>
-      <li>힌트를 쓴 판은 기록에 남지 않는다. 끝없이는 갈수록 어려워지고, 힌트 없이 이어서 푼 판을 센다. 키보드: 화살표, 숫자와 부호, Backspace, Ctrl+Z, H.</li>
+      <li>모든 판은 답이 하나뿐이고, 찍지 않고 풀린다. 힌트는 지금 정할 수 있는 칸과 그 이유를 말해 주고, 다 풀면 ‘풀이 보기’에서 한 칸씩 이유를 볼 수 있다.</li>
+      <li>맞수는 힌트 없이 푼 판만 친다. 끝없이는 갈수록 어려워지고, 힌트 없이 이어서 푼 판을 센다. 키보드: 화살표, 숫자와 부호, Backspace, Ctrl+Z, H.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>셈·숫자 칸 퍼즐</b><a href="../sum-cross/index.html">합 가로세로</a><a href="../sudoku/index.html">숫자 채우기 9×9</a><a href="../rule-sudoku/index.html">규칙 더한 숫자 채우기</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
-// 식 가로세로의 속: 판 짜기, 숫자 채우기, 빈칸 뚫기, 사람처럼 풀기, 힌트 문장
+
 const CM = (function () {
   'use strict';
   function hashStr(s) { let h = 1779033703 ^ s.length; for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } return h >>> 0; }
@@ -118,21 +119,21 @@ const CM = (function () {
     const i = n => Math.floor(f() * n);
     return { f, i, r: (a, b) => a + i(b - a + 1), pick: l => l[i(l.length)], sh: l => { l = l.slice(); for (let k = l.length - 1; k > 0; k--) { const j = i(k + 1); [l[k], l[j]] = [l[j], l[k]]; } return l; } };
   }
-  // 부호는 101~104로 적는다. 숫자(1~99)와 한 쟁반에 함께 담기 위해서다
+
   const ADD = 101, SUB = 102, MUL = 103, DIV = 104, SIGN = { 101: '+', 102: '−', 103: '×', 104: '÷' };
   const show = v => v > 100 ? SIGN[v] : String(v);
-  const calc = (o, a, b) => o === ADD ? a + b : o === SUB ? a - b : o === MUL ? a * b : a % b ? 0 : a / b; // 맞지 않으면 1보다 작은 값
+  const calc = (o, a, b) => o === ADD ? a + b : o === SUB ? a - b : o === MUL ? a * b : a % b ? 0 : a / b;
 
-  // w, h: 숫자 자리의 격자 (숫자 사이마다 부호 칸이 낀다). eq: 식 수, blank: 빈칸 수, sign: 빈 부호 수
-  // one: 시작할 때 빈칸이 하나뿐인 식의 수, hard: 쟁반을 보고 추려야 하는 걸음의 수, cost: 한 걸음에서 견줘야 하는 양의 한도
+
+
   const LV = {
     easy: { w: 4, h: 4, eq: [4, 5], ops: [ADD, ADD, SUB, SUB], max: 20, blank: [5, 8], sign: [0, 0], deep: 1, one: [2, 9], hard: [0, 1], cost: 4 },
     normal: { w: 5, h: 5, eq: [7, 9], ops: [ADD, SUB, MUL, ADD, SUB], max: 60, blank: [10, 13], sign: [0, 0], deep: 1, one: [1, 3], hard: [2, 6], cost: 7, mul: 2 },
     hard: { w: 5, h: 6, eq: [10, 12], ops: [ADD, SUB, MUL, DIV], max: 99, blank: [14, 16], sign: [3, 4], deep: 2, one: [0, 2], hard: [5, 16], cost: 11, mul: 2, div: 2, cross: true },
   };
 
-  // ===== 판 짜기 =====
-  // 식 하나는 나란한 숫자 자리 셋을 쓴다. 같은 쪽으로 놓인 식끼리는 자리를 나눠 쓰지 않고, 가로와 세로는 숫자 자리에서 만난다
+
+
   function layout(R, L, n) {
     const id = (x, y) => y * L.w + x, all = [];
     for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) { if (x + 2 < L.w) all.push({ d: 0, x, y, p: [id(x, y), id(x + 1, y), id(x + 2, y)] }); if (y + 2 < L.h) all.push({ d: 1, x, y, p: [id(x, y), id(x, y + 1), id(x, y + 2)] }); }
@@ -140,30 +141,30 @@ const CM = (function () {
     add(R.pick(all));
     while (eqs.length < n) {
       const c = all.filter(e => fits(e) && e.p.some(q => use[1 - e.d].has(q))); if (!c.length) return null;
-      // 만나는 자리가 하나인 것을 조금 더 좋아하되 셋 다 만나는 식은 피한다 (숫자를 채우기 어렵다)
+
       const s = c.map(e => [R.f() * [0, 1.5, 1.1, 0.35][e.p.filter(q => use[1 - e.d].has(q)).length], e]).sort((a, b) => b[0] - a[0]); add(s[0][1]);
     }
     return eqs;
   }
 
-  // ===== 숫자 채우기 =====
+
   function fill(R, L, eqs) {
     const v = {}, op = new Array(eqs.length).fill(0), seen = {}; let nodes = 0;
     const okN = (o, a, b, c) => { if (a < 1 || b < 1 || c < 1 || a > 99 || b > 99 || c > 99) return false; if (o === ADD || o === SUB) return Math.max(a, c) <= L.max && (o === SUB || b <= L.max); return o === MUL ? a > 1 && b > 1 && a <= 12 && b <= 12 : b > 1 && c > 1 && b <= 12 && c <= 12; };
-    function ways(e, k) { // 이 식을 채우는 방법 몇 가지를 무작위로
+    function ways(e, k) {
       const [A, B, C] = eqs[e].p.map(q => v[q] || 0), r = []; let ops = [...new Set(L.ops)]; if (k) ops = R.sh(ops);
       const left = op.filter(o => !o).length, need = (o, n) => Math.max(0, (n || 0) - op.filter(x => x === o).length); if (need(MUL, L.mul) + need(DIV, L.div) >= left) ops = ops.filter(o => (o === MUL && need(MUL, L.mul)) || (o === DIV && need(DIV, L.div)));
       for (const o of ops) {
         const t = [];
         if (A && B) { const c = calc(o, A, B); if ((!C || C === c) && okN(o, A, B, c)) t.push([o, A, B, c]); }
-        else for (let x = 1; x <= 99; x++) { // 모르는 것 하나를 정하면 나머지가 정해진다
+        else for (let x = 1; x <= 99; x++) {
           if (A) { const c = C || x, b = o === ADD ? c - A : o === SUB ? A - c : o === MUL ? c / A : A / c; if (Number.isInteger(b) && okN(o, A, b, c) && calc(o, A, b) === c) t.push([o, A, b, c]); if (C) break; }
           else if (B) { const c = C || x, a = o === ADD ? c - B : o === SUB ? c + B : o === MUL ? c / B : c * B; if (Number.isInteger(a) && okN(o, a, B, c) && calc(o, a, B) === c) t.push([o, a, B, c]); if (C) break; }
           else { const a = x, lim = C ? 1 : 3; for (let j = 0; j < lim; j++) { const b = C ? (o === ADD ? C - a : o === SUB ? a - C : o === MUL ? C / a : a / C) : R.r(1, o === ADD || o === SUB ? L.max : 12), c = C || calc(o, a, b); if (Number.isInteger(b) && okN(o, a, b, c) && calc(o, a, b) === c) t.push([o, a, b, c]); } }
         }
         R.sh(t).slice(0, 5).forEach(q => r.push(q));
       }
-      // 같은 수가 되풀이되거나 2, 3 같은 작은 수만 나오는 것을 덜 고른다
+
       return r.map(q => [R.f() - q.slice(1).reduce((s, x, i) => s + (v[eqs[e].p[i]] ? 0 : (seen[x] || 0) * 0.35 + (x < 3 ? 0.25 : 0)), 0), q]).sort((a, b) => b[0] - a[0]).map(q => q[1]).slice(0, 7);
     }
     return (function go() {
@@ -175,10 +176,10 @@ const CM = (function () {
     })() ? { v, op } : null;
   }
 
-  // ===== 사람처럼 풀기 =====
-  // p: {cells:[{x,y,v}], eqs:[{a,b,c,o,d}], N}. 칸 번호: 숫자 칸 0..m-1, 식 i의 부호 칸 m+i. val[칸]=0이면 빈칸, rem: 남은 것 → 개수
-  // 식 e의 칸 t에 남은 것 가운데 무엇을 넣으면 식이 될 수 있는지. dom이 있으면 다른 빈칸은 그 안에서만 고른다
-  function options(e, val, rem, dom, acc) { // acc: 만들 수 있는 식을 담는다
+
+
+
+  function options(e, val, rem, dom, acc) {
     const A = val[e.a], B = val[e.b], C = val[e.c], O = val[e.o], keys = Object.keys(rem).map(Number).filter(k => rem[k] > 0), num = keys.filter(k => k < 100), sg = keys.filter(k => k > 100);
     const of = (t, l) => val[t] ? [val[t]] : dom && dom[t] ? l.filter(x => dom[t].has(x)) : l, out = { [e.a]: new Set(), [e.b]: new Set(), [e.c]: new Set(), [e.o]: new Set() };
     for (const o of of(e.o, sg)) for (const a of of(e.a, num)) { if (!A && rem[a] < 1) continue; for (const b of of(e.b, num)) {
@@ -191,12 +192,12 @@ const CM = (function () {
   const inEq = (p, t) => p.eqs.filter(e => e.a === t || e.b === t || e.c === t || e.o === t);
   const open = (e, val) => [e.a, e.o, e.b, e.c].filter(t => !val[t]);
   const str = (e, val, me) => [e.a, e.o, e.b, e.c].map((t, i) => (i === 3 ? '= ' : '') + (val[t] ? show(val[t]) : t === me ? '□' : '?')).join(' ');
-  const bat = x => { const w = show(x); return x < 100 && '013678'.includes(w[w.length - 1]); }; // 숫자를 읽을 때 받침: 영 일 삼 육 칠 팔 (십도 받침)
+  const bat = x => { const w = show(x); return x < 100 && '013678'.includes(w[w.length - 1]); };
   const isa = x => show(x) + (bat(x) ? '이다' : '다'), only = x => show(x) + '뿐이다';
   const either = s => { const l = [...s].sort((a, b) => a - b); return l.length === 1 ? show(l[0]) : l.length === 2 ? `${show(l[0])}${bat(l[0]) ? '이나' : '나'} ${show(l[1])}` : `${l.map(show).join(', ')} 가운데 하나`; };
   const fin = s => { const l = [...s].sort((a, b) => a - b); return l.length < 3 && bat(l[l.length - 1]) ? '이다' : '다'; };
   const way = e => e.d ? '세로' : '가로';
-  // 다음으로 정할 수 있는 칸 하나. deep 2면 '다른 빈칸에 올 수 있는 것'까지 따진다
+
   function step(p, val, rem, deep) {
     for (const e of p.eqs) { const o = open(e, val); if (o.length !== 1) continue; const s = options(e, val, rem)[o[0]]; if (s.size === 1) { const x = [...s][0]; return { t: 'one', cost: 0, cell: o[0], x, eq: [e], text: `${str(e, val)} 이므로 ${x > 100 ? '부호는 ' : ''}${isa(x)}.` }; } if (!s.size) return null; }
     const T = []; for (let t = 0; t < p.N; t++) if (!val[t]) T.push(t);
@@ -217,11 +218,11 @@ const CM = (function () {
     }
     return null;
   }
-  function solve(p, blanks, deep, cost) { // 빈칸을 사람처럼 모두 채울 수 있는지. 쓴 걸음의 수를 돌려준다
+  function solve(p, blanks, deep, cost) {
     const val = p.sol.slice(), rem = {}; blanks.forEach(t => { rem[val[t]] = (rem[val[t]] || 0) + 1; val[t] = 0; }); const g = { one: 0, fit: 0, cross: 0, place: 0, deep: 0 };
     for (let k = blanks.length; k > 0; k--) { const s = step(p, val, rem, deep); if (!s || s.cost > cost || s.x !== p.sol[s.cell]) return null; g[s.t]++; val[s.cell] = s.x; rem[s.x]--; } return g;
   }
-  // 쟁반에 남은 것으로 채우는 방법의 수를 lim까지 센다 (같은 수끼리 바꾼 것은 하나로 친다)
+
   function count(p, val0, rem0, lim) {
     const val = val0.slice(), rem = Object.assign({}, rem0); let k = 0;
     (function go() {
@@ -230,7 +231,7 @@ const CM = (function () {
     })(); return k;
   }
 
-  // ===== 문제 만들기 =====
+
   function make(lv, seed, log, lim) {
     const L = LV[lv], R = Rand(lv + ':' + seed);
     for (let t = 0; t < (lim || 200); t++) {
@@ -241,7 +242,7 @@ const CM = (function () {
       const ids = [...new Set([].concat(...E.map(e => e.p)))].sort((a, b) => a - b), at = {}, m = ids.length; ids.forEach((q, i) => { at[q] = i; });
       const p = { lv, seed, w, h, m, N: m + n, cells: ids.map(q => ({ x: q % L.w - x0, y: ((q / L.w) | 0) - y0 })), eqs: E.map((e, i) => ({ a: at[e.p[0]], b: at[e.p[1]], c: at[e.p[2]], o: m + i, d: e.d, x: e.x - x0, y: e.y - y0 })), sol: ids.map(q => F.v[q]).concat(F.op) };
       if (L.mul && F.op.filter(o => o === MUL).length < L.mul) { if (log) log.ops++; continue; } if (L.div && F.op.filter(o => o === DIV).length < L.div) { if (log) log.ops++; continue; }
-      // 빈칸 뚫기: 한 칸씩 비워 보고, 그래도 차례로 풀리면 비워 둔다
+
       const want = R.r(L.blank[0], L.blank[1]), sg = R.r(L.sign[0], L.sign[1]), num = R.sh(ids.map((_, i) => i)), sign = R.sh(E.map((_, i) => m + i)); let blanks = [];
       for (const q of sign) { if (blanks.length >= sg) break; const b = blanks.concat(q); if (solve(p, b, L.deep, L.cost)) blanks = b; }
       const few = q => Math.min(...inEq(p, q).map(e => [e.a, e.b, e.c].filter(z => blanks.includes(z)).length)) - (L.cross && inEq(p, q).length > 1 ? 1.5 : 0);
@@ -258,9 +259,9 @@ const CM = (function () {
   }
   const start = p => { const v = p.sol.slice(); p.blanks.forEach(q => { v[q] = 0; }); return v; };
   const bag = l => { const r = {}; l.forEach(x => { r[x] = (r[x] || 0) + 1; }); return r; };
-  // 식의 상태: 0 빈칸이 있다, 1 맞다, -1 틀리다
+
   const state = (e, val) => open(e, val).length ? 0 : calc(val[e.o], val[e.a], val[e.b]) === val[e.c] ? 1 : -1;
-  // 힌트: 잘못 놓은 것이 있으면 그것부터, 아니면 지금 정할 수 있는 칸
+
   function hint(p, val) {
     const rem = bag(p.tray); p.blanks.forEach(q => { if (val[q]) rem[val[q]]--; });
     const off = p.blanks.filter(q => val[q] && val[q] !== p.sol[q]);
@@ -282,32 +283,32 @@ STDG.init(SLUG);
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('stdg:' + SLUG + ':' + k)); return v === null ? d : v; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('stdg:' + SLUG + ':' + k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } },
+  set(k, v) { try { localStorage.setItem('stdg:' + SLUG + ':' + k, JSON.stringify(v)); } catch (e) {   } },
 };
 const NAME = { daily: '오늘', easy: '쉬움', normal: '보통', hard: '어려움', run: '끝없이' };
 
-/* ---------- 상태 ----------
- * on[i]: i번째 빈칸(P.blanks[i])에 놓인 타일 번호, 없으면 -1. 타일 k의 값은 P.tray[k] */
+
+
 let mode = store.get('mode', 'easy'), P, on, sel = null, undo, hints, sec, won, curHint = null, ready = {}, C = 40, tick = 0, run = store.get('run', { n: 0, streak: 0 }), warned = false;
-let cellEl = [], isEl = [], stripEl = [], tileEl = [], last = [], badEq = -1; // badEq: 방금 틀린 식 (까닭 줄이 말하는 식)
-/* 맞수 (걸린 초, 적을수록 좋다): [거북, 토끼, 여우]. 단계마다 판 40개를 만들어 잰 빈칸 수와 풀이 걸음으로 셈했다
-   (쉬움 빈칸 5.3개, 보통 11.6개, 어려움 15.7개. 놓기 1.5초, 한눈에 정해지는 칸 2초, 추려야 하는 칸 5~6초 → 21초, 51초, 71초.
-   어려움은 큰 수와 ×÷, 빈 부호가 있어 더 잡았다). 여우가 그 값, 토끼는 두 배, 거북은 네 배. 오늘 판은 보통, 끝없이는 그 판의 단계로 센다 */
+let cellEl = [], isEl = [], stripEl = [], tileEl = [], last = [], badEq = -1;
+
+
+
 const RIVAL = { easy: [80, 40, 20], normal: [200, 100, 50], hard: [360, 180, 90] };
 const today = () => STDG.todaySeed();
 const lvOf = m => m === 'daily' ? 'normal' : m === 'run' ? (run.n < 2 ? 'easy' : run.n < 5 ? 'normal' : 'hard') : m;
 const isSign = v => v > 100;
 const clock = s => `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`;
-const idx = q => P.blanks.indexOf(q); // 칸 번호 → 빈칸 차례
-const at = k => on.indexOf(k);        // 타일이 놓인 빈칸 차례
+const idx = q => P.blanks.indexOf(q);
+const at = k => on.indexOf(k);
 function vals() { const v = P.sol.slice(); P.blanks.forEach((q, i) => { v[q] = on[i] < 0 ? 0 : P.tray[on[i]]; }); return v; }
 function build(m) {
   const lv = lvOf(m); if (m === 'daily') return CM.make(lv, 'day' + today());
   for (let k = 0; k < 20; k++) { const p = CM.make(lv, 'r' + ((Math.random() * 1e9) | 0), null, 60); if (p) return p; }
   return CM.make('easy', 'a');
 }
-// 다음 판을 미리 만들어 둔다. 한 번에 한 번씩만 짜 보고 쉬어서, 느린 휴대폰에서도 손이 걸리지 않게 한다
-// 어려움은 한 번 짜는 데도 오래 걸릴 수 있어, 지금 어려움을 할 때만 미리 만든다 (쉬움을 하는 동안 손이 걸리지 않게)
+
+
 let aheadT;
 function ahead() {
   const lv = lvOf(mode), todo = [mode === 'daily' ? 'normal' : lv, 'normal', 'easy']; clearTimeout(aheadT);
@@ -329,8 +330,8 @@ function bar() {
   $('best').textContent = mode === 'daily' ? (store.get('daily', '') === today() ? '오늘 판 풀었음' : today().slice(5).replace('-', '월 ') + '일') : b ? `최고 ${clock(b)}` : '최고 -';
 }
 
-/* ---------- 그리기 ---------- */
-function lay() { // 판마다 한 번: 칸과 타일을 만든다
+ 
+function lay() {
   const g = $('grid'), W = P.w * 2 - 1, add = (tag, cls, x, y, html, q) => { const e = document.createElement(tag); e.className = cls; e.style.left = `calc(var(--c) * ${x})`; e.style.top = `calc(var(--c) * ${y})`; e.style.animationDelay = (x + y) * 14 + 'ms'; if (html) e.textContent = html; if (q !== undefined) e.dataset.q = q; g.appendChild(e); return e; };
   g.innerHTML = ''; cellEl = []; isEl = []; stripEl = [];
   P.eqs.forEach(e => { const s = document.createElement('div'); s.className = 'strip'; s.style.cssText = `left:calc(var(--c) * ${e.x * 2} + 1px);top:calc(var(--c) * ${e.y * 2} + 1px);width:calc(var(--c) * ${e.d ? 1 : 5} - 2px);height:calc(var(--c) * ${e.d ? 5 : 1} - 2px)`; g.appendChild(s); stripEl.push(s); });
@@ -346,7 +347,7 @@ function draw() {
     const e = cellEl[q], k = on[i], s = q >= P.m; e.textContent = k < 0 ? '' : CM.show(P.tray[k]); e.classList.toggle('full', k >= 0); e.classList.toggle('on', !!sel && sel.q === q && !won);
     e.classList.toggle('can', want !== null && want === s && k < 0); e.classList.toggle('tip', !!curHint && curHint.cell === q); e.setAttribute('aria-label', k < 0 ? (s ? '빈 부호 칸' : '빈 숫자 칸') : `놓은 것 ${CM.show(P.tray[k])}`);
   });
-  const bad = []; P.eqs.forEach((e, i) => { if (CM.state(e, v) < 0) bad.push(i); }); const say1 = won || !bad.length ? -1 : bad.includes(badEq) ? badEq : bad[0]; // 까닭 줄이 말할 틀린 식
+  const bad = []; P.eqs.forEach((e, i) => { if (CM.state(e, v) < 0) bad.push(i); }); const say1 = won || !bad.length ? -1 : bad.includes(badEq) ? badEq : bad[0];
   P.eqs.forEach((e, i) => { const s = CM.state(e, v); ['ok', 'no'].forEach((c, j) => { stripEl[i].classList.toggle(c, s === 1 - 2 * j); isEl[i].classList.toggle(c, s === 1 - 2 * j); }); isEl[i].textContent = s < 0 ? '≠' : '='; stripEl[i].classList.toggle('look', !!curHint && curHint.eq.includes(e)); stripEl[i].classList.toggle('why', i === say1 && !curHint); });
   if (!won) STDG.progress(on.filter(k => k >= 0).length / on.length);
   tileEl.forEach((e, k) => { const used = at(k) >= 0; e.classList.toggle('gone', used); e.classList.toggle('on', !!sel && sel.k === k); e.disabled = used; });
@@ -354,37 +355,37 @@ function draw() {
   $('guide').textContent = won ? '' : sel && sel.k !== undefined ? `${CM.show(P.tray[sel.k])}: 놓을 ${want ? '부호 칸' : '칸'}을 누르자` : sel ? `이 칸에 놓을 ${sel.q >= P.m ? '부호를' : '숫자를'} 누르자` : on.every(k => k < 0) ? '숫자를 끌어다 점선 칸에 놓는다. 눌러서 옮겨도 된다.' : say1 >= 0 ? why(P.eqs[say1], v) : on.includes(-1) ? `남은 것 ${on.filter(k => k < 0).length}개` : '빨간 식을 고치자. 숫자끼리 끌어서 바꿀 수 있다.';
   $('guide').classList.toggle('bad', !won && !sel && say1 >= 0 && on.some(k => k >= 0));
 }
-// 틀린 식의 까닭 한 문장: "6 + 8은 14다. 11이 아니다." (받침은 끝자리 수로 가린다)
+
 const josa = (n, a, b) => String(n).replace('-', '−') + ([0, 1, 3, 6, 7, 8].includes(Math.abs(n) % 10) ? a : b);
 function why(e, v) {
   const a = v[e.a], b = v[e.b], c = v[e.c], o = v[e.o];
   if (o === CM.DIV && a % b) return `${a} ÷ ${josa(b, '은', '는')} 나누어떨어지지 않는다.`;
   return `${a} ${CM.show(o)} ${josa(b, '은', '는')} ${josa(CM.calc(o, a, b), '이다', '다')}. ${josa(c, '이', '가')} 아니다.`;
 }
-// 칸 크기: 폭과 남은 높이 가운데 작은 쪽에 맞춘다. 자리가 모자라면 안내 줄을 접는다.
-// 재는 동안 칸을 작게 둔다: 판이 옆으로 넘치면 휴대폰이 화면을 축소해서 높이가 다르게 재어진다
+
+
 function fit() {
   const g = $('grid'), cols = P.w * 2 - 1, rows = P.h * 2 - 1, W = $('wrap').clientWidth - 24, gd = $('guide'); gd.style.display = '';
   const size = () => Math.floor(Math.min(52, W / cols, (innerHeight - $('dock').offsetHeight - (g.getBoundingClientRect().top + scrollY) - (innerHeight <= 740 ? 12 : 22)) / rows));
   const put = c => { g.style.setProperty('--c', c + 'px'); g.style.width = c * cols + 'px'; g.style.height = c * rows + 'px'; };
   put(8); const want = Math.floor(Math.min(52, W / cols)); let c = size(); if (c < want) { gd.style.display = 'none'; c = size(); }
-  C = Math.max(Math.min(32, Math.floor(W / cols)), c); put(C); // 칸은 32px 아래로 줄이지 않되, 글씨를 크게 키운 좁은 화면에서는 폭에 맞춘다
+  C = Math.max(Math.min(32, Math.floor(W / cols)), c); put(C);
 }
 
-/* ---------- 놓기와 빼기 ---------- */
+ 
 function keep() { undo.push(on.slice()); if (undo.length > 200) undo.shift(); }
-function place(k, q) { // 타일 k를 칸 q에. 칸에서 칸으로 옮기면 서로 바꾼다
+function place(k, q) {
   if (isSign(P.tray[k]) !== q >= P.m) { STDG.toast(q >= P.m ? '동그란 칸에는 부호를 놓는다' : '네모난 칸에는 숫자를 놓는다'); STDG.fx.bad(cellEl[q]); return false; }
   const i = idx(q), from = at(k), old = on[i]; if (from === i) return false; keep(); if (from >= 0) on[from] = old; on[i] = k; sel = null; lastQ = q; STDG.fx.tap(); changed();
-  const rest = tileEl.filter((e, j) => at(j) < 0); if (!won && rest.length === 1 && on.filter(x => x < 0).length === 1) STDG.fx.anim(rest[0], 'stdg-bump'); /* 하나 남았다: 남은 타일이 튄다 */
+  const rest = tileEl.filter((e, j) => at(j) < 0); if (!won && rest.length === 1 && on.filter(x => x < 0).length === 1) STDG.fx.anim(rest[0], 'stdg-bump');  
   return true;
 }
 function takeBack(i) { keep(); on[i] = -1; sel = null; STDG.fx.back(); changed(); }
 function changed() {
   quiet(); const v = vals(), now = P.eqs.map(e => CM.state(e, v)); let fb = 0;
   now.forEach((s, i) => { if (s && s !== last[i]) { const e = stripEl[i]; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); fb = s < 0 || fb < 0 ? -1 : 1; if (s < 0) badEq = i; } }); last = now; draw(); save();
-  if (fb < 0 && on.includes(-1) && $('guide').style.display === 'none') STDG.toast(why(P.eqs[badEq], v)); /* 안내 줄을 접은 낮은 화면에서는 까닭을 잠깐 띄운다 */
-  /* 손맛: 식이 새로 맞으면 맞은 식이 많을수록 높은 음, 새로 틀리면 낮은 소리와 떨림 (식 띠는 제 움직임으로 튀거나 흔들린다) */
+  if (fb < 0 && on.includes(-1) && $('guide').style.display === 'none') STDG.toast(why(P.eqs[badEq], v));  
+   
   if (fb < 0) STDG.fx.bad(null); else if (fb > 0) STDG.fx.combo(null, now.filter(s => s === 1).length, { float: false });
   if (on.includes(-1)) return; if (now.every(s => s === 1)) win(); else STDG.toast(`맞지 않는 식이 ${now.filter(s => s < 0).length}개 있다`);
 }
@@ -395,8 +396,8 @@ function tapCell(q) {
 }
 function tapTile(k) { if (won || at(k) >= 0) return; if (sel && sel.q !== undefined) { if (!place(k, sel.q)) draw(); return; } sel = sel && sel.k === k ? null : { k }; STDG.fx.tap(); draw(); }
 
-/* ---------- 끌기 ---------- */
-let drag = null, skipClick = 0, lastQ = -1; // lastQ: 화살표로 움직일 때 떠나는 자리
+ 
+let drag = null, skipClick = 0, lastQ = -1;
 function down(e) {
   if (won || drag || e.button > 0) return; const t = e.target.closest('.tile, .slot'); if (!t) { if (sel && e.currentTarget === $('grid')) { sel = null; draw(); } return; }
   let k = -1, q = -1; if (t.dataset.k !== undefined) { k = +t.dataset.k; if (at(k) >= 0) return; } else { q = +t.dataset.q; k = on[idx(q)]; }
@@ -415,10 +416,10 @@ function up(e) {
   if (e.type === 'pointercancel') return; if (d.q >= 0) tapCell(d.q); else tapTile(d.k);
 }
 ['grid', 'tray'].forEach(id => $(id).addEventListener('pointerdown', down)); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
-// 키보드로 단추를 눌렀을 때 (포인터로 누른 것은 위에서 이미 다뤘다)
+
 ['grid', 'tray'].forEach(id => $(id).addEventListener('click', e => { if (Date.now() - skipClick < 500) return; const t = e.target.closest('.tile, .slot'); if (!t || e.detail) return; if (t.dataset.k !== undefined) tapTile(+t.dataset.k); else tapCell(+t.dataset.q); }));
 
-/* ---------- 힌트 ---------- */
+ 
 function say(text, go, no, cls) { $('sayP').innerHTML = cls === 'walking' ? `<small>${walk.k + 1}/${walk.s.length}</small>` : ''; $('sayP').append(text); $('sayGo').textContent = go; $('sayNo').textContent = no || '닫기'; $('sayNo').disabled = cls === 'walking' && !walk.k; $('say').classList.toggle('good', cls === 'good'); $('dock').classList.toggle('walking', cls === 'walking'); $('dock').classList.add('talking'); }
 function quiet() { if (!curHint && !$('dock').classList.contains('talking')) return false; curHint = null; $('dock').classList.remove('talking', 'walking'); return true; }
 function hint() {
@@ -430,7 +431,7 @@ function applyHint() {
   const h = curHint; if (!h) return; const i = idx(h.cell); if (h.t === 'wrong') return takeBack(i);
   const k = P.tray.findIndex((v, j) => v === h.x && at(j) < 0); if (k >= 0) place(k, h.cell);
 }
-/* ---------- 풀이: 다 푼 뒤 빈 판에서 시작해 한 칸씩 까닭을 보여 준다 ---------- */
+ 
 let walk = null;
 const nextName = () => mode === 'daily' ? '보통 하러 가기' : '다음 판';
 function next() { if (mode === 'daily') mode = 'normal'; start(); }
@@ -450,10 +451,10 @@ function win() {
     const up = lvOf('run') !== P.lv; say(`맞췄다. ${clock(sec)} 걸렸다. ${hints ? '힌트를 써서 연속은 0판부터 다시 센다.' : `연속 ${run.streak}판${rec && run.streak > 1 ? ', 최고 기록이다.' : '이다.'}`}${up ? ` 다음 판부터 ${NAME[lvOf('run')]}이다.` : ''}`, '다음 판', '풀이 보기', 'good'); return ahead();
   }
   const b = store.get('best', {}), old = b[mode]; let rec = false; if (!hints && mode !== 'daily' && (!old || sec < old)) { b[mode] = sec; rec = true; store.set('best', b); } if (mode === 'daily') store.set('daily', today()); bar();
-  setTimeout(() => { if (won) STDG.overlay('식을 모두 맞췄다', `${clock(sec)} 걸렸다.${rec ? ' 새 기록이다.' : hints ? ` 힌트 ${hints}번을 써서 기록에는 남지 않는다.` : old ? ` 최고 ${clock(old)}` : ''}`, [{ label: '풀이 보기', onClick: openWalk }, { label: nextName(), primary: true, onClick: next }]); }, 750);
+  setTimeout(() => { if (won) STDG.overlay('식을 모두 맞췄다', `${clock(sec)} 걸렸다.${rec ? ' 새 기록이다.' : hints ? ` 힌트 ${hints}번을 썼다.` : old ? ` 최고 ${clock(old)}` : ''}`, [{ label: '풀이 보기', onClick: openWalk }, { label: nextName(), primary: true, onClick: next }]); }, 750);
 }
 
-/* ---------- 단추와 키보드 ---------- */
+ 
 $('undoBtn').onclick = () => { if (!undo.length || won) return; on = undo.pop(); sel = null; quiet(); last = P.eqs.map(e => CM.state(e, vals())); STDG.fx.back(); draw(); save(); };
 $('clearBtn').onclick = () => { if (won || on.every(k => k < 0)) return; keep(); on = on.map(() => -1); sel = null; STDG.fx.back(); changed(); };
 $('hintBtn').onclick = hint; const walking = () => won && walk && walk.k < walk.s.length;
@@ -474,7 +475,7 @@ document.addEventListener('keydown', e => {
   if (document.querySelector('.overlay.show')) return; const k = e.key.toLowerCase(); if (won) { if (walking()) { if (k === 'arrowright') $('sayGo').click(); else if (k === 'arrowleft' && walk.k) $('sayNo').click(); } else if (k === 'enter' && $('dock').classList.contains('talking') && e.target.tagName !== 'BUTTON') next(); return; }
   if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); return $('undoBtn').click(); } if (e.ctrlKey || e.metaKey || e.altKey) return;
   const dir = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
-  if (dir) { // 그쪽에서 가장 가까운 빈칸으로
+  if (dir) {
     e.preventDefault(); quiet(); const pos = q => [cellEl[q].offsetLeft / C, cellEl[q].offsetTop / C]; if (!sel || sel.q === undefined) { if (!P.blanks.includes(lastQ)) { sel = { q: P.blanks.find((q, i) => on[i] < 0) ?? P.blanks[0] }; return draw(); } sel = { q: lastQ }; }
     const [x, y] = pos(sel.q); let best = null, bd = 1e9; P.blanks.forEach(q => { if (q === sel.q) return; const [a, b] = pos(q), f = (a - x) * dir[0] + (b - y) * dir[1], s = Math.abs((a - x) * dir[1]) + Math.abs((b - y) * dir[0]); if (f > 0 && f + s * 2 < bd) { bd = f + s * 2; best = q; } }); if (best !== null) sel = { q: best }; return draw();
   }

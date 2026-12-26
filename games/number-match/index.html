@@ -6,12 +6,12 @@
 <title>숫자 짝 + 낙하 · STDGames</title>
 <meta name="claude:search" content="숫자 짝 + 낙하: 생각하는 퍼즐. 규칙: 같거나 합이 10인 두 수를 지운다. 지우면 위의 수가 떨어진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="같거나 합이 10인 두 수를 지운다. 지우면 위의 수가 떨어진다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="같거나 합이 10인 두 수를 지운다. 지우면 위의 수가 떨어진다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/number-match/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="숫자 짝 + 낙하 · STDGames">
-<meta property="og:description" content="같거나 합이 10인 두 수를 지운다. 지우면 위의 수가 떨어진다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="같거나 합이 10인 두 수를 지운다. 지우면 위의 수가 떨어진다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/number-match/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/number-match/og.jpg">
 <meta property="og:image:width" content="720">
@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"숫자 짝 + 낙하","description":"같거나 합이 10인 두 수를 지운다. 지우면 위의 수가 떨어진다.","url":"https://airjaejin.github.io/stdgames-web/games/number-match/index.html","image":"https://airjaejin.github.io/stdgames-web/games/number-match/og.jpg","inLanguage":"ko","genre":"합치기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
   .rule { word-break: keep-all; }
   .phase { text-align: center; font-size: 13px; color: var(--muted); margin: -4px 0 8px; min-height: 1.5em; word-break: keep-all; }
@@ -61,15 +61,16 @@
       <li>힌트는 지울 수 있는 짝 하나를 노랗게(점선 테) 보이고, 왜 되는지 알려 준다. PC에서는 화살표와 스페이스로 고르고, H 힌트, Z 되돌리기, A 더하기.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>합치기</b><a href="../planet-merge/index.html">행성 합치기</a><a href="../budget-merge/index.html">바위 사이 합치기</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
-// 숫자 짝 + 낙하 엔진. 판은 가로 9칸, 길이 9×행 배열, 0은 빈 칸.
+
 var NM = (function () {
   var W = 9, ADDS = 3;
   function rows(b) { return b.length / W; }
   function pairOk(x, y) { return x > 0 && y > 0 && (x === y || x + y === 10); }
-  // 두 칸이 이어졌는가: 8방향 이웃, 같은 가로·세로·대각선에서 사이가 모두 빈 칸, 또는 읽는 순서로 사이가 모두 빈 칸
+
   function linked(b, i, j) {
     if (i === j) return false;
     if (i > j) { var t = i; i = j; j = t; }
@@ -93,7 +94,7 @@ var NM = (function () {
     }
     return out;
   }
-  // 세로줄마다 아래로 떨어뜨리고, 맨 위의 빈 줄을 없앤다. from[i]: 새 판 i칸의 숫자가 옛 판 어느 칸에서 왔나(-1 없음)
+
   function gravity(b) {
     var R = rows(b), nb = new Array(b.length).fill(0), from = new Array(b.length).fill(-1);
     for (var x = 0; x < W; x++) {
@@ -105,7 +106,7 @@ var NM = (function () {
     return { b: nb.slice(drop * W), from: from.slice(drop * W).map(function (f) { return f; }), dropped: drop };
   }
   function remove(b, i, j) { var nb = b.slice(); nb[i] = 0; nb[j] = 0; return gravity(nb); }
-  // 남은 수를 읽는 순서로 아래에 덧붙이고 떨어뜨린다
+
   function add(b) {
     var rest = b.filter(function (v) { return v; });
     var nb = b.slice().concat(rest);
@@ -129,16 +130,16 @@ const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
 const W = NM.W, START_ROWS = 4;
 let b, adds, sel, over, t0, tStop, hist, hint, anim = null, busy = false, hintWhy = '', cur = -1;
-let hints = 0, why = '', peak = 0; // 이 판에서 쓴 힌트 수, 안 되는 짝의 까닭 (판 위 줄), 이 판에서 가장 많았던 남은 수 (진행 띠)
-/* 맞수 기록 (다 지우는 데 걸린 초, 적을수록 좋다): 봇으로 재면 다 지운 판은 중앙 22짝(200판, 열에 일곱~아홉 판을 다 지운다)을 지운다.
-   짝 하나를 찾아 누르는 데 8초면 약 180초, 4초면 90초, 2.3초면 50초 [초는 제안값] */
+let hints = 0, why = '', peak = 0;
+
+
 const RIVALS = [180, 90, 50];
-let run = 0; /* 손맛: 틀리지 않고 이어 지운 짝 수 (음이 올라간다). 틀림·힌트·더하기·되돌리기에 0으로 */
+let run = 0;  
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-// 숫자 뒤 조사: 1 3 6 7 8 은 받침이 있다 (일, 삼, 육, 칠, 팔)
+
 const BAT = [0, 1, 0, 1, 0, 0, 1, 1, 1, 0];
 const jo = (n, a, b2) => n + (BAT[n % 10] ? a : b2);
-// 짝이 되는 까닭 한 문장
+
 function pairWhy(i, j) {
   if (i > j) { const t = i; i = j; j = t; }
   const a = b[i], c = b[j];
@@ -153,7 +154,7 @@ function pairWhy(i, j) {
 }
 
 function newGame() {
-  b = NM.make(STDG.rng(Date.now() ^ Math.floor(Math.random() * 1e9)), START_ROWS);
+  b = NM.make(STDG.rng(Math.floor(Math.random() * 4294967296)), START_ROWS);
   adds = NM.ADDS; sel = -1; over = false; t0 = 0; tStop = 0; hist = []; hint = null; anim = null; busy = false; hintWhy = ''; run = 0; hints = 0; why = ''; peak = 0;
   STDG.hideOverlay(); STDG.goal(RIVALS, { dir: 'low', unit: '초' }); STDG.start(); resize(); hud();
 }
@@ -171,13 +172,13 @@ function hud() {
   $('time').textContent = fmt(elapsed());
   let p = '';
   if (!over) {
-    if (sel >= 0) p = jo(b[sel], '과', '와') + ' 짝: ' + (b[sel] !== 5 ? b[sel] + ' 또는 ' + jo(10 - b[sel], '을', '를') : jo(b[sel], '을', '를')) + ' 고르세요';
-    else if (!NM.allPairs(b, 1).length) p = adds ? '짝이 없습니다. 더하기를 누르세요' : '짝도 더하기도 없습니다';
-    else p = '같거나 합이 10인 두 수를 고르세요';
+    if (sel >= 0) p = jo(b[sel], '과', '와') + ' 짝: ' + (b[sel] !== 5 ? b[sel] + ' 또는 ' + jo(10 - b[sel], '을', '를') : jo(b[sel], '을', '를')) + ' 고른다';
+    else if (!NM.allPairs(b, 1).length) p = adds ? '짝이 없다. 더하기를 누른다' : '짝도 더하기도 없다';
+    else p = '같거나 합이 10인 두 수를 고른다';
   }
   if (!over && hint && hintWhy) p = hintWhy;
   if (!over && why) p = why;
-  if (over) p = NM.left(b) ? '끝 · 짝도 더하기도 없다 · 남은 수 ' + NM.left(b) + '개' : '다 지웠다 · ' + fmt(elapsed()); /* 끝난 뒤에도 결과가 판 위에 남는다 */
+  if (over) p = NM.left(b) ? '끝 · 짝도 더하기도 없다 · 남은 수 ' + NM.left(b) + '개' : '다 지웠다 · ' + fmt(elapsed());  
   $('phase').textContent = p;
   $('phase').classList.toggle('why', over || !!why || (!!hint && !!hintWhy));
   const left = NM.left(b); if (left > peak) peak = left;
@@ -192,7 +193,7 @@ function doRemove(i, j) {
   anim = { t0: performance.now(), pop: [i, j], old, from: r.from, dropped: r.dropped };
   b = r.b; sel = -1; hint = null; busy = true; why = '';
   resize(); hud(); loop();
-  // 손맛: 이어 지울수록 음이 오른다. 글은 다섯 짝마다 한 번만. 남은 수가 6개 아래면 그 칸에 테를 두른다
+
   const left = NM.left(b), stat = $('left').parentNode; run++;
   STDG.fx.combo($('left'), run, { float: false });
   if (run % 5 === 0) STDG.fx.float(stat, '×' + run + ' 연속', { small: true });
@@ -208,13 +209,13 @@ function doAdd() {
   b = r.b; busy = true;
   resize(); hud(); loop();
   STDG.fx.pop($('adds'));
-  STDG.toast('남은 수를 아래에 붙였습니다');
+  STDG.toast('남은 수를 아래에 붙였다');
 }
 function afterAnim() {
   anim = null; busy = false; draw(); hud();
   if (!NM.left(b)) return finish(true);
   if (!adds && !NM.allPairs(b, 1).length) return finish(false);
-  if (!NM.allPairs(b, 1).length) { STDG.fx.flash($('phase')); STDG.fx.anim($('addBtn'), 'stdg-bump'); } /* 짝이 떨어졌다: 더하기를 가리킨다 */
+  if (!NM.allPairs(b, 1).length) { STDG.fx.flash($('phase')); STDG.fx.anim($('addBtn'), 'stdg-bump'); }  
 }
 function finish(win) {
   over = true; tStop = performance.now(); hud();
@@ -223,8 +224,8 @@ function finish(win) {
   let isNew = false; const old = STDG.stats().best;
   if (win) isNew = STDG.best(secs, 'low');
   hud();
-  setTimeout(() => STDG.overlay(win ? '다 지웠습니다!' : '더 지울 짝이 없습니다',
-    win ? '걸린 시간 ' + fmt(secs * 1000) + (isNew ? '\n새 최단 기록입니다.' : old != null ? '\n최단 ' + fmt(old * 1000) : '') : '남은 수 ' + NM.left(b) + '개',
+  setTimeout(() => STDG.overlay(win ? '다 지웠다!' : '더 지울 짝이 없다',
+    win ? '걸린 시간 ' + fmt(secs * 1000) + (isNew ? '\n새 최단 기록이다.' : old != null ? '\n최단 ' + fmt(old * 1000) : '') : '남은 수 ' + NM.left(b) + '개',
     [{ label: win ? '판 보기' : '되돌리기', onClick: win ? null : undo }, { label: '새 판', primary: true, onClick: newGame }]), 300);
 }
 function undo() {
@@ -239,14 +240,14 @@ function tap(i) {
   if (sel < 0) { sel = i; STDG.fx.tap(); hud(); draw(); return; }
   if (sel === i) { sel = -1; STDG.fx.tap(); hud(); draw(); return; }
   if (NM.canPair(b, sel, i)) { doRemove(sel, i); return; }
-  /* 까닭은 판 바로 위 줄에 한 문장으로 */
+   
   if (!NM.pairOk(b[sel], b[i])) why = jo(b[sel], '과', '와') + ' ' + jo(b[i], '은', '는') + ' 짝이 아니다 (같거나 합이 10)';
   else why = '두 수 사이가 막혀 있다 (사이가 비어야 한다)';
   run = 0; STDG.fx.bad(cv);
   sel = i; hud(); draw(); STDG.fx.flash($('phase'));
 }
 
-// ---------- 그리기 ----------
+
 let colors = {}, cell = 36, CW = 324, CH = 144, dpr = 1;
 function readColors() {
   const cs = getComputedStyle(document.documentElement);
@@ -278,7 +279,7 @@ function draw() {
   ctx.fillStyle = colors['--line']; ctx.globalAlpha = 0.45; rr(0, 0, CW, CH, 10); ctx.fill(); ctx.globalAlpha = 1;
   const t = anim ? performance.now() - anim.t0 : 0;
   if (anim && t < POP && anim.pop.length) {
-    // 옛 판을 그대로 그리고 두 칸만 줄인다 (없어질 맨 위 줄만큼 올려서)
+
     for (let i = 0; i < anim.old.length; i++) {
       if (!anim.old[i]) continue;
       const sc = anim.pop.includes(i) ? 1 - t / POP : 1;
@@ -309,7 +310,7 @@ function loop() {
 }
 setInterval(() => { if (b && t0 && !over) { $('time').textContent = fmt(elapsed()); STDG.live(Math.floor(elapsed() / 1000)); } }, 500);
 
-// ---------- 입력 ----------
+
 cv.addEventListener('pointerdown', e => {
   cur = -1;
   const r = cv.getBoundingClientRect();
@@ -322,7 +323,7 @@ $('undoBtn').onclick = undo;
 $('hintBtn').onclick = () => {
   if (over || busy) return;
   const ps = NM.allPairs(b, 1);
-  if (!ps.length) { STDG.toast(adds ? '짝이 없습니다. 더하기를 누르세요' : '짝이 없습니다'); if (adds) STDG.fx.anim($('addBtn'), 'stdg-bump'); return; }
+  if (!ps.length) { STDG.toast(adds ? '짝이 없다. 더하기를 누른다' : '짝이 없다'); if (adds) STDG.fx.anim($('addBtn'), 'stdg-bump'); return; }
   hint = ps[0]; hintWhy = pairWhy(ps[0][0], ps[0][1]); sel = -1; run = 0; hints++; why = ''; hud(); draw();
   STDG.fx.tap(); STDG.fx.flash($('phase'));
 };

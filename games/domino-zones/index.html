@@ -6,12 +6,12 @@
 <title>골패 가로세로 · STDGames</title>
 <meta name="claude:search" content="골패 가로세로: 생각하는 퍼즐. 규칙: 골패를 모두 놓아 가로줄과 세로줄 끝에 적힌 합을 맞춘다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="골패를 모두 놓아 가로줄과 세로줄 끝에 적힌 합을 맞춘다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="골패를 모두 놓아 가로줄과 세로줄 끝에 적힌 합을 맞춘다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/domino-zones/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="골패 가로세로 · STDGames">
-<meta property="og:description" content="골패를 모두 놓아 가로줄과 세로줄 끝에 적힌 합을 맞춘다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="골패를 모두 놓아 가로줄과 세로줄 끝에 적힌 합을 맞춘다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/domino-zones/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/domino-zones/og.jpg">
 <meta property="og:image:width" content="720">
@@ -19,9 +19,9 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"골패 가로세로","description":"골패를 모두 놓아 가로줄과 세로줄 끝에 적힌 합을 맞춘다.","url":"https://airjaejin.github.io/stdgames-web/games/domino-zones/index.html","image":"https://airjaejin.github.io/stdgames-web/games/domino-zones/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
-  /* 판은 밝은 화면에서도 어두운 옻칠 나무다. 그래서 판 위의 색은 화면 색과 따로 정한다 */
+
   :root {
     --ivory: #fbf4e2; --bamboo: #c39a5b; --red: #c4222b; --black: #24272c;
     --gold: #ffd36b; --sky: #8fd8ff; --edge: #2a1512; --tray: #e9e1d2; --traydip: #d8cdb8;
@@ -47,12 +47,12 @@
   .nacre { opacity: .92; }
   .pl rect { fill: url(#gBrass); stroke: #7c5a22; stroke-width: 1; transition: fill .15s; }
   .pl text { fill: #2a1a08; font-weight: 800; text-anchor: middle; font-variant-numeric: tabular-nums; }
-  .pl, .kn .kz { transform-box: fill-box; transform-origin: 50% 50%; } /* 튀고 흔들릴 때 제자리에서 */
+  .pl, .kn .kz { transform-box: fill-box; transform-origin: 50% 50%; }
   .pl .sm { font-size: 12px; font-weight: 700; letter-spacing: -.4px; }
   .pl.ok rect { fill: #1a7f45; stroke: #7fd6a0; } .pl.bad rect { fill: #b52f26; stroke: #ffb3a8; } .pl.ok text, .pl.bad text { fill: #fff; }
   .kn .cd { stroke: #3a0d0b; stroke-width: 5.4; fill: none; stroke-linejoin: round; } .kn .c2 { stroke: #ee5a4c; stroke-width: 2.5; fill: none; stroke-linejoin: round; }
   .kn .mid { fill: #ee5a4c; stroke: #3a0d0b; stroke-width: 1.2; } .kn .sg { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  .kn .kz { transition: transform .15s; } .kn.ok .kz { transform: scale(.74); } /* 맞은 매듭은 조여서 눈을 덜 가린다 */
+  .kn .kz { transition: transform .15s; } .kn.ok .kz { transform: scale(.74); }
   .kn.ok .mid { fill: #1a7f45; } .kn.ok .c2 { stroke: #58c98a; } .kn.bad .mid { fill: #2a0a08; }
   .dom { position: absolute; left: 0; top: 0; z-index: 2; transform-origin: 50% 50%; transition: transform .16s ease-out; cursor: grab; will-change: transform; }
   .dom .r { width: 100%; height: 100%; transition: transform .14s ease-out; }
@@ -60,7 +60,7 @@
   .dom .notch { stroke: #b59b6d; stroke-width: 3; stroke-linecap: round; }
   .rd { fill: var(--red); } .bk { fill: var(--black); }
   .dom .num { font-size: 62px; font-weight: 800; text-anchor: middle; display: none; }
-  .dom .num { transform: rotate(var(--up, 0deg)); transition: transform .14s ease-out; } /* 패를 돌려도 숫자는 바로 선다 */
+  .dom .num { transform: rotate(var(--up, 0deg)); transition: transform .14s ease-out; }
   .digits .dom .num { display: block; } .digits .dom .pp { display: none; }
   .dom.lift { z-index: 10; transition: none; cursor: grabbing; filter: drop-shadow(0 7px 8px rgba(0,0,0,.45)); }
   .dom.out { opacity: .4; }
@@ -91,7 +91,7 @@
   .opt input:focus-visible + .box { outline: 3px solid var(--accent); outline-offset: 2px; }
   .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
   @media (prefers-reduced-motion: reduce) { .dom, .dom .r, .dom .num, .pl rect { transition: none; } .band, .dom.win { animation: none; } }
-  @media (max-width: 600px) { .wrap { overflow-x: clip; } } /* 세워 놓은 패의 상자가 화면 밖으로 나가 가로로 밀리는 것을 막는다 */
+  @media (max-width: 600px) { .wrap { overflow-x: clip; } }
   @media (max-height: 600px) { .rule:not(.stdg-vs) { display: none; } .msg { height: 52px; font-size: 13px; } .controls { margin: 6px 0; } }
   @media (max-width: 340px) { .pick .seg button { padding: 3px 9px; } .hud.slim { gap: 2px 10px; } .controls .btn { padding: 0 12px; } }
 </style>
@@ -142,19 +142,20 @@
       <li>오른쪽 놋쇠판은 그 <b>가로줄</b>에 놓인 눈의 합, 아래쪽 놋쇠판은 그 <b>세로줄</b>에 놓인 눈의 합이다. 꽃무늬 칸에는 놓지 않는다.</li>
       <li>두 칸 사이의 <b>붉은 매듭</b>은 두 칸의 눈이 같다는 뜻이다. 매듭이 없는 곳은 같을 수도 다를 수도 있다.</li>
       <li>놋쇠판의 작은 글은 그 줄에 앞으로 더 놓을 합이다. 합이 맞으면 ✓, 이미 어긋났으면 ✗가 된다. 빈칸이나 놋쇠판을 누르면 말로도 알려 준다.</li>
-      <li>답은 판마다 하나뿐이고, 찍지 않고 풀린다. 힌트는 몇 번이든 무료다. 시간 기록은 힌트 없이 풀었을 때만 남는다.</li>
+      <li>답은 판마다 하나뿐이고, 찍지 않고 풀린다. 힌트는 몇 번이든 무료다. 맞수는 힌트 없이 푼 판만 친다.</li>
       <li>오늘의 판은 하루에 하나, 모두 같은 판이다. 평일은 보통, 주말은 어려움이다.</li>
       <li>키보드: 숫자로 패를 고르고 방향키로 옮긴다. Space 로 돌리고 Enter 로 놓거나 뺀다. H 힌트, Z 되돌리기.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>셈·숫자 칸 퍼즐</b><a href="../crown-zones/index.html">구역 등불</a><a href="../make-number/index.html">목표 수 만들기</a><a href="../mobile-balance/index.html">모빌 달기</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
 'use strict';
-/* 골패 가로세로의 셈 부분: 판 만들기, 답 세기(하나뿐인지), 까닭을 말하는 풀이(힌트).
- * 화면과 떨어져 있어 Node 에서 그대로 시험할 수 있다.
- *   판 p = { w, h, cells: [격자 번호…], doms: [[작은 눈, 큰 눈]…], lines: [{ k: 'r'|'c', i, sum, cells }…], knots: [[칸, 칸]…], fixed: 미리 놓인 패 번호 또는 -1, sol }
- *   칸은 모두 cells 안의 차례 번호로 부른다. 눈은 1~6 */
+
+
+
+
 const GP = (function () {
   function rngOf(seed) {
     let a = seed >>> 0;
@@ -166,7 +167,7 @@ const GP = (function () {
     };
   }
   const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
-  /* 난이도: size [가로, 세로, 패 수]…, knots 매듭 수의 끝, give 미리 놓인 패를 줄 비율, long 한 걸음에 이어서 볼 것의 끝, heavy 한 걸음 무게의 끝 */
+   
   const DIFFS = {
     easy:   { name: '쉬움',   size: [[4, 3, 5], [4, 4, 5]],             knots: 3, give: 0,    long: 2, heavy: 2.5 },
     normal: { name: '보통',   size: [[4, 4, 7], [5, 4, 7], [5, 4, 8]],  knots: 4, give: 0.15, long: 3, heavy: 4 },
@@ -177,9 +178,9 @@ const GP = (function () {
   const BIT = new Uint8Array(64);
   for (let i = 1; i < 64; i++) BIT[i] = BIT[i >> 1] + (i & 1);
   const lowest = m => 31 - Math.clz32(m & -m);
-  // 눈 v 는 비트 v-1
 
-  // ---------- 판에서 미리 뽑아 두는 것 ----------
+
+
   function prep(p) {
     const n = p.cells.length, at = new Int16Array(p.w * p.h).fill(-1);
     p.cells.forEach((v, i) => { at[v] = i; });
@@ -188,7 +189,7 @@ const GP = (function () {
       const v = p.cells[i], c = v % p.w;
       for (const u of [c + 1 < p.w ? v + 1 : -1, v + p.w < p.w * p.h ? v + p.w : -1]) if (u >= 0 && at[u] >= 0) { const j = at[u]; ce[i].push(edges.length); ce[j].push(edges.length); nb[i].push(j); nb[j].push(i); edges.push([i, j]); }
     }
-    const lo = Array.from({ length: n }, () => []); // 칸 → 줄 번호 둘
+    const lo = Array.from({ length: n }, () => []);
     p.lines.forEach((L, i) => L.cells.forEach(c => lo[c].push(i)));
     const kn = Array.from({ length: n }, () => []);
     p.knots.forEach(([a, b]) => { kn[a].push(b); kn[b].push(a); });
@@ -205,7 +206,7 @@ const GP = (function () {
   function setCell(pre, st, c, v) { st.val[c] = v; st.cnt[v]--; for (const L of pre.lo[c]) { st.rest[L] -= v; st.free[L]--; } }
   function place(p, pre, st, m) { setCell(pre, st, m.a, m.x); setCell(pre, st, m.b, m.y); st.used[m.d] = 1; st.left--; }
 
-  // ---------- 좁히기: 빈칸마다 될 수 있는 눈(dom, 비트), 이웃한 빈칸 사이마다 한 패가 놓일 수 있는가(open) ----------
+
   function marksOf(p, pre, st) {
     let hand = 0; for (let v = 1; v <= 6; v++) if (st.cnt[v]) hand |= 1 << (v - 1);
     const dom = new Uint8Array(pre.n), open = new Uint8Array(pre.edges.length);
@@ -214,13 +215,13 @@ const GP = (function () {
     return { dom, open };
   }
   const cloneMarks = k => ({ dom: k.dom.slice(), open: k.open.slice() });
-  // 여러 칸의 눈으로 만들 수 있는 합들 (비트 s = 합에서 칸 수를 뺀 값)
+
   function sums(cells, dom, skip1, skip2) {
     let s = 1;
     for (const c of cells) { if (c === skip1 || c === skip2 || !dom[c]) continue; let t = 0; for (let m = dom[c]; m; m &= m - 1) t |= s << lowest(m); s = t; }
     return s;
   }
-  // 줄 하나로 좁히기. only 가 있으면 그 칸들만
+
   function byLine(p, pre, st, k, i, only) {
     const R = st.rest[i] - st.free[i], cells = p.lines[i].cells; if (!st.free[i]) return 0;
     const from = k.dom.slice(); let hit = 0;
@@ -238,7 +239,7 @@ const GP = (function () {
     if (!st.val[b] && k.dom[b] !== q) { k.dom[b] = q; hit = 1; }
     return hit;
   }
-  // 빈 이웃이 하나뿐인 칸: 그 이웃과 한 패다. 그 이웃은 다른 칸과 짝이 될 수 없다
+
   function byPair(p, pre, st, k, c) {
     if (st.val[c]) return 0;
     let e0 = -1, q = 0, hit = 0; for (const e of pre.ce[c]) if (k.open[e]) { q++; e0 = e; }
@@ -247,7 +248,7 @@ const GP = (function () {
     for (const e of pre.ce[u]) if (e !== e0 && k.open[e]) { k.open[e] = 0; hit = 1; }
     return hit;
   }
-  // 이웃한 두 빈칸 e 에 놓을 수 있는 패들
+
   function onEdge(p, pre, st, k, e, out) {
     if (!k.open[e]) return out;
     const [a, b] = pre.edges[e], A = k.dom[a], B = k.dom[b], i = pre.eline[e], s = sums(p.lines[i].cells, k.dom, a, b), R = st.rest[i] - st.free[i];
@@ -255,7 +256,7 @@ const GP = (function () {
       if (!((A >> (x - 1)) & 1) || !((B >> (y - 1)) & 1) || (pre.eknot[e] && x !== y)) return false;
       const r = R - (x - 1) - (y - 1); if (r < 0 || r > 30 || !((s >> r) & 1)) return false;
       const D = p.doms[d], left = v => st.cnt[v] - (D[0] === v ? 1 : 0) - (D[1] === v ? 1 : 0);
-      for (const u of pre.kn[a]) if (u !== b && !st.val[u] && left(x) < 1) return false; // 매듭 건너편에 놓을 같은 눈이 남아 있어야 한다
+      for (const u of pre.kn[a]) if (u !== b && !st.val[u] && left(x) < 1) return false;
       for (const u of pre.kn[b]) if (u !== a && !st.val[u] && left(y) < 1) return false;
       return true;
     };
@@ -267,7 +268,7 @@ const GP = (function () {
     }
     return out;
   }
-  // 칸 c 에 남은 패를 대어 보고 좁히기: 맞는 패가 없는 눈을 뺀다
+
   function byFit(p, pre, st, k, c) {
     if (st.val[c]) return 0;
     let q = 0, hit = 0;
@@ -277,7 +278,7 @@ const GP = (function () {
   }
   const APPLY = { L: byLine, K: byKnot, P: byPair, F: byFit };
   function cands(p, pre, st, k) { const out = []; for (let e = 0; e < pre.edges.length; e++) onEdge(p, pre, st, k, e, out); return out; }
-  // 혼자 남은 자리. dead: 놓을 것이 없는 칸이나 패
+
   function singles(p, pre, st, k) {
     const C = cands(p, pre, st, k), cc = new Int16Array(pre.n), dc = new Int16Array(pre.D), out = [];
     for (const m of C) { cc[m.a]++; cc[m.b]++; dc[m.d]++; }
@@ -289,7 +290,7 @@ const GP = (function () {
     }
     return { C, out, best, cell, dom, cc, dc };
   }
-  // 끝까지 좁힌다 (까닭은 적지 않는다). 막히면 false
+
   function squeeze(p, pre, st, k) {
     for (let go = 1; go;) {
       go = 0;
@@ -300,7 +301,7 @@ const GP = (function () {
     }
     return true;
   }
-  // 답을 limit 개까지 센다. 눈이 같은 패를 뒤집은 것은 한 가지로 본다
+
   function solve(p, limit, maxNodes) {
     const pre = prep(p), sols = [], path = []; let nodes = 0, full = true;
     (function go(st) {
@@ -317,14 +318,14 @@ const GP = (function () {
     return { count: sols.length, sols, nodes, full };
   }
 
-  // ---------- 까닭을 말할 수 있는 풀이 ----------
-  /* 좁히기를 한 바퀴씩 하면서, 혼자 남은 자리가 처음 나오는 바퀴에서 멈춘다. 그 자리를 정하는 데 꼭 있어야 하는 좁히기만 남겨 chain 으로 돌려준다 */
+
+   
   function replay(p, pre, st, chain) { const k = marksOf(p, pre, st); for (const [t, i, only] of chain) APPLY[t](p, pre, st, k, i, only); return k; }
   const hits = (S, g) => S.out.some(o => o.m.d === g.m.d && o.m.a === g.m.a && o.m.b === g.m.b && o.m.x === g.m.x && (g.cell === undefined ? o.dom === g.dom : o.cell === g.cell));
   function trim(p, pre, st, chain, ok) {
     let L = chain.slice();
     for (let i = L.length - 1; i >= 0; i--) { const t = L.slice(0, i).concat(L.slice(i + 1)); if (ok(replay(p, pre, st, t))) L = t; }
-    for (let i = 0; i < L.length; i++) if (L[i][0] === 'L') for (const c of p.lines[L[i][1]].cells) { // 줄에서 좁아진 칸 가운데 꼭 있어야 하는 칸만
+    for (let i = 0; i < L.length; i++) if (L[i][0] === 'L') for (const c of p.lines[L[i][1]].cells) {
       const only = (L[i][2] || p.lines[L[i][1]].cells.filter(u => !st.val[u])).filter(u => u !== c); if (!only.length) continue;
       const t = L.slice(); t[i] = ['L', L[i][1], only]; if (ok(replay(p, pre, st, t))) L = t;
     }
@@ -338,7 +339,7 @@ const GP = (function () {
       for (let c = 0; c < pre.n; c++) todo.push(['P', c]);
       for (let i = 0; i < p.lines.length; i++) todo.push(['L', i]);
       for (let i = 0; i < p.knots.length; i++) todo.push(['K', i]);
-      for (const t of todo) { // 한 바퀴 안에서는 바퀴 처음의 모양만 보고 좁힌다 (그래야 바퀴 수가 생각의 깊이가 된다)
+      for (const t of todo) {
         const z = cloneMarks(from); if (!APPLY[t[0]](p, pre, st, z, t[1])) continue;
         let q = 0; for (let c = 0; c < pre.n; c++) { const w = k.dom[c] & z.dom[c]; if (w !== k.dom[c]) { k.dom[c] = w; q = 1; } } for (let e = 0; e < k.open.length; e++) if (k.open[e] && !z.open[e]) { k.open[e] = 0; q = 1; }
         if (q) { log.push(t); any = true; }
@@ -348,7 +349,7 @@ const GP = (function () {
     }
     return { k, log, S: singles(p, pre, st, k), round: 12 };
   }
-  // 한 걸음의 무게: 이어서 볼 것이 많을수록, 그 자리에서 떠올릴 가짓수가 많을수록 무겁다
+
   const W8 = { P: 0.5, L: 1, K: 0.7, F: 2 };
   function step(p, pre, st, probe) {
     const r = rounds(p, pre, st); if (r.S.dead) return { dead: r.S.dead, chain: trim(p, pre, st, r.log, k => !!singles(p, pre, st, k).dead) };
@@ -358,7 +359,7 @@ const GP = (function () {
       return best;
     }
     if (!probe) return null;
-    // 후보가 몇 안 되는 칸(패)에서, 하나만 남기고 모두 곧 막히는 곳을 찾는다
+
     const S = r.S, memo = new Map(), groups = [];
     const test = m => { if (!memo.has(m)) { const s2 = cloneState(st); place(p, pre, s2, m); memo.set(m, s2.left ? chase(p, pre, s2) : null); } return memo.get(m); };
     for (let c = 0; c < pre.n; c++) if (!st.val[c] && S.cc[c] <= 3) groups.push({ cell: c });
@@ -371,7 +372,7 @@ const GP = (function () {
     }
     return best;
   }
-  // m 을 놓았다고 치고 혼자 남은 자리만 따라가 본다. 셋 안에 막히면 { len, why }
+
   function chase(p, pre, st) {
     for (let i = 0; i < 3; i++) {
       const r = rounds(p, pre, st); if (r.S.dead) return { len: i, why: r.S.dead }; if (!r.S.out.length) return null;
@@ -379,15 +380,15 @@ const GP = (function () {
     }
     return null;
   }
-  // 처음부터 끝까지 까닭 있는 걸음만으로 풀리는지
+
   function walk(p) {
     const pre = prep(p), st = makeState(p, pre), steps = [];
     while (st.left) { const s = step(p, pre, st, 0); if (!s || s.dead) return null; steps.push(s); place(p, pre, st, s.m); }
     return steps;
   }
 
-  // ---------- 만들기 ----------
-  // 막힌 칸을 군데군데 흩어 놓은 판. 한 덩어리로 이어지고 줄마다 두 칸은 남는다
+
+
   function shape(W, H, n, rnd) {
     const on = new Uint8Array(W * H).fill(1); let cut = W * H - n;
     for (const v of shuffle(Array.from({ length: W * H }, (_, i) => i), rnd)) {
@@ -415,7 +416,7 @@ const GP = (function () {
       return false;
     })() ? out : null;
   }
-  // 씨앗 하나로 판 하나. 좋은 판이 안 나오면 null
+
   function make(diff, seed) {
     const cfg = DIFFS[diff], rnd = rngOf(seed), [w, h, D] = cfg.size[(rnd() * cfg.size.length) | 0];
     let cells = null, tile = null, base = null;
@@ -423,7 +424,7 @@ const GP = (function () {
     if (!tile) return null;
     const hand = shuffle(ALL.slice(), rnd).slice(0, D).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const v = new Int8Array(D * 2), sol = new Array(D);
-    // 이웃한 같은 눈이 매듭 수만큼은 생기도록 섞는다
+
     const ord = shuffle(hand.map((_, i) => i), rnd), flip = hand.map(() => rnd() < 0.5);
     const lay = () => tile.forEach(([a, b], i) => { const [x, y] = hand[ord[i]]; v[a] = flip[i] ? y : x; v[b] = flip[i] ? x : y; });
     const eqs = () => { lay(); return base.edges.filter(([a, b]) => v[a] === v[b]); };
@@ -439,9 +440,9 @@ const GP = (function () {
     for (let c = 0; c < w; c++) { const L = []; cells.forEach((q, i) => { if (q % w === c) L.push(i); }); if (L.length) lines.push({ k: 'c', i: c, cells: L, sum: L.reduce((a, u) => a + v[u], 0) }); }
     const p = { diff, seed, w, h, cells, doms: hand, lines, knots: [], fixed: -1, sol };
     if (rnd() < cfg.give) p.fixed = (rnd() * D) | 0;
-    const apart = ([a, b]) => p.fixed < 0 || ![a, b].every(c => c === sol[p.fixed].a || c === sol[p.fixed].b); // 미리 놓인 패 안의 매듭은 쓸모가 없다
+    const apart = ([a, b]) => p.fixed < 0 || ![a, b].every(c => c === sol[p.fixed].a || c === sol[p.fixed].b);
     const pool = pairs.filter(apart);
-    // 답이 하나가 될 때까지 매듭을 더한다: 다른 답을 깨는 매듭부터
+
     for (let g = 0; ; g++) {
       const r = solve(p, 2, 3000); if (!r.full) return null;
       if (r.count === 1) break;
@@ -451,11 +452,11 @@ const GP = (function () {
       const i = pool.findIndex(([a, b]) => alt[a] !== alt[b]); if (i < 0 || p.knots.length >= cfg.knots) return null;
       p.knots.push(pool.splice(i, 1)[0]);
     }
-    // 까닭 있는 걸음으로 풀릴 때까지 매듭을 더한다
+
     let steps = walk(p);
     const good = s => s && s.every(q => q.chain.length <= cfg.long && q.cost <= cfg.heavy);
     while (!good(steps)) { if (!pool.length || p.knots.length >= cfg.knots) return null; p.knots.push(pool.shift()); steps = walk(p); }
-    // 없어도 되는 매듭은 뺀다
+
     for (const q of shuffle(p.knots.slice(), rnd)) {
       const keep = p.knots; p.knots = keep.filter(x => x !== q);
       const r = solve(p, 2, 3000), s = r.full && r.count === 1 ? walk(p) : null;
@@ -466,26 +467,26 @@ const GP = (function () {
     return p;
   }
 
-  // ---------- 판의 지금 모양 ----------
-  // 줄 하나: 'ok' 다 찼고 합이 맞음, 'bad' 이미 틀림, '' 아직
+
+
   function lineState(L, val) {
     let s = 0, k = 0; for (const c of L.cells) { if (val[c]) s += val[c]; else k++; }
     const r = L.sum - s; return k ? (r < k || r > 6 * k ? 'bad' : '') : r ? 'bad' : 'ok';
   }
   const knotState = ([a, b], val) => (val[a] && val[b] ? (val[a] === val[b] ? 'ok' : 'bad') : '');
 
-  // ---------- 힌트 말 ----------
-  // 글 안의 표시: {d5} = 5번 패 그림. 화면에서 바꿔 그린다
+
+
   const jo = (n, a, b) => n + ([0, 1, 3, 6, 7, 8].includes(n % 10) ? a : b);
   const NTH = ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째'], KAN = ['', '한 칸', '두 칸', '세 칸', '네 칸', '다섯 칸', '여섯 칸'];
   const lineName = L => NTH[L.i] + (L.k === 'r' ? ' 가로줄' : ' 세로줄');
-  function eyes(m, and) { // 눈 여럿을 말로: 5 / 5와 6 / 3~6
+  function eyes(m, and) {
     const L = []; for (let v = 1; v <= 6; v++) if ((m >> (v - 1)) & 1) L.push(v);
     if (L.length === 1) return '' + L[0];
     if (L.length === 2) return (and ? jo(L[0], '과 ', '와 ') : jo(L[0], '이나 ', '나 ')) + L[1];
     return L[L.length - 1] - L[0] === L.length - 1 ? L[0] + '~' + L[L.length - 1] : L.join(', ');
   }
-  // 좁히기 하나를 한 문장으로. 여러 갈래면 문장도 여럿 { text, line, cells }
+
   function tell(p, pre, st, was, now, [t, i, only]) {
     if (t === 'P') { const e = pre.ce[i].find(q => was.open[q]), [a, b] = pre.edges[e]; return [{ text: '표시한 칸은 짝지을 빈칸이 옆에 하나뿐이다. 그래서 그 둘에 한 패가 놓인다.', cells: [i, a === i ? b : a] }]; }
     if (t === 'K') {
@@ -499,16 +500,16 @@ const GP = (function () {
     const have = k < L.cells.length ? '남은 ' : '', head = jo2(nm) + ' ' + have + KAN[k] + '의 합이 ' + jo(R, '이다.', '다.') + ' ';
     return [...by].map(([m, cs], j) => ({ line: i, cells: cs, text: (j ? '같은 줄에서 ' : head) + (cs.length === k ? (BIT[m] === 1 ? '그러면 모두 ' + jo(lowest(m) + 1, '이다.', '다.') : k === 2 && BIT[m] === 2 ? '그러면 ' + eyes(m, true) + '뿐이다.' : '그러면 ' + eyes(m) + '만 된다.') : '표시한 칸은 ' + (BIT[m] === 1 ? jo(lowest(m) + 1, '이어야 한다.', '여야 한다.') : eyes(m) + '만 된다.')) }));
   }
-  const jo2 = w => w + '은'; // 가로줄은, 세로줄은
-  // 까닭 사슬을 말들로
+  const jo2 = w => w + '은';
+
   function story(p, pre, st, chain) {
     const k = marksOf(p, pre, st), out = [];
     for (const t of chain) { const was = cloneMarks(k); if (!APPLY[t[0]](p, pre, st, k, t[1], t[2])) continue; out.push(...tell(p, pre, st, was, k, t)); }
     return { k, out };
   }
   const sameSpot = (m, q) => (q.a === m.a && q.b === m.b && q.x === m.x) || (q.a === m.b && q.b === m.a && q.y === m.x);
-  /* 지금 놓인 모양에서 다음 한 걸음. places: [{ d, a, b, x, y }] (a 에 x, b 에 y. 미리 놓인 패는 빼고 준다)
-   * 돌려주는 것 { kind, d, say: [{ text, line?, cells?, doms?, wrong?, put?, dead? }…] }. say 는 차례로 보여 준다. 다 놓았고 맞으면 null */
+  
+
   function hint(p, places) {
     const pre = prep(p), st = makeState(p, pre), wrong = places.filter(m => !sameSpot(m, p.sol[m.d]));
     places.forEach(m => place(p, pre, st, m));
@@ -522,7 +523,7 @@ const GP = (function () {
         const s = step(p, pre, s2, 0); if (!s) break;
         if (s.dead) {
           const t = i ? '이대로 이어 놓으면 ' : '지금 모양으로는 ';
-          return { kind: 'wrong', say: [s.dead.cell !== undefined ? { text: t + '표시한 칸에 맞는 패가 없다. 앞에 놓은 것을 다시 본다.', cells: [s.dead.cell] } : { text: t + '{d' + s.dead.dom + '} 패를 놓을 곳이 없다. 앞에 놓은 것을 다시 본다.', doms: [s.dead.dom] }, last] };
+          return { kind: 'wrong', say: [s.dead.cell !== undefined ? { text: t + '표시한 칸에 맞는 패가 없다. 앞에 놓은 것을 다시 보자.', cells: [s.dead.cell] } : { text: t + '{d' + s.dead.dom + '} 패를 놓을 곳이 없다. 앞에 놓은 것을 다시 보자.', doms: [s.dead.dom] }, last] };
         }
         place(p, pre, s2, s.m);
       }
@@ -534,27 +535,27 @@ const GP = (function () {
     const { k, out } = story(p, pre, st, s.chain), C = cands(p, pre, st, k);
     if (s.others) {
       const all = [m, ...s.others.map(o => o.m)], names = [...new Set(all.map(q => q.d))], bad = s.others.slice().sort((a, b) => a.len - b.len)[0], where = s.cell !== undefined;
-      out.push({ text: (where ? '표시한 칸에 놓을 수 있는 것은 ' + (names.length === 1 ? D + '뿐이고, 놓는 법이 ' + all.length + '가지다.' : names.map(d => '{d' + d + '}').join(', ') + '뿐이다.') : D + ' 패를 놓을 수 있는 곳은 ' + all.length + '군데다.') + ' 하나씩 놓았다고 치고 그다음을 본다.', cells: where ? [s.cell] : [], doms: where ? [] : [m.d] });
+      out.push({ text: (where ? '표시한 칸에 놓을 수 있는 것은 ' + (names.length === 1 ? D + '뿐이고, 놓는 법이 ' + all.length + '가지다.' : names.map(d => '{d' + d + '}').join(', ') + '뿐이다.') : D + ' 패를 놓을 수 있는 곳은 ' + all.length + '군데다.') + ' 하나씩 놓았다고 치고 그다음을 보자.', cells: where ? [s.cell] : [], doms: where ? [] : [m.d] });
       out.push({ text: (names.length > 1 && bad.m.d !== m.d ? '{d' + bad.m.d + '} 패를 놓으면 ' : '다르게 놓으면 ') + (bad.len ? '얼마 못 가 ' : '') + (bad.why.cell !== undefined ? '표시한 칸에 맞는 패가 없어진다.' : '{d' + bad.why.dom + '} 패를 놓을 곳이 없어진다.') + ' 그래서 ' + D + ' 자리는 여기다.', put, doms: [m.d], dead: bad.why.cell });
       return { kind: 'probe', d: m.d, say: out };
     }
-    // 마지막 말: 왜 이 자리뿐인가
+
     const i = pre.eline[pre.edges.findIndex(([a, b]) => a === m.a && b === m.b)], L = p.lines[i], pair = st.free[i] === 2;
     if (s.dom !== undefined) {
-      if (!out.length) out.push({ text: D + ' 패를 놓을 곳을 찾아본다. ' + (p.doms[m.d][0] === p.doms[m.d][1] ? p.doms[m.d][0] + ' 두 개를' : jo(p.doms[m.d][0], '과 ', '와 ') + jo(p.doms[m.d][1], '을', '를')) + ' 나란히 받을 두 칸은 많지 않다.', doms: [m.d] });
+      if (!out.length) out.push({ text: D + ' 패를 놓을 곳을 찾아보자. ' + (p.doms[m.d][0] === p.doms[m.d][1] ? p.doms[m.d][0] + ' 두 개를' : jo(p.doms[m.d][0], '과 ', '와 ') + jo(p.doms[m.d][1], '을', '를')) + ' 나란히 받을 두 칸은 많지 않다.', doms: [m.d] });
       out.push({ text: '다른 자리에 놓으면 줄의 합이나 매듭이 어긋난다. ' + D + ' 자리는 여기뿐이다.', put, doms: [m.d] });
       return { kind: 'dom', d: m.d, say: out };
     }
-    const c = s.cell, open = pre.ce[c].filter(e => k.open[e]).length, nm = lineName(L), two = []; // two: 이 두 칸의 합으로 될 수 있는 수들
+    const c = s.cell, open = pre.ce[c].filter(e => k.open[e]).length, nm = lineName(L), two = [];
     if (!pair) for (let u = 2, t = sums(L.cells, k.dom, m.a, m.b); u <= 12; u++) { const r = st.rest[i] - st.free[i] - (u - 2); if (r >= 0 && r < 31 && (t >> r) & 1) two.push(u); }
     const few = pair || two.length < 4 || two[two.length - 1] - two[0] < 4, some = two.length === 2 ? jo(two[0], '이나 ', '나 ') + two[1] : two[two.length - 1] - two[0] === two.length - 1 && two.length > 1 ? two[0] + '~' + two[two.length - 1] : two.join(', ');
     const why = pair ? jo2(nm) + ' 남은 두 칸의 합이 ' + jo(st.rest[i], '이다.', '다.') : few ? nm + '에서 이 두 칸의 합은 ' + some + jo(two[two.length - 1], '이다.', '다.').slice(('' + two[two.length - 1]).length) : open === 1 ? '표시한 칸은 옆 빈칸이 하나뿐이다.' : '';
     const bare = !out.length;
-    if (bare) out.push({ text: (why || '표시한 칸과 이웃한 빈칸을 본다.') + ' 맞는 패를 손에서 찾아본다.', line: few ? i : undefined, cells: [c] });
+    if (bare) out.push({ text: (why || '표시한 칸과 이웃한 빈칸을 보자.') + ' 맞는 패를 손에서 찾아보자.', line: few ? i : undefined, cells: [c] });
     out.push({ text: (!bare && few ? why + ' ' : '') + '표시한 칸과 옆 칸에 다 맞는 남은 패는 ' + D + '뿐이다.', put, cells: [c], doms: [m.d] });
     return { kind: 'cell', d: m.d, say: out };
   }
-  // 어긋난 줄의 까닭 한 문장
+
   function whyBad(L, val) {
     let s = 0, k = 0; for (const c of L.cells) { if (val[c]) s += val[c]; else k++; }
     const head = lineName(L) + '의 합은 ' + jo(L.sum, '이어야', '여야') + ' 하는데 ', r = L.sum - s;
@@ -562,7 +563,7 @@ const GP = (function () {
     if (r < k) return head + '벌써 ' + jo(s, '이다.', '다.') + (r > 0 ? ' 남은 ' + KAN[k] + '에 1을 놓아도 넘친다.' : '');
     return head + '지금 ' + jo(s, '이다.', '다.') + ' 남은 ' + KAN[k] + '에 6을 놓아도 모자란다.';
   }
-  // 빈칸을 눌렀을 때: 그 칸의 가로줄과 세로줄에 남은 합
+
   function cellSay(p, val, c) {
     const one = L => { let s = 0, k = 0; for (const u of L.cells) { if (val[u]) s += val[u]; else k++; } return (L.k === 'r' ? '가로줄' : '세로줄') + '은 ' + (k === 1 ? '이 칸만 남았고 ' + (L.sum - s) : KAN[k] + '의 합이 ' + (L.sum - s)); };
     const [a, b] = p.lines.filter(L => L.cells.includes(c)), last = b.sum - b.cells.reduce((q, u) => q + val[u], 0);
@@ -574,7 +575,7 @@ if (typeof module !== 'undefined') module.exports = GP;
 </script>
 <script>
 'use strict';
-/* 좋은 판이 나오는 씨앗 (답이 하나뿐이고 한 걸음마다 까닭이 짧은 것을 미리 골라 둔 것). 판은 씨앗으로 그 자리에서 다시 만든다 */
+ 
 const SEEDS = {
   easy: [5,3,8,10,13,15,19,22,23,27,30,35,43,46,50,51,54,58,60,63,64,66,68,69,71,79,82,89,93,94,96,99,102,104,106,110,116,118,123,126,128,129,132,134,136,141,142,144,149,150,151,152,157,159,160,164,166,167,168,170,174,176,177,178,181,184,186,193,195,197,199,200,203,206,207,208,211,213,214,215,217,218,221,224,226,227,233,235,236,237,240,246,248,249,252,253,254,255,259,261,263,265,267,269,271,273,277,279,282,283,288,293,296,299,302,305,308,313,316,318,319,321,327,331,332,337,338,339,341,343,347,348,350,351,352,353,356,358,359,362,364,368,370,372,376,377,384,386,392,393,397,399,402,403,409,411,414,415,417,419,421,423,424,425,427,428,429,430,432,433,440,443,445,447,449,450,451,457,464,465,466,470,474,475,478,486,487,490,496,500,502,504,505,507,508,510,516,521,525,526],
   normal: [1,6,14,21,26,27,29,35,40,45,55,59,78,79,84,95,98,104,108,115,124,130,131,136,137,142,147,148,154,160,169,170,184,186,190,205,209,210,215,226,236,237,245,256,258,262,274,280,298,299,300,323,361,370,372,377,400,402,410,416,417,425,441,451,459,460,465,466,476,478,479,485,488,501,508,512,519,530,537,551,556,557,569,592,595,598,601,627,642,658,663,672,680,682,694,709,727,753,757,766,771,774,781,801,802,804,809,812,827,832,833,847,857,859,869,877,888,896,905,907,908,911,916,918,922,937,947,949,959,971,979,984,988,989,994,1003,1011,1012,1015,1023,1036,1037,1040,1043,1047,1074,1084,1089,1092,1110,1124,1126,1127,1140,1152,1159,1165,1180,1195,1196,1203,1210,1231,1240,1248,1251,1259,1270,1297,1299,1306,1307,1323,1358,1361,1369,1371,1376,1386,1398,1404,1406,1422,1424,1434,1438,1443,1474,1475,1512,1516,1528,1533,1563,1571,1577,1585,1606,1632,1634],
@@ -585,22 +586,22 @@ STDG.init(SLUG);
 const $ = id => document.getElementById(id);
 const ls = {
   get(k) { try { return JSON.parse(localStorage.getItem('stdg:' + SLUG + ':' + k)); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem('stdg:' + SLUG + ':' + k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } },
+  set(k, v) { try { localStorage.setItem('stdg:' + SLUG + ':' + k, JSON.stringify(v)); } catch (e) {   } },
 };
 const play = $('play'), boardEl = $('board'), overEl = $('over'), handEl = $('hand'), msgEl = $('msg');
 
 let diff = 'easy', daily = false, num = 0, pz = null, pre = null;
 let pos = [], rot = [], own = null, hist = [], done = false, hints = 0, elapsed = 0, hintNow = null;
 let cell = 44, hc = 26, slotW = 58, slotH = 56, cols = 5, bx = 0, by = 0, labW = 46, labH = 40, handY = 0, MSG = 58;
-/* 맞수 (걸린 초, 적을수록 좋다): [거북, 토끼, 여우]. 실린 판을 힌트 풀이로 끝까지 풀어 걸음과 까닭의 수를 세고(잰 값),
-   놓기 3초 + 까닭 무게 하나에 3.5초 + 줄 하나 읽기 1초로 셈했다(어림): 가운데 값 37 · 58 · 83초. 여우는 그 값에 조금 더한 것, 토끼는 두 배, 거북은 네 배 */
-const RIVAL = { easy: [160, 80, 40], normal: [260, 130, 65], hard: [380, 190, 95] };
-let els = [], plates = [], knotEls = [], drag = null, lst = [], kst = [], fullBad = false; /* lst, kst: 줄과 매듭의 지금 상태 ('ok' | 'bad' | ''). fullBad: 다 놓았는데 틀린 채인가 */
-let kb = null; /* 키보드로 놓는 중: { i: 고른 패, r, c: 겨눈 칸 } */
 
-// ---------- 판 고르기 ----------
+
+const RIVAL = { easy: [160, 80, 40], normal: [260, 130, 65], hard: [380, 190, 95] };
+let els = [], plates = [], knotEls = [], drag = null, lst = [], kst = [], fullBad = false;  
+let kb = null;  
+
+
 function dayNo() { const d = STDG.todaySeed().split('-').map(Number); return Math.round(Date.UTC(d[0], d[1] - 1, d[2]) / 864e5); }
-const weekend = () => { const w = (dayNo() + 4) % 7; return w === 0 || w === 6; }; // 1970-01-01 은 목요일
+const weekend = () => { const w = (dayNo() + 4) % 7; return w === 0 || w === 6; };
 const slotKey = () => 'game:' + (daily ? 'day' : diff);
 function pickRandom() {
   const L = SEEDS[diff].length, seen = ls.get('seen:' + diff) || [];
@@ -620,7 +621,7 @@ function open(i, saved) {
   if (saved) {
     rot = saved.rot; hints = saved.hints; elapsed = saved.t; done = saved.done;
     saved.pos.forEach((q, k) => { if (q) { pos[k] = { a: q[0], b: q[1] }; own[q[0]] = own[q[1]] = k; } });
-    if (!done && elapsed) STDG.live(elapsed); /* 이어 하는 판은 흐른 시간부터 */
+    if (!done && elapsed) STDG.live(elapsed);  
   } else STDG.start();
   if (pz.fixed >= 0) { const f = pz.fixed, m = pz.sol[f]; pos[f] = { a: m.a, b: m.b }; own[m.a] = own[m.b] = f; rot[f] = (flatOf(m.a, m.b) ? 0 : 1) + (m.x === pz.doms[f][0] ? 0 : 2); }
   ls.set('last', { diff, daily });
@@ -629,7 +630,7 @@ function open(i, saved) {
   noHint(); $('time').textContent = fmt(elapsed); save();
 }
 function load(fresh) {
-  if (daily) diff = weekend() ? 'hard' : 'normal'; // 오늘의 판은 하루에 하나뿐이다
+  if (daily) diff = weekend() ? 'hard' : 'normal';
   const s = ls.get(slotKey()), today = dayNo();
   if (daily) {
     const i = (today * 7 + 3) % SEEDS[diff].length;
@@ -641,11 +642,11 @@ function save() {
   ls.set(slotKey(), { num, seed: SEEDS[diff][num], day: daily ? dayNo() : 0, rot: rot.map(r => ((r % 4) + 4) % 4), pos: pos.map(q => q && [q.a, q.b]), hints, t: elapsed, done });
 }
 
-// ---------- 그리기 ----------
+
 const X = c => bx + (pz.cells[c] % pz.w) * cell, Y = c => by + ((pz.cells[c] / pz.w) | 0) * cell;
 const f1 = x => Math.round(x * 10) / 10;
 function rr(x, y, w, h, r) { return 'M' + f1(x + r) + ' ' + f1(y) + 'h' + f1(w - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' ' + r + 'v' + f1(h - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 ' + -r + ' ' + r + 'h' + f1(-(w - 2 * r)) + 'a' + r + ' ' + r + ' 0 0 1 ' + -r + ' ' + -r + 'v' + f1(-(h - 2 * r)) + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' ' + -r + 'z'; }
-// 골패의 눈: 1과 4는 붉고 나머지는 검다. 1은 크게 새긴다
+
 const DOTS = [[], [[50, 50, 17]], [[31, 31, 11], [69, 69, 11]], [[26, 26, 10.5], [50, 50, 10.5], [74, 74, 10.5]], [[30, 30, 11], [70, 30, 11], [30, 70, 11], [70, 70, 11]], [[27, 27, 10], [73, 27, 10], [50, 50, 10], [27, 73, 10], [73, 73, 10]], [[31, 25, 10], [69, 25, 10], [31, 50, 10], [69, 50, 10], [31, 75, 10], [69, 75, 10]]];
 const inkOf = v => (v === 1 || v === 4 ? 'rd' : 'bk');
 function domSvg(d) {
@@ -657,13 +658,13 @@ function domSvg(d) {
   });
   return s + '<g>' + [[13, 13], [187, 13], [13, 87], [187, 87]].map(p => '<circle class="pin" cx="' + p[0] + '" cy="' + p[1] + '" r="5.5"/>').join('') + '</g><path class="hot" d="' + rr(-1, -1, 202, 102, 16) + '"/><path class="xx" d="M84 34L116 66M116 34L84 66"/></svg>';
 }
-// 막힌 칸의 자개 꽃: 다섯 잎 매화와 잎사귀. 칸마다 조금씩 돌려 놓는다
+
 function flower(x, y, s, turn) {
   let g = '<g class="nacre" transform="translate(' + f1(x) + ' ' + f1(y) + ') scale(' + f1(s * 100) / 100 + ') rotate(' + turn + ')">';
   for (let i = 0; i < 5; i++) g += '<path d="M0 -3C-9 -10 -8 -21 0 -23C8 -21 9 -10 0 -3Z" transform="rotate(' + i * 72 + ')" fill="url(#gNac)" stroke="#5b3a33" stroke-width=".8"/>';
   return g + '<circle r="4.4" fill="#e9c46a" stroke="#5b3a33" stroke-width=".8"/><path d="M13 17C19 14 25 16 28 22C21 24 16 22 13 17Z M-13 17C-19 14 -25 16 -28 22C-21 24 -16 22 -13 17Z" fill="url(#gNac)" opacity=".75"/></g>';
 }
-// 매듭: 두 칸을 잇는 끈과 가운데 네 고리
+
 function knotSvg(i) {
   const [a, b] = pz.knots[i], x = (X(a) + X(b) + cell) / 2, y = (Y(a) + Y(b) + cell) / 2, up = Y(a) !== Y(b), z = Math.min(1.12, Math.max(0.86, cell / 48));
   const loops = 'M0 0C-5 -5 -15 -7 -15 0C-15 7 -5 5 0 0C5 5 15 7 15 0C15 -7 5 -5 0 0M0 0C-4 -4 -5 -10 0 -10C5 -10 4 -4 0 0C4 4 5 10 0 10C-5 10 -4 4 0 0';
@@ -688,12 +689,12 @@ function layout() {
   const W = playW = play.clientWidth, n = inHand(), low = window.innerHeight <= 600, PAD = 9;
   MSG = low ? 52 : 58;
   cols = n <= 5 ? n : n <= 8 ? 4 : 5;
-  const rows = Math.ceil(n / cols), hgt = q => (rows > 1 ? Math.max(low ? 40 : 43, q * 1.6) : q * 2 + 3); // 두 줄이면 세운 패를 조금 줄여 그린다
+  const rows = Math.ceil(n / cols), hgt = q => (rows > 1 ? Math.max(low ? 40 : 43, q * 1.6) : q * 2 + 3);
   slotW = Math.min((W - 8) / cols, 104); hc = Math.min(n <= 5 ? 32 : 27, (slotW - 5) / 2);
   labW = 46; labH = low ? 37 : 40;
   const top = play.getBoundingClientRect().top + window.scrollY, room = window.innerHeight - top - MSG - 62 - 2 * PAD - labH - 4;
   cell = Math.floor(Math.min((W - 2 * PAD - labW) / pz.w, Math.max((room - rows * hgt(hc)) / pz.h, low ? 36 : 40), 64));
-  // 화면이 길면 남는 만큼 손의 패를 키운다
+
   hc = Math.max(hc, Math.min((slotW - 8) / 2, (room - cell * pz.h) / rows / (rows > 1 ? 1.6 : 2) - 2, cell * 0.78, 42)); slotH = Math.round(hgt(hc));
   const bw = cell * pz.w + labW + 2 * PAD, bh = cell * pz.h + labH + 2 * PAD, x0 = Math.round((W - bw) / 2);
   bx = x0 + PAD; by = PAD; handY = bh + MSG;
@@ -717,12 +718,12 @@ function layout() {
   overEl.innerHTML = '<g id="mk"></g><g id="kn">' + pz.knots.map((_, i) => knotSvg(i)).join('') + '</g>'; knotEls = [...overEl.querySelectorAll('.kn')];
   refresh();
 }
-// 놋쇠판 자리: 가로줄은 오른쪽 끝, 세로줄은 아래쪽 끝
+
 function plateBox(L) {
   return L.k === 'r' ? { x: bx + pz.w * cell + 4, y: by + L.i * cell + 2.5, w: labW - 4, h: cell - 5 } : { x: bx + L.i * cell + 1.5, y: by + pz.h * cell + 4, w: cell - 3, h: labH - 4 };
 }
 function slotXY(i) {
-  const k = i - (pz.fixed >= 0 && i > pz.fixed ? 1 : 0), N = inHand(), r = (k / cols) | 0, n = Math.min(cols, N - r * cols), W = playW; // 너비는 layout()에서 한 번만 잰다. 여기서 재면 패를 놓을 때마다 화면을 다시 짠다
+  const k = i - (pz.fixed >= 0 && i > pz.fixed ? 1 : 0), N = inHand(), r = (k / cols) | 0, n = Math.min(cols, N - r * cols), W = playW;
   return [W / 2 + (k % cols - (n - 1) / 2) * slotW, handY + r * slotH + slotH / 2];
 }
 function put(i, cx, cy, sc) {
@@ -731,7 +732,7 @@ function put(i, cx, cy, sc) {
   e.firstChild.style.transform = 'rotate(' + rot[i] * 90 + 'deg)'; e.style.setProperty('--up', -rot[i] * 90 + 'deg');
 }
 const turn = i => ((rot[i] % 4) + 4) % 4;
-// 놓인 패 i 가 a칸(왼쪽·위)과 b칸에 내는 눈
+
 const faceA = i => pz.doms[i][turn(i) < 2 ? 0 : 1], faceB = i => pz.doms[i][turn(i) < 2 ? 1 : 0];
 function values() { const v = new Int8Array(pre.n); pos.forEach((q, i) => { if (q) { v[q.a] = faceA(i); v[q.b] = faceB(i); } }); return v; }
 function refresh() {
@@ -761,7 +762,7 @@ function refresh() {
 }
 const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 
-// ---------- 말 ----------
+
 const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 function say(text, cls) {
   msgEl.className = 'msg' + (cls ? ' ' + cls : '');
@@ -773,17 +774,17 @@ function lineSay(L) {
   if (GP.lineState(L, v) === 'bad') return GP.whyBad(L, v);
   return GP.lineName(L) + '의 합은 ' + GP.jo(L.sum, '이다.', '다.') + (!k ? ' 다 맞았다.' : s ? ' 지금 ' + GP.jo(s, '이고', '고') + ' 남은 ' + GP.KAN[k] + '의 합이 ' + GP.jo(L.sum - s, '이다.', '다.') : ' 빈칸이 ' + GP.KAN[k] + '이다.');
 }
-function tip(i, j) { /* i: 방금 어긋난 줄, j: 방금 어긋난 매듭 */
+function tip(i, j) {  
   const bad = i >= 0 ? i : lst.indexOf('bad'), kn = j >= 0 ? j : i >= 0 ? -1 : kst.indexOf('bad'), full = pos.every(Boolean), v = values();
   if (!pos.some((q, k) => q && k !== pz.fixed)) say('패를 끌어 판에 놓는다. 누르면 돌아간다.\n' + (pz.knots.length ? '붉은 매듭은 두 칸의 눈이 같다는 뜻이다.' : '놋쇠판의 수는 그 줄의 합이다.'));
   else if (kn >= 0) say((full ? '다 놓았지만 ' : '') + '매듭으로 이은 두 칸의 눈이 ' + GP.jo(v[pz.knots[kn][0]], '과 ', '와 ') + GP.jo(v[pz.knots[kn][1]], '이다.', '다.') + ' 같아야 한다.', 'bad');
-  else if (bad >= 0) say((full ? '다 놓았지만 ' : '') + GP.whyBad(pz.lines[bad], v), 'bad'); /* 방금 어긋난 줄부터. 고칠 때까지 판 아래 줄에 남는다 */
+  else if (bad >= 0) say((full ? '다 놓았지만 ' : '') + GP.whyBad(pz.lines[bad], v), 'bad');  
   else say('줄마다 끝에 적힌 합을 맞춘다.\n막히면 힌트를 누른다.');
 }
 function noHint() { hintNow = null; $('hintBtn').textContent = '힌트'; }
 const marks = s => { overEl.firstElementChild.innerHTML = s; };
 function clearMarks() { marks(''); els.forEach(e => e.classList.remove('mark', 'wrong', 'out')); }
-// 줄 하나를 놋쇠판까지 두른 금테
+
 function band(i) {
   const L = pz.lines[i], q = plateBox(L);
   return '<path class="band" d="' + (L.k === 'r' ? rr(bx - 1, by + L.i * cell, q.x + q.w - bx + 3, cell, 9) : rr(bx + L.i * cell, by - 1, cell, q.y + q.h - by + 3, 9)) + '"/>';
@@ -792,22 +793,22 @@ const spot = c => '<path class="spot" d="' + rr(X(c) + 4, Y(c) + 4, cell - 8, ce
 const pips = (c, v) => '<g class="pip" transform="translate(' + f1(X(c) + 4) + ' ' + f1(Y(c) + 4) + ') scale(' + f1((cell - 8)) / 100 + ')">' + DOTS[v].map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + p[2] + '"/>').join('') + '</g>';
 const twoBox = (a, b, g) => rr(Math.min(X(a), X(b)) + g, Math.min(Y(a), Y(b)) + g, (X(b) !== X(a) ? 2 : 1) * cell - 2 * g, (Y(b) !== Y(a) ? 2 : 1) * cell - 2 * g, 8);
 
-// ---------- 놓기와 빼기 ----------
+
 function snap() { hist.push({ pos: pos.map(q => q && { a: q.a, b: q.b }), rot: rot.slice() }); if (hist.length > 200) hist.shift(); }
 function setPos(i, q) {
   if (pos[i]) { own[pos[i].a] = -1; own[pos[i].b] = -1; }
   pos[i] = q;
   if (q) { own[q.a] = i; own[q.b] = i; }
 }
-function changed(back) { /* back: 빼기, 되돌리기 */
+function changed(back) {  
   noHint(); clearMarks(); const was = lst, wasK = kst, ok = refresh(); save();
   const full = pos.every(Boolean), won = full && ok, wasFb = fullBad; fullBad = full && !won;
   if (won) win(); else tip(lst.findIndex((s, i) => s === 'bad' && was[i] !== 'bad'), kst.findIndex((s, i) => s === 'bad' && wasK[i] !== 'bad'));
-  /* 손맛: 줄의 합이 새로 맞으면 그 놋쇠판이 튀고 (맞은 줄이 많을수록 높은 음), 새로 어긋나면 흔들린다. 매듭도 같다. 다 놓았는데 틀리면 안내 줄이 흔들린다 */
+   
   let up = 0, down = 0;
   const feel = (now, old, list) => now.forEach((s, i) => { if (s === (old[i] || '')) return; if (s === 'ok') { up++; STDG.fx.anim(list[i], 'stdg-bump'); } else if (s === 'bad') { down++; STDG.fx.anim(list[i], 'stdg-shake'); } });
   feel(lst, was, plates); feel(kst, wasK, knotEls.map(e => e.firstChild));
-  if (won) return; /* 끝은 끝 화면이 알린다 */
+  if (won) return;  
   if (back) STDG.fx.back();
   else if (down || (fullBad && !wasFb)) STDG.fx.bad(fullBad ? msgEl : null);
   else if (up) STDG.fx.combo(null, lst.filter(s => s === 'ok').length, { float: false });
@@ -816,7 +817,7 @@ function changed(back) { /* back: 빼기, 되돌리기 */
 const at = (c, dr, dc) => { const v = pz.cells[c], r = ((v / pz.w) | 0) + dr, k = v % pz.w + dc; return r < 0 || r >= pz.h || k < 0 || k >= pz.w ? -1 : pre.at[r * pz.w + k]; };
 function tapTile(i) {
   if (!pos[i]) { rot[i]++; refresh(); save(); STDG.fx.tap(); return; }
-  // 판 위: 한 번에 90도씩. 세울 자리가 없으면 그 자리에서 앞뒤를 바꾼다
+
   const q = pos[i], flat = flatOf(q.a, q.b), can = c => c !== undefined && c >= 0 && (own[c] < 0 || own[c] === i), go = [];
   if (q.alt) go.push(q.alt);
   for (const c of [q.a, q.b]) go.push(flat ? [c, at(c, 1, 0)] : [c, at(c, 0, 1)]);
@@ -826,12 +827,12 @@ function tapTile(i) {
   if (t) setPos(i, { a: t[0], b: t[1], alt: [q.a, q.b] }); else rot[i]++;
   changed();
 }
-// 들고 있는 패의 가운데(cx, cy)에서 가장 가까운 놓을 자리
+
 function target(i, cx, cy) {
   const flat = turn(i) % 2 === 0; let best = null, bs = 1e9, swap = null, ss = 1e9;
   for (const [a, b] of pre.edges) {
     const f = flatOf(a, b), d = Math.hypot((X(a) + X(b) + cell) / 2 - cx, (Y(a) + Y(b) + cell) / 2 - cy) / cell;
-    if (pz.fixed >= 0 && (own[a] === pz.fixed || own[b] === pz.fixed)) continue; // 못 박힌 패 자리에는 놓지 못한다
+    if (pz.fixed >= 0 && (own[a] === pz.fixed || own[b] === pz.fixed)) continue;
     const free = (own[a] < 0 || own[a] === i) && (own[b] < 0 || own[b] === i);
     if (free) { const s = d + (f === flat ? 0 : 0.42); if (d < 0.95 && s < bs) { bs = s; best = { a, b, turn: f !== flat }; } }
     else if (f === flat && d < 0.42 && d < ss) { ss = d; swap = { a, b, out: [...new Set([own[a], own[b]])].filter(k => k >= 0 && k !== i) }; }
@@ -843,7 +844,7 @@ function cellAt(x, y) {
   const c = Math.floor((x - bx) / cell), r = Math.floor((y - by) / cell);
   return c < 0 || r < 0 || c >= pz.w || r >= pz.h ? -1 : pre.at[r * pz.w + c];
 }
-function lineAt(x, y) { // 놋쇠판을 눌렀는가
+function lineAt(x, y) {
   const c = Math.floor((x - bx) / cell), r = Math.floor((y - by) / cell);
   if (x > bx + pz.w * cell && x < bx + pz.w * cell + labW + 6 && r >= 0 && r < pz.h) return pz.lines.findIndex(L => L.k === 'r' && L.i === r);
   if (y > by + pz.h * cell && y < by + pz.h * cell + labH + 6 && c >= 0 && c < pz.w) return pz.lines.findIndex(L => L.k === 'c' && L.i === c);
@@ -863,7 +864,7 @@ play.addEventListener('pointerdown', e => {
     return;
   }
   e.preventDefault();
-  try { play.setPointerCapture(e.pointerId); } catch (_) { /* 이미 떼었을 때 */ }
+  try { play.setPointerCapture(e.pointerId); } catch (_) {   }
   const q = pos[i];
   drag = { id: e.pointerId, i, x0: x, y0: y, moved: false, touch: e.pointerType !== 'mouse', ox: q ? (X(q.a) + X(q.b) + cell) / 2 - x : 0, oy: q ? (Y(q.a) + Y(q.b) + cell) / 2 - y : 0, to: null };
 });
@@ -896,7 +897,7 @@ function drop(e, cancel) {
     if (t.turn) rot[i]++;
     setPos(i, { a: t.a, b: t.b }); changed();
   } else if (q) {
-    // 판 가까이면 제자리로, 멀리 끌어냈으면 손으로
+
     const near = pz.cells.some((_, c) => Math.hypot(X(c) + cell / 2 - d.cx, Y(c) + cell / 2 - d.cy) < cell * 0.9);
     if (near) { refresh(); tip(); } else { snap(); setPos(i, null); changed(true); }
   } else refresh();
@@ -905,7 +906,7 @@ play.addEventListener('pointerup', e => drop(e, false));
 play.addEventListener('pointercancel', e => drop(e, true));
 play.addEventListener('contextmenu', e => e.preventDefault());
 
-// ---------- 키보드로 놓기 ----------
+
 const nextTile = from => { for (let k = 1; k <= pos.length; k++) { const i = (from + k) % pos.length; if (!pos[i]) return i; } return -1; };
 function kbShow() {
   clearMarks(); noHint(); if (!kb) return;
@@ -919,7 +920,7 @@ function kbShow() {
   } else s = one(true);
   marks(s);
 }
-function kbKey(k) { // 판에 초점이 있을 때. 쓴 글쇠면 true
+function kbKey(k) {
   if (done || drag) return false;
   const D = { arrowup: [-1, 0], arrowdown: [1, 0], arrowleft: [0, -1], arrowright: [0, 1] }[k], digit = /^[0-9]$/.test(k);
   if (!D && !digit && k !== ' ' && k !== 'enter') return false;
@@ -931,13 +932,13 @@ function kbKey(k) { // 판에 초점이 있을 때. 쓴 글쇠면 true
   if (i >= 0 && i === pz.fixed) { say('못이 박힌 패는 미리 놓인 것이라 움직이지 않는다.', 'hint'); STDG.fx.bad(null); return true; }
   if (i >= 0) { snap(); setPos(i, null); kb.i = i; changed(true); kbShow(); return true; }
   kbShow();
-  if (!kb.to) { say(kb.i < 0 ? '손에 남은 패가 없다.' : '여기에는 이 패가 들어가지 않는다. Space 로 돌려 본다.', 'bad'); STDG.fx.bad(null); return true; }
+  if (!kb.to) { say(kb.i < 0 ? '손에 남은 패가 없다.' : '여기에는 이 패가 들어가지 않는다. Space 로 돌려 보자.', 'bad'); STDG.fx.bad(null); return true; }
   snap(); setPos(kb.i, kb.to); changed(); if (!done) kbShow(); else kb = null;
   return true;
 }
 play.addEventListener('blur', () => { if (kb) { kb = null; clearMarks(); } });
 
-// ---------- 힌트 ----------
+
 function hint() {
   if (done) return;
   kb = null;
@@ -959,7 +960,7 @@ function hint() {
   save(); STDG.fx.tap(); STDG.fx.flash(msgEl);
 }
 
-// ---------- 끝 ----------
+
 function win() {
   done = true; save(); refresh();
   els.forEach((e, i) => { e.classList.add('win'); e.style.animationDelay = (i * 15) + 'ms'; });
@@ -973,10 +974,10 @@ function win() {
   const btn = [{ label: daily ? '다른 판' : '다음 판', primary: true, onClick: () => { daily = false; load(true); } }];
   if (next && wins >= 2 && !daily) btn.push({ label: GP.DIFFS[next].name + '으로', onClick: () => { diff = next; load(); } });
   btn.push({ label: '판 보기' });
-  setTimeout(() => STDG.overlay('다 맞췄다', name + ' · ' + fmt(t) + (hints ? '\n힌트 ' + hints + '번 (힌트 없이 풀면 시간이 기록된다)' : rec ? (b === null ? '\n첫 기록' : '\n새 기록! 전에는 ' + fmt(b)) : '\n최고 ' + fmt(b)), btn), 380);
+  setTimeout(() => STDG.overlay('다 맞췄다', name + ' · ' + fmt(t) + (hints ? '\n힌트 ' + hints + '번' : rec ? (b === null ? '\n첫 기록' : '\n새 기록! 전에는 ' + fmt(b)) : '\n최고 ' + fmt(b)), btn), 380);
 }
 
-// ---------- 단추와 글쇠 ----------
+
 $('newBtn').onclick = () => { STDG.fx.tap(); daily = false; load(true); };
 $('todayBtn').onclick = () => { STDG.fx.tap(); daily = !daily; if (!daily) diff = ls.get('free') || 'easy'; load(false); };
 $('diffSeg').onclick = e => { const b = e.target.closest('button'); if (!b || (!daily && b.dataset.d === diff)) return; diff = b.dataset.d; daily = false; ls.set('free', diff); STDG.fx.tap(); load(false); };
@@ -996,15 +997,16 @@ document.addEventListener('keydown', e => {
   if (k === 'h') { hint(); return; }
   if ((k === 'r' || k === ' ') && drag && drag.moved) { e.preventDefault(); rot[drag.i]++; put(drag.i, drag.cx, drag.cy, 1.04); return; }
   if (a && a !== document.body && a !== play) return;
-  if (a !== play && (/^arrow/.test(k) || /^[0-9]$/.test(k))) play.focus(); // 아무것도 고르지 않은 채 방향키나 숫자를 누르면 판으로 간다
+  if (a !== play && (/^arrow/.test(k) || /^[0-9]$/.test(k))) play.focus();
   if (document.activeElement === play && kbKey(k)) e.preventDefault();
 });
 setInterval(() => { if (pz && !done && !document.hidden && !STDG.held()) { elapsed++; $('time').textContent = fmt(elapsed); STDG.live(elapsed); if (elapsed % 5 === 0) save(); } }, 1000);
 window.addEventListener('resize', layout);
-/* 카드 그림과 시험용: 앞의 n개를 제자리에 놓은 모습 */
+ 
 window.__demo = n => { const k = n === undefined ? Math.ceil(pz.doms.length * 0.6) : n; pz.steps.slice(0, k).forEach(({ m }) => { if (pos[m.d]) return; rot[m.d] = (flatOf(m.a, m.b) ? 0 : 1) + (m.x === pz.doms[m.d][0] ? 0 : 2); setPos(m.d, { a: m.a, b: m.b }); }); changed(); };
 const last = ls.get('last'); if (last && SEEDS[last.diff]) { diff = last.diff; daily = !!last.daily; }
 load(false);
+STDG.seat({ get: () => { const s = daily || ls.get(slotKey()); return daily || (s && s.num === num && s.seed === SEEDS[diff][num]) ? null : [diff, num]; }, set: v => { if (SEEDS[v[0]] && SEEDS[v[0]][v[1]]) { diff = v[0]; daily = false; open(v[1]); } } });
 </script>
 </body>
 </html>

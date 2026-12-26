@@ -6,12 +6,12 @@
 <title>함정 퀴즈 · STDGames</title>
 <meta name="claude:search" content="함정 퀴즈: 생각하는 퍼즐. 규칙: 문제를 잘 읽어야 풀리는 함정 문제를 푼다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="문제를 잘 읽어야 풀리는 함정 문제를 푼다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="문제를 잘 읽어야 풀리는 함정 문제를 푼다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/trick-quiz/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="함정 퀴즈 · STDGames">
-<meta property="og:description" content="문제를 잘 읽어야 풀리는 함정 문제를 푼다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="문제를 잘 읽어야 풀리는 함정 문제를 푼다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/trick-quiz/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/trick-quiz/og.jpg">
 <meta property="og:image:width" content="720">
@@ -19,12 +19,12 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"함정 퀴즈","description":"문제를 잘 읽어야 풀리는 함정 문제를 푼다.","url":"https://airjaejin.github.io/stdgames-web/games/trick-quiz/index.html","image":"https://airjaejin.github.io/stdgames-web/games/trick-quiz/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
   .qcard { max-width: 480px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
   .qhead { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; margin-bottom: 6px; }
   .qnum { font-size: 13px; color: var(--muted); }
-  /* 문제 열 개의 자취: ✓ 맞힘, ✗ 틀림, ● 지금 문제, ○ 남은 문제 (모양이 다르다) */
+
   .track { display: flex; flex-wrap: wrap; gap: 2px; font-size: 13px; line-height: 16px; font-weight: 800; min-width: 0; }
   .track i { font-style: normal; width: 15px; text-align: center; color: var(--muted); }
   .track i.ok { color: var(--good); } .track i.no { color: var(--bad); } .track i.cur { color: var(--accent-text); }
@@ -42,7 +42,7 @@
   .choices button span { flex: 1; }
   .choices button.right::after, .choices button.wrong::after { font-weight: 800; font-size: 18px; }
   .choices button.right::after { content: '✓'; color: var(--good); }
-  /* 폭이 넓은 보기는 작게 튀긴다 (공통 튀기기는 1.12배라 화면 밖으로 삐져나온다) */
+
   .choices button.stdg-bump { animation-name: tqBump; } @keyframes tqBump { 40% { transform: scale(1.035); } }
   .choices button.wrong::after { content: '✗'; color: var(--bad); }
   .exp { max-width: 480px; margin: 10px auto 0; font-size: 15px; line-height: 1.6; word-break: keep-all; min-height: 0; }
@@ -80,12 +80,13 @@
       <li>최근에 나온 문제는 되도록 다시 내지 않는다. 키보드 1~4로 고르고 Enter로 넘어간다.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>추리·규칙 찾기</b><a href="../think-ladder/index.html">생각 사다리</a><a href="../pattern-iq/index.html">도형 규칙 찾기</a><a href="../hidden-rule/index.html">숨은 규칙</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
 'use strict';
 const TQ = (function () {
-  // a: 정답 번호(0부터, 아래 c 순서 기준). 보기는 화면에서 섞는다.
+
   const Q = [
     { q: '달리기 경주에서 2등으로 달리던 사람을 내가 앞질렀다. 지금 나는 몇 등일까?', c: ['1등', '2등', '3등', '알 수 없다'], a: 1, e: '2등을 앞지르면 그 사람 자리, 곧 2등이 된다. 1등은 아직 앞에 있다.' },
     { q: '울타리 안에 양이 15마리 있었다. 9마리만 빼고 모두 달아났다. 울타리에 남은 양은?', c: ['6마리', '9마리', '15마리', '0마리'], a: 1, e: '"9마리만 빼고" 달아났으니 남은 것은 9마리다.' },
@@ -114,7 +115,7 @@ const TQ = (function () {
     { q: '빵 위의 곰팡이가 날마다 넓이가 두 배로 늘어, 20일째에 빵 전체를 덮었다. 빵의 절반을 덮은 날은?', c: ['10일째', '15일째', '19일째', '18일째'], a: 2, e: '하루 만에 두 배가 되니, 다 덮기 하루 전인 19일째에 절반이었다.' },
     { q: '아버지는 아들보다 30살 많다. 10년 뒤에 아버지는 아들보다 몇 살 많을까?', c: ['20살', '30살', '40살', '알 수 없다'], a: 1, e: '둘 다 똑같이 나이를 먹으니 차이는 언제나 30살.' },
     { q: '공책과 연필을 합쳐 1100원이다. 공책은 연필보다 1000원 비싸다. 연필은 얼마일까?', c: ['100원', '50원', '1000원', '150원'], a: 1, e: '연필이 100원이면 공책은 1100원, 합이 1200원이 된다. 연필 50원, 공책 1050원이어야 합이 1100원.' },
-    { q: '세 자리 수 가운데 가장 작은 수에서 두 자리 수 가운데 가장 큰 수를 빼면?', c: ['1', '0', '10', '901'], a: 0, e: '100 − 99 = 1.' },
+    { q: '세 자리 수 중 가장 작은 수에서 두 자리 수 중 가장 큰 수를 빼면?', c: ['1', '0', '10', '901'], a: 0, e: '100 − 99 = 1.' },
     { q: '한 줄로 선 사람들 가운데 민지는 앞에서 7번째이고 뒤에서 5번째다. 줄에 선 사람은 모두 몇 명일까?', c: ['12명', '11명', '13명', '10명'], a: 1, e: '7 + 5 − 1 = 11. 민지를 두 번 세면 안 된다.' },
     { q: '바늘 시계가 3시 15분을 가리킨다. 시침과 분침 사이의 작은 각은?', c: ['0°', '7.5°', '15°', '90°'], a: 1, e: '분침은 정확히 3을 가리키지만, 시침은 15분 동안 3에서 4 쪽으로 30°의 ¼, 곧 7.5°를 움직였다.' },
     { q: '깊이 10m 우물 바닥의 개구리가 낮에 3m 올라가고 밤에 2m 미끄러진다. 며칠째 낮에 우물 밖으로 나올까?', c: ['10일째', '9일째', '8일째', '7일째'], a: 2, e: '7일째 밤까지 7m. 8일째 낮에 3m 올라 10m, 그대로 밖으로 나간다.' },
@@ -133,7 +134,7 @@ const TQ = (function () {
     { q: '"모든 고양이는 동물이다. 나비는 동물이다." 여기서 반드시 맞다고 할 수 있는 것은?', c: ['나비는 고양이다', '나비는 고양이가 아니다', '나비가 고양이인지는 알 수 없다', '모든 동물은 고양이다'], a: 2, e: '고양이가 동물이라고 해서 동물이 모두 고양이인 것은 아니다. 나비는 고양이일 수도, 아닐 수도 있다.' },
     { q: '"비가 오면 길이 젖는다." 오늘 아침 길이 젖어 있었다. 반드시 맞는 것은?', c: ['비가 왔다', '비가 오지 않았다', '비가 왔는지는 이것만으로 알 수 없다', '내일도 길이 젖는다'], a: 2, e: '길은 물청소나 눈 때문에도 젖는다. 결과만 보고 원인을 단정할 수 없다.' },
     { q: '아버지 두 명과 아들 두 명이 빵 세 개를 하나씩 나눠 가졌는데, 쪼개지 않고도 모자라지 않았다. 어떻게 된 일일까?', c: ['한 명이 굶었다', '할아버지, 아버지, 아들 세 사람이었다', '빵이 사실 네 개였다', '두 명이 하나를 나눴다'], a: 1, e: '가운데 아버지는 누군가의 아버지이자 누군가의 아들이다. 세 사람이면 아버지 둘, 아들 둘이 된다.' },
-    { q: '동전 두 개를 합치면 600원이다. 그중 하나는 500원짜리가 아니다. 두 동전은?', c: ['300원 두 개', '500원 하나와 100원 하나', '그런 동전은 없다', '100원 여섯 개'], a: 1, e: '"하나는 500원짜리가 아니다" — 그 하나는 100원짜리이고, 다른 하나가 500원짜리다.' },
+    { q: '동전 두 개를 합치면 600원이다. 그중 하나는 500원짜리가 아니다. 두 동전은?', c: ['300원 두 개', '500원 하나와 100원 하나', '그런 동전은 없다', '100원 여섯 개'], a: 1, e: '"하나는 500원짜리가 아니다"라고 했다. 그 하나는 100원짜리이고, 다른 하나가 500원짜리다.' },
     { q: '두께 0.1mm 종이를 반으로 접을 때마다 두께가 두 배가 된다. 10번 접을 수 있다면 두께는 대략 얼마일까?', c: ['1mm', '1cm', '10cm', '1m'], a: 2, e: '2를 10번 곱하면 1024. 0.1mm × 1024 ≈ 102mm, 약 10cm.' },
     { q: '하루(24시간) 동안 시계의 시침과 분침이 정확히 겹치는 것은 몇 번일까?', c: ['24번', '23번', '22번', '12번'], a: 2, e: '12시간에 11번 겹친다(12시 정각에 겹친 다음은 1시 5분쯤, … 11시대에는 겹치지 않고 12시에 겹친다). 하루면 22번.' },
     { q: '1분마다 둘로 나뉘는 세균 한 마리를 병에 넣으면 꼭 1시간 만에 병이 가득 찬다. 처음부터 두 마리를 넣으면 가득 차는 데 얼마나 걸릴까?', c: ['30분', '59분', '1시간', '58분'], a: 1, e: '한 마리는 1분 뒤 두 마리가 된다. 두 마리로 시작하면 1분 앞서 가니 59분.' },
@@ -150,7 +151,7 @@ const TQ = (function () {
     const fresh = shuffle(ids.filter(i => !rec.has(i))), old = shuffle(ids.filter(i => rec.has(i)));
     return fresh.concat(old).slice(0, n);
   }
-  // 보기 순서 섞기: {order:[원래 번호...], answer: 섞인 뒤 정답 자리}
+
   function shuffleChoices(q, rnd) {
     const order = [0, 1, 2, 3];
     for (let i = 3; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
@@ -167,14 +168,14 @@ const $ = id => document.getElementById(id);
 const N = 10;
 const lsGet = k => { try { return localStorage.getItem('stdg:trick-quiz:' + k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem('stdg:trick-quiz:' + k, v); } catch (e) {} };
-let set = [], qi = 0, score = 0, cur = null, answered = false, run = 0, longest = 0, prevBest = null;
-let marks = []; // 문제마다 맞혔는가 (true/false), 아직이면 없음
+let set = [], was = [], qi = 0, score = 0, cur = null, answered = false, run = 0, longest = 0, prevBest = null;
+let marks = [];
 const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
-const stat = id => $(id).parentNode; // 점수 칸 전체 (튀기기와 떠오르는 글은 칸에 건다)
+const stat = id => $(id).parentNode;
 
 function recent() { try { return JSON.parse(lsGet('recent')) || []; } catch (e) { return []; } }
 function showBest() { const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b + '/' + N; }
-// 판 위 자취: 문제 열 개가 맞았는지 틀렸는지 한 줄로 남는다 (끝난 뒤에도 남는다)
+
 function drawTrack() {
   const el = $('track'); el.innerHTML = '';
   for (let i = 0; i < N; i++) {
@@ -188,9 +189,9 @@ function drawTrack() {
 }
 function newGame() {
   STDG.hideOverlay(); STDG.start();
-  STDG.goal([5, 8, 10], { dir: 'high', unit: '문제' }); /* 맞수: 거북 5문제(절반), 토끼 8문제, 여우 10문제(함정을 모두 피한 판) */
+  STDG.goal([5, 8, 10], { dir: 'high', unit: '문제' });  
   STDG.progress(0); marks = [];
-  set = TQ.pickSet(N, Math.random, recent());
+  was = recent(); set = TQ.pickSet(N, Math.random, was);
   lsSet('recent', JSON.stringify(recent().filter(i => !set.includes(i)).concat(set).slice(-30)));
   qi = 0; score = 0; run = 0; longest = 0; prevBest = STDG.stats().best; showBest(); load();
 }
@@ -223,12 +224,12 @@ function choose(k) {
   btns[cur.answer].classList.add('right');
   if (!ok) btns[k].classList.add('wrong');
   $('choices').classList.add('locked');
-  for (const b of btns) b.disabled = true; // 한 문제에 한 번만 고른다: 고른 뒤에는 보기가 잠긴다
-  // 손맛: 맞히면 고른 보기를 튀기고 연속 소리, 틀리면 고른 보기를 흔든 뒤 정답 보기를 튀긴다
+  for (const b of btns) b.disabled = true;
+
   if (ok) {
     run++; longest = Math.max(longest, run); $('run').textContent = run;
     STDG.fx.combo(btns[k], run); STDG.fx.anim(stat('run'), 'stdg-bump');
-    if (prevBest !== null && score === prevBest + 1) STDG.fx.float(stat('best'), '최고 넘음'); // 이번 판이 지난 최고를 막 넘었다
+    if (prevBest !== null && score === prevBest + 1) STDG.fx.float(stat('best'), '최고 넘음');
   } else {
     run = 0; $('run').textContent = run; STDG.fx.bad(btns[k]);
     const rb = btns[cur.answer]; setTimeout(() => STDG.fx.anim(rb, 'stdg-bump'), 360);
@@ -237,7 +238,7 @@ function choose(k) {
   $('exp').textContent = cur.q.e;
   $('nextBtn').hidden = false;
   $('nextBtn').textContent = qi + 1 < N ? '다음 문제' : '결과 보기';
-  // 풀이가 화면 아래로 넘어가면 풀이 끝까지 보이게 조금 올린다 (다음 문제로 가면 맨 위로 돌아온다)
+
   const eb = $('exp').getBoundingClientRect(), over = eb.bottom + 10 - innerHeight;
   if (over > 0) window.scrollBy({ top: over, behavior: calm() ? 'auto' : 'smooth' });
 }
@@ -246,11 +247,11 @@ function next() {
   if (qi >= N) { finish(); return; }
   load();
   window.scrollTo(0, 0);
-  if (qi + 1 === N) STDG.fx.pop(stat('qn'), '마지막 문제'); // 마지막 문제를 알린다
+  if (qi + 1 === N) STDG.fx.pop(stat('qn'), '마지막 문제');
 }
 function finish() {
   $('nextBtn').hidden = true; qi = N; drawTrack();
-  $('qnum').textContent = '끝 · ' + score + '/' + N + ' 맞힘'; // 창을 닫아도 판 위에 결과가 남는다
+  $('qnum').textContent = '끝 · ' + score + '/' + N + ' 맞힘';
   STDG.finish({ win: score >= 7, score, dir: 'high', unit: '문제' });
   const isBest = score > 0 && STDG.best(score, 'high');
   showBest();
@@ -266,6 +267,7 @@ document.addEventListener('keydown', e => {
 $('nextBtn').onclick = next;
 $('newBtn').onclick = newGame;
 newGame();
+STDG.seat({ get: () => was, set: v => { if (Array.isArray(v)) { lsSet('recent', JSON.stringify(v)); newGame(); } } });
 </script>
 </body>
 </html>

@@ -6,12 +6,12 @@
 <title>모빌 달기 · STDGames</title>
 <meta name="claude:search" content="모빌 달기: 생각하는 퍼즐. 규칙: 추를 모두 걸어 모든 막대를 수평으로 만든다. 양쪽의 무게×팔 길이가 같아야 한다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="추를 모두 걸어 모든 막대를 수평으로 만든다. 양쪽의 무게×팔 길이가 같아야 한다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="추를 모두 걸어 모든 막대를 수평으로 만든다. 양쪽의 무게×팔 길이가 같아야 한다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/mobile-balance/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="모빌 달기 · STDGames">
-<meta property="og:description" content="추를 모두 걸어 모든 막대를 수평으로 만든다. 양쪽의 무게×팔 길이가 같아야 한다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="추를 모두 걸어 모든 막대를 수평으로 만든다. 양쪽의 무게×팔 길이가 같아야 한다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/mobile-balance/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/mobile-balance/og.jpg">
 <meta property="og:image:width" content="720">
@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"모빌 달기","description":"추를 모두 걸어 모든 막대를 수평으로 만든다. 양쪽의 무게×팔 길이가 같아야 한다.","url":"https://airjaejin.github.io/stdgames-web/games/mobile-balance/index.html","image":"https://airjaejin.github.io/stdgames-web/games/mobile-balance/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
   :root {
     --w1: #f2b600; --w2: #12a5b5; --w3: #e5484d; --w4: #1f9d55; --w5: #8e4ec6;
@@ -40,7 +40,7 @@
   .str, .hs { stroke: var(--strc); stroke-width: 1.4; }
   .bar { stroke: var(--rodc); stroke-width: 5; stroke-linecap: round; }
   .bar.hl { stroke: var(--accent); }
-  .bar.talk { stroke: var(--bad); stroke-width: 7; }   /* 아래 글이 까닭을 말하는 기운 막대: 굵고 붉게 */
+  .bar.talk { stroke: var(--bad); stroke-width: 7; }
   .tick { fill: var(--panel); stroke: var(--rodc); stroke-width: 1.4; }
   .piv { fill: var(--panel); stroke: var(--rodc); stroke-width: 2.2; }
   .arm { font-size: 14px; font-weight: 700; fill: var(--muted); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; pointer-events: none; }
@@ -74,7 +74,7 @@
   .wb.sel { transform: translateY(-5px); border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent), var(--shadow); }
   .wb:disabled { opacity: 1; cursor: default; background: transparent; box-shadow: none; border-style: dashed; }
   .wb:disabled .ball { visibility: hidden; }
-  @media (max-width: 340px) { .tray { gap: 4px; } .wb { min-width: 42px; } }   /* 작은 폰에서도 추 6개가 한 줄에 */
+  @media (max-width: 340px) { .tray { gap: 4px; } .wb { min-width: 42px; } }
   .ghost { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; display: none; transform: translate(-50%, -50%); }
   .ghost.on { display: block; }
   .ghost span { display: flex; align-items: center; justify-content: center; border-radius: 50%; font-weight: 800; font-size: 15px; box-shadow: 0 6px 16px rgba(0,0,0,.3); }
@@ -114,49 +114,50 @@
       <li>막대 밑 숫자는 받침점에서 고리까지 팔의 칸 수다. 막대는 무거운 쪽으로 기운다.</li>
       <li>수평이려면 왼쪽 무게 합×왼쪽 팔 = 오른쪽 무게 합×오른쪽 팔이다. 아래 막대의 무게는 그 아래 추를 모두 더한 것이다.</li>
       <li>모든 추를 걸어 막대마다 ✓ 수평이 뜨면 끝난다. 기록은 걸린 시간이다.</li>
-      <li>힌트는 공짜다. 지금 걸린 것을 보고 다음 한 수와 까닭을 알려 준다.</li>
+      <li>힌트는 공짜다. 지금 걸린 것을 보고 다음 한 수와 이유를 알려 준다.</li>
       <li>PC에서는 숫자 키로 추를 고르고 Tab 으로 고리에 가서 Enter 로 건다. Z 는 되돌리기, H 는 힌트다.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>셈·숫자 칸 퍼즐</b><a href="../matchsticks/index.html">성냥개비 셈</a><a href="../cross-math/index.html">식 가로세로</a><a href="../sum-cross/index.html">합 가로세로</a></nav>
 </div>
 <div class="ghost" id="ghost" aria-hidden="true"><span></span></div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
 'use strict';
-/* 모빌 달기의 셈 부분: 판 만들기, 수평 판정, 답 세기, 힌트와 까닭. 화면과 떨어져 있어 Node 에서 그대로 시험한다.
- * 막대 = {L, R, kids:[왼쪽, 오른쪽], depth(맨 위 1), parent, side}. kids 의 값은 {rod:i} 또는 {hook:j}.
- * 고리 = {parent, side, depth}. 막대 무게는 0, 아래 막대의 무게는 그 아래 추의 합.
- * 수평: (왼쪽 무게 합)×L = (오른쪽 무게 합)×R.
- * 판 만들기: 나무 꼴을 하나 고르고, 그 꼴에 서로 다른 무게 1~9 를 거는 배치 가운데 막대마다 두 쪽 합의 비가
- *   팔 길이 1~4 로 나타나는 것을 모두 찾는다 (팔 길이는 그 비와 배수로 정한다). 그린 모빌이 겹치지 않는 것만 남기고
- *   그 가운데 하나를 고른다. 추의 합과 팔 길이가 정해지면 고리마다 무게가 하나로 정해지지만,
- *   그래도 고른 판의 모든 배치(많아야 6! = 720)를 다 보고 답이 하나인지 센다. */
+
+
+
+
+
+
+
+
 const MB = (function () {
-  // 그림 크기 (추상 px). 겹침을 이 크기로 보므로 같은 씨앗은 어느 화면에서나 같은 판이다
-  const US = [22, 20, 18, 16];      // 한 칸 길이: 들어가는 가장 긴 것
-  const HR = 17, GAP = 6, VM = 16;  // 고리 반폭, 옆 틈, 위아래 틈
-  const WMAX = 344, SR = 80;        // 그림 폭 한도 (양옆 3 을 더해 350: 375 폰에서 줄이지 않는다), 막대에서 아래 막대까지 줄 길이
-  const HD = 18, HH = HD + 2 * 17;  // 고리 줄 길이, 고리에서 추 바닥까지
-  const ROOT_Y = 34;                // 맨 위 받침점 높이 (천장 0)
-  const radius = w => 8 + w;        // 추 반지름 (1 → 9, 9 → 17)
-  function rng(seed) { // STDG.rng 와 같은 셈 (수 씨앗)
+
+  const US = [22, 20, 18, 16];
+  const HR = 17, GAP = 6, VM = 16;
+  const WMAX = 344, SR = 80;
+  const HD = 18, HH = HD + 2 * 17;
+  const ROOT_Y = 34;
+  const radius = w => 8 + w;
+  function rng(seed) {
     let a = seed >>> 0;
     return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
   const gcd = (a, b) => { while (b) { const t = a % b; a = b; b = t; } return a; };
-  // 단계마다 막대 수 (추 수 = 막대 수 + 1). 'm' 은 섞는다. 막대 4개부터는 늘 3층이다
+
   const LEVELS = { 1: [2], 2: [3], 3: [4], 4: [5], m: [4, 4, 5] };
   const LEVEL_NAME = { 1: '쉬움', 2: '보통', 3: '보통', 4: '어려움', m: '어려움' };
   const levelOf = solved => solved < 2 ? '1' : solved < 4 ? '2' : solved < 7 ? '3' : solved < 10 ? '4' : 'm';
 
-  // 막대 n 개, 깊이 3층까지의 나무 꼴을 모두 (null = 고리). 차례가 늘 같다
+
   function shapes(n, d) {
     d = d || 3; if (!n) return [null];
     const out = [], cap = (1 << (d - 1)) - 1;
     for (let a = 0; a <= n - 1; a++) { if (a > cap || n - 1 - a > cap) continue; for (const l of shapes(a, d - 1)) for (const r of shapes(n - 1 - a, d - 1)) out.push({ kids: [l, r] }); }
     return out;
   }
-  // 꼴을 판으로 펼친다. 막대·고리 번호는 위층부터, 한 층에서는 왼쪽부터
+
   function flatten(root) {
     const rods = [], hooks = [];
     let q = [{ s: root, parent: -1, side: 0, depth: 1 }];
@@ -174,7 +175,7 @@ const MB = (function () {
   }
   const sumOf = (b, kid, place) => kid.hook !== undefined ? place[kid.hook] || 0 : sumOf(b, b.rods[kid.rod].kids[0], place) + sumOf(b, b.rods[kid.rod].kids[1], place);
 
-  // 쉴 때(모두 수평)의 자리. 막대마다 받침점 {x, y}, 고리마다 매단 곳 {x, y} (맨 위 받침점이 x=0)
+
   function rest(b, U) {
     const rod = [], hook = [];
     (function go(kid, x, y) {
@@ -185,18 +186,18 @@ const MB = (function () {
     })({ rod: 0 }, 0, ROOT_Y);
     return { rod, hook };
   }
-  // 가로 폭 [왼쪽, 오른쪽] (맨 위 받침점 기준). 칸이 길수록 넓다
+
   function span(b, U) {
     const P = rest(b, U); let x0 = 1e9, x1 = -1e9;
     b.rods.forEach((r, i) => { const x = P.rod[i].x; x0 = Math.min(x0, x - r.L * U - 5, x - 26); x1 = Math.max(x1, x + r.R * U + 5, x + 26); });
     P.hook.forEach(p => { x0 = Math.min(x0, p.x - HR); x1 = Math.max(x1, p.x + HR); });
     return [x0, x1];
   }
-  // 겹치는가: 막대(위에서 내려오는 줄, 막대와 아래 숫자, 위의 '수평' 표), 고리(줄과 추)를 네모로 보고, 서로 매달린 사이가 아닌 것끼리 견준다.
-  // 칸이 짧을수록 가로 틈만 줄어드므로 긴 칸에서 겹치면 짧은 칸에서도 겹친다
+
+
   function clash(b, U) {
     const P = rest(b, U), B = [], up = [];
-    b.rods.forEach((r, i) => { up[i] = r.parent >= 0 ? up[r.parent] | (1 << r.parent) : 0; });   // 위 막대들 (번호는 위층부터라 부모가 먼저)
+    b.rods.forEach((r, i) => { up[i] = r.parent >= 0 ? up[r.parent] | (1 << r.parent) : 0; });
     b.rods.forEach((r, i) => {
       const f = P.rod[i], m = 1 << i, a = up[i];
       if (i) B.push([f.x - 2, f.x + 2, f.y - SR + 4, f.y - 4, m, a]);
@@ -208,17 +209,17 @@ const MB = (function () {
       const p = B[i];
       for (let k = i + 1; k < B.length; k++) {
         const q = B[k];
-        if ((p[4] & (q[4] | q[5])) || (q[4] & p[5])) continue;   // 같은 막대이거나 위아래로 매달린 사이
+        if ((p[4] & (q[4] | q[5])) || (q[4] & p[5])) continue;
         if (p[0] < q[1] + GAP && q[0] < p[1] + GAP && p[2] < q[3] + VM && q[2] < p[3] + VM) return true;
       }
     }
     return false;
   }
   function fits(b, U) { U = U || b.U; const s = span(b, U); return s[1] - s[0] <= WMAX && !clash(b, U) ? s : null; }
-  // 들어가는 가장 긴 칸 (없으면 0): 폭이 들어가는 가장 긴 칸에서 한 번만 겹침을 본다
+
   function bestU(b) { for (const U of US) { const s = span(b, U); if (s[1] - s[0] <= WMAX) return clash(b, U) ? 0 : U; } return 0; }
 
-  // 한 꼴의 모든 판: [{sol, arms:[[L,R],…], U}]. 차례가 늘 같다
+
   const cache = new Map();
   function boardsOf(sh) {
     const key = JSON.stringify(sh);
@@ -226,13 +227,13 @@ const MB = (function () {
     const b = flatten(JSON.parse(key)), ord = [], doneAt = [], out = [];
     (function post(kid) {
       if (kid.hook !== undefined) { ord.push(kid.hook); doneAt.push([]); return; }
-      const r = b.rods[kid.rod]; post(r.kids[0]); post(r.kids[1]); doneAt[doneAt.length - 1].push(kid.rod);   // 아래 막대부터 다 찬다
+      const r = b.rods[kid.rod]; post(r.kids[0]); post(r.kids[1]); doneAt[doneAt.length - 1].push(kid.rod);
     })({ rod: 0 });
     const place = new Array(b.hooks.length).fill(0), used = new Array(10).fill(false), pq = b.rods.map(() => [1, 1]);
     function arms(i) {
       if (i === b.rods.length) { const U = bestU(b); if (U) out.push({ sol: place.slice(), arms: b.rods.map(r => [r.L, r.R]), U }); return; }
       const [p, q] = pq[i];
-      for (let m = 1; m * Math.max(p, q) <= 4; m++) { b.rods[i].L = q * m; b.rods[i].R = p * m; arms(i + 1); }   // 1:2 는 1:2, 2:4 로
+      for (let m = 1; m * Math.max(p, q) <= 4; m++) { b.rods[i].L = q * m; b.rods[i].R = p * m; arms(i + 1); }
     }
     (function go(k) {
       if (k === ord.length) return arms(0);
@@ -243,7 +244,7 @@ const MB = (function () {
         for (const ri of doneAt[k]) {
           const r = b.rods[ri], a = sumOf(b, r.kids[0], place), c = sumOf(b, r.kids[1], place), g = gcd(a, c);
           if (Math.max(a, c) / g > 4) { ok = false; break; }
-          pq[ri] = [a / g, c / g];                                   // a×L = c×R 이 되는 가장 작은 팔은 L:R = c:a
+          pq[ri] = [a / g, c / g];
         }
         if (ok) go(k + 1);
         used[w] = false; place[ord[k]] = 0;
@@ -252,22 +253,22 @@ const MB = (function () {
     cache.set(key, out);
     return out;
   }
-  // 판 하나. lv: '1'~'4', 'm'. 같은 rnd 면 같은 판
+
   function make(rnd, lv) {
     lv = LEVELS[lv] ? String(lv) : 'm';
     const list = LEVELS[lv], n = list[Math.floor(rnd() * list.length)], all = shapes(n);
     let sh = all[Math.floor(rnd() * all.length)], cand = boardsOf(sh);
-    for (let k = 0; !cand.length && k < all.length; k++) { sh = all[k]; cand = boardsOf(sh); }   // 판이 없는 꼴이면 다음 꼴
+    for (let k = 0; !cand.length && k < all.length; k++) { sh = all[k]; cand = boardsOf(sh); }
     const pick = cand[Math.floor(rnd() * cand.length)], b = flatten(JSON.parse(JSON.stringify(sh)));
     b.rods.forEach((r, i) => { r.L = pick.arms[i][0]; r.R = pick.arms[i][1]; });
     b.U = pick.U; b.sol = pick.sol.slice(); b.weights = b.sol.slice().sort((x, y) => x - y); b.T = b.sol.reduce((x, y) => x + y, 0);
     b.lv = lv; b.count = cand.length; b.box = fits(b);
-    b.answers = countSolutions(b, b.weights);                          // 늘 1 이어야 한다 (시험이 따로 센다)
+    b.answers = countSolutions(b, b.weights);
     return b;
   }
 
-  // ---------- 판정 ----------
-  // 막대마다 {wl, wr 두 쪽 합, L, R, full 아래 고리가 다 찼다, diff 오른쪽 돌림-왼쪽 돌림, level 수평}
+
+
   function rodStates(b, place) {
     const out = new Array(b.rods.length);
     (function go(kid) {
@@ -279,7 +280,7 @@ const MB = (function () {
     return out;
   }
   const solved = (b, place) => place.every(w => w > 0) && rodStates(b, place).every(s => s.level);
-  // 무게 목록을 고리마다 하나씩 거는 모든 배치 가운데 모든 막대가 수평인 것의 수
+
   function countSolutions(b, weights) {
     const n = b.hooks.length, used = new Array(weights.length).fill(false), place = new Array(n).fill(0);
     let cnt = 0;
@@ -291,7 +292,7 @@ const MB = (function () {
     return cnt;
   }
   function remaining(b, place) { const left = b.weights.slice(); for (const w of place) if (w) { const i = left.indexOf(w); if (i >= 0) left.splice(i, 1); } return left; }
-  // 남은 추를 빈 고리에 걸어 끝까지 맞출 수 있는가 (모든 배치를 본다)
+
   function alive(b, place) {
     const left = remaining(b, place), empty = [];
     place.forEach((w, j) => { if (!w) empty.push(j); });
@@ -307,17 +308,17 @@ const MB = (function () {
     return ok;
   }
 
-  // ---------- 말 ----------
-  const batchim = n => [1, 1, 0, 1, 0, 0, 1, 1, 1, 0][Math.abs(n) % 10] === 1;     // 영 일 이 삼 사 오 육 칠 팔 구
-  const J = (n, a, c) => n + (batchim(n) ? a : c);                                   // J(6,'이','가') → '6이'
+
+  const batchim = n => [1, 1, 0, 1, 0, 0, 1, 1, 1, 0][Math.abs(n) % 10] === 1;
+  const J = (n, a, c) => n + (batchim(n) ? a : c);
   const RO = n => n + ([1, 7, 8].includes(Math.abs(n) % 10) || !batchim(n) ? '로' : '으로');
   const SIDE = ['왼쪽', '오른쪽'];
   const isFull = (b, kid, place) => kid.hook !== undefined ? place[kid.hook] > 0 : isFull(b, b.rods[kid.rod].kids[0], place) && isFull(b, b.rods[kid.rod].kids[1], place);
   const split = (L, R) => `왼쪽×${L} = 오른쪽×${J(R, '이', '가')}`;
-  // 고리 j 에 와야 할 무게의 까닭 앞부분 (지금 걸린 추를 보고, 보이는 것만으로 셀 수 있는 길을 먼저)
+
   function reason(b, j, place) {
     const h = b.hooks[j], r = b.rods[h.parent], sd = h.side, o = 1 - sd, need = b.sol[j], a = [r.L, r.R], other = r.kids[o];
-    if (isFull(b, other, place) && sumOf(b, other, place) === sumOf(b, other, b.sol)) {   // 맞은편이 다 찼고 맞다
+    if (isFull(b, other, place) && sumOf(b, other, place) === sumOf(b, other, b.sol)) {
       const W = sumOf(b, other, place), t = (other.hook !== undefined ? '' : '합 ') + W;
       return { type: 1, text: `이 막대는 ${SIDE[sd]} 무게×${J(a[sd], '과', '와')} ${SIDE[o]} ${t}×${a[o]}=${J(W * a[o], '이', '가')} 같아야 하니,` };
     }
@@ -326,9 +327,9 @@ const MB = (function () {
     if (r.parent === 0) return { type: 3, text: `맨 위 막대가 합 ${J(b.T, '을', '를')} ${pr.L}:${RO(pr.R)} 나눠 이 막대 아래는 ${Wp}이고, 이것을 ${split(r.L, r.R)} 되게 나누면` };
     return { type: 4, text: `위 막대들이 합을 나눠 이 막대 아래는 ${Wp}이고, 이것을 ${split(r.L, r.R)} 되게 나누면` };
   }
-  // 고리를 고르는 차례: 맞은편이 다 찬 고리, 맨 위 막대의 고리, 나머지. 같으면 위층, 왼쪽
+
   function rank(b, j, place) { const h = b.hooks[j], o = b.rods[h.parent].kids[1 - h.side]; return (isFull(b, o, place) ? 0 : h.parent === 0 ? 1 : 2) * 10 + h.depth; }
-  // 힌트: 틀린 추가 있으면 그것을 빼라고, 아니면 다음 한 수를. {kind:'remove'|'place'|'done', hook, weight, rod, text}
+
   function hint(b, place) {
     if (solved(b, place)) return { kind: 'done', text: '모든 막대가 수평이다.' };
     const wrong = [], empty = [];
@@ -341,12 +342,12 @@ const MB = (function () {
     const j = empty.sort(by)[0], w = b.sol[j];
     return { kind: 'place', hook: j, weight: w, rod: b.hooks[j].parent, text: `${reason(b, j, place).text} 여기에 ${J(w, '을', '를')} 건다.` };
   }
-  // 다 찼는데 기운 막대의 까닭
+
   function tiltText(s) {
     const l = s.wl * s.L, r = s.wr * s.R;
     return `이 막대는 왼쪽 ${s.wl}×${s.L}=${l}, 오른쪽 ${s.wr}×${s.R}=${J(r, '이라', '라')} ${l > r ? '왼쪽' : '오른쪽'}으로 기운다.`;
   }
-  // 다 푼 뒤 보여 줄 한 줄: 맨 위 막대가 합을 어떻게 나누는가
+
   function solveText(b) {
     const r = b.rods[0], a = sumOf(b, r.kids[0], b.sol), c = sumOf(b, r.kids[1], b.sol);
     return `맨 위 막대가 추의 합 ${J(b.T, '을', '를')} ${J(a, '과', '와')} ${RO(c)} 나눈다 (${a}×${r.L} = ${c}×${r.R}). 아래 막대도 같은 셈이다.`;
@@ -361,25 +362,25 @@ const $ = id => document.getElementById(id);
 const SLUG = 'mobile-balance', KEY = 'stdg:' + SLUG + ':';
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem(KEY + k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } },
+  set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) {   } },
 };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const NS = 'http://www.w3.org/2000/svg', J = MB.J, SIDE = ['왼쪽', '오른쪽'];
 const svg = $('sky'), area = $('area'), tray = $('tray'), msgEl = $('msg'), ghost = $('ghost');
-const MAXT = 8 * Math.PI / 180, MINT = 3 * Math.PI / 180, KS = 170, KD = 11;   // 가장 큰 기울기, 가장 작은 기울기, 용수철 세기, 멎는 힘
+const MAXT = 8 * Math.PI / 180, MINT = 3 * Math.PI / 180, KS = 170, KD = 11;
 
 let B = null, lv = '1', place = [], hist = [], sel = 0, won = false, hintMark = null, hints = 0;
 let theta = [], omega = [], rs = [], els = null, hc = [], S = 1, W = 300, H = 200, OX = 150;
-const SPIN = 1400;   // 다 맞춘 뒤 한 바퀴 도는 시간 (결과 창은 거의 다 돈 뒤에 뜬다)
+const SPIN = 1400;
 let sky0 = null, raf = 0, lastT = 0, spin0 = 0, t0 = 0, born = 0, clockT = 0, finTimer = 0, down = null, drag = null, eatClick = 0;
 let solvedN = store.get('solved', 0);
 const INK = {};
-let talk = -1;   // 아래 글이 말하고 있는 막대 (기운 까닭): 그 막대를 진하게 그린다
-/* 맞수 (걸린 초, 적을수록 좋다): [거북, 토끼, 여우]. 제안값이다: 추 n개를 거는 누름 2n번(1번에 0.8초쯤)에 막대마다 셈하는 시간을 더해 여우를 잡고,
-   토끼는 그 두 배 남짓, 거북은 네 배 남짓. 추 3개 · 4개 · 5개 · 6개 · 어려움(5~6개) */
+let talk = -1;
+
+
 const RIVAL = { 1: [45, 20, 10], 2: [90, 45, 20], 3: [150, 75, 35], 4: [240, 110, 50], m: [210, 100, 45] };
 
-// ---------- 말 ----------
+
 function say(t, cls) { msgEl.textContent = t || ''; msgEl.className = cls || ''; }
 const clock = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 const rodName = i => {
@@ -388,7 +389,7 @@ const rodName = i => {
   return r.depth + '층 ' + (same.length === 1 ? '' : same.length === 2 ? SIDE[k] + ' ' : ['첫째', '둘째', '셋째', '넷째'][k] + ' ') + '막대';
 };
 
-// ---------- 판 ----------
+
 function newBoard(first) {
   clearTimeout(finTimer); STDG.hideOverlay(); stopClock();
   const seed = STDG.round(), ch = first ? STDG.challenge() : null;
@@ -403,20 +404,20 @@ function newBoard(first) {
   const n = B.hooks.length;
   say(solvedN === 0 ? '아래 추를 누르고 빈 고리를 누르면 건다. 끌어다 놓아도 된다.'
     : solvedN === 1 ? '막대는 무거운 쪽으로 기운다. 팔이 길수록 같은 추도 더 세게 당긴다.'
-    : solvedN < 5 ? '막히면 추를 모두 더해 맨 위 막대의 팔 길이대로 나눠 본다.'
+    : solvedN < 5 ? '막히면 추를 모두 더해 맨 위 막대의 팔 길이대로 나눠 보자.'
     : '추 ' + n + '개를 모두 걸어 막대마다 수평을 맞춘다.', 'say');
   STDG.start(); STDG.progress(0);
 }
 function showBest() { const v = B && store.get('best:' + B.hooks.length, 0); $('best').textContent = v ? clock(v) : '-'; }
 
-// ---------- 그리기 ----------
+
 const f1 = v => Math.round(v * 10) / 10;
 function mk(tag, at, parent) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; }
 function set(e, at) { for (const k in at) e.setAttribute(k, f1(at[k])); }
 function build() {
   const PAD = 3, box = B.box;
   W = Math.ceil(box[1] - box[0] + 2 * PAD); OX = -box[0] + PAD;
-  // 가장 크게 기울어도 들어가게: 고리마다 위 막대들이 다 그쪽으로 기울 때 내려가는 만큼
+
   const P = MB.rest(B, B.U); let maxY = 0;
   B.hooks.forEach((h, j) => { let drop = 0, r = h.parent, sd = h.side; while (r >= 0) { const R = B.rods[r]; drop += (sd ? R.R : R.L) * B.U * Math.sin(MAXT); sd = R.side; r = R.parent; } maxY = Math.max(maxY, P.hook[j].y + MB.HH + drop); });
   H = Math.ceil(maxY + 6);
@@ -447,7 +448,7 @@ function build() {
   });
   fit(); draw(0);
 }
-// 화면 폭과 높이에 맞춰 크기를 정한다 (판과 조작 단추가 한 화면에 들게)
+
 function fit() {
   const wp = area.parentElement, cs = getComputedStyle(wp), aw = (wp.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) || 351, top = area.getBoundingClientRect().top + window.scrollY;
   const below = tray.offsetHeight + msgEl.offsetHeight + $('againBtn').offsetHeight + 34;
@@ -459,16 +460,16 @@ function fit() {
 }
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const clamp = v => Math.max(0, Math.min(1, v));
-// 지금 기울기(와 다 맞춘 뒤 도는 각)로 모든 자리를 다시 놓는다
+
 function draw(now) {
   const phi = spin0 ? 2 * Math.PI * ease(clamp((now - spin0) / SPIN)) : 0, c = Math.cos(phi), sn = Math.sin(phi);
-  const mid = (B.box[0] + B.box[1]) / 2, ox = OX + mid - mid * c;   // 비친 그림의 가운데가 늘 판 가운데
+  const mid = (B.box[0] + B.box[1]) / 2, ox = OX + mid - mid * c;
   sky0.setAttribute('transform', `translate(${f1(ox - OX)} 0)`);
   (function go(kid, ax, ay) {
     if (kid.hook !== undefined) {
       const j = kid.hook, e = els.hooks[j], w = place[j], cy = ay + MB.HD + (w ? MB.radius(w) : 14);
       set(e.s, { x1: ax, y1: ay, x2: ax, y2: ay + MB.HD - 3 }); set(e.ring, { cx: ax, cy: ay + MB.HD - 1 });
-      const z = spin0 ? 1 + 0.18 * sn * (ax - ox) / (W / 2) : 1;   // 앞(보는 쪽)으로 온 추는 크게, 뒤로 간 추는 작게
+      const z = spin0 ? 1 + 0.18 * sn * (ax - ox) / (W / 2) : 1;
       set(e.slot, { cx: ax, cy: ay + MB.HD + 14 }); e.wt.setAttribute('transform', `translate(${f1(ax)} ${f1(cy)})` + (z !== 1 ? ` scale(${z.toFixed(3)})` : ''));
       set(e.hit, { cx: ax, cy: ay + MB.HD + 15 }); set(e.mark, { cx: ax, cy: ay + MB.HD + 15 });
       hc[j] = { x: ax, y: ay + MB.HD + 15 };
@@ -487,9 +488,9 @@ function draw(now) {
     go(r.kids[0], lx, ly); go(r.kids[1], rx, ry);
   })({ rod: 0 }, ox, 0);
 }
-// 막대가 가려는 기울기: 무게 차이만큼 (차이가 작아도 보이게 3도부터, 많아야 8도)
+
 function aim(s) { if (!s.diff) return 0; const k = Math.tanh(Math.abs(s.diff) / 10); return Math.sign(s.diff) * (MINT + (MAXT - MINT) * k); }
-// 용수철: 짧게 흔들리다 멈춘다. 동작 줄이기면 바로 그 각도
+
 function kick() { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(step); } }
 function step(now) {
   raf = 0;
@@ -506,14 +507,14 @@ function step(now) {
   draw(now);
   if (moving || spinning) raf = requestAnimationFrame(step);
 }
-// 추를 걸거나 내리면 그 막대가 한 번 출렁인다 (위 막대도 조금)
+
 function nudge(j, w) {
   let r = B.hooks[j].parent, sd = B.hooks[j].side, k = 1;
   while (r >= 0) { omega[r] += (sd ? 1 : -1) * Math.sign(w) * (0.5 + 0.07 * Math.abs(w)) * k; k *= 0.45; sd = B.rods[r].side; r = B.rods[r].parent; }
   kick();
 }
 
-// ---------- 상태 그리기 ----------
+
 function inkOf(w) { if (!INK[w]) INK[w] = STDG.inkOn(getComputedStyle(document.documentElement).getPropertyValue('--w' + w).trim()); return INK[w]; }
 function refresh() {
   const st = MB.rodStates(B, place), left = MB.remaining(B, place);
@@ -548,7 +549,7 @@ function drawTray(left) {
   if (tray.innerHTML !== html) { const f = document.activeElement && document.activeElement.closest && document.activeElement.closest('.wb'), fw = f && f.dataset.w; tray.innerHTML = html; if (fw) { const b = tray.querySelector(`.wb[data-w="${fw}"]:not(:disabled)`) || tray.querySelector('.wb:not(:disabled)'); if (b) b.focus({ preventScroll: true }); } }
 }
 
-// ---------- 두기 ----------
+
 function startClock() {
   if (t0 || won) return;
   t0 = performance.now();
@@ -564,10 +565,10 @@ function pick(w) {
   talk = -1; STDG.fx.tap(); refresh();
   if (!hintMark) say(sel ? J(w, '을', '를') + ' 골랐다. 빈 고리를 누르면 건다.' : '고른 추를 내려놓았다.', 'say');
 }
-function hang(j, w, from) {   // from: 고리 번호(끌어 옮김) 또는 -1
+function hang(j, w, from) {
   pushHist();
   const old = place[j];
-  if (from >= 0) place[from] = old;   // 끌어 온 고리와 바꾼다 (old 가 0 이면 비운다)
+  if (from >= 0) place[from] = old;
   place[j] = w; if (sel === w) sel = 0;
   nudge(j, w); if (from >= 0 && from !== j) nudge(from, old - w);
   STDG.fx.tap();
@@ -584,7 +585,7 @@ function tapHook(j) {
   if (place[j]) return unhang(j);
   say('아래에서 걸 추를 먼저 고른다.', 'say'); STDG.fx.flash(tray);
 }
-// 두고 나서: 새로 수평이 된 막대는 축하, 새로 다 찼는데 기운 막대는 까닭
+
 function after(note) {
   hintMark = null; talk = -1;
   const st = MB.rodStates(B, place), lvNew = [], tiltNew = [];
@@ -601,12 +602,12 @@ function after(note) {
   if (lvNew.length) return say((note ? note + ' ' : '') + (lvNew.length > 1 ? '막대 ' + lvNew.length + '개가 수평이 됐다.' : rodName(lvNew[0]) + '가 수평이 됐다.') + ' 남은 추 ' + left + '개.', 'good');
   say(note || '남은 추 ' + left + '개.', note ? 'say' : '');
 }
-// 기운 까닭: 어느 막대인지 이름을 붙이고 그 막대를 진하게 그린다 (기운 막대가 여럿이어도 헷갈리지 않게)
+
 function sayTilt(st, i) {
   talk = i; els.rods.forEach((e, k) => e.bar.classList.toggle('talk', k === i));
   say(MB.tiltText(st[i]).replace(/^이 막대는/, B.rods.length > 1 ? rodName(i) + '는' : '이 막대는'), 'bad');
 }
-function screenAt(r) {   // 막대 받침점의 화면 자리 (떠오르는 글)
+function screenAt(r) {
   const i = B.rods.indexOf(r), bb = svg.getBoundingClientRect(); let fx = OX, fy = MB.ROOT_Y;
   const P = MB.rest(B, B.U); fx = OX + P.rod[i].x; fy = P.rod[i].y;
   return { x: bb.left + fx * S, y: bb.top + (fy - 24) * S };
@@ -633,7 +634,7 @@ function hint() {
   STDG.fx.tap(); refresh(); say(h.text, h.kind === 'remove' ? 'bad' : 'say'); STDG.fx.flash(msgEl);
 }
 
-// ---------- 끝 ----------
+
 function win() {
   won = true; sel = 0; hintMark = null; talk = -1; stopClock(); STDG.progress(1);
   const secs = Math.max(1, Math.round((performance.now() - (t0 || born)) / 1000)), n = B.hooks.length, me = B;
@@ -652,7 +653,7 @@ function win() {
     STDG.overlay('모빌을 다 달았다', `${secs}초 걸렸다. 추 ${n}개${hints ? ', 힌트 ' + hints + '번' : ''}.\n${MB.solveText(B)}${up}`, [{ label: '다음 판', primary: true, onClick: () => newBoard() }]);
   }, calm.matches ? 300 : SPIN - 150);
 }
-// 풍경 소리: 금속 막대가 울리는 소리를 몇 번 겹친다 (소리를 켰을 때만)
+
 let actx = null;
 function chime() {
   if (!STDG.settings.get().sound) return;
@@ -670,10 +671,10 @@ function chime() {
         o.connect(g); g.connect(out); o.start(at); o.stop(at + d + 0.05);
       }
     }
-  } catch (e) { /* 소리가 막힌 브라우저 */ }
+  } catch (e) {   }
 }
 
-// ---------- 누르고 끌기 ----------
+
 function svgPt(cx, cy) { const b = svg.getBoundingClientRect(); return { x: (cx - b.left) / S, y: (cy - b.top) / S }; }
 function nearest(cx, cy, reach) {
   const p = svgPt(cx, cy); let best = -1, bd = (reach || 23);
@@ -692,7 +693,7 @@ tray.addEventListener('pointerdown', e => {
   const b = e.target.closest('.wb'); if (!b || b.disabled || e.button || won) return;
   STDG.fx.unlock(); beginDrag(e, +b.dataset.w, -1);
 });
-tray.addEventListener('click', e => { const b = e.target.closest('.wb'); if (!b || b.disabled) return; if (performance.now() - eatClick < 100) return; pick(+b.dataset.w); });   // 끌기를 마친 손이 바로 보내는 click 은 받지 않는다
+tray.addEventListener('click', e => { const b = e.target.closest('.wb'); if (!b || b.disabled) return; if (performance.now() - eatClick < 100) return; pick(+b.dataset.w); });
 function beginDrag(e, w, from) { drag = { w, from, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, over: -1, lift: e.pointerType === 'mouse' ? 0 : 36 }; }
 document.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
@@ -727,7 +728,7 @@ document.addEventListener('pointerup', e => {
 });
 document.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id && drag.on) endDrag(e, false); drag = null; down = null; });
 
-// ---------- 키보드 ----------
+
 function hookKey(e, j) {
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapHook(j); return; }
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {

@@ -6,12 +6,12 @@
 <title>도형 규칙 찾기 · STDGames</title>
 <meta name="claude:search" content="도형 규칙 찾기: 생각하는 퍼즐. 규칙: 3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/pattern-iq/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="도형 규칙 찾기 · STDGames">
-<meta property="og:description" content="3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/pattern-iq/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/pattern-iq/og.jpg">
 <meta property="og:image:width" content="720">
@@ -19,9 +19,9 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"도형 규칙 찾기","description":"3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다.","url":"https://airjaejin.github.io/stdgames-web/games/pattern-iq/index.html","image":"https://airjaejin.github.io/stdgames-web/games/pattern-iq/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
-  /* 한 칸 크기: 375×667 폰에서 표, 보기 여섯, 다음 단추가 한 화면에 들게 높이에 맞춘다 */
+
   :root { --c: clamp(56px, calc((100vh - 262px) / 5.3), 92px); }
   @supports (height: 100svh) { :root { --c: clamp(56px, calc((100svh - 262px) / 5.3), 92px); } }
   .hud { margin: 0 0 8px; gap: 6px; }
@@ -35,7 +35,7 @@
   .mx > div:nth-child(n+7) { border-bottom: 0; }
   .mx svg, .opts svg { width: 100%; height: 100%; display: block; }
   .mx .q { font-size: calc(var(--c) * 0.5); font-weight: 800; color: var(--accent-text); background: var(--bg); }
-  .mx .q.filled { background: var(--panel); box-shadow: inset 0 0 0 3px var(--good); } /* 막 채워진 정답 칸: 아래 정답 보기와 같은 테두리 */
+  .mx .q.filled { background: var(--panel); box-shadow: inset 0 0 0 3px var(--good); }
   .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: calc(var(--c) * 3.3 + 12px); max-width: 100%; margin: 8px auto 0; touch-action: manipulation; }
   .opts button { position: relative; aspect-ratio: 1 / 1; padding: 4px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); box-shadow: var(--shadow); cursor: pointer; }
   .opts button i { position: absolute; left: 5px; top: 1px; font-style: normal; font-size: 13px; line-height: 1.3; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -55,7 +55,7 @@
   .explain b.good { color: var(--good); } .explain b.bad { color: var(--bad); }
   .explain b.run { margin-left: 6px; padding: 0 6px; border: 1.5px solid var(--good); border-radius: 6px; color: var(--ink); font-variant-numeric: tabular-nums; }
   .explain ul { text-align: left; margin: 6px 0 0; padding-left: 20px; color: var(--muted); }
-  /* 어두운 화면에서도 도형 칸은 밝은 종이로 둔다: '검정' 무늬가 정말 검게 보이도록 */
+
   @media (prefers-color-scheme: dark) {
     .mx, .opts button, .defs { --panel: #f1f0ec; --ink: #1f2328; --muted: #5d6269; --line: #cfcdc6; --bg: #e2e0da; --accent: #2f6fde; --accent-text: #1f56b8; color: #1f2328; }
     .opts.locked button:not(.right):not(.wrong) { opacity: .4; }
@@ -100,8 +100,9 @@
       <li>키보드: 1~6으로 고르기, H로 힌트, Enter로 다음 문제.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>추리·규칙 찾기</b><a href="../hidden-rule/index.html">숨은 규칙</a><a href="../house-clues/index.html">이웃집 추리</a><a href="../clue-rooms/index.html">숨바꼭질 방 찾기</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
 'use strict';
 const PQ = (function () {
@@ -114,7 +115,7 @@ const PQ = (function () {
   const FILL_KO = ['빈칸', '빗금', '검정'], SIZE_KO = ['작게', '중간', '크게'];
   const LEVEL_OF_Q = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5];
 
-  // ---------- 규칙 검사 (보기마다 모든 성질에 대해 어떤 규칙이든 하나는 맞는지) ----------
+
   function ordv(attr, v) {
     if (attr === 'shape') { const i = SIDES.indexOf(v); return i < 0 ? null : i; }
     if (attr === 'count' || attr === 'size' || attr === 'fill' || attr === 'rot') return v;
@@ -159,7 +160,7 @@ const PQ = (function () {
   }
   const keyOf = c => ATTRS.map(a => c[a]).join(',');
 
-  // ---------- 만들기 ----------
+
   function make(level, rnd) {
     const ri = n => Math.floor(rnd() * n);
     const pick = a => a[ri(a.length)];
@@ -217,7 +218,7 @@ const PQ = (function () {
               g[r][c] = a === 'shape' ? SIDES[v] : v;
             }
           }
-        } else { // or / xor
+        } else {
           const sub = () => { let m = 0; const n = 2 + ri(2); while (bits(m) < n) m |= 1 << ri(8); return m; };
           let overlapRows = 0;
           for (let r = 0; r < 3; r++) {
@@ -245,10 +246,10 @@ const PQ = (function () {
       }
       const answer = cells[8];
       if (!validWith(cells, answer)) continue;
-      // 같은 표 안에 똑같은 칸이 셋 이상이면 단조로우니 다시
+
       const keys = cells.map(keyOf);
       if (new Set(keys).size < (level === 1 ? 3 : 5)) continue;
-      // 보기: 답에서 성질 하나만 바꾼 것들
+
       const changeable = lineMode ? ['lines', 'shape', 'fill'] : (mode === 'B' ? ['rot', 'shape', 'count', 'size', 'fill'] : ['shape', 'count', 'size', 'fill']);
       const byAttr = {};
       for (const a of changeable) {
@@ -260,7 +261,7 @@ const PQ = (function () {
         }
         byAttr[a] = shuffle(cands).map(v => Object.assign({}, answer, { [a]: v }));
       }
-      // 바뀌는 성질 먼저, 돌아가며 하나씩
+
       const order = shuffle(changeable.filter(a => varying.includes(a))).concat(shuffle(changeable.filter(a => !varying.includes(a))));
       const opts = [answer], seen = new Set([keyOf(answer)]);
       let guard = 0;
@@ -306,7 +307,7 @@ const PQ = (function () {
     return out;
   }
 
-  // ---------- 그리기 (SVG 문자열) ----------
+
   const R_OF = [10, 15, 20];
   const POS = { 1: [[50, 50]], 2: [[29, 50], [71, 50]], 3: [[50, 28], [28, 71], [72, 71]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]] };
   function polyPts(n, r, cx, cy, rot0) {
@@ -367,18 +368,18 @@ STDG.init('pattern-iq');
 const $ = id => document.getElementById(id);
 const QN = 10;
 let qi = 0, score = 0, puzzle = null, answered = false, rnd = Math.random, hintStep = 0, streak = 0, longest = 0, hints = 0, wrongQs = [];
-const stat = id => $(id).parentNode; // 점수 칸 전체 (튀기기와 떠오르는 글은 칸에 건다)
+const stat = id => $(id).parentNode;
 const NAME_KO = { shape: '모양', count: '개수', size: '크기', fill: '무늬', rot: '방향', lines: '선' };
-// 받침이 있는 낱말 뒤에는 a, 없으면 b
+
 function jo(w, a, b) { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); }
 const LV_NAME = ['', '쉬움', '보통', '어려움', '선 겹치기', '선 남기기'];
 
 function showBest() { const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b + '/' + QN; }
 function newGame() {
   STDG.hideOverlay();
-  STDG.goal([4, 7, 10], { dir: 'high', unit: '개' }); /* 맞수: 거북 4개(감을 잡은 판), 토끼 7개(이긴 판), 여우 10개(모두 맞힘) */
+  STDG.goal([4, 7, 10], { dir: 'high', unit: '개' });  
   STDG.start(); STDG.progress(0);
-  rnd = STDG.rng(STDG.round()); // 같은 씨앗 = 같은 열 문제와 같은 보기 차례
+  rnd = STDG.rng(STDG.round());
   qi = 0; score = 0; streak = 0; longest = 0; hints = 0; wrongQs = []; showBest(); load();
 }
 function load() {
@@ -417,18 +418,18 @@ function choose(i) {
   btns[puzzle.answerIndex].classList.add('right');
   if (!ok) btns[i].classList.add('wrong');
   $('opts').classList.add('locked');
-  // 손맛: 맞히면 고른 보기를 튀기고 연속 소리, 틀리면 고른 보기를 흔든 뒤 정답 보기를 튀긴다
+
   if (ok) {
     streak++; longest = Math.max(longest, streak);
     STDG.fx.combo(btns[i], streak); STDG.fx.anim(stat('score'), 'stdg-bump');
-    if (streak < 3) STDG.fx.float(stat('score'), '+1'); // 3연속부터는 보기 위에 '×n 연속' 이 뜬다
+    if (streak < 3) STDG.fx.float(stat('score'), '+1');
   } else {
     streak = 0; STDG.fx.bad(btns[i]);
     const rb = btns[puzzle.answerIndex]; setTimeout(() => STDG.fx.anim(rb, 'stdg-bump'), 360);
   }
   const q = $('qcell'); q.className = 'q filled'; q.innerHTML = PQ.cellSvg(puzzle.answer);
   const lines = PQ.explain(puzzle);
-  // 보기는 정답과 성질 하나만 다르다. 틀리면 무엇이 달랐는지 한 문장으로
+
   const diff = PQ.ATTRS.filter(a => puzzle.options[i][a] !== puzzle.answer[a]).map(a => NAME_KO[a]);
   $('verdict').innerHTML = ok ? '<b class="good">✓ 맞았다!</b>' + (streak >= 2 ? '<b class="run">연속 ' + streak + '</b>' : '') : '<b class="bad">✗ 아쉽다.</b> 정답은 ' + (puzzle.answerIndex + 1) + '번';
   $('why').innerHTML = (ok ? '' : '<p class="hintline">고른 ' + (i + 1) + '번은 정답과 ' + jo(diff.join('·') || '모양', '이', '가') + ' 다르다.</p>') +
@@ -452,13 +453,13 @@ function next() {
   if (qi >= QN) { finish(); return; }
   load();
   window.scrollTo(0, 0);
-  // 단계가 오르면 단계 칸이, 마지막 문제면 문제 칸이 한 번 튀어 다음을 알린다
+
   const lv = PQ.LEVEL_OF_Q[qi];
   if (lv > PQ.LEVEL_OF_Q[qi - 1]) STDG.fx.pop(stat('lvnum'), '▲ ' + LV_NAME[lv]);
   else if (qi + 1 === QN) STDG.fx.pop(stat('qn'), '마지막 문제');
 }
 function finish() {
-  STDG.finish({ win: score >= 7, score, dir: 'high', unit: '개', help: hints }); // 열 문제 가운데 맞힌 개수
+  STDG.finish({ win: score >= 7, score, dir: 'high', unit: '개', help: hints });
   const isBest = score > 0 && STDG.best(score, 'high');
   showBest();
   $('nextBtn').hidden = true;

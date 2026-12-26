@@ -6,12 +6,12 @@
 <title>덩어리 터뜨리기 · STDGames</title>
 <meta name="claude:search" content="덩어리 터뜨리기: 생각하는 퍼즐. 규칙: 붙어 있는 같은 색 덩어리를 눌러 터뜨린다. 클수록 점수가 크다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="붙어 있는 같은 색 덩어리를 눌러 터뜨린다. 클수록 점수가 크다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="붙어 있는 같은 색 덩어리를 눌러 터뜨린다. 클수록 점수가 크다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/clump-pop/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="덩어리 터뜨리기 · STDGames">
-<meta property="og:description" content="붙어 있는 같은 색 덩어리를 눌러 터뜨린다. 클수록 점수가 크다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="붙어 있는 같은 색 덩어리를 눌러 터뜨린다. 클수록 점수가 크다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/clump-pop/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/clump-pop/og.jpg">
 <meta property="og:image:width" content="720">
@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"덩어리 터뜨리기","description":"붙어 있는 같은 색 덩어리를 눌러 터뜨린다. 클수록 점수가 크다.","url":"https://airjaejin.github.io/stdgames-web/games/clump-pop/index.html","image":"https://airjaejin.github.io/stdgames-web/games/clump-pop/og.jpg","inLanguage":"ko","genre":"타일·카드 맞추기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
   .rule { word-break: keep-all; }
   .modes { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; }
@@ -65,10 +65,11 @@
       <li><b>오늘의 판</b>은 하루 동안 누구나 같은 판이다. 되돌리기로 여러 길을 시험해 보자. <b>무작위</b>는 새 판마다 다르다.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>타일·카드 맞추기</b><a href="../dot-chain/index.html">번갈아 잇기</a><a href="../match3-rush/index.html">손님 빵 맞추기</a><a href="../picture-cards/index.html">조각 그림 카드</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
-// 덩어리 터뜨리기 엔진. 판은 세로줄 배열 cols[x] = 아래에서 위로 [{id, c}]
+
 var CPOP = (function () {
   var W = 10, H = 12, BONUS = 1000;
   function make(rng, k) {
@@ -77,7 +78,7 @@ var CPOP = (function () {
     return cols;
   }
   function at(cols, x, y) { return x >= 0 && x < cols.length && y >= 0 && y < cols[x].length ? cols[x][y] : null; }
-  // (x,y)가 속한 같은 색 덩어리 [[x,y],...]
+
   function group(cols, x, y) {
     var t = at(cols, x, y); if (!t) return [];
     var seen = {}, out = [], st = [[x, y]]; seen[x + ',' + y] = 1;
@@ -120,10 +121,10 @@ const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
 const W = CPOP.W, H = CPOP.H;
 let mode = 'daily', K = 4, cols, score, hist, over, busy = false, hover = null, initial;
-let anim = null; // {from: id->[x,y], popping: Set(id), t0, phase}
-let why = '', popped = false; // why: 안 되는 수의 까닭 (판 위 줄). popped: 이 판에서 한 번이라도 터뜨렸는가 (그 뒤로 지금 점수를 알린다)
-/* 맞수 기록 (색 수마다): 봇으로 잰 값, 판 60개씩. 4색은 아무 덩어리나 터뜨리면 중앙 203점, 가장 많은 색을 아껴 두면 중앙 578점, 그 길을 여러 번 시험한 최고의 중앙이 1169점.
-   5색은 차례로 113점, 171점, 378점 */
+let anim = null;
+let why = '', popped = false;
+
+
 const RIVALS = { 4: [200, 550, 1100], 5: [100, 180, 380] };
 
 const KEY = 'stdg:clump-pop:best';
@@ -133,7 +134,7 @@ function bestKey() { return mode === 'daily' ? 'd:' + STDG.todaySeed() + ':' + K
 function clone(c) { return c.map(col => col.map(t => ({ id: t.id, c: t.c }))); }
 
 function newGame(keepSeed) {
-  const seed = mode === 'daily' ? 'clump-pop:' + STDG.todaySeed() + ':' + K : (Date.now() ^ Math.floor(Math.random() * 1e9));
+  const seed = mode === 'daily' ? 'clump-pop:' + STDG.todaySeed() + ':' + K : Math.floor(Math.random() * 4294967296);
   if (!keepSeed || !initial) initial = CPOP.make(STDG.rng(seed), K);
   cols = clone(initial); score = 0; hist = []; over = false; busy = false; hover = null; anim = null; why = ''; popped = false;
   STDG.hideOverlay(); STDG.goal(RIVALS[K], { dir: 'high', unit: '점', key: 'c' + K }); STDG.start(); hud(); resize();
@@ -145,21 +146,21 @@ function hud() {
   $('best').textContent = b != null ? b : '-';
   $('bestLabel').textContent = mode === 'daily' ? '오늘 최고' : '최고';
   $('undoBtn').disabled = !hist.length || busy;
-  $('restartBtn').disabled = !hist.length || busy; /* 아직 터뜨린 것이 없으면 처음부터 할 것도 없다 */
+  $('restartBtn').disabled = !hist.length || busy;  
   let p = '';
   if (hover && hover.length >= 2) p = hover.length + '개 · +' + CPOP.points(hover.length) + '점';
   else if (why) p = why;
-  else if (!over) p = near() ? '남은 조각 ' + CPOP.count(cols) + '개 · 다 비우면 +' + CPOP.BONUS + '점' : '덩어리를 눌러 터뜨리세요';
-  else p = CPOP.count(cols) ? '끝 · 더 터뜨릴 덩어리가 없다 · 남은 조각 ' + CPOP.count(cols) + '개' : '끝 · 판을 다 비웠다 · 보너스 +' + CPOP.BONUS + '점'; /* 끝난 뒤에도 결과가 판 위에 남는다 */
+  else if (!over) p = near() ? '남은 조각 ' + CPOP.count(cols) + '개 · 다 비우면 +' + CPOP.BONUS + '점' : '덩어리를 눌러 터뜨린다';
+  else p = CPOP.count(cols) ? '끝 · 더 터뜨릴 덩어리가 없다 · 남은 조각 ' + CPOP.count(cols) + '개' : '끝 · 판을 다 비웠다 · 보너스 +' + CPOP.BONUS + '점';  
   $('phase').textContent = p;
   $('phase').classList.toggle('why', !(hover && hover.length >= 2) && (!!why || over));
   if (popped && !over) STDG.live(score);
   STDG.progress(1 - CPOP.count(cols) / (W * H));
 }
 
-/* 거의 다 비웠다: 조각이 8개 아래로 남았고 아직 터뜨릴 덩어리가 있다 */
+ 
 function near() { const n = CPOP.count(cols); return n > 0 && n <= 8 && CPOP.hasMoves(cols); }
-/* 칸들 [[x,y],...] 한가운데의 화면 자리 (떠오르는 글용) */
+ 
 function scrOf(cells) { const r = cv.getBoundingClientRect(); let x = 0, y = 0; cells.forEach(p => { x += p[0] + .5; y += H - p[1] - .5; }); return { x: r.left + x / cells.length * cell, y: r.top + y / cells.length * cell }; }
 function nope(c) { why = '혼자인 조각은 못 터뜨린다. 같은 색이 둘 이상 붙어야 한다.'; hud(); STDG.fx.bad(null, '✗', { at: scrOf([c]), small: true }); STDG.fx.flash($('phase')); }
 function posMap(c) { const m = {}; c.forEach((col, x) => col.forEach((t, y) => m[t.id] = [x, y])); return m; }
@@ -174,7 +175,7 @@ function popGroup(g) {
   cols = next; score += gain; hover = null; busy = true; why = ''; popped = true;
   if (!CPOP.count(cols)) { score += CPOP.BONUS; }
   hud(); loop();
-  /* 손맛: 터진 자리에서 얻은 점수가 떠오르고 점수 칸이 튄다. 일곱 개 넘는 덩어리는 소리가 더 또렷하다. 다 비우면 보너스가 떠오르고, 거의 다 비우면 '남은 조각' 칸이 켜진다 */
+   
   const sEl = $('score').parentNode, at = scrOf(g);
   if (g.length >= 7) STDG.fx.good(sEl, '+' + gain, { at }); else STDG.fx.pop(sEl, gain ? '+' + gain : '', { at, small: true });
   if (!CPOP.count(cols)) STDG.fx.float(sEl, '+' + CPOP.BONUS); else if (near()) STDG.fx.flash($('left').parentNode);
@@ -191,8 +192,8 @@ function end() {
   const b = loadBest(), k = bestKey(), old = b[k], isNew = old == null || score > old;
   if (isNew) { b[k] = score; saveBest(b); }
   hud();
-  setTimeout(() => STDG.overlay(cleared ? '판을 다 비웠습니다!' : '더 터뜨릴 덩어리가 없습니다',
-    '점수 ' + score + (cleared ? ' (보너스 ' + CPOP.BONUS + ' 포함)' : ' · 남은 조각 ' + left) + (isNew ? '\n새 기록입니다.' : '\n기록 ' + old), [
+  setTimeout(() => STDG.overlay(cleared ? '판을 다 비웠다!' : '더 터뜨릴 덩어리가 없다',
+    '점수 ' + score + (cleared ? ' (보너스 ' + CPOP.BONUS + ' 포함)' : ' · 남은 조각 ' + left) + (isNew ? '\n새 기록이다.' : '\n기록 ' + old), [
       { label: '되돌리기', onClick: undo },
       { label: mode === 'daily' ? '처음부터' : '새 판', primary: true, onClick: () => newGame(mode === 'daily') },
     ]), 350);
@@ -202,7 +203,7 @@ function undo() {
   const h = hist.pop(); cols = h.cols; score = h.score; over = false; hover = null; why = ''; STDG.hideOverlay(); STDG.fx.back(); hud(); draw();
 }
 
-// ---------- 그리기 ----------
+
 let colors = {}, CW = 300, CH = 360, cell = 30, dpr = 1;
 function readColors() {
   const cs = getComputedStyle(document.documentElement);
@@ -211,7 +212,7 @@ function readColors() {
 }
 function resize() {
   const w = Math.min(area.clientWidth || 320, 480);
-  // 판과 아래 단추가 한 화면에 들도록 높이에 맞춘다 (너무 작아지지는 않게)
+
   const ctl = document.querySelector('.controls');
   const room = innerHeight - (area.getBoundingClientRect().top + scrollY) - (ctl ? ctl.offsetHeight + 16 : 60) - 4;
   cell = Math.min(Math.floor((area.clientWidth || 999) / W), Math.max(26, Math.min(Math.floor(w / W), Math.floor(room / H))));
@@ -221,7 +222,7 @@ function resize() {
   draw();
 }
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-// 색마다 다른 작은 무늬 (색을 구별하기 어려운 사람용)
+
 function mark(c, cx, cy, s) {
   ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath();
   if (c === 0) ctx.arc(cx, cy, s * 0.16, 0, Math.PI * 2);
@@ -269,7 +270,7 @@ function loop() {
   raf = requestAnimationFrame(f);
 }
 
-// ---------- 입력 ----------
+
 function cellAt(e) {
   const r = cv.getBoundingClientRect();
   const x = Math.floor((e.clientX - r.left) / cell), y = H - 1 - Math.floor((e.clientY - r.top) / cell);
@@ -294,7 +295,7 @@ area.addEventListener('pointerup', e => {
 });
 area.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hover = null; hud(); draw(); } });
 area.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-// 키보드: 방향키로 조각을 고르면 같이 터질 무리가 보이고, Enter 로 터뜨린다
+
 STDG.kbGrid(cv, { rows: () => H, cols: () => W,
   rect: (r, c) => ({ x: c * cell, y: r * cell, w: cell, h: cell }),
   move: (r, c, dr, dc) => { const r2 = r + dr, c2 = c + dc; if (r2 >= 0 && r2 < H && c2 >= 0 && c2 < W) setHover(CPOP.at(cols, c2, H - 1 - r2) ? [c2, H - 1 - r2] : null); return false; },
@@ -309,9 +310,13 @@ function segs(id, fn) {
     document.querySelectorAll('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v); STDG.fx.tap(); newGame();
   });
 }
-segs('modeSeg', v => mode = v);
-segs('colSeg', v => K = +v);
-$('newBtn').onclick = () => { STDG.fx.tap(); if (mode === 'daily') { STDG.toast('오늘의 판은 하루 하나입니다. 처음부터 다시 시작합니다'); newGame(true); } else newGame(); };
+ 
+const PICK = 'stdg:clump-pop:pick', keep = () => { try { localStorage.setItem(PICK, JSON.stringify({ m: mode, k: K })); } catch (e) {   } };
+try { const x = JSON.parse(localStorage.getItem(PICK)); if (x && !STDG.challenge()) { if (x.m === 'random') mode = 'random'; if (x.k === 5) K = 5; } } catch (e) {   }
+[['modeSeg', () => mode], ['colSeg', () => String(K)]].forEach(([id, now]) => document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('on', b.dataset.v === now())));
+segs('modeSeg', v => { mode = v; keep(); });
+segs('colSeg', v => { K = +v; keep(); });
+$('newBtn').onclick = () => { STDG.fx.tap(); if (mode === 'daily') { STDG.toast('오늘의 판은 하루 하나다. 처음부터 다시 시작한다'); newGame(true); } else newGame(); };
 $('restartBtn').onclick = () => { STDG.fx.back(); newGame(true); };
 $('undoBtn').onclick = undo;
 

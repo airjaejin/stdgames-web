@@ -4,22 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>숨은 규칙 · STDGames</title>
-<meta name="claude:search" content="숨은 규칙: 생각하는 퍼즐. 규칙: 숫자 셋을 시험해 보고, 알려 주지 않은 규칙을 알아맞힌다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<meta name="claude:search" content="숨은 규칙: 생각하는 퍼즐. 규칙: 숫자 셋을 넣어 보며 숨은 규칙을 알아맞힌다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="숫자 셋을 시험해 보고, 알려 주지 않은 규칙을 알아맞힌다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="숫자 셋을 넣어 보며 숨은 규칙을 알아맞힌다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/hidden-rule/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="숨은 규칙 · STDGames">
-<meta property="og:description" content="숫자 셋을 시험해 보고, 알려 주지 않은 규칙을 알아맞힌다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="숫자 셋을 넣어 보며 숨은 규칙을 알아맞힌다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/hidden-rule/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/hidden-rule/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"숨은 규칙","description":"숫자 셋을 시험해 보고, 알려 주지 않은 규칙을 알아맞힌다.","url":"https://airjaejin.github.io/stdgames-web/games/hidden-rule/index.html","image":"https://airjaejin.github.io/stdgames-web/games/hidden-rule/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"숨은 규칙","description":"숫자 셋을 넣어 보며 숨은 규칙을 알아맞힌다.","url":"https://airjaejin.github.io/stdgames-web/games/hidden-rule/index.html","image":"https://airjaejin.github.io/stdgames-web/games/hidden-rule/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
   .modebar { display: flex; justify-content: center; margin: 0 0 4px; }
   .tester { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px; max-width: 520px; margin: 0 auto; }
@@ -48,11 +48,11 @@
   .choices .btn { text-align: left; min-height: 52px; padding: 8px 14px; font-weight: 600; line-height: 1.35; }
   .choices .btn.right { background: var(--good); color: #fff; border-color: var(--good); }
   .choices .btn.wrong { background: var(--bad); color: #fff; border-color: var(--bad); }
-  /* 정답과 고른 보기는 색 말고 ✓ ✗ 로도 가르고, 흐려지지 않게 둔다 */
+
   .choices .btn.right::before { content: '✓ '; } .choices .btn.wrong::before { content: '✗ '; } .choices .btn.right:disabled, .choices .btn.wrong:disabled { opacity: 1; }
   .choices h3.good { color: var(--good); } .choices h3.bad { color: var(--bad); }
   .testrow .btn.dup { opacity: .5; }
-  /* 폭이 넓은 보기는 작게 튀긴다 (공통 튀기기는 1.12배라 화면 밖으로 삐져나온다) */
+
   .choices .btn.stdg-bump { animation-name: hrBump; } @keyframes hrBump { 40% { transform: scale(1.035); } }
   .choices .why { font-size: 13px; color: var(--muted); margin: -2px 4px 4px; }
   .choices h3 { margin: 4px 0; font-size: 16px; text-align: center; }
@@ -68,7 +68,7 @@
   .hud .stat b { font-size: 17px; }
   .slot .num { min-height: 56px; }
   .tester { padding: 10px; }
-  /* 글씨를 크게 키운 좁은 화면: 가로로 넘치지 않게 줄을 바꾸고 줄인다 */
+
   @media (max-width: 300px) { .slots { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .slot .num { font-size: 26px; } .testrow { flex-wrap: wrap; } .testrow .btn, .testrow .btn.hint { flex: 1 1 auto; } }
 </style>
 </head>
@@ -79,7 +79,7 @@
   <button class="icon-btn" id="newBtn" data-ask="own">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">숫자 셋을 시험해 보고, 알려 주지 않은 규칙을 알아맞힌다.</p>
+  <p class="rule">숫자 셋을 넣어 보며 숨은 규칙을 알아맞힌다.</p>
   <div class="modebar">
     <div class="seg" id="modeSeg">
       <button data-m="ten">10문제</button>
@@ -110,24 +110,25 @@
   <details class="help">
     <summary>하는 법</summary>
     <ul>
-      <li>문제마다 숫자 셋(각각 1~20)에 대한 규칙이 하나 숨어 있습니다. 처음에 규칙에 맞는 예 둘(✓)과 맞지 않는 예 하나(✗)를 보여 줍니다.</li>
-      <li>숫자 셋을 골라 <b>시험하기</b>를 누르면 규칙에 맞는지(✓/✗) 알려 줍니다. 시험 한 번에 1점이 붙습니다. 이미 해 본 셋은 다시 세지 않습니다.</li>
-      <li>숫자는 ＋/− 로 바꾸거나, 가운데 큰 숫자를 눌러 1~20 판에서 고릅니다. 키보드로는 숫자 입력 뒤 Enter.</li>
-      <li>알 것 같으면 <b>정답 맞히기</b>를 눌러 보기 넷 중 하나를 고릅니다. 보기는 지금까지 나온 예에 되도록 다 맞는 규칙들로 고르므로, 맞는 예만 모으지 말고 <b>틀릴 것 같은 셋</b>도 시험해 봐야 가려낼 수 있습니다.</li>
-      <li>순서도 규칙이 될 수 있습니다. 2·4·6과 6·4·2는 다른 셋입니다.</li>
-      <li><b>10문제</b>: 시험 수를 모두 더한 값이 점수이고 적을수록 좋습니다. 틀리게 고르면 5점이 더 붙습니다. 뒤로 갈수록 어려운 규칙이 나옵니다.</li>
-      <li><b>끝없이</b>: 틀릴 때까지 몇 문제를 맞히는지 봅니다.</li>
-      <li>답을 고른 뒤에는 다른 보기들을 가려낼 수 있던 예를 하나씩 보여 줍니다.</li>
+      <li>문제마다 숫자 셋(각각 1~20)에 대한 규칙이 하나 숨어 있다. 처음에 규칙에 맞는 예 둘(✓)과 맞지 않는 예 하나(✗)를 보여 준다.</li>
+      <li>숫자 셋을 골라 <b>시험하기</b>를 누르면 규칙에 맞는지(✓/✗) 알려 준다. 시험 한 번에 1점이 붙는다. 이미 해 본 셋은 다시 세지 않는다.</li>
+      <li>숫자는 ＋/− 로 바꾸거나, 가운데 큰 숫자를 눌러 1~20 판에서 고른다. 키보드로는 숫자 입력 뒤 Enter.</li>
+      <li>알 것 같으면 <b>정답 맞히기</b>를 눌러 보기 넷 중 하나를 고른다. 보기는 지금까지 나온 예에 되도록 다 맞는 규칙들로 고르므로, 맞는 예만 모으지 말고 <b>틀릴 것 같은 셋</b>도 시험해 봐야 가려낼 수 있다.</li>
+      <li>순서도 규칙이 될 수 있다. 2·4·6과 6·4·2는 다른 셋이다.</li>
+      <li><b>10문제</b>: 시험 수를 모두 더한 값이 점수이고 적을수록 좋다. 틀리게 고르면 5점이 더 붙는다. 뒤로 갈수록 어려운 규칙이 나온다.</li>
+      <li><b>끝없이</b>: 틀릴 때까지 몇 문제를 맞히는지 본다.</li>
+      <li>답을 고른 뒤에는 다른 보기들을 가려낼 수 있던 예를 하나씩 보여 준다.</li>
       <li>힌트는 지금까지 나온 예에 다 맞는 규칙이 몇 가지 남았는지 알려 주고, 그것들을 반씩 가를 셋을 골라 준다. 시험은 내가 누른다.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>추리·규칙 찾기</b><a href="../house-clues/index.html">이웃집 추리</a><a href="../clue-rooms/index.html">숨바꼭질 방 찾기</a><a href="../liar-baseball/index.html">거짓말 숫자야구</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
 var RULES = (function () {
   function isPrime(n) { return n === 2 || n === 3 || n === 5 || n === 7 || n === 11 || n === 13 || n === 17 || n === 19; }
   var R = [
-    // tier 1
+
     { t: 1, id: 'alleven', text: '셋 다 짝수', f: function (a, b, c) { return a % 2 === 0 && b % 2 === 0 && c % 2 === 0; } },
     { t: 1, id: 'allodd', text: '셋 다 홀수', f: function (a, b, c) { return a % 2 === 1 && b % 2 === 1 && c % 2 === 1; } },
     { t: 1, id: 'le10', text: '셋 다 10 이하', f: function (a, b, c) { return a <= 10 && b <= 10 && c <= 10; } },
@@ -138,7 +139,7 @@ var RULES = (function () {
     { t: 1, id: 'asc', text: '점점 커진다 (첫 수 < 둘째 < 셋째)', f: function (a, b, c) { return a < b && b < c; } },
     { t: 1, id: 'desc', text: '점점 작아진다 (첫 수 > 둘째 > 셋째)', f: function (a, b, c) { return a > b && b > c; } },
     { t: 1, id: 'sum_gt20', text: '셋의 합이 20보다 크다', f: function (a, b, c) { return a + b + c > 20; } },
-    // tier 2
+
     { t: 2, id: 'midmax', text: '가운데 수가 가장 크다', f: function (a, b, c) { return b > a && b > c; } },
     { t: 2, id: 'any3', text: '적어도 하나는 3의 배수', f: function (a, b, c) { return a % 3 === 0 || b % 3 === 0 || c % 3 === 0; } },
     { t: 2, id: 'sumeven', text: '셋의 합이 짝수', f: function (a, b, c) { return (a + b + c) % 2 === 0; } },
@@ -151,7 +152,7 @@ var RULES = (function () {
     { t: 2, id: 'a_eq_c', text: '첫 수와 셋째 수가 같다', f: function (a, b, c) { return a === c; } },
     { t: 2, id: 'anyeven', text: '적어도 하나는 짝수', f: function (a, b, c) { return a % 2 === 0 || b % 2 === 0 || c % 2 === 0; } },
     { t: 2, id: 'b_gt10', text: '둘째 수가 10보다 크다', f: function (a, b, c) { return b > 10; } },
-    // tier 3
+
     { t: 3, id: 'arith', text: '같은 간격으로 늘거나 준다 (둘째−첫째 = 셋째−둘째)', f: function (a, b, c) { return b - a === c - b; } },
     { t: 3, id: 'triangle', text: '가장 큰 수가 나머지 둘의 합보다 작다', f: function (a, b, c) { var m = Math.max(a, b, c); return m < a + b + c - m; } },
     { t: 3, id: 'mixparity', text: '짝수와 홀수가 섞여 있다', f: function (a, b, c) { var e = (a % 2 === 0) + (b % 2 === 0) + (c % 2 === 0); return e === 1 || e === 2; } },
@@ -165,7 +166,7 @@ var RULES = (function () {
     { t: 3, id: 'a_lt_bc', text: '첫 수가 가장 작다 (나머지 둘보다 작다)', f: function (a, b, c) { return a < b && a < c; } },
     { t: 3, id: 'lastdigit', text: '셋째 수가 첫 수와 둘째 수 사이에 있다', f: function (a, b, c) { return (a < c && c < b) || (b < c && c < a); } },
   ];
-  // 진리표 (8000칸)
+
   R.forEach(function (r) {
     var tt = new Uint8Array(8000), n = 0;
     for (var a = 1; a <= 20; a++) for (var b = 1; b <= 20; b++) for (var c = 1; c <= 20; c++) {
@@ -180,7 +181,7 @@ var HR = (function () {
   function same(r1, r2) { for (var k = 0; k < 8000; k++) if (r1.tt[k] !== r2.tt[k]) return false; return true; }
   function agree(r1, r2) { var n = 0; for (var k = 0; k < 8000; k++) if (r1.tt[k] === r2.tt[k]) n++; return n / 8000; }
   function randTriple(rule, want, rnd) {
-    // want 맞는(true)/안 맞는(false) 세 수를 고른다
+
     for (var t = 0; t < 20000; t++) {
       var a = 1 + ((rnd() * 20) | 0), b = 1 + ((rnd() * 20) | 0), c = 1 + ((rnd() * 20) | 0);
       if (!!rule.tt[idx(a, b, c)] === want) return [a, b, c];
@@ -190,7 +191,7 @@ var HR = (function () {
     var p = list[(rnd() * list.length) | 0];
     return [((p / 400) | 0) + 1, (((p / 20) | 0) % 20) + 1, (p % 20) + 1];
   }
-  // 보기 3개: 지금까지 나온 예(examples: [{a,b,c,ok}])와 최대한 맞는 규칙 중에서, 진짜 규칙과 논리적으로 같은 것은 빼고 고른다
+
   function distractors(truth, examples, rnd, n) {
     n = n || 3;
     var cands = [];
@@ -209,7 +210,7 @@ var HR = (function () {
     }
     return out;
   }
-  // 두 규칙을 가르는 예 하나
+
   function splitter(r1, r2, rnd) {
     var list = [];
     for (var k = 0; k < 8000; k++) if (r1.tt[k] !== r2.tt[k]) list.push(k);
@@ -228,9 +229,9 @@ const STREAK_KEY = 'stdg:hidden-rule:streak', MODE_KEY = 'stdg:hidden-rule:mode'
 const $ = id => document.getElementById(id);
 const PENALTY = 5, ROUNDS = 10;
 let mode = 'ten', round = 0, total = 0, streak = 0, rule = null, examples = [], tests = 0, guessing = false, used = [], vals = [5, 10, 15], openSlot = -1, rnd = Math.random;
-let hintsUsed = 0, wrongN = 0; // 이 판에서 쓴 힌트 수, 틀린 문제 수
-let run = 0, longest = 0, lastTier = 0, passed = false; // 연속 맞힘(10문제에서도 센다), 가장 긴 연속, 앞 문제의 단계, 끝없이에서 지난 최고를 넘었는가
-const stat = id => $(id).parentNode; // 점수 칸 전체 (튀기기와 떠오르는 글은 칸에 건다)
+let hintsUsed = 0, wrongN = 0;
+let run = 0, longest = 0, lastTier = 0, passed = false;
+const stat = id => $(id).parentNode;
 const TIER_NAME = ['', '쉬운 규칙', '보통 규칙', '어려운 규칙'];
 function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
@@ -242,10 +243,10 @@ function tierFor() {
 function startSession(m) {
   if (m) mode = m;
   lsSet(MODE_KEY, mode);
-  rnd = STDG.rng((Date.now() ^ (Math.random() * 1e9)) >>> 0);
+  rnd = STDG.rng((Math.random() * 4294967296) >>> 0);
   round = 0; total = 0; streak = 0; used = []; run = 0; longest = 0; lastTier = 0; passed = false; hintsUsed = 0; wrongN = 0;
   document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
-  // 맞수: 10문제는 합계 점수(적을수록 좋다. 잘 가르는 셋만 시험하는 풀이 60판의 가운데 값이 18점), 끝없이는 이어 맞힌 문제 수
+
   if (mode === 'ten') STDG.goal([50, 30, 20], { dir: 'low', unit: '점', key: 'ten' }); else STDG.goal([3, 6, 10], { dir: 'high', unit: '문제', key: 'endless' });
   STDG.start(); STDG.progress(mode === 'ten' ? 0 : null);
   startRound();
@@ -267,10 +268,10 @@ function startRound() {
   $('choices').classList.remove('show'); $('play').style.display = '';
   $('tier').textContent = TIER_NAME[tier];
   render();
-  // 규칙이 어려워지거나 마지막 문제면 문제 칸을 튀기고, 상태 줄에 한 줄로 알린다 (10문제는 이어 맞힌 수도)
+
   if (round > 0) window.scrollTo(0, 0);
   const say = [];
-  if (round > 0 && tier > lastTier) { say.push('이번부터 ' + TIER_NAME[tier] + '이 나온다.'); STDG.fx.pop(stat('round'), '▲ ' + ['', '', '보통', '어려움'][tier]); } // 떠오르는 글은 왼쪽 끝 칸 위라 짧게
+  if (round > 0 && tier > lastTier) { say.push('이번부터 ' + TIER_NAME[tier] + '이 나온다.'); STDG.fx.pop(stat('round'), '▲ ' + ['', '', '보통', '어려움'][tier]); }
   else if (mode === 'ten' && round === ROUNDS - 1) { say.push('마지막 문제다.'); STDG.fx.pop(stat('round'), '마지막'); }
   if (mode === 'ten' && run >= 2) say.push('연속 ' + run + '문제 맞히는 중이다.');
   $('msg').textContent = say.join(' ');
@@ -283,7 +284,7 @@ function render() {
   $('total').textContent = mode === 'ten' ? total : streak;
   if (mode === 'ten') { const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b; $('bestLbl').textContent = '최고'; }
   else { $('best').textContent = lsGet(STREAK_KEY) || 0; $('bestLbl').textContent = '최고 연속'; }
-  // 슬롯
+
   const slots = $('slots');
   if (!slots.children.length) {
     for (let i = 0; i < 3; i++) {
@@ -303,9 +304,9 @@ function render() {
   }
   pk.classList.toggle('show', openSlot >= 0);
   [...pk.children].forEach((b, k) => b.classList.toggle('cur', openSlot >= 0 && vals[openSlot] === k + 1));
-  // 이미 나온 셋이면 시험 단추를 흐리게 둔다 (눌러도 세지 않고 까닭을 알려 준다)
+
   const dup = examples.some(e => e.a === vals[0] && e.b === vals[1] && e.c === vals[2]); $('testBtn').classList.toggle('dup', dup); $('testBtn').setAttribute('aria-disabled', dup);
-  // 기록
+
   const h = $('hist'); h.innerHTML = '';
   const head = document.createElement('div'); head.className = 'head';
   head.innerHTML = '<span>지금까지 나온 예</span><span>✓ 맞음 · ✗ 아님</span>';
@@ -333,8 +334,8 @@ function doTest() {
   const [a, b, c] = vals;
   const k = examples.findIndex(e => e.a === a && e.b === b && e.c === c);
   if (k >= 0) {
-    STDG.toast('이미 나온 셋이다'); $('msg').textContent = '이미 나온 셋이라 다시 세지 않았다. 숫자를 바꿔 본다.';
-    STDG.fx.bad($('hist').children[examples.length - k]); // 같은 셋이 적힌 줄을 흔든다 (첫 줄은 머리말, 예는 새것부터)
+    STDG.toast('이미 나온 셋이다'); $('msg').textContent = '이미 나온 셋이라 다시 세지 않았다. 숫자를 바꿔 보자.';
+    STDG.fx.bad($('hist').children[examples.length - k]);
     return;
   }
   $('msg').textContent = '';
@@ -343,12 +344,12 @@ function doTest() {
   examples.push({ a, b, c, ok });
   openSlot = -1;
   render();
-  // 새 줄의 ✓/✗ 를 튀긴다. 맞는 예는 작은 기쁨 소리, 아닌 예는 누름 소리
+
   const mk = $('hist').children[1].querySelector('.mk');
   if (ok) STDG.fx.pop(mk); else { STDG.fx.tap(); STDG.fx.anim(mk, 'stdg-bump'); }
   STDG.fx.anim(stat('tests'), 'stdg-bump');
 }
-// 힌트: 지금 예에 다 맞는 규칙들(같은 뜻은 하나로)을 가장 고르게 가르는 셋
+
 function hint() {
   if (guessing) return;
   hintsUsed++;
@@ -361,13 +362,13 @@ function hint() {
   for (let k = 0; k < 8000; k++) {
     if (seen.has(k)) continue;
     let y = 0; for (const r of cands) y += r.tt[k];
-    const sc = Math.min(y, cands.length - y) * 100 + ((k * 7919) % 97) / 100; // 같으면 아무거나 (판마다 같은 셋만 나오지 않게)
+    const sc = Math.min(y, cands.length - y) * 100 + ((k * 7919) % 97) / 100;
     if (sc > bs) { bs = sc; best = k; }
   }
   vals = [((best / 400) | 0) + 1, (((best / 20) | 0) % 20) + 1, (best % 20) + 1]; openSlot = -1;
   let y = 0; for (const r of cands) y += r.tt[best];
   render();
-  document.querySelectorAll('#slots .num').forEach(n => STDG.fx.anim(n, 'stdg-bump')); // 힌트가 고른 셋이 칸에 들어갔다
+  document.querySelectorAll('#slots .num').forEach(n => STDG.fx.anim(n, 'stdg-bump'));
   m.textContent = '힌트: 지금 예에 다 맞는 규칙이 아직 ' + cands.length + '가지다. 이 셋은 그 가운데 ' + y + '가지에 맞고 ' + (cands.length - y) + '가지에 안 맞아 잘 가른다.';
 }
 function showChoices() {
@@ -376,7 +377,7 @@ function showChoices() {
   const ds = HR.distractors(rule, examples, rnd);
   const opts = ds.map(d => d.r).concat([rule]);
   for (let i = opts.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [opts[i], opts[j]] = [opts[j], opts[i]]; }
-  const box = $('choices'); box.innerHTML = '<h3>숨은 규칙은 무엇일까요?</h3>';
+  const box = $('choices'); box.innerHTML = '<h3>숨은 규칙은 무엇일까?</h3>';
   opts.forEach(r => {
     const b = document.createElement('button'); b.className = 'btn'; b.textContent = r.text;
     b.onclick = () => answer(r, opts, box);
@@ -403,12 +404,12 @@ function answer(pick, opts, box) {
       b.after(w);
     }
   });
-  // 손맛: 맞히면 고른 보기를 튀기고 연속 소리, 틀리면 고른 보기를 흔든 뒤 정답 보기를 튀긴다
+
   const pickBtn = btns[opts.indexOf(pick)], rightBtn = btns[opts.indexOf(rule)];
   if (right) { run++; longest = Math.max(longest, run); STDG.fx.combo(pickBtn, run); }
   else { run = 0; wrongN++; STDG.fx.bad(pickBtn); setTimeout(() => STDG.fx.anim(rightBtn, 'stdg-bump'), 360); }
   const cost = tests + (right ? 0 : PENALTY);
-  const head = box.querySelector('h3'), verdict = t => { head.textContent = (right ? '✓ ' : '✗ ') + t; head.className = right ? 'good' : 'bad'; }; // 결과는 보기 위 한 줄에 남긴다 (아래 알림은 다음 단추를 가린다)
+  const head = box.querySelector('h3'), verdict = t => { head.textContent = (right ? '✓ ' : '✗ ') + t; head.className = right ? 'good' : 'bad'; };
   const next = document.createElement('button'); next.className = 'btn primary'; next.style.textAlign = 'center';
   round++;
   if (mode === 'ten') {
@@ -421,7 +422,7 @@ function answer(pick, opts, box) {
   } else {
     if (right) {
       streak++; STDG.live(streak); $('total').textContent = streak; STDG.fx.anim(stat('total'), 'stdg-bump');
-      if (!passed && streak > (lsGet(STREAK_KEY) || 0) && (lsGet(STREAK_KEY) || 0) > 0) { passed = true; STDG.fx.float(stat('best'), '최고 넘음'); } // 지난 최고 연속을 막 넘었다
+      if (!passed && streak > (lsGet(STREAK_KEY) || 0) && (lsGet(STREAK_KEY) || 0) > 0) { passed = true; STDG.fx.float(stat('best'), '최고 넘음'); }
       next.textContent = '다음 문제'; next.onclick = startRound;
       verdict('맞았다. 연속 ' + streak);
     } else {
@@ -437,7 +438,7 @@ function endTen() {
   STDG.progress(1); STDG.finish({ win: true, score: total, dir: 'low', unit: '점', help: hintsUsed });
   render();
   const more = [isBest ? '' : '최고 ' + STDG.stats().best + '점', longest >= 2 ? '가장 긴 연속 ' + longest + '문제' : ''].filter(Boolean).join(' · ');
-  const parts = '시험 ' + (total - PENALTY * wrongN) + '번' + (wrongN ? ' + 벌점 ' + PENALTY * wrongN + '점 (틀린 문제 ' + wrongN + ')' : ' · 틀린 문제 없음'); // 점수가 어디서 나왔는가
+  const parts = '시험 ' + (total - PENALTY * wrongN) + '번' + (wrongN ? ' + 벌점 ' + PENALTY * wrongN + '점 (틀린 문제 ' + wrongN + ')' : ' · 틀린 문제 없음');
   STDG.overlay(isBest ? '새 최고 기록!' : '10문제 끝', '합계 ' + total + '점 (적을수록 좋음)\n' + parts + (more ? '\n' + more : ''),
     [{ label: '다시', primary: true, onClick: () => startSession() }, { label: '끝없이 해 보기', onClick: () => startSession('endless') }]);
 }
@@ -446,19 +447,19 @@ function endEndless() {
   if (isBest) lsSet(STREAK_KEY, streak);
   STDG.finish({ win: streak > 0, score: streak, dir: 'high', unit: '문제', help: hintsUsed });
   render();
-  STDG.overlay(isBest ? '새 최고 기록!' : '끝', '연속 ' + streak + '문제를 맞혔어요.' + (isBest ? '' : '\n최고 ' + prev + '문제'),
+  STDG.overlay(isBest ? '새 최고 기록!' : '끝', '연속 ' + streak + '문제를 맞혔다.' + (isBest ? '' : '\n최고 ' + prev + '문제'),
     [{ label: '다시', primary: true, onClick: () => startSession() }, { label: '10문제', onClick: () => startSession('ten') }]);
 }
 $('testBtn').onclick = doTest;
 $('guessBtn').onclick = showChoices;
 $('hintBtn').onclick = hint;
-$('newBtn').onclick = () => STDG.overlay('처음부터 할까요?', '지금까지 점수는 사라집니다.', [{ label: '새로 시작', primary: true, onClick: () => startSession() }, { label: '계속하기' }]);
+$('newBtn').onclick = () => STDG.overlay('처음부터 할까?', '지금까지 점수는 사라진다.', [{ label: '새로 시작', primary: true, onClick: () => startSession() }, { label: '계속하기' }]);
 document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => {
   if (b.dataset.m === mode) return;
   if (round === 0 && tests === 0) { startSession(b.dataset.m); return; }
-  STDG.overlay((b.dataset.m === 'ten' ? '10문제' : '끝없이') + ' 모드로 바꿀까요?', '지금 하던 것은 사라집니다.', [{ label: '바꾸기', primary: true, onClick: () => startSession(b.dataset.m) }, { label: '계속하기' }]);
+  STDG.overlay((b.dataset.m === 'ten' ? '10문제' : '끝없이') + ' 모드로 바꿀까?', '지금 하던 것은 사라진다.', [{ label: '바꾸기', primary: true, onClick: () => startSession(b.dataset.m) }, { label: '계속하기' }]);
 });
-// 키보드: 숫자를 치면 지금 칸에, Tab/스페이스로 다음 칸, Enter로 시험
+
 let typed = '', typedSlot = 0;
 document.addEventListener('keydown', e => {
   if (guessing || e.ctrlKey || e.metaKey || e.altKey) return;

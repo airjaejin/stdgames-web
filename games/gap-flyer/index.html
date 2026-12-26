@@ -6,12 +6,12 @@
 <title>골짜기 날기 · STDGames</title>
 <meta name="claude:search" content="골짜기 날기: 손 빠르기 아케이드. 규칙: 누르고 있으면 떠오르고, 떼면 내려간다. 벽에 닿지 않고 별을 지나간다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="누르고 있으면 떠오르고, 떼면 내려간다. 벽에 닿지 않고 별을 지나간다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="누르고 있으면 떠오르고, 떼면 내려간다. 벽에 닿지 않고 별을 지나간다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/gap-flyer/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="골짜기 날기 · STDGames">
-<meta property="og:description" content="누르고 있으면 떠오르고, 떼면 내려간다. 벽에 닿지 않고 별을 지나간다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="누르고 있으면 떠오르고, 떼면 내려간다. 벽에 닿지 않고 별을 지나간다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/gap-flyer/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/gap-flyer/og.jpg">
 <meta property="og:image:width" content="720">
@@ -19,12 +19,12 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"골짜기 날기","description":"누르고 있으면 떠오르고, 떼면 내려간다. 벽에 닿지 않고 별을 지나간다.","url":"https://airjaejin.github.io/stdgames-web/games/gap-flyer/index.html","image":"https://airjaejin.github.io/stdgames-web/games/gap-flyer/og.jpg","inLanguage":"ko","genre":"손 빠르기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
   .hud { margin: 4px 0 8px; }
   .cvbox { position: relative; }
   #cv { border-radius: 14px; box-shadow: var(--shadow); cursor: pointer; display: block; -webkit-touch-callout: none; }
-  /* 끝 알림: 판 위에 얹는다. 단추 밖은 누름이 판으로 지나가서 바로 다시 할 수 있다 */
+
   .endcard { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92%, 300px); display: none; pointer-events: none;
     background: var(--panel); color: var(--ink); border-radius: 16px; padding: 14px 14px 12px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
   .endcard.show { display: block; }
@@ -67,24 +67,25 @@
       <li>P나 Esc를 누르면 멈춘다. 다른 탭으로 가도 멈추고, 누르면 이어 한다.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>손 빠르기</b><a href="../pin-circle/index.html">도는 꽃밭</a><a href="../bubble-pick/index.html">가지 열매 떨구기</a><a href="../ball-bricks/index.html">불씨로 등 켜기</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
 'use strict';
-/* 골짜기 날기 규칙 (DOM 없음, Node 시험용).
-   x 는 날아간 거리, y 는 아래로 커진다. 골짜기는 '마디'(x, 가운데 c, 반쪽 높이 h)를 부드러운 곡선으로 이은 것이고
-   모양은 씨앗과 거리로만 정해진다 (어떻게 날았는지와 상관없다: 같은 씨앗 = 같은 골짜기) */
+
+
+
 var Valley = (function () {
   const { PI, abs, cos, max, min, pow, sin, sqrt } = Math;
-  const WW = 420, WH = 460, PX = 104, PR = 9;       // 보이는 폭과 높이, 비행기 자리와 반지름
-  const UP = 780, DOWN = 660, VMAX = 235;           // 누를 때, 뗄 때의 당김과 가장 빠른 오르내림
-  const CATCH = 25;                                  // 별을 줍는 거리
-  const RUN = 5, EXTRA = 2;                          // 별 다섯을 이을 때마다 덤 2점
-  const EDGE = 24, FAR = 15000;                      // 벽이 늘 이만큼은 보인다, 이 거리에서 가장 어렵다
+  const WW = 420, WH = 460, PX = 104, PR = 9;
+  const UP = 780, DOWN = 660, VMAX = 235;
+  const CATCH = 25;
+  const RUN = 5, EXTRA = 2;
+  const EDGE = 24, FAR = 15000;
   const mix = (a, b, t) => a + (b - a) * max(0, min(1, t));
-  const speed = x => mix(138, 232, x / FAR);         // 나는 빠르기 (거리로만 정해진다)
-  const half = x => mix(118, 62, x / FAR);           // 골짜기 반쪽 높이
-  const reach = x => VMAX / speed(x);                // 가장 가파르게 날 때의 기울기
+  const speed = x => mix(138, 232, x / FAR);
+  const half = x => mix(118, 62, x / FAR);
+  const reach = x => VMAX / speed(x);
   function create(rng) {
     const st = { rng, x: 0, y: WH / 2, vy: 0, hold: false, t: 0, started: false, over: false, hitBy: '',
       knots: [{ x: -200, c: WH / 2, h: 128 }, { x: 330, c: WH / 2, h: 122 }], isles: [], stars: [], nextIsle: 1700 + rng() * 500, sid: 0, iid: 0,
@@ -98,24 +99,24 @@ var Valley = (function () {
       if (k.x > st.nextIsle) fork(st, k); else bend(st, k);
     }
   }
-  // 굽이 하나: 다음 마디까지의 기울기는 비행기가 따라갈 수 있는 만큼만
+
   function bend(st, k) {
     const r = st.rng, dx = 120 + r() * 90, x = k.x + dx, h = half(x) * (0.88 + r() * 0.24), room = mix(0.24, 0.5, x / 6000) * reach(x) * dx;
     let c = k.c + (r() * 2 - 1) * room;
-    if (abs(c - k.c) < room * 0.25) c = k.c + (c < k.c ? -1 : 1) * room * 0.5; // 곧게만 이어지지 않게
+    if (abs(c - k.c) < room * 0.25) c = k.c + (c < k.c ? -1 : 1) * room * 0.5;
     c = inside(c, h); st.knots.push({ x, c, h });
-    // 별 하나: 두 마디 사이, 골짜기 안쪽
+
     const sx = k.x + dx * (0.35 + r() * 0.4), g = at(st, sx), play = max(0, (g.bot - g.top) / 2 - PR - 24), last = st.stars[st.stars.length - 1];
     let sy = (g.top + g.bot) / 2 + (r() * 2 - 1) * play * 0.75;
     if (last && sx - last.x < 200) { const m = 0.5 * reach(sx) * (sx - last.x); sy = max(last.y - m, min(last.y + m, sy)); sy = max(g.top + PR + 20, min(g.bot - PR - 20, sy)); }
     st.stars.push({ id: st.sid++, x: sx, y: sy, way: 0, got: false, gone: false });
   }
-  // 갈림길: 가운데 바위섬. 한쪽은 넓고 별이 하나, 다른 쪽은 좁고 별이 여섯
+
   function fork(st, k) {
-    const r = st.rng, x = k.x, wide = half(x) * 1.45, slim = max(82, half(x) * 0.96), T = 46 + r() * 16, H = (wide + slim + T) / 2, up = r() < 0.5; // up: 좁은 길이 위
+    const r = st.rng, x = k.x, wide = half(x) * 1.45, slim = max(82, half(x) * 0.96), T = 46 + r() * 16, H = (wide + slim + T) / 2, up = r() < 0.5;
     const c1 = inside(k.c + (r() * 2 - 1) * 30, H), open = 190 + 40 * speed(x) / 148, len = 420 + r() * 130, a = x + open, b = a + len, c2 = inside(c1 + (r() * 2 - 1) * 40, H);
     st.knots.push({ x: a, c: c1, h: H }, { x: b, c: c2, h: H }, { x: b + open * 0.8, c: inside(c2 + (r() * 2 - 1) * 30, half(b)), h: half(b) });
-    const isle = { x0: a - 40, x1: b + 40, T, off: (up ? slim : wide) + T / 2, up, id: ++st.iid, way: 0 }; // way: 지나간 길 (-1 위, 1 아래)
+    const isle = { x0: a - 40, x1: b + 40, T, off: (up ? slim : wide) + T / 2, up, id: ++st.iid, way: 0 };
     st.isles.push(isle);
     const mid = (a + b) / 2, ways = [[up ? -1 : 1, 6], [up ? 1 : -1, 1]], add = [];
     for (const [w, n] of ways) for (let i = 0; i < n; i++) {
@@ -125,15 +126,15 @@ var Valley = (function () {
     add.sort((p, q) => p.x - q.x || p.y - q.y).forEach(s => { s.id = st.sid++; st.stars.push(s); });
     st.nextIsle = b + 900 + r() * 900;
   }
-  // x 자리의 골짜기: 위 벽, 아래 벽, 섬이 있으면 섬의 위아래(it, ib)
+
   function at(st, x) {
-    const K = st.knots; let i = min(st.ki || 0, K.length - 2); while (i > 0 && K[i].x > x) i--; while (i < K.length - 2 && K[i + 1].x <= x) i++; st.ki = i; // 바로 앞에 본 매듭부터 찾는다
+    const K = st.knots; let i = min(st.ki || 0, K.length - 2); while (i > 0 && K[i].x > x) i--; while (i < K.length - 2 && K[i + 1].x <= x) i++; st.ki = i;
     const a = K[i], b = K[i + 1], u = max(0, min(1, (x - a.x) / (b.x - a.x))), s = (1 - cos(PI * u)) / 2, c = a.c + (b.c - a.c) * s, h = a.h + (b.h - a.h) * s;
     const g = { top: c - h, bot: c + h, it: NaN, ib: NaN, isle: null };
     for (const q of st.isles) if (x > q.x0 && x < q.x1) { const v = (x - q.x0) / (q.x1 - q.x0), th = q.T / 2 * pow(sin(PI * v), 0.55), m = c - h + q.off; g.it = m - th; g.ib = m + th; g.isle = q; }
     return g;
   }
-  // 비행기(동그라미)가 닿은 벽: '' | 'top' | 'bot' | 'isle'
+
   function touch(st, x, y) {
     for (let k = -4; k <= 4; k++) {
       const dx = k * PR / 4, dy = sqrt(PR * PR - dx * dx), g = at(st, x + dx);
@@ -141,7 +142,7 @@ var Valley = (function () {
     }
     return '';
   }
-  // 고정 시간 한 걸음. 일어난 일들을 돌려준다: { k: 'star', s, plus, run } { k: 'miss', s, had } { k: 'way', isle } { k: 'die' }
+
   function step(st, dt) {
     st.t += dt; const ev = [];
     if (!st.started || st.over) return ev;
@@ -154,7 +155,7 @@ var Valley = (function () {
       if ((s.x - st.x) ** 2 + (s.y - st.y) ** 2 <= CATCH * CATCH) {
         s.got = true; st.got++; st.run++; st.bestRun = max(st.bestRun, st.run); const plus = 1 + (st.run % RUN === 0 ? EXTRA : 0); st.score += plus; ev.push({ k: 'star', s, plus, run: st.run });
       } else if (s.x < st.x - CATCH) {
-        s.gone = true; const q = s.way && st.isles.find(i => i.id === s.isle); if (q && q.way !== s.way) { s.other = true; continue; } // 고르지 않은 길의 별은 놓친 것이 아니다
+        s.gone = true; const q = s.way && st.isles.find(i => i.id === s.isle); if (q && q.way !== s.way) { s.other = true; continue; }
         const had = st.run; st.run = 0; st.missed++; ev.push({ k: 'miss', s, had });
       }
     }
@@ -174,20 +175,20 @@ if (typeof module !== 'undefined') module.exports = Valley;
 STDG.init('gap-flyer');
 const V = Valley, { WW, WH, PX, PR } = V, $ = id => document.getElementById(id);
 const cv = $('cv'), area = $('area'), ctx = cv.getContext('2d'), KEY = 'stdg:gap-flyer:';
-/* 맞수: 거북 8점, 토끼 25점, 여우 90점. 봇으로 잰 값 (골짜기 200개씩; 겨눈 높이의 흔들림과 손의 늦음으로 사람을 흉내 냈다):
-   처음 하는 사람(흔들림 36·늦음 0.12초)은 가운데 8점·넷에 한 판이 11점, 익숙한 사람(20·0.075초)은 가운데 24점, 잘하는 사람(12·0.055초)은 가운데 77점·넷에 한 판이 103점 */
+
+
 const GOAL = [8, 25, 90];
-const DT = 1 / 120, TAIL = 8, GAP = 11; // 꼬리 마디 수의 끝, 마디 사이
+const DT = 1 / 120, TAIL = 8, GAP = 11;
 const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 let C = {}, S = 1, cw = 0, ch = 0, st = null, acc = 0, last = 0, time = 0, deadAt = 0, shake = 0, glow = 0, rot = 0, fallV = 0, dropY = 0, spin = 0;
 let paused = false, endShown = false, newBest = false, bestV = null, runs = 0, far = 0, farOld = 0, seenFork = 0, sky = null;
-const parts = [], pops = [], path = []; // path: 지나온 자리 [x, y] (꼬리가 따라온다)
-const held = new Set(); // 지금 누르고 있는 손가락과 글쇠
-// 배열을 새로 만들지 않고 살아 있는 것만 남긴다
+const parts = [], pops = [], path = [];
+const held = new Set();
+
 function prune(a, alive) { let k = 0; for (let i = 0; i < a.length; i++) if (alive(a[i])) a[k++] = a[i]; a.length = k; }
-const hash = n => { let h = Math.imul(n | 0, 0x9E3779B1); h ^= h >>> 15; h = Math.imul(h, 0x85EBCA6B); h ^= h >>> 13; return (h >>> 0) / 4294967296; }; // 자리마다 정해진 꾸밈
-const font = (w, px) => w + ' ' + px / S + 'px system-ui, sans-serif'; // 화면에서 늘 같은 크기로 보이게
-try { far = +localStorage.getItem(KEY + 'far') || 0; } catch (e) { /* 저장이 막힌 브라우저 */ }
+const hash = n => { let h = Math.imul(n | 0, 0x9E3779B1); h ^= h >>> 15; h = Math.imul(h, 0x85EBCA6B); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+const font = (w, px) => w + ' ' + px / S + 'px system-ui, sans-serif';
+try { far = +localStorage.getItem(KEY + 'far') || 0; } catch (e) {   }
 
 function readColors() {
   const d = C.dark = matchMedia('(prefers-color-scheme: dark)').matches;
@@ -202,7 +203,7 @@ function resize() {
   cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 function newRun() {
-  STDG.clearInline($('stdgRes')); st = V.create(STDG.rng(STDG.round())); // 골짜기 모양과 별 자리는 이 판의 씨앗으로 정한다 (같은 씨앗 = 같은 골짜기)
+  STDG.clearInline($('stdgRes')); st = V.create(STDG.rng(STDG.round()));
   parts.length = pops.length = path.length = 0; shake = glow = rot = 0; newBest = false; acc = 0; paused = false; farOld = far; held.clear();
   STDG.goal(GOAL, { dir: 'high', unit: '점' }); hud();
 }
@@ -223,17 +224,17 @@ function release(id) { held.delete(id); if (!held.size && st.started) V.press(st
 function die() {
   deadAt = time; shake = RM.matches ? 0 : 1; fallV = Math.min(0, st.vy) * 0.3; dropY = st.y; spin = 0;
   if (!RM.matches) for (let i = 0; i < 16; i++) { const a = Math.random() * 6.283, v = 60 + Math.random() * 170; parts.push({ x: st.x, y: st.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, g: 260, t: 0, life: .5 + Math.random() * .5, col: i % 2 ? C.plane : C.planeD, r: 2.5 + Math.random() * 2.5, k: 'slip', rot: Math.random() * 6 }); }
-  dropTail(); if (st.x > far) { far = Math.round(st.x); try { localStorage.setItem(KEY + 'far', far); } catch (e) { /* 막힘 */ } }
-  newBest = STDG.best(st.score, 'high') && st.score > 0; if (!newBest) { STDG.fx.sfx('bad'); STDG.fx.buzz('bad'); } // 새 최고면 축하 소리와 떨림이 따로 난다
+  dropTail(); if (st.x > far) { far = Math.round(st.x); try { localStorage.setItem(KEY + 'far', far); } catch (e) {   } }
+  newBest = STDG.best(st.score, 'high') && st.score > 0; if (!newBest) { STDG.fx.sfx('bad'); STDG.fx.buzz('bad'); }
   STDG.finish({ win: false, score: st.score, dir: 'high', unit: '점' }); hud();
   const i = GOAL.findIndex(m => st.score < m), R = STDG.rivals.list[i];
   $('endT').textContent = newBest ? '새 최고 기록' : st.hitBy === 'top' ? '구름에 닿았다' : st.hitBy === 'bot' ? '산등성이에 닿았다' : '바위섬에 닿았다';
   $('endA').textContent = st.score + '점 · 가장 길게 이은 별 ' + st.bestRun + '개';
   $('endB').textContent = i < 0 ? '맞수 셋을 모두 넘었다' : R.name + ' ' + GOAL[i] + '점까지 ' + (GOAL[i] - st.score) + '점';
-  STDG.inlineResult($('stdgRes'), ''); // 판 아래: 기록, 대결방 기록표, 열쇠, 다른 게임 고르기
-  const ri = STDG.roundInfo(), c = STDG.challenge(); $('sendBtn').textContent = ri && ri.kind !== 'free' && c && c.room ? '기록표 보내기' : ri && ri.kind !== 'free' ? '도전장 보내기' : '친구 부르기'; // 다른 게임 끝 알림과 같은 이름
+  STDG.inlineResult($('stdgRes'), '');
+  const ri = STDG.roundInfo(), c = STDG.challenge(); $('sendBtn').textContent = ri && ri.kind !== 'free' && c && c.room ? '기록표 보내기' : ri && ri.kind !== 'free' ? '도전장 보내기' : '친구 부르기';
 }
-// 이은 별이 끊기거나 부딪히면 꼬리 마디가 흩어진다
+
 function dropTail(n) {
   if (RM.matches) return; const m = Math.min(TAIL, n === undefined ? st.run : n);
   for (let i = 0; i < m; i++) { const q = tailAt(i); if (q) parts.push({ x: q[0], y: q[1], vx: (Math.random() - .5) * 50, vy: -30 - Math.random() * 40, g: 200, t: 0, life: .9, col: slipCol(i), r: 3.5, k: 'slip', rot: Math.random() * 6 }); }
@@ -259,7 +260,7 @@ function tick(dt) {
   shake = Math.max(0, shake - dt * 2.6); glow = Math.max(0, glow - dt * 3);
 }
 
-/* ---------- 그리기 (판 단위 좌표, 화면 왼쪽 끝이 x0) ---------- */
+ 
 const XS = [], G = [], STEP = 7;
 function starPath(x, y, r, a) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const q = a - Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r * .5 : r; ctx.lineTo(x + Math.cos(q) * k, y + Math.sin(q) * k); } ctx.closePath(); }
 function edge(key, off) { ctx.beginPath(); for (let i = 0; i < G.length; i++) ctx.lineTo(XS[i], G[i][key] + off); }
@@ -268,18 +269,18 @@ function draw() {
   if (shake > 0) ctx.translate((Math.random() - .5) * shake * shake * 9, (Math.random() - .5) * shake * shake * 9);
   const x0 = st.x - PX, t = time;
   ctx.fillStyle = sky; ctx.fillRect(-10, -10, WW + 20, WH + 20);
-  // 먼 별과 먼 산 (천천히 흐른다)
+
   if (C.dark) { ctx.fillStyle = '#c9d4f5'; for (let i = 0; i < 26; i++) { const x = ((hash(i + 3) * 900 - x0 * .04) % 460 + 460) % 460 - 20; ctx.globalAlpha = .25 + .45 * hash(i + 90); ctx.fillRect(x, 40 + hash(i + 40) * 300, 1.8, 1.8); } ctx.globalAlpha = 1; }
   for (const [col, k, base, amp] of [[C.hill, .12, 330, 46], [C.hill2, .25, 385, 34]]) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-10, WH + 10); for (let x = -10; x <= WW + 14; x += 14) { const w = (x + x0 * k); ctx.lineTo(x, base - Math.abs(Math.sin(w / 83)) * amp - Math.sin(w / 37) * 9); } ctx.lineTo(WW + 14, WH + 10); ctx.fill(); }
-  // 골짜기 모양을 한 번만 셈한다
+
   XS.length = G.length = 0; for (let w = Math.floor((x0 - 12) / STEP) * STEP; w < x0 + WW + 16; w += STEP) { XS.push(w - x0); G.push(V.at(st, w)); }
   const n = G.length, first = Math.floor((x0 - 40) / 30);
-  // 구름 천장: 아래 끝이 곧 닿는 선이다. 몽실한 덩이는 그 선 위쪽에만 그린다
+
   ctx.fillStyle = C.cloud; edge('top', 0); ctx.lineTo(XS[n - 1], -20); ctx.lineTo(XS[0], -20); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = C.puff; ctx.globalAlpha = .4; for (let i = Math.floor((x0 * .8 - 60) / 74); i * 74 < x0 * .8 + WW + 70; i++) { const wx = i * 74 + hash(i + 700) * 40 - x0 * .8, r = 22 + hash(i + 710) * 20, y = 8 + hash(i + 720) * 46; if (y + r > V.at(st, wx + x0).top - 26) continue; ctx.beginPath(); ctx.arc(wx, y, r, 0, 7); ctx.arc(wx + r, y + 6, r * .7, 0, 7); ctx.arc(wx - r, y + 7, r * .62, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; // 위쪽의 옅은 구름
+  ctx.fillStyle = C.puff; ctx.globalAlpha = .4; for (let i = Math.floor((x0 * .8 - 60) / 74); i * 74 < x0 * .8 + WW + 70; i++) { const wx = i * 74 + hash(i + 700) * 40 - x0 * .8, r = 22 + hash(i + 710) * 20, y = 8 + hash(i + 720) * 46; if (y + r > V.at(st, wx + x0).top - 26) continue; ctx.beginPath(); ctx.arc(wx, y, r, 0, 7); ctx.arc(wx + r, y + 6, r * .7, 0, 7); ctx.arc(wx - r, y + 7, r * .62, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
   for (let i = first; i * 30 < x0 + WW + 40; i++) { const wx = i * 30 + hash(i) * 12, r = 13 + hash(i + 7) * 12, y = V.at(st, wx).top - r * 1.18; ctx.beginPath(); ctx.arc(wx - x0, y, r, 0, 7); ctx.fill(); if (hash(i + 21) < .5) { ctx.globalAlpha = .55; ctx.beginPath(); ctx.arc(wx - x0 + 10, y - r * 1.5, r * .9, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } }
   ctx.strokeStyle = C.under; ctx.lineWidth = 2.6; edge('top', -1.3); ctx.stroke();
-  // 산등성이: 윗선이 곧 닿는 선이다. 나무와 집은 선 아래에 그린다
+
   ctx.fillStyle = C.rock; edge('bot', 0); ctx.lineTo(XS[n - 1], WH + 20); ctx.lineTo(XS[0], WH + 20); ctx.closePath(); ctx.fill();
   ctx.fillStyle = C.tree; for (let i = first; i * 30 < x0 + WW + 40; i++) { if (hash(i + 55) < .35) continue; const wx = i * 30 + hash(i + 5) * 16, h = 13 + hash(i + 11) * 13, y = V.at(st, wx).bot + 9, x = wx - x0; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + h * .42, y + h); ctx.lineTo(x - h * .42, y + h); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(x, y + h * .5); ctx.lineTo(x + h * .55, y + h * 1.5); ctx.lineTo(x - h * .55, y + h * 1.5); ctx.closePath(); ctx.fill(); }
   ctx.fillStyle = C.rock2; ctx.beginPath(); for (let i = 0; i < n; i++) ctx.lineTo(XS[i], G[i].bot + 40 + Math.sin((XS[i] + x0) / 29) * 6); ctx.lineTo(XS[n - 1], WH + 20); ctx.lineTo(XS[0], WH + 20); ctx.closePath(); ctx.fill();
@@ -287,7 +288,7 @@ function draw() {
   ctx.strokeStyle = C.rim; ctx.lineWidth = 2.6; edge('bot', 1.3); ctx.stroke();
   if (farOld > 600 && farOld > x0 - 80 && farOld < x0 + WW + 80) sign(farOld - x0, V.at(st, farOld).bot + 6);
   for (const q of st.isles) if (q.x1 > x0 - 10 && q.x0 < x0 + WW + 10) isle(q, x0);
-  // 별
+
   for (const s of st.stars) {
     const x = s.x - x0; if (x < -20 || x > WW + 20 || s.got) continue;
     const y = s.y + (RM.matches ? 0 : Math.sin(t * 2.4 + s.id) * 1.6), dim = s.gone; ctx.globalAlpha = dim ? .35 : 1;
@@ -301,13 +302,13 @@ function draw() {
   for (const p of pops) { const k = p.t / p.life; ctx.globalAlpha = 1 - k * k; note(p.txt, Math.max(60, Math.min(WW - 60, p.x - x0 + 14)), p.y - (RM.matches ? 0 : k * 26), p.big ? 16 : 14); }
   ctx.globalAlpha = 1;
   if (!st.started) { board([['누르고 있으면 떠오른다', 17, 800], ['떼면 내려간다', 17, 800], ['별을 지나가고 벽은 피한다', 14, 500]], WH * .5 + 84, WW * .5); }
-  else if (!seenFork && !st.over) { const q = st.isles[0]; if (q && q.x0 - x0 < WW + 60 && q.x0 - x0 > 150) { const g = V.at(st, q.x0 + 60); note('좁은 길: 별 여섯', Math.min(WW - 78, q.x0 - x0 + 40), q.up ? (g.top + g.it) / 2 - 22 : (g.ib + g.bot) / 2 + 22, 14); } } // 첫 갈림길에서만 알려 준다
-  if (paused && !still) board([['멈춤', 20, 800], ['누르면 이어 한다', 15, 500]], 50, WW / 2); // 앞길을 가리지 않게 위쪽에
+  else if (!seenFork && !st.over) { const q = st.isles[0]; if (q && q.x0 - x0 < WW + 60 && q.x0 - x0 > 150) { const g = V.at(st, q.x0 + 60); note('좁은 길: 별 여섯', Math.min(WW - 78, q.x0 - x0 + 40), q.up ? (g.top + g.it) / 2 - 22 : (g.ib + g.bot) / 2 + 22, 14); } }
+  if (paused && !still) board([['멈춤', 20, 800], ['누르면 이어 한다', 15, 500]], 50, WW / 2);
   ctx.restore();
 }
 function note(s, x, y, px) { ctx.font = font(800, px); ctx.lineWidth = 4 / S; ctx.strokeStyle = C.line; ctx.strokeText(s, x, y); ctx.fillStyle = C.ink; ctx.fillText(s, x, y); }
-function board(rows, y, x) { // 글판
-  rows = rows.flatMap(([s, px, wt]) => { ctx.font = font(wt, px); if (ctx.measureText(s).width < WW - 54) return [[s, px, wt]]; const k = s.lastIndexOf(' ', Math.ceil(s.length * .7)); return k < 1 ? [[s, px, wt]] : [[s.slice(0, k), px, wt], [s.slice(k + 1), px, wt]]; }); // 아주 좁은 화면에서는 줄을 나눈다
+function board(rows, y, x) {
+  rows = rows.flatMap(([s, px, wt]) => { ctx.font = font(wt, px); if (ctx.measureText(s).width < WW - 54) return [[s, px, wt]]; const k = s.lastIndexOf(' ', Math.ceil(s.length * .7)); return k < 1 ? [[s, px, wt]] : [[s.slice(0, k), px, wt], [s.slice(k + 1), px, wt]]; });
   let w = 0, h = 0; for (const [s, px, wt] of rows) { ctx.font = font(wt, px); w = Math.max(w, ctx.measureText(s).width); h += px * 1.55 / S; } w += 34; h += 18;
   x = Math.max(w / 2 + 8, Math.min(WW - w / 2 - 8, x)); ctx.fillStyle = C.back; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y - h / 2, w, h, 14) : ctx.rect(x - w / 2, y - h / 2, w, h); ctx.fill();
   let yy = y - h / 2 + 9; ctx.fillStyle = '#fff'; for (const [s, px, wt] of rows) { const l = px * 1.55 / S; ctx.font = font(wt, px); ctx.fillText(s, x, yy + l / 2); yy += l; }
@@ -316,7 +317,7 @@ function house(x, y, w) {
   ctx.fillStyle = C.wall; ctx.fillRect(x - w / 2, y - w * .5, w, w * .62); ctx.fillStyle = C.rim; ctx.beginPath(); ctx.moveTo(x - w * .72, y - w * .46); ctx.quadraticCurveTo(x, y - w * 1.22, x + w * .72, y - w * .46); ctx.closePath(); ctx.fill();
   ctx.fillStyle = C.lamp; ctx.globalAlpha = .25; ctx.beginPath(); ctx.arc(x, y - w * .2, w * .62, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillRect(x - w * .15, y - w * .34, w * .3, w * .3);
 }
-function sign(x, y) { // 가장 멀리 온 자리: 산등성이 안쪽에 박힌 푯말
+function sign(x, y) {
   ctx.font = font(700, 13); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const s = '여기까지 왔었다', w = ctx.measureText(s).width + 14, h = 22 / S, yy = Math.min(WH - h / 2 - 4, y + 10 + h / 2);
   ctx.strokeStyle = C.lamp; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, yy); ctx.stroke(); ctx.fillStyle = C.lamp; ctx.fillRect(x - w / 2, yy - h / 2, w, h); ctx.fillStyle = '#3a2a08'; ctx.fillText(s, x, yy);
 }
@@ -324,29 +325,29 @@ function isle(q, x0) {
   const top = [], bot = []; for (let i = 0; i <= 44; i++) { const w = q.x0 + .01 + (q.x1 - q.x0 - .02) * i / 44, g = V.at(st, w); top.push([w - x0, g.it]); bot.push([w - x0, g.ib]); }
   const P = new Path2D(); top.forEach(p => P.lineTo(p[0], p[1])); bot.reverse().forEach(p => P.lineTo(p[0], p[1])); P.closePath();
   ctx.fillStyle = C.rock; ctx.fill(P); ctx.save(); ctx.clip(P);
-  ctx.fillStyle = C.rock2; ctx.beginPath(); top.forEach((p, i) => ctx.lineTo(p[0], p[1] + q.T * .52 + Math.sin(i * 1.1 + q.id) * 4 + (i % 3 ? 0 : 5))); ctx.lineTo(top[44][0], WH); ctx.lineTo(top[0][0], WH); ctx.closePath(); ctx.fill(); // 아래쪽 그늘진 바위
+  ctx.fillStyle = C.rock2; ctx.beginPath(); top.forEach((p, i) => ctx.lineTo(p[0], p[1] + q.T * .52 + Math.sin(i * 1.1 + q.id) * 4 + (i % 3 ? 0 : 5))); ctx.lineTo(top[44][0], WH); ctx.lineTo(top[0][0], WH); ctx.closePath(); ctx.fill();
   ctx.fillStyle = C.tree; for (let i = 4; i < 41; i += 3) { const a = top[i], h = 9 + hash(q.id * 31 + i) * 8; ctx.beginPath(); ctx.moveTo(a[0], a[1] + 5); ctx.lineTo(a[0] + h * .5, a[1] + 5 + h); ctx.lineTo(a[0] - h * .5, a[1] + 5 + h); ctx.fill(); }
   ctx.restore(); ctx.strokeStyle = C.rim; ctx.lineWidth = 2.6; ctx.stroke(P);
-  const m = top[22], y = m[1] + (q.T * .58); ctx.fillStyle = C.lamp; ctx.globalAlpha = .28; ctx.beginPath(); ctx.arc(m[0], y, 15, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.ellipse(m[0], y, 6, 7.5, 0, 0, 7); ctx.fill(); ctx.fillStyle = C.rim; ctx.fillRect(m[0] - 4, y - 9.5, 8, 2.6); ctx.fillRect(m[0] - 4, y + 7, 8, 2.6); // 등불
+  const m = top[22], y = m[1] + (q.T * .58); ctx.fillStyle = C.lamp; ctx.globalAlpha = .28; ctx.beginPath(); ctx.arc(m[0], y, 15, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.ellipse(m[0], y, 6, 7.5, 0, 0, 7); ctx.fill(); ctx.fillStyle = C.rim; ctx.fillRect(m[0] - 4, y - 9.5, 8, 2.6); ctx.fillRect(m[0] - 4, y + 7, 8, 2.6);
 }
-function tail(x0) { // 이은 별만큼 길어지는 연 꼬리
+function tail(x0) {
   if (st.over) return; const m = Math.min(TAIL, st.run); if (!m) return; const pts = []; for (let i = 0; i < m; i++) { const q = tailAt(i); if (q) pts.push([q[0] - x0, q[1] + (RM.matches ? 0 : Math.sin(time * 9 - i * .8) * (.6 + i * .3))]); }
   ctx.strokeStyle = C.line; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(PX - 10, st.y); pts.forEach(p => ctx.lineTo(p[0], p[1])); ctx.stroke();
-  pts.forEach((p, i) => { ctx.fillStyle = slipCol(i); ctx.strokeStyle = C.line; ctx.lineWidth = 1.2; if (i % 5 === 4) { starPath(p[0], p[1], 7.5, 0); ctx.fill(); ctx.stroke(); } else { ctx.beginPath(); ctx.moveTo(p[0] - 4.6, p[1] - 1); ctx.lineTo(p[0] + 4.6, p[1] - 1); ctx.lineTo(p[0] - 1.5, p[1] + 9); ctx.closePath(); ctx.fill(); ctx.stroke(); } }); // 세모 깃발과 별
+  pts.forEach((p, i) => { ctx.fillStyle = slipCol(i); ctx.strokeStyle = C.line; ctx.lineWidth = 1.2; if (i % 5 === 4) { starPath(p[0], p[1], 7.5, 0); ctx.fill(); ctx.stroke(); } else { ctx.beginPath(); ctx.moveTo(p[0] - 4.6, p[1] - 1); ctx.lineTo(p[0] + 4.6, p[1] - 1); ctx.lineTo(p[0] - 1.5, p[1] + 9); ctx.closePath(); ctx.fill(); ctx.stroke(); } });
 }
 function plane() {
   const y = st.over ? dropY : st.y;
   ctx.save(); ctx.translate(PX, y); if (glow > 0) { ctx.fillStyle = C.star; ctx.globalAlpha = glow * .35; ctx.beginPath(); ctx.arc(0, 0, 22, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
-  if (st.started && !st.over && st.hold && !RM.matches) { ctx.strokeStyle = C.plane; ctx.globalAlpha = .55; ctx.lineWidth = 2; for (const k of [-7, 3]) { ctx.beginPath(); ctx.moveTo(k - 4, 15); ctx.quadraticCurveTo(k, 19 + Math.sin(time * 30 + k) * 1.5, k + 5, 15); ctx.stroke(); } ctx.globalAlpha = 1; } // 떠받치는 바람
+  if (st.started && !st.over && st.hold && !RM.matches) { ctx.strokeStyle = C.plane; ctx.globalAlpha = .55; ctx.lineWidth = 2; for (const k of [-7, 3]) { ctx.beginPath(); ctx.moveTo(k - 4, 15); ctx.quadraticCurveTo(k, 19 + Math.sin(time * 30 + k) * 1.5, k + 5, 15); ctx.stroke(); } ctx.globalAlpha = 1; }
   ctx.rotate(st.over ? spin : rot); ctx.scale(1.18, 1.18); ctx.strokeStyle = C.line; ctx.lineWidth = 1.5;
   ctx.fillStyle = C.planeD; ctx.beginPath(); ctx.moveTo(16, 1); ctx.lineTo(-6, 2); ctx.lineTo(-9, 9); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.fillStyle = C.plane; ctx.beginPath(); ctx.moveTo(16, 1); ctx.lineTo(-15, -8); ctx.lineTo(-6, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = C.lamp; ctx.beginPath(); ctx.arc(-9, 2, 2.4, 0, 7); ctx.fill(); // 꽁무니의 작은 등
+  ctx.fillStyle = C.lamp; ctx.beginPath(); ctx.arc(-9, 2, 2.4, 0, 7); ctx.fill();
   ctx.restore();
 }
 function frame(t) {
   const dt = Math.min(.1, (t - (last || t)) / 1000); last = t;
-  if (st.started && !st.over && !paused && document.querySelector('.overlay.show')) pause(); // 창이 뜨면 멈춘다
+  if (st.started && !st.over && !paused && document.querySelector('.overlay.show')) pause();
   if (!paused) { acc += dt; while (acc >= DT) { tick(DT); acc -= DT; } }
   draw(); const e = !!(st.over && time - deadAt > .5); if (e !== endShown) { endShown = e; $('endCard').classList.toggle('show', e); }
   requestAnimationFrame(frame);
@@ -354,7 +355,7 @@ function frame(t) {
 function pause() { paused = true; last = 0; held.clear(); V.press(st, false); }
 cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; e.preventDefault(); press('p' + e.pointerId); });
 for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, e => release('p' + e.pointerId));
-cv.addEventListener('contextmenu', e => e.preventDefault()); // 길게 눌러도 차림표가 뜨지 않는다
+cv.addEventListener('contextmenu', e => e.preventDefault());
 const FLY = { Space: 1, ArrowUp: 1, KeyW: 1, Enter: 1 };
 document.addEventListener('keydown', e => {
   if (FLY[e.code]) { if (e.target.closest && e.target.closest('button, a, summary, input')) return; e.preventDefault(); if (!e.repeat) press(e.code); }
@@ -362,13 +363,13 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('keyup', e => { if (FLY[e.code]) release(e.code); });
 window.addEventListener('blur', () => { held.clear(); if (st.started) V.press(st, false); });
-document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden && st.started && !st.over) pause(); }); // 다른 탭으로 가면 멈춘다
+document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden && st.started && !st.over) pause(); });
 $('newBtn').addEventListener('click', () => { newRun(); cv.focus({ preventScroll: true }); });
 $('againBtn').addEventListener('click', () => { newRun(); cv.focus({ preventScroll: true }); });
 $('sendBtn').addEventListener('click', () => STDG.sendChallenge());
-$('sameBtn').addEventListener('click', () => { location.href = STDG.sameBoardUrl(); }); // 대결방이면 방 코드와 기록표를 그대로
+$('sameBtn').addEventListener('click', () => { location.href = STDG.sameBoardUrl(); });
 window.addEventListener('resize', resize);
-/* 길을 따라 나는 손: 카드 그림(__demo)과 화면 시험이 쓴다. slim: 갈림길에서 좁은 길로. 지금 누르고 있어야 하면 true */
+ 
 function pilot(slim) {
   const path = x => {
     const g = V.at(st, x), q = st.isles.find(i => i.x1 > x && i.x0 - 190 < x); let lo = g.top, hi = g.bot, aim = (lo + hi) / 2, w = 0;
@@ -377,7 +378,7 @@ function pilot(slim) {
     return Math.max(lo + 16, Math.min(hi - 16, aim)); };
   const v = V.speed(st.x), x = st.x + v * .03, dv = st.vy - (path(x + 12) - path(x - 12)) / 24 * v; return st.y - path(x) + dv * Math.abs(dv) / (2 * (dv > 0 ? V.UP : V.DOWN)) > 0;
 }
-let still = false; // 카드 그림을 찍을 때만: 글판 없이 멈춰 둔다
+let still = false;
 window.__demo = () => { newRun(); st = V.create(STDG.rng(4242)); V.press(st, true); for (let i = 0; i < 9000 && !(st.isles[0] && st.x > st.isles[0].x0 + 40); i++) { V.press(st, pilot(true)); tick(DT); } pops.length = 0; paused = still = true; hud(); };
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', readColors);
 readColors(); resize(); newRun();

@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>한붓그리기 · STDGames</title>
+<title>한붓그리기 퍼즐 · STDGames</title>
 <meta name="claude:search" content="한붓그리기: 생각하는 퍼즐. 규칙: 모든 선을 한 번씩만 지나도록 손을 떼지 않고 그린다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="모든 선을 한 번씩만 지나도록 손을 떼지 않고 그린다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="모든 선을 한 번씩만 지나도록 손을 떼지 않고 그린다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/one-stroke/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="한붓그리기 · STDGames">
-<meta property="og:description" content="모든 선을 한 번씩만 지나도록 손을 떼지 않고 그린다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="모든 선을 한 번씩만 지나도록 손을 떼지 않고 그린다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/one-stroke/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/one-stroke/og.jpg">
 <meta property="og:image:width" content="720">
@@ -19,9 +19,9 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"한붓그리기","description":"모든 선을 한 번씩만 지나도록 손을 떼지 않고 그린다.","url":"https://airjaejin.github.io/stdgames-web/games/one-stroke/index.html","image":"https://airjaejin.github.io/stdgames-web/games/one-stroke/og.jpg","inLanguage":"ko","genre":"선·그림 논리 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
-  /* 네 칸이 375px 한 줄에 들도록: 숫자가 늘어도 줄이 바뀌어 판이 밀리지 않게 */
+
   .hud { flex-wrap: nowrap; gap: 6px; margin: 4px 0 8px; }
   .controls { margin: 8px 0; }
   .hud .stat { min-width: 0; flex: 1 1 0; max-width: 96px; padding: 2px 4px; white-space: nowrap; }
@@ -33,7 +33,7 @@
   .msg.hint { color: var(--ink); }
   .msg.bad { color: var(--bad); }
   .msg.near { color: var(--ink); font-weight: 700; }
-  /* 거의 다 그렸을 때: 그린 선 수가 파란 글씨로 바뀐다 */
+
   .hud .stat.near b { color: var(--accent-text); }
   @media (max-width: 300px) { .lvbar { gap: 6px; } .lvbar b { min-width: 0; word-break: keep-all; line-height: 1.25; } .hud { flex-wrap: wrap; } .hud .stat { flex: 1 1 64px; max-width: none; white-space: normal; word-break: keep-all; } .hud .stat span { display: block; line-height: 1.25; } }
 </style>
@@ -66,18 +66,19 @@
   <details class="help">
     <summary>하는 법</summary>
     <ul>
-      <li>점에 손가락(마우스)을 대고 선을 따라 이웃 점으로 끌어 갑니다. 지나간 선은 색이 바뀝니다.</li>
-      <li>모든 선을 한 번씩만 지나면 성공입니다. 이미 지난 선은 다시 지날 수 없습니다.</li>
-      <li>화살표가 있는 선은 화살표 방향으로만 지날 수 있습니다.</li>
-      <li>방금 온 선을 따라 되돌아가면 그 선이 지워집니다(한 칸 되돌리기).</li>
-      <li>손을 떼면 그 시도는 끝나고 처음부터 다시 그립니다. '다시 그림' 수가 하나 늘어납니다.</li>
-      <li>막히면 <b>힌트</b>를 누른다. 처음에는 시작할 점과 그 까닭을, 다시 누를 때마다 그릴 차례를 번호로 세 선씩 더 보여 준다.</li>
-      <li>30단계가 있고, 깬 단계까지와 단계마다 가장 빠른 시간이 이 브라우저에 남습니다. 깬 단계 다음 단계까지 고를 수 있습니다.</li>
+      <li>점에 손가락(마우스)을 대고 선을 따라 이웃 점으로 끌어 간다. 지나간 선은 색이 바뀐다.</li>
+      <li>모든 선을 한 번씩만 지나면 성공이다. 이미 지난 선은 다시 지날 수 없다.</li>
+      <li>화살표가 있는 선은 화살표 방향으로만 지날 수 있다.</li>
+      <li>방금 온 선을 따라 되돌아가면 그 선이 지워진다(한 칸 되돌리기).</li>
+      <li>손을 떼면 그 시도는 끝나고 처음부터 다시 그린다. '다시 그림' 수가 하나 늘어난다.</li>
+      <li>막히면 <b>힌트</b>를 누른다. 처음에는 시작할 점과 그 이유를, 다시 누를 때마다 그릴 차례를 번호로 세 선씩 더 보여 준다.</li>
+      <li>30단계가 있고, 깬 단계까지와 단계마다 가장 빠른 시간이 이 브라우저에 남는다. 깬 단계 다음 단계까지 고를 수 있다.</li>
       <li><b>섞은 판</b>은 18단계만큼 어려운 판을 새로 섞어 낸다. 걸린 시간을 겨루고, 도전장으로 친구에게 같은 판을 보낼 수 있다.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>선·그림 논리 퍼즐</b><a href="../lights-off/index.html">불 끄기</a><a href="../pipe-flip/index.html">관 잇기 색 뒤집기</a><a href="../light-bend/index.html">빛 꺾기</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
 var CORE = (function () {
   var LEVELS = 30;
@@ -88,7 +89,7 @@ var CORE = (function () {
     var arrows = (L >= 6 && L % 3 === 0) ? 1 + Math.floor(L / 9) : 0;
     return { cols: cols, rows: rows, edges: edges, arrows: arrows, diag: L <= 2 ? 0 : 0.28, circuit: L >= 3 && L % 4 === 2 };
   }
-  // 단계마다 같은 판이 나오도록 씨앗 고정 난수(rng)를 받는다
+
   function level(L, rngFn) {
     var sp = spec(L), rnd = rngFn('one-stroke-' + L);
     var C = sp.cols, R = sp.rows, V = C * R;
@@ -111,7 +112,7 @@ var CORE = (function () {
             if (diagUsed[cell]) continue;
             if (rnd() > sp.diag) continue;
           }
-          // 이미 지난 점으로 가는 길을 조금 더 좋아한다 (갈림길이 생기게)
+
           var wgt = deg[w] > 0 ? 2.2 : 1;
           opts.push({ w: w, key: key, diag: diag, cell: diag ? Math.min(r, y) * C + Math.min(c, x) : -1, wgt: wgt });
         }
@@ -126,28 +127,28 @@ var CORE = (function () {
         cur = o.w; walk.push(cur);
       }
       if (!ok || (sp.circuit && cur !== walk[0])) continue;
-      // 갈림길(차수 3 이상)이 충분해야 재미있다
+
       var branch = 0; for (var i = 0; i < V; i++) if (deg[i] >= 3) branch++;
       if (branch < Math.min(1 + Math.floor(L / 4), 6)) continue;
-      // 선 하나만 있는 막다른 점이 너무 많지 않게
+
       var ends = 0; for (var i = 0; i < V; i++) if (deg[i] === 1) ends++;
       if (ends > 2) continue;
-      // 점 좌표 (조금 흔든다)
+
       var pts = [];
       for (var i = 0; i < V; i++) pts.push([(i % C) + 0.5 + (rnd() - 0.5) * 0.28, ((i / C) | 0) + 0.5 + (rnd() - 0.5) * 0.28]);
-      // 선 순서를 섞고, 화살표 선을 고른다
+
       var edges = trail.map(function (t) { return { a: t[0], b: t[1], dir: 0 }; });
       var idx = edges.map(function (e, i) { return i; });
       for (var i = idx.length - 1; i > 0; i--) { var j = (rnd() * (i + 1)) | 0, t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
-      for (var q = 0; q < sp.arrows && q < idx.length; q++) edges[idx[q]].dir = 1; // a→b 방향으로만
+      for (var q = 0; q < sp.arrows && q < idx.length; q++) edges[idx[q]].dir = 1;
       var shuffled = idx.map(function (i) { return edges[i]; });
-      // 화살표가 없는 선은 방향을 무작위로 뒤집어 보관 (답이 드러나지 않게)
+
       shuffled.forEach(function (e) { if (!e.dir && rnd() < 0.5) { var t = e.a; e.a = e.b; e.b = t; } });
       return { L: L, cols: C, rows: R, pts: pts, edges: shuffled, start: walk[0], walk: walk };
     }
     return null;
   }
-  // 점 순서 seq가 모든 선을 한 번씩 지나는 바른 길인가
+
   function checkPath(lv, seq) {
     var usedE = new Uint8Array(lv.edges.length);
     for (var i = 1; i < seq.length; i++) {
@@ -157,7 +158,7 @@ var CORE = (function () {
     }
     return seq.length - 1 === lv.edges.length;
   }
-  // u→v로 갈 수 있는 아직 안 쓴 선 번호 (없으면 -1)
+
   function findEdge(lv, u, v, usedE) {
     for (var k = 0; k < lv.edges.length; k++) {
       if (usedE[k]) continue;
@@ -180,7 +181,7 @@ if (typeof module !== 'undefined') module.exports = CORE;
 STDG.init('one-stroke');
 const PROG_KEY = 'stdg:one-stroke:cleared', BEST_KEY = 'stdg:one-stroke:bestTime', CUR_KEY = 'stdg:one-stroke:level';
 const MODE_KEY = 'stdg:one-stroke:mode', MIX_BEST_KEY = 'stdg:one-stroke:mixBest';
-// 섞은 판: 이 판의 씨앗으로 18단계만큼(4×5 점, 선 22개, 화살표 3개, 시작한 점으로 돌아오는 판) 새로 만든다. 같은 씨앗이면 같은 판
+
 const MIX_L = 18;
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), area = document.getElementById('area'), msgEl = document.getElementById('msg');
 let LV = null, path = [], usedE = null, usedOrder = [], drawing = false, tries = 0, time = 0, done = false, hint = 0;
@@ -193,7 +194,7 @@ function readColors() {
   const cs = getComputedStyle(document.documentElement);
   ['--panel', '--ink', '--muted', '--line', '--accent', '--bad', '--good', '--warn'].forEach(k => colors[k.slice(2)] = cs.getPropertyValue(k).trim());
 }
-// 손맛: 캔버스 안 짧은 퍼짐 (점 번호 i, 색 이름, 크기). 동작 줄이기면 그리지 않는다
+
 const lessMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 let rings = [], ringRaf = 0;
 function ring(i, col, big) {
@@ -203,30 +204,30 @@ function ring(i, col, big) {
 }
 function ringLoop() { ringRaf = 0; draw(); if (rings.length) ringRaf = requestAnimationFrame(ringLoop); }
 const drawnStat = () => document.getElementById('drawn').parentNode;
-// 판 아래 글: 시도를 새로 시작하면 힌트 글이나 처음 글로 돌아간다
+
 function baseMsg() {
   if (hint) { msgEl.className = 'msg hint'; msgEl.textContent = hintText(); return; }
   const arrows = LV.edges.some(e => e.dir);
   msgEl.className = 'msg';
-  /* 아직 한 판도 못 끝낸 사람에게는 하는 법 한 줄 */
+   
   msgEl.textContent = !STDG.stats().finishes && !drawing ? '점 하나에 손을 대고, 떼지 않은 채 선을 따라 끈다.' : '선 ' + LV.edges.length + '개' + (arrows ? ' · 화살표 선은 한쪽으로만' : '');
 }
-/* 맞수 [거북, 토끼, 여우]. 단계 판의 기록은 깬 단계 번호: 3단계(첫 세 판), 12단계(화살표가 나오는 4×5 판), 30단계(끝).
-   섞은 판의 기록은 초: 선 수(판 60개의 가운데 값 24개)에 선 하나의 시간을 곱했다 (거북 3초, 토끼 1.25초, 여우 0.5초. 시계는 처음 손을 댄 때부터 간다) */
+
+
 function rival() {
   if (LV.mix) STDG.goal([75, 30, 12], { dir: 'low', unit: '초', key: 'mix' });
   else STDG.goal([3, 12, 30], { dir: 'high', unit: '단계', key: 'lv' });
   STDG.progress(0);
 }
-let ghostE = null; /* 손을 떼어 끝난 지난 시도의 선 (다음에 손을 댈 때까지 흐리게 남긴다) */
+let ghostE = null;  
 function sayMsg(text, cls) { msgEl.className = 'msg' + (cls ? ' ' + cls : ''); msgEl.textContent = text; }
 function cleared() { return lsGet(PROG_KEY) || 0; }
 function bests() { return lsGet(BEST_KEY) || {}; }
 
-// 만드는 데 오래 걸리는 단계(폰에서 1초 넘게)는 같은 씨앗으로 미리 만든 판을 쓴다. 시험이 CORE.level 결과와 같은지 본다
+
 const PRE = {"30":{"L":30,"cols":5,"rows":6,"pts":[[0.6351787475962192,0.6136347042489797],[1.3750876031350345,0.5846032178960741],[2.445778740448877,0.481737877484411],[3.509269350823015,0.4179343975521624],[4.453760429136455,0.4788378891441971],[0.6063861746434123,1.3717796823289246],[1.549496022714302,1.3711006441060454],[2.471695231376216,1.547621138803661],[3.608233274715021,1.4488348609115929],[4.613459452055395,1.5010630956664681],[0.4249137600325048,2.5925545029807835],[1.5098944903630764,2.492358990656212],[2.3714169953390956,2.6343485217820852],[3.556384525578469,2.3938292459584773],[4.616733857421204,2.4527271449938417],[0.3774436269979924,3.397012110510841],[1.4148790867161005,3.4188999842852352],[2.557797261374071,3.510515676625073],[3.410031140819192,3.5826219083368778],[4.4715103100799025,3.4562792508676647],[0.48869846580550075,4.5461778793204575],[1.3632837535906583,4.491467488966882],[2.629536543348804,4.3766146483179185],[3.430145968599245,4.510621338412165],[4.543095611222088,4.614127058368176],[0.5048933055251836,5.562577863661573],[1.3680435252841563,5.523121058968827],[2.3665791039634496,5.396051374822855],[3.5030584587249907,5.5222091043461115],[4.452204113136977,5.621935758283362]],"edges":[{"a":19,"b":24,"dir":1},{"a":6,"b":11,"dir":1},{"a":24,"b":23,"dir":1},{"a":13,"b":8,"dir":1},{"a":22,"b":18,"dir":0},{"a":2,"b":1,"dir":0},{"a":18,"b":13,"dir":0},{"a":5,"b":6,"dir":0},{"a":6,"b":7,"dir":0},{"a":7,"b":2,"dir":0},{"a":11,"b":10,"dir":0},{"a":21,"b":22,"dir":0},{"a":5,"b":0,"dir":0},{"a":10,"b":15,"dir":0},{"a":22,"b":23,"dir":0},{"a":18,"b":19,"dir":0},{"a":1,"b":0,"dir":0},{"a":8,"b":7,"dir":0},{"a":11,"b":12,"dir":0},{"a":6,"b":1,"dir":0},{"a":8,"b":2,"dir":0},{"a":16,"b":15,"dir":0},{"a":16,"b":21,"dir":0},{"a":14,"b":13,"dir":0},{"a":8,"b":9,"dir":0},{"a":16,"b":17,"dir":0},{"a":8,"b":3,"dir":0},{"a":12,"b":8,"dir":0},{"a":7,"b":1,"dir":0},{"a":23,"b":18,"dir":0},{"a":7,"b":12,"dir":0},{"a":16,"b":11,"dir":0},{"a":3,"b":2,"dir":0},{"a":14,"b":9,"dir":0},{"a":13,"b":12,"dir":0},{"a":11,"b":17,"dir":0},{"a":7,"b":11,"dir":0},{"a":27,"b":22,"dir":0},{"a":23,"b":27,"dir":0}],"start":15,"walk":[15,16,11,17,16,21,22,23,27,22,18,19,24,23,18,13,8,3,2,8,9,14,13,12,7,2,1,6,7,1,0,5,6,11,7,8,12,11,10,15]}};
 let mode = lsGet(MODE_KEY) === 'mix' ? 'mix' : 'level';
-if (STDG.challenge()) mode = 'mix'; // 도전장(주소의 seed, day)은 섞은 판으로 연다
+if (STDG.challenge()) mode = 'mix';
 function loadLevel(L) {
   L = Math.max(1, Math.min(CORE.LEVELS, L));
   LV = PRE[L] ? JSON.parse(JSON.stringify(PRE[L])) : CORE.level(L, STDG.rng);
@@ -235,7 +236,7 @@ function loadLevel(L) {
 }
 function loadMix() {
   let lv = null;
-  while (!lv) { const seed = STDG.round(); lv = CORE.level(MIX_L, () => STDG.rng(seed)); } // 만들기에 실패한 적은 없다(시험 2000개). 실패하면 새 씨앗
+  while (!lv) { const seed = STDG.round(); lv = CORE.level(MIX_L, () => STDG.rng(seed)); }
   STDG.setMode(null);
   LV = lv; LV.mix = true;
   setBoard();
@@ -279,12 +280,12 @@ function syncUI() {
 let BOX = null, ox = 0, oy = 0;
 function resize() {
   if (!LV) return;
-  // 쓰는 점만 감싸는 상자에 맞춰 가운데 놓는다
+
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   LV.edges.forEach(e => [e.a, e.b].forEach(i => { const [x, y] = LV.pts[i]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }));
   const bw = x1 - x0 + 0.9, bh = y1 - y0 + 0.9;
   W = Math.floor(Math.min(area.clientWidth, 520));
-  // 판 아래 두 줄 글과 힌트 단추까지 한 화면에 들게
+
   const top = area.getBoundingClientRect().top + (window.scrollY || 0);
   const maxH = Math.max(240, Math.min(window.innerHeight * 0.6, window.innerHeight - top - 104));
   sp = Math.min(W / bw, maxH / bh, W / 2.6);
@@ -311,7 +312,7 @@ function draw() {
   ctx.globalAlpha = 1; ctx.fillStyle = C.panel; ctx.fillRect(0, 0, W, H);
   const lw = Math.max(5, sp * 0.09);
   ctx.lineCap = 'round';
-  // 거의 다 그렸다: 남은 선(3개 이하)을 노란 테두리로 둘러 보인다
+
   const left = LV.edges.length - usedOrder.length;
   if (drawing && left > 0 && left <= 3) {
     ctx.save(); ctx.strokeStyle = C.warn; ctx.globalAlpha = 0.45; ctx.lineWidth = lw * 2.4;
@@ -322,12 +323,12 @@ function draw() {
     const [x1, y1] = P(e.a), [x2, y2] = P(e.b);
     ctx.strokeStyle = usedE[k] ? (done ? C.good : C.accent) : C.line; ctx.lineWidth = usedE[k] ? lw * 1.25 : lw;
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    /* 지난 시도에서 지난 선: 가운데에 가는 파란 줄을 흐리게 */
+     
     if (ghostE && ghostE[k] && !usedE[k]) { ctx.save(); ctx.strokeStyle = C.accent; ctx.globalAlpha = 0.45; ctx.lineWidth = lw * 0.36; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore(); }
     if (e.dir) arrowHead(x1, y1, x2, y2, usedE[k] ? '#fff' : C.ink, Math.max(9, sp * 0.15));
   });
   const deg = {}; LV.edges.forEach(e => { deg[e.a] = (deg[e.a] || 0) + 1; deg[e.b] = (deg[e.b] || 0) + 1; });
-  // 힌트 2단계부터: 풀이 길의 앞 선들에 차례 번호
+
   const shown = hint >= 2 ? Math.min(LV.walk.length - 1, (hint - 1) * 3) : 0;
   for (let t = 0; t < shown; t++) {
     const [x1, y1] = P(LV.walk[t]), [x2, y2] = P(LV.walk[t + 1]);
@@ -344,7 +345,7 @@ function draw() {
     ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
   });
   if (path.length) {
-    /* 지금 끝 점에서 갈 수 있는 점마다 점선 테 (안 지난 선이고, 화살표 선이면 화살표 쪽일 때만) */
+     
     if (drawing && !done) {
       const head = path[path.length - 1];
       ctx.save(); ctx.strokeStyle = C.accent; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]);
@@ -366,7 +367,7 @@ function draw() {
     ctx.strokeStyle = C.accent; ctx.globalAlpha = 0.35; ctx.lineWidth = lw * 0.6;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lastPt[0], lastPt[1]); ctx.stroke(); ctx.globalAlpha = 1;
   }
-  // 퍼지는 원: 0.26초 동안 커지며 옅어진다
+
   if (rings.length) {
     const now = performance.now();
     rings = rings.filter(g => now - g.t0 < 260);
@@ -390,7 +391,7 @@ function hasDeg(i) { return LV.edges.some(e => e.a === i || e.b === i); }
 function step(x, y) {
   const cur = path[path.length - 1], v = vertexNear(x, y, sp * 0.3);
   if (v < 0 || v === cur) return;
-  // 되돌아가기
+
   if (path.length >= 2 && v === path[path.length - 2]) {
     const k = usedOrder.pop(); usedE[k] = 0; path.pop(); stepFx('back', cur, v); return;
   }
@@ -398,15 +399,15 @@ function step(x, y) {
   if (k < 0) { stepFx('no', cur, v); return; }
   usedE[k] = 1; usedOrder.push(k); path.push(v); stepFx('go', cur, v);
 }
-// 한 수의 반응 (규칙은 그대로, 보이고 들리는 것만). 안 되는 수는 같은 자리에서 한 번만 알린다
+
 let badKey = '';
 function stepFx(kind, from, to) {
   const total = LV.edges.length, left = total - usedOrder.length;
   if (kind === 'back') { STDG.fx.tap(); ring(from, 'muted', 0.6); badKey = ''; baseMsg(); return; }
   if (kind === 'go') {
     badKey = '';
-    if (!left) return; // 마지막 선: 끝 판정이 이어서 축하한다
-    // 막다른 점: 아직 선이 남았는데 이 점에서 갈 선이 없다
+    if (!left) return;
+
     if (!LV.edges.some((e, k) => !usedE[k] && (e.a === to || (!e.dir && e.b === to)))) {
       STDG.fx.bad(drawnStat()); ring(to, 'bad', 1.5);
       sayMsg('이 점에서 더 갈 선이 없다. 되돌아가거나 손을 떼고 다시 그린다.', 'bad');
@@ -414,7 +415,7 @@ function stepFx(kind, from, to) {
     else { STDG.fx.tap(); ring(to, 'accent'); }
     return;
   }
-  // 이어진 선은 있는데 갈 수 없다: 이미 지났거나 화살표 반대쪽
+
   const e = LV.edges.find(e => (e.a === from && e.b === to) || (e.a === to && e.b === from));
   const key = from + '>' + to + '@' + usedOrder.length;
   if (!e || key === badKey) return;
@@ -428,15 +429,15 @@ let onDown; cv.addEventListener('pointerdown', onDown = e => {
   e.preventDefault();
   try { cv.setPointerCapture(e.pointerId); } catch (_) { }
   const [x, y] = local(e), v = vertexNear(x, y, sp * 0.42);
-  if (v < 0 || !hasDeg(v)) { STDG.toast('점에서 시작하세요'); return; }
-  if (!started) { started = true; lastTick = Date.now(); STDG.start(); } // 시간은 처음 댄 순간부터
+  if (v < 0 || !hasDeg(v)) { STDG.toast('점에서 시작한다'); return; }
+  if (!started) { started = true; lastTick = Date.now(); STDG.start(); }
   drawing = true; drawId = e.pointerId; path = [v]; usedE.fill(0); usedOrder = []; lastPt = [x, y]; badKey = ''; ghostE = null;
   STDG.fx.tap(); ring(v, 'accent', 1.2); baseMsg();
   syncUI(); draw();
 });
 cv.addEventListener('pointermove', e => {
   if (!drawing || e.pointerId !== drawId) return;
-  // 빠르게 그을 때 브라우저가 묶어 보낸 점들도 하나하나 따라가야 모퉁이를 건너뛰지 않는다
+
   const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
   for (const ev of evs.length ? evs : [e]) {
     const [x, y] = local(ev), [lx, ly] = lastPt, d = Math.hypot(x - lx, y - ly), n = Math.max(1, Math.ceil(d / (sp * 0.12)));
@@ -451,7 +452,7 @@ function finishDraw() {
   if (CORE.checkPath(LV, path)) { win(); return; }
   if (path.length > 1) {
     tries++; ghostE = Uint8Array.from(usedE);
-    sayMsg(usedOrder.length + '/' + LV.edges.length + '개에서 멈췄어요. 다시 그려 보세요.');
+    sayMsg(usedOrder.length + '/' + LV.edges.length + '개에서 멈췄다. 다시 그려 보자.');
     STDG.fx.anim(document.getElementById('tries').parentNode, 'stdg-bump');
   }
   path = []; usedE.fill(0); usedOrder = [];
@@ -459,8 +460,8 @@ function finishDraw() {
 }
 cv.addEventListener('pointerup', e => { if (drawing && e.pointerId === drawId) finishDraw(); });
 cv.addEventListener('pointercancel', e => { if (drawing && e.pointerId === drawId) finishDraw(); });
-// 키보드: 방향키로 점을 고른다. 처음 Enter 로 시작하고, 이어진 점에서 Enter 를 누를 때마다 선을 따라간다.
-// 지금 끝 점에서 Enter 나 Esc 를 누르면 그만둔다
+
+
 STDG.kbGrid(cv, { rows: () => LV ? LV.rows : 1, cols: () => LV ? LV.cols : 1,
   rect: (r, c) => { const i = r * LV.cols + c; if (!LV || !LV.pts[i] || !hasDeg(i)) return null; const [x, y] = P(i), k = sp * 0.36, s = cv.getBoundingClientRect().width / W || 1; return { x: (x - k) * s, y: (y - k) * s, w: 2 * k * s, h: 2 * k * s }; },
   act: (r, c) => {
@@ -486,13 +487,13 @@ function win() {
   syncUI(); draw();
   const last = L >= CORE.LEVELS;
   sayMsg('성공!');
-  STDG.overlay(last ? '30단계를 모두 깼어요!' : L + '단계 성공!', fmt(t) + ' · 다시 그림 ' + tries + '번' + (prev && !isBest ? '\n최고 기록 ' + fmt(prev) : isBest && prev ? '\n새 최고 기록' : ''),
-    last ? [{ label: '다시', primary: true, onClick: () => loadLevel(L) }, { label: '닫기' }]
+  STDG.overlay(last ? '30단계를 모두 깼다!' : L + '단계 성공!', fmt(t) + ' · 다시 그림 ' + tries + '번' + (prev && !isBest ? '\n최고 기록 ' + fmt(prev) : isBest && prev ? '\n새 최고 기록' : ''),
+    last ? [{ label: '다시 풀기', primary: true, onClick: () => loadLevel(L) }, { label: '닫기' }]
       : [{ label: '다음', primary: true, onClick: () => loadLevel(L + 1) }, { label: '다시', onClick: () => loadLevel(L) }]);
 }
 function winMix() {
   done = true;
-  // 시계는 1초마다 더하므로, 마지막 1초 안의 시간까지 더해 0.01초로 잰다
+
   const exact = time + (started && !document.hidden ? (Date.now() - lastTick) / 1000 : 0);
   const sec = Math.max(0.01, Math.round(exact * 100) / 100), prev = lsGet(MIX_BEST_KEY), isBest = !prev || sec < prev;
   time = sec;
@@ -508,7 +509,7 @@ document.getElementById('prevBtn').onclick = () => loadLevel(LV.L - 1);
 document.getElementById('nextBtn').onclick = () => { if (LV.L <= cleared()) loadLevel(LV.L + 1); };
 document.getElementById('newBtn').onclick = () => { STDG.fx.tap(); if (LV.mix) loadMix(); else loadLevel(LV.L); };
 document.getElementById('mixBtn').onclick = () => {
-  if (LV.mix) { lsSet(MODE_KEY, 'level'); location.href = location.pathname; return; } // 페이지를 새로 열어 단계로 (끝 알림이 섞은 판의 씨앗을 쓰지 않게)
+  if (LV.mix) { lsSet(MODE_KEY, 'level'); location.href = location.pathname; return; }
   lsSet(MODE_KEY, 'mix'); loadMix();
 };
 function giveHint() {

@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>암산 1분 · STDGames</title>
+<title>암산 1분 · 암산 게임 · STDGames</title>
 <meta name="claude:search" content="암산 1분: 손 빠르기 게임. 규칙: 1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/quick-math/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="암산 1분 · STDGames">
-<meta property="og:description" content="1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/quick-math/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/quick-math/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"암산 1분","description":"1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다.","url":"https://airjaejin.github.io/stdgames-web/games/quick-math/index.html","image":"https://airjaejin.github.io/stdgames-web/games/quick-math/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"암산 1분","alternateName":"암산 게임","description":"1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다.","url":"https://airjaejin.github.io/stdgames-web/games/quick-math/index.html","image":"https://airjaejin.github.io/stdgames-web/games/quick-math/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
   .timebar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; max-width: 420px; margin: 0 auto 12px; }
   .timebar i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; }
@@ -46,11 +46,11 @@
   }
   .pad button.small { font-size: 16px; color: var(--muted); }
   .pad button:active, .pad button.hit { background: var(--line); }
-  .pad.off button { color: var(--muted); border-style: dashed; } /* 시작 전: 흐리게 하되 글씨 대비는 지킨다 (opacity 를 쓰면 대비가 모자란다) */
+  .pad.off button { color: var(--muted); border-style: dashed; }
   .startbox { position: absolute; left: 0; right: 0; top: 70px; height: 65px; display: flex; align-items: center; justify-content: center; background: var(--panel); }
   .startbox[hidden] { display: none; }
   .startbox .btn { min-width: 140px; min-height: 52px; font-size: 18px; }
-  /* 손맛: 연속이 붙으면 연속 칸이 파랗게 굵어지고, 마지막 10초엔 시간 칸이 빨갛게 굵어진다 (글자 굵기·테두리 두께도 바뀐다) */
+
   #streakStat { min-width: 92px; }
   .hud .stat { transition: border-color .15s, box-shadow .15s; }
   .hud .stat.hot { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), var(--shadow); }
@@ -100,14 +100,15 @@
       <li>나눗셈은 언제나 나누어떨어지고, 뺄셈 답은 0 이상이다.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>기억·반응·암산</b><a href="../memory-cards/index.html">짝 맞추기</a><a href="../spot-diff/index.html">다른 그림 찾기</a><a href="../n-back/index.html">N칸 전 기억</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
 'use strict';
 const QM = (function () {
   const MAXLV = 7;
   function level(streak) { return Math.min(MAXLV, Math.floor(streak / 3)); }
-  function points(streak) { return 1 + Math.min(4, Math.floor((streak - 1) / 5)); } // streak: 이번 답을 포함한 연속
+  function points(streak) { return 1 + Math.min(4, Math.floor((streak - 1) / 5)); }
   function gen(lv, rnd) {
     const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
     const pick = a => a[Math.floor(rnd() * a.length)];
@@ -136,12 +137,12 @@ STDG.init('quick-math');
 const DUR = 60000;
 const $ = id => document.getElementById(id);
 const exprEl = $('expr'), ansEl = $('answer'), fbEl = $('fb'), padEl = $('pad');
-let st = null; // {t0, score, streak, correct, wrong, cur, input, lock, end}
+let st = null;
 let rafId = 0, seed = 0, rngs = [];
-// 문제는 이 판의 씨앗으로 단계마다 따로 뽑는다: 같은 씨앗이면 같은 단계의 k번째 문제가 누구에게나 같다
+
 function rndFor(lv) { return rngs[lv] || (rngs[lv] = STDG.rng(seed + ':' + lv)); }
-STDG.goal([15, 30, 50], { unit: '점' }); /* 맞수: 거북 15점, 토끼 30점, 여우 50점 (20문제를 내리 맞히면 50점) */
-let pending = STDG.round(); // 열 때 첫 판의 씨앗 (도전장이면 그 씨앗). 시작을 누르면 이 판을 한다
+STDG.goal([15, 30, 50], { unit: '점' });  
+let pending = STDG.round();
 let lastKey = '';
 
 function showBest() { const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b; }
@@ -149,17 +150,17 @@ function setHud() {
   const k = st ? st.streak : 0, pts = QM.points(k + 1);
   $('score').textContent = st ? st.score : 0;
   $('streak').textContent = k;
-  // 다음 문제가 2점 이상이면 '연속 2점씩' 으로 알린다. 3연속부터 칸이 굵어진다
+
   $('streakLbl').textContent = pts > 1 ? '연속 ' + pts + '점씩' : '연속';
   $('streakStat').classList.toggle('hot', k >= 3);
 }
-// 마지막 10초: 시간 칸을 빨갛고 굵게, '10초 남음' 이 한 번 떠오르고, 초가 바뀔 때마다 숫자가 튄다 (소리를 켰으면 마지막 5초는 째깍)
+
 let lowOn = false, lowSec = 0;
 function setLow(on, left) {
   if (on !== lowOn) {
     lowOn = on; $('timeStat').classList.toggle('low', on); $('timebar').classList.toggle('low', on);
     $('timeLbl').textContent = on ? '곧 끝' : '남은 초';
-    if (on && left > 0) STDG.fx.float($('timebar'), '10초 남음', true); // 시간 막대 가운데서 (숫자를 가리지 않게)
+    if (on && left > 0) STDG.fx.float($('timebar'), '10초 남음', true);
   }
   if (!on) { lowSec = 0; return; }
   const sec = Math.ceil(left / 1000);
@@ -207,10 +208,10 @@ function judge(skip) {
     ansEl.className = 'answer good';
     fbEl.className = 'fb good'; fbEl.textContent = '✓ 맞음 +' + pts + (st.streak >= 3 ? ' · ' + st.streak + '연속' : '');
     setHud();
-    // 손맛: 답이 튀고 연속이 길수록 음이 높다 (3연속부터 '×n 연속'), 얻은 점수는 점수 칸 위로 떠오른다
+
     STDG.fx.combo(ansEl, st.streak);
     STDG.fx.float($('scoreStat'), '+' + pts);
-    if (QM.points(st.streak + 1) > pts) STDG.fx.anim($('streakStat'), 'stdg-bump'); // 다음 문제부터 점수가 오른다 ('연속 n점씩' 이 바뀌는 순간)
+    if (QM.points(st.streak + 1) > pts) STDG.fx.anim($('streakStat'), 'stdg-bump');
     setTimeout(() => { if (st && !st.end) next(); }, 140);
   } else {
     const had = st.streak;
@@ -219,7 +220,7 @@ function judge(skip) {
     if (skip) STDG.fx.tap(); else STDG.fx.bad(ansEl);
     if (had >= 3) STDG.fx.float($('streakStat'), '연속 끊김', true);
     ansEl.innerHTML = skip ? '&ndash;' : '<s>' + st.input + '</s>';
-    // 오래 멈추지 않는다: 0.2초 뒤 다음 문제, 앞 문제의 정답은 아래 줄에 남긴다
+
     const c = st.cur, eq = c.a + ' ' + c.op + ' ' + c.b + ' = ' + c.ans;
     fbEl.className = 'fb bad'; fbEl.textContent = (skip ? '넘김 · ' : '✗ ' + st.input + ([1, 1, 0, 1, 0, 0, 1, 1, 1, 0][+st.input.slice(-1)] ? '이' : '가') + ' 아니라 ') + eq;
     setHud();
@@ -243,7 +244,7 @@ function tick() {
   const tt = (left / 1000).toFixed(1); if (tt !== shownTime) { shownTime = tt; $('time').textContent = tt; }
   $('timefill').style.transform = 'scaleX(' + (left / DUR) + ')';
   setLow(left < 10000, left);
-  { const pg = Math.floor((DUR - left) / 1000); if (pg !== lastPg) { lastPg = pg; STDG.progress(pg / 60); } } // 판 위 진행 띠와 그림자 (지난 최고의 나)
+  { const pg = Math.floor((DUR - left) / 1000); if (pg !== lastPg) { lastPg = pg; STDG.progress(pg / 60); } }
   if (left <= 0) { finish(); return; }
   rafId = requestAnimationFrame(tick);
 }

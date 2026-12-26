@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>숫자 채우기 9×9 · STDGames</title>
+<title>숫자 채우기 9×9 · 스도쿠 · STDGames</title>
 <meta name="claude:search" content="숫자 채우기 9×9: 생각하는 퍼즐. 규칙: 가로줄, 세로줄, 3×3 칸마다 1~9를 한 번씩 쓴다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="가로줄, 세로줄, 3×3 칸마다 1~9를 한 번씩 쓴다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="스도쿠다. 쉬움, 보통, 어려움을 고른다. 가로줄, 세로줄, 3×3 칸마다 1~9를 한 번씩 쓴다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/sudoku/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="숫자 채우기 9×9 · STDGames">
-<meta property="og:description" content="가로줄, 세로줄, 3×3 칸마다 1~9를 한 번씩 쓴다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="가로줄, 세로줄, 3×3 칸마다 1~9를 한 번씩 쓴다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/sudoku/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/sudoku/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"숫자 채우기 9×9","description":"가로줄, 세로줄, 3×3 칸마다 1~9를 한 번씩 쓴다.","url":"https://airjaejin.github.io/stdgames-web/games/sudoku/index.html","image":"https://airjaejin.github.io/stdgames-web/games/sudoku/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"숫자 채우기 9×9","alternateName":"스도쿠","description":"가로줄, 세로줄, 3×3 칸마다 1~9를 한 번씩 쓴다.","url":"https://airjaejin.github.io/stdgames-web/games/sudoku/index.html","image":"https://airjaejin.github.io/stdgames-web/games/sudoku/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
   .rule { margin-bottom: 6px; }
   .toprow { display: flex; justify-content: center; align-items: stretch; gap: 6px; margin: 0 0 8px; }
@@ -40,12 +40,12 @@
   .pad button small { font-size: 13px; font-weight: 500; color: var(--muted); min-width: 8px; }
   .pad button.done { opacity: .35; }
   .pad button.erase { font-size: 15px; font-weight: 600; padding: 0; }
-  .pad.memo button:not(.erase) { color: var(--accent-text); border-style: dashed; border-color: var(--accent); font-size: 17px; font-weight: 600; }   /* 메모 켬: 숫자가 작아지고 테두리가 점선이 된다 (색만으로 알리지 않는다) */
+  .pad.memo button:not(.erase) { color: var(--accent-text); border-style: dashed; border-color: var(--accent); font-size: 17px; font-weight: 600; }
   .controls { margin: 6px 0 8px; gap: 6px; }
   .btn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .msg { text-align: center; color: var(--muted); font-size: 13px; min-height: 36px; margin-top: 4px; line-height: 1.35; word-break: keep-all; display: flex; align-items: center; justify-content: center; }
   .msg.hint { color: var(--ink); }
-  /* 글씨를 크게 키운 좁은 화면: 가로로 넘치지 않게 줄을 바꾸고 줄인다 */
+
   @media (max-width: 300px) { .toprow { flex-wrap: wrap; } .pad { grid-template-columns: repeat(5, minmax(0, 1fr)); } .pad button { flex-direction: column; gap: 0; padding: 0; font-size: 19px; } .pad button.erase { font-size: 13px; word-break: break-all; } }
 </style>
 </head>
@@ -77,26 +77,27 @@
   <details class="help">
     <summary>하는 법</summary>
     <ul>
-      <li>스도쿠형 퍼즐입니다. 가로줄 9칸, 세로줄 9칸, 굵은 선으로 나뉜 3×3 칸 안에 1부터 9까지가 한 번씩만 들어가게 채웁니다.</li>
-      <li>칸을 누른 뒤 아래 숫자를 누릅니다. 회색 숫자는 처음부터 있던 것이라 바꿀 수 없습니다.</li>
-      <li><b>메모</b>를 켜면 칸에 작은 후보 숫자를 적고 지울 수 있습니다. 숫자를 넣으면 같은 줄·칸의 같은 메모는 저절로 지워집니다.</li>
-      <li>정답과 다른 숫자는 빨간색으로 보이고 '틀림'이 하나 늘어납니다. 같은 줄·칸에 겹치는 숫자도 빨갛게 표시합니다. 틀려도 판이 끝나지는 않습니다.</li>
-      <li>누른 칸과 같은 숫자, 같은 줄·칸이 옅게 칠해집니다. 숫자 버튼 옆 작은 수는 그 숫자가 몇 개 더 필요한지입니다.</li>
-      <li>힌트는 다음에 채울 수 있는 칸 하나를 골라 까닭과 함께 채운다. 틀린 숫자가 있으면 그것부터 알려 준다.</li>
-      <li>쉬움은 '이 칸엔 이 수만 들어간다'는 방법만으로 풀립니다. 어려움은 더 깊은 추리가 필요합니다. 모든 판은 답이 하나뿐입니다.</li>
+      <li>스도쿠형 퍼즐이다. 가로줄 9칸, 세로줄 9칸, 굵은 선으로 나뉜 3×3 칸 안에 1부터 9까지가 한 번씩만 들어가게 채운다.</li>
+      <li>칸을 누른 뒤 아래 숫자를 누른다. 회색 숫자는 처음부터 있던 것이라 바꿀 수 없다.</li>
+      <li><b>메모</b>를 켜면 칸에 작은 후보 숫자를 적고 지울 수 있다. 숫자를 넣으면 같은 줄·칸의 같은 메모는 저절로 지워진다.</li>
+      <li>정답과 다른 숫자는 빨간색으로 보이고 '틀림'이 하나 늘어난다. 같은 줄·칸에 겹치는 숫자도 빨갛게 표시한다. 틀려도 판이 끝나지는 않는다.</li>
+      <li>누른 칸과 같은 숫자, 같은 줄·칸이 옅게 칠해진다. 숫자 버튼 옆 작은 수는 그 숫자가 몇 개 더 필요한지다.</li>
+      <li>힌트는 다음에 채울 수 있는 칸 하나를 골라 이유와 함께 채운다. 틀린 숫자가 있으면 그것부터 알려 준다.</li>
+      <li>쉬움은 '이 칸엔 이 수만 들어간다'는 방법만으로 풀린다. 어려움은 더 깊은 추리가 필요하다. 모든 판은 답이 하나뿐이다.</li>
       <li>키보드: 화살표로 이동, 1~9 입력, 0·Backspace·Delete로 지우기, M으로 메모 전환, H로 힌트, Ctrl+Z로 되돌리기.</li>
-      <li>하던 판은 이 브라우저에 저절로 저장됩니다. 최고 기록(시간)은 난이도마다 따로 남고, 판 아래 줄에 보입니다.</li>
+      <li>하던 판은 이 브라우저에 저절로 저장된다. 최고 기록(시간)은 난이도마다 따로 남고, 판 아래 줄에 보인다.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>셈·숫자 칸 퍼즐</b><a href="../rule-sudoku/index.html">규칙 더한 숫자 채우기</a><a href="../domino-zones/index.html">골패 가로세로</a><a href="../crown-zones/index.html">구역 등불</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
 var SD = (function () {
   var BOX = [], ROW = [], COL = [];
   for (var i = 0; i < 81; i++) { ROW.push((i / 9) | 0); COL.push(i % 9); BOX.push(((ROW[i] / 3) | 0) * 3 + ((COL[i] / 3) | 0)); }
   var POP = new Uint8Array(512);
   for (var m = 1; m < 512; m++) POP[m] = POP[m >> 1] + (m & 1);
-  // 해답 개수 (limit까지). g: 길이 81 배열(0=빈칸). 찾은 첫 해답을 out에 담음
+
   function count(g, limit, out) {
     var r = new Int32Array(9), c = new Int32Array(9), b = new Int32Array(9), a = Int8Array.from(g);
     for (var i = 0; i < 81; i++) if (a[i]) {
@@ -146,7 +147,7 @@ var SD = (function () {
     rec(0);
     return a;
   }
-  // 낱칸 하나만 남는 칸(naked single)과 숨은 하나(hidden single)만으로 풀리는가
+
   var UNITS = [];
   (function () {
     for (var u = 0; u < 9; u++) {
@@ -198,7 +199,7 @@ var SD = (function () {
     }
     return { puzzle: p, solution: sol, clues: clues, singles: singlesSolvable(p) };
   }
-  // 시간 한도 안에서 여러 번 만들어 가장 알맞은 것을 고른다
+
   function generate(diff, rnd, budgetMs) {
     var t0 = Date.now(), best = null, tries = 0;
     budgetMs = budgetMs || 600;
@@ -223,17 +224,17 @@ if (typeof module !== 'undefined') module.exports = SD;
 'use strict';
 STDG.init('sudoku');
 const SAVE_KEY = 'stdg:sudoku:save', BEST_KEY = 'stdg:sudoku:bestTime', DIFF_KEY = 'stdg:sudoku:diff', MEMO_KEY = 'stdg:sudoku:memo';
-/* 맞수 (걸린 초, 적을수록 좋다): [거북, 토끼, 여우]. 난이도마다 판 30개를 만들어 잰 빈칸 수(쉬움 44.9 · 보통 50.8 · 어려움 55.4개)에
-   칸마다 드는 초를 곱했다 (여우 4 · 6 · 8.5초, 토끼는 그 두 배, 거북은 네 배. 칸마다의 초는 제안값) */
+
+
 const RIVAL = { easy: [720, 360, 180], normal: [1200, 600, 300], hard: [1800, 900, 480] };
 const rival = () => STDG.goal(RIVAL[G.diff], { dir: 'low', unit: '초', key: G.diff });
 const darkNow = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
 const DIFF_NAME = { easy: '쉬움', normal: '보통', hard: '어려움' };
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const area = document.getElementById('area'), padEl = document.getElementById('pad');
-let G = null;          // {diff, puzzle, solution, cells, notes, time, miss, done}
+let G = null;
 let sel = -1, memo = false, hist = [], lastTick = 0, timerId = 0, colors = {}, size = 0;
-/* 손맛: 칸에 잠깐 겹쳐 그리는 빛 {i, t0, col}. 맞는 수는 그 칸이, 다 채운 줄·3×3 칸은 물결처럼 빛난다 */
+ 
 const GLOW_MS = 420, calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 let glows = [], glowRaf = 0;
 function glow(cells, col, gap) {
@@ -244,7 +245,7 @@ function glow(cells, col, gap) {
 function glowStep() { glowRaf = 0; const now = performance.now(); glows = glows.filter(g => now - g.t0 < GLOW_MS); draw(); if (glows.length) glowRaf = requestAnimationFrame(glowStep); }
 const leftCells = () => G && !G.done ? G.cells.filter((v, i) => v !== G.solution[i]).length : 0;
 const msgBox = () => document.getElementById('msg');
-function nope() { STDG.fx.bad(msgBox()); } /* 안 되는 누름: 까닭이 적힌 줄이 흔들린다 */
+function nope() { STDG.fx.bad(msgBox()); }  
 
 function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
@@ -260,7 +261,7 @@ function newGame(diff) {
   lsSet(DIFF_KEY, diff);
   setMsg('판을 만드는 중…');
   const my = ++genId;
-  const rnd = STDG.rng((Date.now() ^ (Math.random() * 1e9)) >>> 0);
+  const rnd = STDG.rng((Math.random() * 4294967296) >>> 0);
   genSliced(diff, rnd, 500, g => {
     if (my !== genId) return;
     G = { diff, puzzle: g.puzzle, solution: g.solution, cells: g.puzzle.slice(), notes: new Array(81).fill(0), time: 0, miss: 0, hints: 0, done: false };
@@ -269,7 +270,7 @@ function newGame(diff) {
     save(); syncUI(); setMsg(''); startTimer(); draw();
   });
 }
-// 판 만들기를 잘게 나눠 화면이 멈추지 않게 한다 (SD.generate 를 한 번씩 부르고, 그만두는 조건은 SD.generate 와 같다)
+
 let genId = 0;
 function genOk(diff, g) { return diff === 'easy' ? g.clues <= 40 : diff === 'normal' ? g.clues <= 32 : !g.singles && g.clues <= 26; }
 function genSliced(diff, rnd, budget, done) {
@@ -287,10 +288,10 @@ function genSliced(diff, rnd, budget, done) {
 }
 function baseMsg() {
   if (!G) return '';
-  const left = leftCells(); if (left > 0 && left <= 3) return '남은 칸 ' + left + '개'; /* 거의 다 됐다 */
+  const left = leftCells(); if (left > 0 && left <= 3) return '남은 칸 ' + left + '개';  
   const bt = bestTimes()[G.diff];
   if (G.done) return DIFF_NAME[G.diff] + ' · 다 채웠다 · 최고 ' + (bt ? fmt(bt) : '-');
-  if (sel < 0 && !hist.length && !STDG.stats().finishes) return '빈칸을 누르고 아래 숫자를 누른다. 남은 칸 ' + left + '개.'; /* 처음 온 사람: 무엇을 누를지 한 줄 */
+  if (sel < 0 && !hist.length && !STDG.stats().finishes) return '빈칸을 누르고 아래 숫자를 누른다. 남은 칸 ' + left + '개.';  
   return DIFF_NAME[G.diff] + ' · 남은 칸 ' + left + '개 · 최고 ' + (bt ? fmt(bt) : '-');
 }
 function setMsg(t, isHint) { const m = document.getElementById('msg'); m.textContent = t || baseMsg(); m.classList.toggle('hint', !!isHint); }
@@ -363,9 +364,9 @@ function input(v) {
   after();
   if (!memo) rightFx(sel, v);
 }
-/* 맞는 수가 들어갔다: 그 칸이 빛난다. 가로줄·세로줄·3×3 칸을 다 채웠으면 그 줄이 물결치고, 한 숫자 아홉 개를 다 놓았으면 그 숫자 단추가 튄다 */
+ 
 function rightFx(i, v) {
-  if (!G || G.done) return; /* 다 채웠으면 끝 화면이 축하한다 */
+  if (!G || G.done) return;  
   const full = [0, 1, 2].filter(k => { for (let j = 0; j < 81; j++) if (unitOf(j, k) === unitOf(i, k) && G.cells[j] !== G.solution[j]) return false; return true; });
   const allV = G.cells.filter((x, j) => x === v && x === G.solution[j]).length === 9;
   if (full.length || allV) {
@@ -377,16 +378,16 @@ function rightFx(i, v) {
   const left = leftCells(); if (left > 0 && left <= 3) STDG.fx.flash(msgBox());
 }
 const UNAME = ['가로줄', '세로줄', '3×3 칸'];
-const JB = [0, 1, 0, 1, 0, 0, 1, 1, 1, 0]; // 숫자 읽는 소리에 받침이 있는가 (일, 삼, 육, 칠, 팔)
+const JB = [0, 1, 0, 1, 0, 0, 1, 1, 1, 0];
 const josa = (n, a, b) => n + (JB[n] ? a : b);
 function unitOf(i, k) { return k === 0 ? SD.ROW[i] : k === 1 ? SD.COL[i] : SD.BOX[i]; }
 function sameUnit(i, j, k) { return unitOf(i, k) === unitOf(j, k); }
-// 틀린 숫자의 까닭 한 문장
+
 function whyWrong(i, v) {
   for (let k = 0; k < 3; k++) for (const j of PEERS[i]) if (j !== i && sameUnit(i, j, k) && G.cells[j] === v) return '같은 ' + UNAME[k] + '에 ' + josa(v, '이', '가') + ' 이미 있다.';
   return josa(v, '은', '는') + ' 이 칸의 답이 아니다. 지금은 안 겹쳐도 나중에 다른 칸이 막힌다.';
 }
-// 맞게 채운 칸만 보고 칸마다 들어갈 수 있는 숫자 (비트)
+
 function candidates() {
   const cand = new Array(81).fill(0);
   for (let i = 0; i < 81; i++) {
@@ -397,7 +398,7 @@ function candidates() {
   return cand;
 }
 const bitsOf = m => { const o = []; for (let n = 0; n < 9; n++) if (m & (1 << n)) o.push(n + 1); return o; };
-// 힌트: 틀린 칸 → 하나만 들어가는 칸 → 한 곳에만 들어가는 숫자 → 후보가 가장 적은 칸 순서
+
 function findHint() {
   for (let i = 0; i < 81; i++) if (G.cells[i] && G.cells[i] !== G.solution[i]) return { i, v: 0, why: '이 칸의 ' + josa(G.cells[i], '을', '를') + ' 지웠다. ' + whyWrong(i, G.cells[i]) };
   const cand = candidates(), empty = [];
@@ -454,7 +455,7 @@ function restart() {
 }
 
 function resize() {
-  // 폭과, 판 아래 줄·숫자판·단추가 한 화면에 들도록 남은 높이 가운데 작은 쪽
+
   const top = area.getBoundingClientRect().top + window.scrollY;
   const below = document.getElementById('ctrl').getBoundingClientRect().bottom - area.getBoundingClientRect().bottom + 8;
   const avail = (window.innerHeight || 667) - top - below;
@@ -466,7 +467,7 @@ function resize() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   draw();
 }
-function mix(a, alpha) { // 색에 투명도
+function mix(a, alpha) {
   ctx.globalAlpha = alpha; ctx.fillStyle = a;
 }
 function draw() {
@@ -475,8 +476,8 @@ function draw() {
   ctx.globalAlpha = 1;
   ctx.fillStyle = C.panel; ctx.fillRect(0, 0, size, size);
   if (G) {
-    const sv = sel >= 0 ? G.cells[sel] : 0, lineA = darkNow() ? 0.17 : 0.08; /* 고른 칸의 줄·3×3 칸: 어두운 화면에서는 더 진하게 해야 보인다 */
-    // 겹치는 숫자
+    const sv = sel >= 0 ? G.cells[sel] : 0, lineA = darkNow() ? 0.17 : 0.08;  
+
     const bad = new Array(81).fill(false);
     for (let i = 0; i < 81; i++) if (G.cells[i]) for (const j of PEERS[i]) if (G.cells[j] === G.cells[i]) { bad[i] = true; }
     for (let i = 0; i < 81; i++) {
@@ -496,7 +497,7 @@ function draw() {
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillStyle = G.puzzle[i] ? C.ink : (v !== G.solution[i] || bad[i] ? C.bad : C.accent);
         ctx.fillText(v, x + s / 2, y + s / 2 + s * 0.03);
-        if (!G.puzzle[i] && v !== G.solution[i]) { ctx.fillStyle = C.bad; ctx.fillRect(x + s * 0.28, y + s * 0.84, s * 0.44, Math.max(2, s * 0.06)); } // 색만으로 알리지 않게 밑줄
+        if (!G.puzzle[i] && v !== G.solution[i]) { ctx.fillStyle = C.bad; ctx.fillRect(x + s * 0.28, y + s * 0.84, s * 0.44, Math.max(2, s * 0.06)); }
       } else if (G.notes[i]) {
         ctx.font = '500 ' + Math.round(s * 0.26) + 'px system-ui, sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -507,11 +508,11 @@ function draw() {
       }
     }
   }
-  if (G && glows.length) { /* 손맛: 칸 위에 겹치는 빛 (스러진다) */
+  if (G && glows.length) {  
     const now = performance.now();
     for (const g of glows) { const k = (now - g.t0) / GLOW_MS; if (k < 0 || k >= 1) continue; ctx.globalAlpha = 0.45 * (1 - k); ctx.fillStyle = C[g.col]; ctx.fillRect(SD.COL[g.i] * s, SD.ROW[g.i] * s, s, s); }
   }
-  // 선
+
   ctx.globalAlpha = 1;
   for (let k = 0; k <= 9; k++) {
     const thick = k % 3 === 0;
@@ -552,20 +553,20 @@ document.getElementById('undoBtn').onclick = undo;
 document.getElementById('hintBtn').onclick = hint;
 document.getElementById('memoBtn').onclick = () => { memo = !memo; lsSet(MEMO_KEY, memo); STDG.fx.tap(); syncUI(); };
 document.getElementById('newBtn').onclick = () => {
-  if (G && !G.done && hist.length) STDG.overlay('새 판을 시작할까요?', '지금 판은 사라집니다.', [{ label: '새 판', primary: true, onClick: () => newGame() }, { label: '계속하기' }]);
+  if (G && !G.done && hist.length) STDG.overlay('새 판을 시작할까?', '지금 판은 사라진다.', [{ label: '새 판', primary: true, onClick: () => newGame() }, { label: '계속하기' }]);
   else newGame();
 };
 document.querySelectorAll('#diffSeg button').forEach(b => b.onclick = () => {
   const d = b.dataset.d;
   if (G && G.diff === d && !G.done) return;
-  if (G && !G.done && hist.length) STDG.overlay(DIFF_NAME[d] + ' 판을 새로 시작할까요?', '지금 판은 사라집니다.', [{ label: '시작', primary: true, onClick: () => newGame(d) }, { label: '계속하기' }]);
+  if (G && !G.done && hist.length) STDG.overlay(DIFF_NAME[d] + ' 판을 새로 시작할까?', '지금 판은 사라진다.', [{ label: '시작', primary: true, onClick: () => newGame(d) }, { label: '계속하기' }]);
   else newGame(d);
 });
 window.addEventListener('resize', resize);
 if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); draw(); });
 
 readColors();
-memo = lsGet(MEMO_KEY) === true; /* 메모 켬·끔은 기억한다 */
+memo = lsGet(MEMO_KEY) === true;  
 (function boot() {
   const s = lsGet(SAVE_KEY);
   if (s && s.cells && s.cells.length === 81 && !s.done) {

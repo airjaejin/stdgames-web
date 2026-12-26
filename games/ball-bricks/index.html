@@ -6,12 +6,12 @@
 <title>불씨로 등 켜기 · STDGames</title>
 <meta name="claude:search" content="불씨로 등 켜기: 손 빠르기 게임. 규칙: 불씨를 튕겨 등을 모두 켠다. 불씨가 떨어지면 끝. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="불씨를 튕겨 등을 모두 켠다. 불씨가 떨어지면 끝. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="불씨를 튕겨 등을 모두 켠다. 불씨가 떨어지면 끝. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/ball-bricks/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="불씨로 등 켜기 · STDGames">
-<meta property="og:description" content="불씨를 튕겨 등을 모두 켠다. 불씨가 떨어지면 끝. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="불씨를 튕겨 등을 모두 켠다. 불씨가 떨어지면 끝. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/ball-bricks/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/ball-bricks/og.jpg">
 <meta property="og:image:width" content="720">
@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"불씨로 등 켜기","description":"불씨를 튕겨 등을 모두 켠다. 불씨가 떨어지면 끝.","url":"https://airjaejin.github.io/stdgames-web/games/ball-bricks/index.html","image":"https://airjaejin.github.io/stdgames-web/games/ball-bricks/og.jpg","inLanguage":"ko","genre":"손 빠르기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
   .wrap { padding-bottom: 12px; }
   .rule { margin-bottom: 6px; }
@@ -61,37 +61,38 @@
       <li>키보드: ← → 겨누기(Shift 는 조금씩), A · D 화덕 옮기기, 스페이스 쏘기, P 멈춤.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>손 빠르기</b><a href="../spin-breaker/index.html">판 돌리는 벽돌깨기</a><a href="../tail-throw/index.html">꼬리 던지는 뱀</a><a href="../twin-snakes/index.html">거울 뱀 둘</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
 'use strict';
-/* 불씨로 등 켜기: 규칙과 불씨의 길 (DOM 없음, Node 시험용).
-   단위는 칸이다. 골목은 폭 W, 높이 H 이고 아래가 +y, 화덕은 맨 아래(y = H)에 있다.
-   불씨의 길은 걸음마다 옮기지 않고 '다음에 닿는 곳'을 식으로 바로 구한다. 그래서 기기의 빠르기와 상관없이 늘 같다.
-   골목을 만들 때는 더하기·곱하기·나누기·제곱근만 쓴다 (삼각함수는 브라우저마다 끝자리가 다를 수 있다). 같은 씨앗이면 어디서나 같은 골목이다. */
+
+
+
+
 var EmberCore = (function () {
   const { sqrt, max, min, floor, abs, ceil, imul } = Math;
   const W = 9, H = 10.6, ER = 0.15, LR = 0.46, PR = 0.17;
-  const BOUNCES = 12, GIVE = 3, KEEP = 1;       // 한 불씨가 튕기는 번수, 골목마다 받는 불씨, 다음 골목으로 가져가는 불씨
-  const XMIN = 0.9, XMAX = W - 0.9, KMAX = 5;    // 화덕이 설 수 있는 폭, 가장 눕힌 겨눔 (가로 5 : 세로 1)
+  const BOUNCES = 12, GIVE = 3, KEEP = 1;
+  const XMIN = 0.9, XMAX = W - 0.9, KMAX = 5;
 
   function mulberry(seed) {
     let a = seed >>> 0;
     return function () { a = (a + 0x6D2B79F5) | 0; let t = imul(a ^ (a >>> 15), 1 | a); t = (t + imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
-  // 겨눈 쪽: 위로 1 갈 때 옆으로 k 가는 방향 (길이 1)
+
   function dirOf(k) { k = max(-KMAX, min(KMAX, k)); const L = sqrt(k * k + 1); return [k / L, -1 / L]; }
 
-  /* 움직이는 점 p + d·t 가 중심 (cx, cy), 반지름 R 인 원에 밖에서 처음 닿는 t. 없으면 -1 */
+   
   function toCircle(px, py, dx, dy, cx, cy, R) {
     const fx = px - cx, fy = py - cy, b = fx * dx + fy * dy;
-    if (b >= 0) return -1;                                  // 멀어지는 중
+    if (b >= 0) return -1;
     const c = fx * fx + fy * fy - R * R, disc = b * b - c;
     if (disc <= 0) return -1;
     const t = -b - sqrt(disc);
     return t < 0 ? (c > -1e-6 ? 0 : -1) : t;
   }
-  /* 기둥(끝이 둥근 막대): 두 끝의 원과 옆면 둘. 닿은 곳의 바깥쪽 방향까지 돌려준다 */
+   
   function toPost(px, py, dx, dy, q) {
     const R = PR + ER; let bt = -1, nx = 0, ny = 0;
     for (let k = 0; k < 2; k++) {
@@ -111,8 +112,8 @@ var EmberCore = (function () {
     return bt < 0 ? null : { t: bt, nx: nx, ny: ny };
   }
 
-  /* 불씨 하나의 길. need[i] 는 등 i 를 켜려면 더 닿아야 하는 번수(0 이면 켜진 등이라 지나간다). need 는 여기서 줄어든다.
-     돌려주는 것: pts [[x, y, 무엇, 번호]…] 첫 점은 화덕. 무엇: 'go' 'wall' 'post' 'lamp'(켜짐) 'cover'(바람막이가 열림) */
+  
+
   function trace(al, need, x, k, lim) {
     const d = dirOf(k); let px = max(XMIN, min(XMAX, x)), py = H - ER, dx = d[0], dy = d[1], left = 0;
     const pts = [[px, py, 'go', -1]];
@@ -142,41 +143,41 @@ var EmberCore = (function () {
     return { pts: pts, lit: lit, left: left, dx: dx, dy: dy };
   }
 
-  /* ---------- 골목 만들기 ---------- */
+   
   const near2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
-  // 점에서 막대까지 거리의 제곱
+
   function segD2(px, py, q) {
     const ax = q.x2 - q.x1, ay = q.y2 - q.y1, L2 = ax * ax + ay * ay;
     let s = L2 ? ((px - q.x1) * ax + (py - q.y1) * ay) / L2 : 0; s = max(0, min(1, s));
     return near2(px, py, q.x1 + ax * s, q.y1 + ay * s);
   }
-  // 등을 거는 모양들. 줄(rope)마다 왼쪽부터 놓인 자리. n 은 등의 수
+
   function layout(n, kind, R) {
     const ropes = [], flip = R() < 0.5 ? 1 : -1, cx = W / 2;
     const row = (m, y, sag, x0, x1) => { const a = []; for (let i = 0; i < m; i++) { const u = m > 1 ? i / (m - 1) : 0.5, w = 2 * u - 1; a.push([x0 + (x1 - x0) * u, y + sag * (1 - w * w)]); } return a; };
-    if (kind === 0) {               // 늘어진 줄: 여섯 등까지 한 줄에
+    if (kind === 0) {
       const rows = max(1, ceil(n / 5)); let left = n;
       for (let r = 0; r < rows; r++) { const m = ceil(left / (rows - r)); left -= m; const in_ = m >= 5 ? 1.15 : 1.3 + (5 - m) * 0.45; ropes.push(row(m, 1.7 + r * (rows > 2 ? 2.1 : 2.7) + R() * 0.3, (0.5 + R() * 0.5) * (r % 2 ? 1 : 1), in_, W - in_)); }
-    } else if (kind === 1) {        // 마주 보는 두 가게: 왼쪽 줄과 오른쪽 줄, 남으면 가운데
+    } else if (kind === 1) {
       const side = floor(n / 2), odd = n % 2, m1 = min(5, side), rest = n - 2 * m1 - (odd && side <= 5 ? 1 : 0), gap = m1 > 1 ? min(1.75, 6.6 / (m1 - 1)) : 0;
       const l = [], r = [];
       for (let i = 0; i < m1; i++) { const y = 1.6 + i * gap, dx = (i % 2) * 0.75; l.push([1.35 + dx, y]); r.push([W - 1.35 - dx, y]); }
       ropes.push(l, r); const c = []; for (let i = 0; i < rest + (odd && side <= 5 ? 1 : 0); i++) c.push([cx, 2.3 + i * 1.8]); if (c.length) ropes.push(c);
-    } else if (kind === 2) {        // 비스듬히 오르는 줄
+    } else if (kind === 2) {
       const rows = max(1, ceil(n / 5)); let left = n;
       for (let r = 0; r < rows; r++) { const m = ceil(left / (rows - r)); left -= m; const a = []; for (let i = 0; i < m; i++) { const u = m > 1 ? i / (m - 1) : 0.5; const y = 1.5 + r * 2.5 + (r % 2 ? 1 - u : u) * 2.0; a.push([1.2 + (W - 2.4) * u, y]); } ropes.push(a); }
       if (flip < 0) for (const a of ropes) { for (const p of a) p[0] = W - p[0]; a.reverse(); }
-    } else if (kind === 3) {        // 산 모양 줄 (가운데가 높다)
+    } else if (kind === 3) {
       const rows = max(1, ceil(n / 5)); let left = n;
       for (let r = 0; r < rows; r++) { const m = ceil(left / (rows - r)); left -= m; const a = []; for (let i = 0; i < m; i++) { const u = m > 1 ? i / (m - 1) : 0.5, w = 2 * u - 1; a.push([1.2 + (W - 2.4) * u, 1.5 + r * 2.4 + abs(w) * 1.7]); } ropes.push(a); }
-    } else {                        // 마름모 마당: 가운데를 비우고 둘러 건다
+    } else {
       const P = [[4.5, 1.4], [6.0, 2.4], [7.5, 3.6], [6.6, 5.0], [5.6, 6.4], [4.5, 7.6], [3.4, 6.4], [2.4, 5.0], [1.5, 3.6], [3.0, 2.4], [4.5, 4.4], [4.5, 2.9 + 0.1], [7.6, 6.6], [1.4, 6.6]];
       const use = P.slice(0, n), l = use.filter(p => p[0] < cx - 0.01), r = use.filter(p => p[0] > cx + 0.01), c = use.filter(p => abs(p[0] - cx) <= 0.01);
       for (const a of [l, c, r]) if (a.length) ropes.push(a.sort((p, q) => p[1] - q[1]));
     }
     return ropes;
   }
-  // n번째 골목의 등, 바람막이 등, 기둥의 수. rate 는 바라는 쉬움: 흉내 사람(play)이 불씨 셋으로 다 켜는 비율
+
   function plan(n) {
     return {
       lamps: min(12, 4 + floor((n - 1) / 2)),
@@ -208,7 +209,7 @@ var EmberCore = (function () {
     }
     return { n: n, kind: kind, lamps: lamps, posts: posts };
   }
-  /* 사람 흉내: 화덕 자리와 겨눔을 tries 번 떠올려 보고, 화면에 보이는 만큼(see 번 튕기는 길)만 보고 하나를 고른다. 손이 shake 만큼 흔들린다 */
+   
   function play(al, embers, R, o) {
     const need = al.lamps.map(q => q.need); let shots = 0, left = need.length;
     while (shots < embers && left > 0) {
@@ -222,15 +223,15 @@ var EmberCore = (function () {
     }
     return { ok: left === 0, shots: shots, lit: need.length - left };
   }
-  /* 불씨 셋 안에 다 켜는 길이 있는가: 화덕 다섯 자리에서 겨눔 61가지를 끝까지 따라가 본다.
-     많이 켜는 여섯 길씩만 남기며 이어 간다. 찾으면 [[자리, 겨눔]…], 못 찾으면 null. 폰에서 화면이 멈추지 않게 조금씩 나눠 셈할 수 있다 (function*) */
+  
+
   function* solving(al, embers) {
     let beam = [{ need: al.lamps.map(q => q.need), path: [] }];
     for (let s = 0; s < embers; s++) {
       const next = [];
       for (const b of beam) {
         for (let i = 0; i < 5; i++) for (let j = -30; j <= 30; j++) {
-          const x = XMIN + (XMAX - XMIN) * i / 4, k = j * 0.09; if ((k < 0 ? x : W - x) < 0.7 * abs(k)) continue; // 손가락으로 겨누기 어렵게 벽 바로 아래로 눕는 길은 뺀다
+          const x = XMIN + (XMAX - XMIN) * i / 4, k = j * 0.09; if ((k < 0 ? x : W - x) < 0.7 * abs(k)) continue;
           const nd = b.need.slice(), tr = trace(al, nd, x, k, BOUNCES), path = b.path.concat([[x, k]]);
           if (!tr.left) return path;
           let v = 0; for (const q of nd) v += q; next.push({ need: nd, path: path, v: v });
@@ -243,14 +244,14 @@ var EmberCore = (function () {
   }
   const run = it => { for (;;) { const r = it.next(); if (r.done) return r.value; } };
   const solve = (al, embers) => run(solving(al, embers));
-  /* n번째 골목. 씨앗과 n 만으로 정해진다. 여섯 벌을 지어, 불씨 셋에 되는 것 가운데 바라는 쉬움에 가장 가까운 것을 낸다 */
+   
   const EYE = { tries: 16, see: 2, shake: 0.02 };
   function* making(seed, n) {
     const R = mulberry((imul(seed ^ 0x5bd1e995, 0x9E3779B1) + imul(n, 0x85EBCA6B)) >>> 0), P = plan(n), T = 24; let best = null, got = 0;
     for (let g = 0; g < 600 && (got < 6 || !best); g++) {
       const al = build(n, R); if (!al) continue; got++;
       let ok = 0; for (let i = 0; i < T; i++) { ok += play(al, GIVE, R, EYE).ok ? 1 : 0; if (i % 8 === 7) yield; }
-      if (!ok && got < 14) continue; // 흉내 사람이 한 번도 못 켠 골목은 셈으로만 되는 골목이라 내지 않는다
+      if (!ok && got < 14) continue;
       const gap = abs(ok / T - P.rate); if (best && gap >= best.gap) continue;
       const way = yield* solving(al, GIVE); if (!way) continue;
       al.gap = gap; al.rate = ok / T; al.way = way; best = al;
@@ -258,17 +259,17 @@ var EmberCore = (function () {
     return best;
   }
   const alley = (seed, n) => run(making(seed, n));
-  /* ---------- 한 판 ---------- */
+   
   function create(seed) { const s = { seed: seed >>> 0, n: 0, lit: 0, embers: 0, shots: 0, over: false, al: null, need: null, x: W / 2 }; next(s, 0); return s; }
   function next(s, keep, al) { s.n++; s.al = al || alley(s.seed, s.n); s.need = s.al.lamps.map(q => q.need); s.embers = GIVE + keep; s.keep = keep; }
-  // 쏜다. 상태는 바로 바뀌고, 화면은 돌려준 길을 따라 천천히 보여 준다. done: 'clear' 골목을 다 켰다, 'over' 불씨가 떨어졌다, '' 아직
+
   function shoot(s, k) {
     if (s.over || s.embers <= 0 || !s.need.some(v => v > 0)) return null;
     const tr = trace(s.al, s.need, s.x, k, BOUNCES); s.embers--; s.shots++; s.lit += tr.lit;
     tr.done = tr.left === 0 ? 'clear' : s.embers === 0 ? 'over' : ''; if (tr.done === 'over') s.over = true;
     return tr;
   }
-  // 다음 골목으로. al: 미리 만들어 둔 다음 골목 (making 으로). 남은 불씨는 하나까지만 가져간다
+
   function advance(s, al) { next(s, min(KEEP, s.embers), al); }
   return { W, H, ER, LR, PR, BOUNCES, GIVE, KEEP, XMIN, XMAX, KMAX, EYE, mulberry, dirOf, trace, build, plan, layout, segD2, near2, toCircle, toPost, play, solve, making, alley, create, shoot, advance };
 })();
@@ -280,19 +281,19 @@ STDG.init('ball-bricks');
 const E = EmberCore;
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
-const TOP = 0.55, STREET = 1.2;           // 처마와 길바닥의 높이 (칸)
-/* 맞수: 흉내 사람으로 끝까지 해 본 값 (tools/tests/ball-bricks.test.mjs 가 다시 잰다).
-   겨눔 넷만 견주고 화덕을 옮기지 않는 처음 하는 사람은 가운데 23개, 열여섯을 견주는 익숙한 사람은 가운데 36개,
-   예순을 견주고 한 번 더 내다보는 잘하는 사람은 위쪽 넷에 하나가 67개쯤이다 */
+const TOP = 0.55, STREET = 1.2;
+
+
+
 const GOAL = [20, 36, 65];
 const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 let s, U = 38, Wp = 342, Hp = 470, dpr = 1, pal = {}, bg = null, spr = null;
 let started = false, best = null, last = 0, raf = 0, endT = 0, paused = false;
-let show = null;                          // 화면에 보이는 골목 {al, need, glow[], x}: 불씨가 날아가는 동안은 규칙의 상태보다 늦게 간다
+let show = null;
 let shownLit = 0, fly = null, aim = null, move = null, aimAng = 0.35, keyAim = false, maker = null, demo = null;
 let parts = [], rings = [], sign = null, slide = 0;
 
-/* ---------- 빛깔 ---------- */
+ 
 function readColors() {
   const dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
   pal = dark
@@ -302,7 +303,7 @@ function readColors() {
 }
 const FLAME = on => '<svg viewBox="0 0 15 20" aria-hidden="true"' + (on ? '' : ' class="out"') + '><path d="M7.6 1C8.4 5 13.4 7.4 13.4 12.6A5.9 6.4 0 0 1 1.6 12.6C1.6 9.6 3.6 8.3 4.2 5.8 5.4 6.6 6 7.6 6.2 8.8 7.6 6.8 8 4 7.6 1Z" ' + (on ? 'fill="#f07a1c"/><path d="M7.7 9.4C8.2 11.4 10.4 12.2 10.4 14.8A2.9 3.2 0 0 1 4.6 14.8C4.6 13 6.9 12 7.7 9.4Z" fill="#ffd75e"/>' : 'fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.2 1.8"/>') + '</svg>';
 
-/* ---------- 판 ---------- */
+ 
 function layout() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   const aw = Math.min(area.clientWidth || 342, 520), top = area.getBoundingClientRect().top + scrollY, tall = E.H + TOP + STREET;
@@ -311,7 +312,7 @@ function layout() {
   cv.style.width = Wp + 'px'; cv.style.height = Hp + 'px'; cv.width = Math.round(Wp * dpr); cv.height = Math.round(Hp * dpr);
   bg = null; spr = null; wake();
 }
-function prepare() { // 다음 골목을 겨누는 동안 조금씩 만들어 둔다 (폰에서 멈칫하지 않게)
+function prepare() {
   const it = E.making(s.seed, s.n + 1), mine = maker = { it, al: null };
   const step = () => { if (maker !== mine || mine.al) return; const t = performance.now(); while (performance.now() - t < 5) { const r = it.next(); if (r.done) { mine.al = r.value; return; } } setTimeout(step, 24); };
   setTimeout(step, 400);
@@ -320,7 +321,7 @@ function ready() { const m = maker; if (!m) return undefined; while (!m.al) { co
 function look(al, need, x) { show = { al, need: need.slice(), glow: need.map(v => v > 0 ? 0 : 1), open: need.map(() => 0), x }; bg = null; }
 function newGame() {
   STDG.hideOverlay();
-  s = E.create(STDG.round()); // 골목의 차례는 이 판의 씨앗으로 정한다
+  s = E.create(STDG.round());
   STDG.goal(GOAL, { dir: 'high', unit: '개' });
   started = false; fly = null; aim = null; move = null; keyAim = false; demo = null; sign = null; paused = false; parts.length = 0; rings.length = 0; shownLit = 0; slide = 0; aimAng = 0.35;
   try { best = STDG.stats().best; } catch (e) { best = null; }
@@ -342,9 +343,9 @@ function hud() {
   ph.textContent = t; ph.classList.toggle('on', on);
 }
 
-/* ---------- 소리 (기본 끔, 사이트 설정을 따른다) ---------- */
+ 
 let audio = null, lastBlip = 0;
-const TUNE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];   // 등을 이어 켤수록 한 음씩 오른다
+const TUNE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
 function blip(freq, dur, vol, type) {
   if (!STDG.settings.get().sound) return;
   const now = performance.now(); if (now - lastBlip < 20) return; lastBlip = now;
@@ -356,12 +357,12 @@ function blip(freq, dur, vol, type) {
   } catch (e) {}
 }
 
-/* ---------- 겨누고 쏘기 ---------- */
+ 
 const free = () => !fly && !demo && !s.over && !sign?.hold && s.embers > 0 && show.need.some(v => v > 0);
 function toWorld(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / U, (e.clientY - r.top) / U - TOP]; }
 function kFrom(wx, wy) { const dy = (E.H - E.ER) - wy; return dy < 0.25 ? null : Math.max(-E.KMAX, Math.min(E.KMAX, (wx - s.x) / dy)); }
 cv.addEventListener('pointerdown', e => {
-  e.preventDefault(); const was = document.activeElement; if (was && was !== cv && was !== document.body) was.blur(); // 누른 단추에 초점이 남아 스페이스가 그리 가지 않게
+  e.preventDefault(); const was = document.activeElement; if (was && was !== cv && was !== document.body) was.blur();
   if (paused) { pause(); return; }
   if (demo) { endDemo(); return; }
   if (s.over && !fly) { if (performance.now() - endT > 1200 && !document.querySelector('.overlay.show')) newGame(); return; }
@@ -395,10 +396,10 @@ function shoot(k) {
 function launch(tr, done) {
   const seg = []; let L = 0;
   for (let i = 1; i < tr.pts.length; i++) { const a = tr.pts[i - 1], b = tr.pts[i], d = Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])); L += d; seg.push(L); }
-  fly = { pts: tr.pts, seg, L, d: 0, i: 0, lit: 0, v: Math.max(11, L / 2.8), done, tr }; // 아무리 멀리 가도 3초 안에 끝난다
+  fly = { pts: tr.pts, seg, L, d: 0, i: 0, lit: 0, v: Math.max(11, L / 2.8), done, tr };
   wake();
 }
-function touchAt(p) { // 불씨가 닿은 곳 하나
+function touchAt(p) {
   const x = p[0], y = p[1], what = p[2], id = p[3], calm = RM.matches;
   if (what === 'lamp') {
     show.need[id] = 0; fly.lit++; if (!demo) { shownLit++; hud(); STDG.fx.anim($('lit').parentNode, 'stdg-bump'); STDG.live(shownLit); STDG.fx.buzz('pop'); }
@@ -410,7 +411,7 @@ function touchAt(p) { // 불씨가 닿은 곳 하나
   } else { blip(what === 'post' ? 260 : 180, .04, .02, 'sine'); if (!calm) for (let i = 0; i < 3; i++) spark(x, y, .5); }
 }
 function spark(x, y, k) { const a = Math.random() * 6.283, v = (1.5 + Math.random() * 4) * k; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5 * k, age: 0, life: .25 + Math.random() * .3 * k, sz: .035 + Math.random() * .05 }); }
-// 불씨 하나가 꺼진 뒤
+
 function land(f) {
   if (f.lit >= 3) { STDG.fx.combo(null, f.lit, { float: false }); sign = { txt: '한 불씨로 등 ' + f.lit + '개', age: 0, life: 1.1, y: 0.80 }; }
   if (f.tr.done === 'clear') {
@@ -429,7 +430,7 @@ function over() {
   setTimeout(() => { if (s.over) STDG.overlay(isBest && n > 0 ? '새 기록이다' : '불씨가 다 꺼졌다', s.n + '번째 골목까지 등 ' + n + '개를 켰다. ' + left + '개가 남았다.',
     [{ label: '다시', primary: true, onClick: newGame }, { label: '켜는 길 보기', onClick: startDemo }, { label: '판 보기' }]); }, 600);
 }
-/* 켜는 길 보기: 골목을 만들 때 찾아 둔 길을 처음부터 차례로 쏘아 보인다 */
+ 
 function startDemo() { look(s.al, s.al.lamps.map(q => q.need), s.x); demo = { way: s.al.way, i: 0, wait: .35 }; parts.length = 0; sign = null; hud(); wake(); }
 function demoShot() {
   if (demo.i >= demo.way.length) { endDemo(); return; }
@@ -449,7 +450,7 @@ window.addEventListener('keydown', e => {
 $('newBtn').onclick = newGame;
 document.addEventListener('visibilitychange', () => { last = 0; });
 
-/* ---------- 흐르는 시간 ---------- */
+ 
 function wake() { if (!raf) raf = requestAnimationFrame(frame); }
 function frame(t) {
   raf = 0; const el = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t; let busy = false;
@@ -469,10 +470,10 @@ function frame(t) {
   if (!paused && (busy || fly || demo || sign || slide > 0 || parts.length || rings.length)) wake(); else last = 0;
 }
 
-/* ---------- 그림 ---------- */
+ 
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function canvasOf(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr); const g = c.getContext('2d'); g.scale(dpr, dpr); return [c, g]; }
-function house(g, x, base, w, h, col, roof) { // 멀리 보이는 기와집. 지붕은 가운데가 처지고 처마 끝이 들려 있다
+function house(g, x, base, w, h, col, roof) {
   const e = base - h * .5, top = base - h; g.fillStyle = col; g.fillRect(x - w * .4, e - h * .06, w * .8, h * .56);
   g.fillStyle = roof; g.beginPath(); g.moveTo(x - w * .56, e - h * .12); g.quadraticCurveTo(x - w * .34, e - h * .1, x - w * .27, top + h * .04); g.quadraticCurveTo(x - w * .28, top - h * .03, x - w * .22, top); g.quadraticCurveTo(x, top + h * .07, x + w * .22, top);
   g.quadraticCurveTo(x + w * .28, top - h * .03, x + w * .27, top + h * .04); g.quadraticCurveTo(x + w * .34, e - h * .1, x + w * .56, e - h * .12); g.quadraticCurveTo(x + w * .3, e + h * .07, x, e + h * .07); g.quadraticCurveTo(x - w * .3, e + h * .07, x - w * .56, e - h * .12); g.fill();
@@ -481,17 +482,17 @@ function paintBack() {
   const [c, g] = canvasOf(Wp, Hp), R = E.mulberry((show.al.n * 7919 + 13) >>> 0), Y = v => (v + TOP) * U, X = v => v * U; bg = c;
   let gr = g.createLinearGradient(0, 0, 0, Hp); gr.addColorStop(0, pal.sky[0]); gr.addColorStop(.6, pal.sky[1]); gr.addColorStop(1, pal.sky[2]); g.fillStyle = gr; g.fillRect(0, 0, Wp, Hp);
   g.fillStyle = '#fff'; for (let i = 0; i < 46; i++) { g.globalAlpha = .1 + R() * .3; g.beginPath(); g.arc(R() * Wp, Y(R() * 6.6), .5 + R() * .7, 0, 7); g.fill(); } g.globalAlpha = 1;
-  // 먼 집, 가까운 집 (등과 헷갈리지 않게 하늘과 비슷한 빛깔로)
+
   for (let i = 0; i < 4; i++) house(g, X(.9 + i * 2.4 + R() * .5), Y(E.H), U * (2.7 + R() * .6), U * (2.2 + R() * .6), pal.far, pal.near);
   for (let i = 0; i < 3; i++) { const x = X(.6 + i * 3.9 + R() * .5), w = U * (3.0 + R() * .5), h = U * (1.4 + R() * .3); house(g, x, Y(E.H), w, h, pal.near, pal.roof); g.fillStyle = pal.win; for (let k = -1; k <= 1; k++) { const bx = x + k * w * .24 - U * .2, by = Y(E.H) - h * .38; rr(g, bx, by, U * .4, h * .24, 2); g.fill(); g.strokeStyle = pal.near; g.lineWidth = 1; g.beginPath(); g.moveTo(bx + U * .2, by); g.lineTo(bx + U * .2, by + h * .24); g.moveTo(bx, by + h * .12); g.lineTo(bx + U * .4, by + h * .12); g.stroke(); } }
-  g.fillStyle = pal.roof; g.fillRect(0, Y(E.H) - U * .16, Wp, U * .16); // 낮은 담
-  // 길바닥 돌
+  g.fillStyle = pal.roof; g.fillRect(0, Y(E.H) - U * .16, Wp, U * .16);
+
   g.fillStyle = pal.street; g.fillRect(0, Y(E.H), Wp, Hp); g.fillStyle = pal.stone;
   for (let r = 0; r < 3; r++) for (let i = -1; i < 10; i++) { const w = U * (.78 + R() * .2); rr(g, X(i * 1.0 + (r % 2) * .5) + 2, Y(E.H) + 3 + r * U * .4, w - 2, U * .33, 5); g.globalAlpha = .55 + R() * .45; g.fill(); } g.globalAlpha = 1;
   g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(0, Y(E.H) - 1, Wp, 3);
-  // 양쪽 가게 기둥
+
   g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 0, 2, Hp); g.fillRect(Wp - 2, 0, 2, Hp);
-  // 등을 건 줄
+
   const al = show.al, ropes = {}; al.lamps.forEach(q => (ropes[q.rope] ||= []).push(q));
   g.strokeStyle = pal.rib; g.lineCap = 'round';
   for (const a of Object.values(ropes)) {
@@ -500,7 +501,7 @@ function paintBack() {
     for (const q of a) { g.beginPath(); const [x, y] = up(q); if (tall || a.length === 1) { g.moveTo(x, y); g.arc(x - U * .1, y, U * .1, 0, Math.PI, true); } g.moveTo(x, y); g.lineTo(x, Y(q.y - E.LR)); g.stroke(); }
   }
   g.globalAlpha = 1;
-  // 기둥: 껍질과 나이테가 보이는 통나무
+
   for (const q of al.posts) {
     const a = [X(q.x1), Y(q.y1)], b = [X(q.x2), Y(q.y2)], w = E.PR * 2 * U, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L, sg = ny < 0 || (ny === 0 && nx < 0) ? -1 : 1;
     const line = (o, lw, col) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(a[0] - nx * o * sg, a[1] - ny * o * sg); g.lineTo(b[0] - nx * o * sg, b[1] - ny * o * sg); g.stroke(); };
@@ -508,7 +509,7 @@ function paintBack() {
     for (const [e, k] of [[a, 1], [b, -1]]) { g.fillStyle = pal.woodHi; g.beginPath(); g.arc(e[0], e[1], w * .36, 0, 7); g.fill(); g.strokeStyle = pal.woodLo; g.lineWidth = 1; g.beginPath(); g.arc(e[0], e[1], w * .2, 0, 7); g.stroke(); }
   }
 }
-function lampBody(g, r, lit) { // 한지 등 하나 (가운데가 0,0)
+function lampBody(g, r, lit) {
   g.lineJoin = 'round';
   if (lit) { const k = g.createRadialGradient(0, r * .1, r * .1, 0, 0, r); k.addColorStop(0, '#fffbe6'); k.addColorStop(.45, '#ffd86b'); k.addColorStop(1, '#f08a2c'); g.fillStyle = k; } else g.fillStyle = pal.paper;
   g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
@@ -519,9 +520,9 @@ function lampBody(g, r, lit) { // 한지 등 하나 (가운데가 0,0)
   g.strokeStyle = lit ? '#ffcf6a' : pal.rib; g.lineWidth = Math.max(1, r * .08); for (const k of [-.14, 0, .14]) { g.beginPath(); g.moveTo(r * k, r * 1.1); g.lineTo(r * k * 1.3, r * 1.36); g.stroke(); }
   if (lit) { g.fillStyle = '#e8641a'; g.beginPath(); g.moveTo(0, -r * .5); g.bezierCurveTo(r * .1, -r * .15, r * .42, 0, r * .34, r * .3); g.bezierCurveTo(r * .26, r * .56, -r * .26, r * .56, -r * .34, r * .3); g.bezierCurveTo(-r * .4, r * .05, -r * .1, -r * .1, 0, -r * .5); g.fill(); g.fillStyle = '#fff6cf'; g.beginPath(); g.ellipse(0, r * .28, r * .14, r * .2, 0, 0, 7); g.fill(); }
 }
-function frameOf(g, r, open) { // 바람막이: 여덟모 나무 틀. 덧문은 처음 닿으면 양옆으로 열린다
+function frameOf(g, r, open) {
   const oct = k => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; g.lineTo(Math.cos(a) * r * k, Math.sin(a) * r * k); } g.closePath(); };
-  if (open < 1) { // 닫힌 덧문 두 짝
+  if (open < 1) {
     g.save(); oct(1.02); g.clip(); for (const sd of [-1, 1]) { g.save(); g.translate(sd * r * 1.05 * open, 0); g.fillStyle = pal.wood; g.fillRect(sd < 0 ? -r * 1.1 : 0, -r * 1.1, r * 1.1, r * 2.2); g.strokeStyle = pal.woodLo; g.lineWidth = Math.max(1, r * .08); for (let i = 1; i < 4; i++) { const x = sd * r * .27 * i; g.beginPath(); g.moveTo(x, -r); g.lineTo(x, r); g.stroke(); } g.restore(); }
     g.strokeStyle = pal.woodLo; g.lineWidth = r * .1; g.beginPath(); g.moveTo(0, -r); g.lineTo(0, r); g.globalAlpha = 1 - open; g.stroke();
     g.fillStyle = pal.woodHi; for (const y of [-.0]) { rr(g, -r * .3, y * r - r * .1, r * .6, r * .2, 2); g.fill(); } g.restore();
@@ -533,15 +534,15 @@ function sprites() {
   const hr = r * 4.4, [halo, hg] = canvasOf(hr * 2, hr * 2), k = hg.createRadialGradient(hr, hr, r * .6, hr, hr, hr); k.addColorStop(0, 'rgba(255,190,90,.55)'); k.addColorStop(.35, 'rgba(255,160,70,.2)'); k.addColorStop(1, 'rgba(255,140,60,0)'); hg.fillStyle = k; hg.fillRect(0, 0, hr * 2, hr * 2);
   spr = { r, m, hr, halo, off: mk(g => lampBody(g, r, false)), on: mk(g => lampBody(g, r, true)) };
 }
-function flame(x, y, r) { // 불씨
+function flame(x, y, r) {
   const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.6); g.addColorStop(0, 'rgba(255,190,80,.75)'); g.addColorStop(1, 'rgba(255,120,30,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 7); ctx.fill();
   ctx.fillStyle = '#ff8a24'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.fillStyle = '#fff0b0'; ctx.beginPath(); ctx.arc(x, y, r * .58, 0, 7); ctx.fill();
 }
-function at(d) { // 날아가는 길에서 d 만큼 간 자리
+function at(d) {
   const f = fly; if (d <= 0) return f.pts[0]; let i = 0; while (i < f.seg.length - 1 && f.seg[i] < d) i++;
   const a = f.pts[i], b = f.pts[i + 1], s0 = i ? f.seg[i - 1] : 0, u = Math.min(1, (d - s0) / (f.seg[i] - s0 || 1)); return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
 }
-function drawAim(k, soft) { // 두 번 튕기는 데까지 점선, 그 뒤로는 갈 쪽만 조금
+function drawAim(k, soft) {
   const X = v => v * U, Y = v => (v + TOP) * U, nd = show.need.slice(), tr = E.trace(show.al, nd, s.x, k, 3), pts = tr.pts, seen = Math.min(2, pts.length - 1); let gap = 0;
   const dots = (a, b, len, size, alpha) => { const L = Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])), m = Math.min(L, len); ctx.fillStyle = '#ffe2a0'; let d = .3 - gap; for (; d < m; d += .3) { ctx.globalAlpha = alpha; ctx.beginPath(); ctx.arc(X(a[0] + (b[0] - a[0]) * d / L), Y(a[1] + (b[1] - a[1]) * d / L), Math.max(1.3, U * size), 0, 7); ctx.fill(); } gap = .3 - (d - m); };
   dots(pts[0], pts[1], 99, .06, soft ? .55 : .95); if (pts.length > 2) dots(pts[1], pts[2], 99, .048, soft ? .4 : .75);
@@ -555,7 +556,7 @@ function render() {
   if (slide > 0) { ctx.fillStyle = pal.sky[1]; ctx.fillRect(0, 0, Wp, Hp); const u = slide * slide * (3 - 2 * slide); ctx.translate(u * Wp, 0); }
   ctx.drawImage(bg, 0, 0, Wp, Hp);
   const al = show.al, lamps = al.lamps;
-  // 켜진 등의 빛무리
+
   ctx.globalCompositeOperation = 'lighter'; lamps.forEach((q, i) => { if (show.glow[i] > 0) { ctx.globalAlpha = show.glow[i] * .8; ctx.drawImage(spr.halo, X(q.x) - spr.hr, Y(q.y) - spr.hr, spr.hr * 2, spr.hr * 2); } }); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   lamps.forEach((q, i) => {
     const x = X(q.x), y = Y(q.y), m = spr.m; if (show.glow[i] < 1) ctx.drawImage(spr.off, x - m, y - m, m * 2, m * 2);
@@ -563,11 +564,11 @@ function render() {
     if (q.need > 1) { ctx.save(); ctx.translate(x, y); frameOf(ctx, spr.r, show.need[i] >= 2 ? 0 : show.open[i] || 1); ctx.restore(); }
   });
   for (const r of rings) { const u = r.age / r.life; ctx.strokeStyle = 'rgba(255,222,140,' + (1 - u) + ')'; ctx.lineWidth = 3 * (1 - u) + 1; ctx.beginPath(); ctx.arc(X(r.x), Y(r.y), r.r * U * (1.1 + u * 1.3), 0, 7); ctx.stroke(); }
-  // 처마: 끝 기와 열두 개가 남은 번수
+
   const left = fly ? E.BOUNCES - fly.i : free() || demo ? E.BOUNCES : 0, tw = Wp / E.BOUNCES;
   ctx.fillStyle = pal.eave; ctx.fillRect(0, 0, Wp, U * TOP * .62);
   for (let i = 0; i < E.BOUNCES; i++) { const x = tw * (i + .5), y = U * TOP * .56, r = Math.min(tw * .4, U * TOP * .42), on = i < left; ctx.fillStyle = on ? '#ffb347' : pal.tile; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = on ? '#fff0b8' : pal.eave; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r * .62, 0, 7); ctx.stroke(); ctx.fillStyle = on ? '#b4430c' : pal.eave; ctx.beginPath(); ctx.arc(x, y, r * .22, 0, 7); ctx.fill(); }
-  // 화덕
+
   drawHearth(X(show.x), Y(E.H));
   if (free() && slide === 0) { if (aim) { if (aim.k != null) drawAim(aim.k); } else if (keyAim) drawAim(Math.tan(aimAng)); else if (move) drawAim(Math.tan(aimAng), true); }
   if (!fly && !demo && s.embers > 0 && !s.over) flame(X(show.x), Y(E.H - E.ER), E.ER * U);
@@ -581,7 +582,7 @@ function render() {
     ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
   }
 }
-function drawHearth(x, y) { // 흙 화덕. 좌우로 끌 수 있다는 표시로 양옆에 작은 화살
+function drawHearth(x, y) {
   const w = U * .78, h = U * 1.02; ctx.save(); ctx.translate(x, y + U * .06);
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(0, h, w * 1.12, U * .13, 0, 0, 7); ctx.fill();
   ctx.fillStyle = '#6e4430'; ctx.beginPath(); ctx.moveTo(-w, h); ctx.bezierCurveTo(-w, h * .3, -w * .7, 0, -w * .34, 0); ctx.lineTo(w * .34, 0); ctx.bezierCurveTo(w * .7, 0, w, h * .3, w, h); ctx.closePath(); ctx.fill();
@@ -592,7 +593,7 @@ function drawHearth(x, y) { // 흙 화덕. 좌우로 끌 수 있다는 표시로
   if (free()) { ctx.fillStyle = '#ffe2a0'; for (const d of [-1, 1]) { if ((d < 0 && show.x <= E.XMIN + .01) || (d > 0 && show.x >= E.XMAX - .01)) continue; const ax = d * w * 1.5; ctx.beginPath(); ctx.moveTo(ax + d * U * .17, h * .6); ctx.lineTo(ax - d * U * .07, h * .6 - U * .17); ctx.lineTo(ax - d * U * .07, h * .6 + U * .17); ctx.fill(); } }
   ctx.restore();
 }
-/* 카드 그림과 시험용: 등이 절반쯤 켜지고 불씨가 날고 있는 장면에서 멎는다 */
+ 
 window.__demo = (seed, n) => { s.al = E.alley(seed || 41, n || 8); s.n = s.al.n; s.need = s.al.lamps.map(q => q.need); s.embers = 2; s.keep = 0; fly = aim = move = demo = sign = null; const w = s.al.way[0], half = Math.ceil(s.al.lamps.length / 2); s.x = w[0]; look(s.al, s.need, s.x); shownLit = s.lit = 34; launch(E.trace(s.al, s.need, w[0], w[1], E.BOUNCES), () => {});
   const f = fly; while (f.i < f.seg.length - 1 && f.lit < half) { const p = f.pts[++f.i]; if (p[2] === 'lamp') { f.lit++; show.need[p[3]] = 0; show.glow[p[3]] = 1; } else if (p[2] === 'cover') { show.need[p[3]] = 1; show.open[p[3]] = 1; } } show.open = show.open.map(v => v || 1); f.d = f.seg[f.i - 1] + (f.seg[f.i] - f.seg[f.i - 1]) * .55; shownLit += f.lit; paused = true; hud(); $('phase').textContent = '남은 등 ' + (s.al.lamps.length - f.lit) + '개'; render(); };
 

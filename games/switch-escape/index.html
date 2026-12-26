@@ -6,12 +6,12 @@
 <title>스위치 벽 탈출 · STDGames</title>
 <meta name="claude:search" content="스위치 벽 탈출: 생각하는 퍼즐. 규칙: 스위치를 밟으면 같은 색 벽이 열리고 닫힌다. 출구로 나간다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="스위치를 밟으면 같은 색 벽이 열리고 닫힌다. 출구로 나간다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="스위치를 밟으면 같은 색 벽이 열리고 닫힌다. 출구로 나간다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/switch-escape/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="스위치 벽 탈출 · STDGames">
-<meta property="og:description" content="스위치를 밟으면 같은 색 벽이 열리고 닫힌다. 출구로 나간다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="스위치를 밟으면 같은 색 벽이 열리고 닫힌다. 출구로 나간다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/switch-escape/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/switch-escape/og.jpg">
 <meta property="og:image:width" content="720">
@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"스위치 벽 탈출","description":"스위치를 밟으면 같은 색 벽이 열리고 닫힌다. 출구로 나간다.","url":"https://airjaejin.github.io/stdgames-web/games/switch-escape/index.html","image":"https://airjaejin.github.io/stdgames-web/games/switch-escape/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
   .lvhud { flex-wrap: nowrap; gap: 6px; align-items: stretch; margin: 2px 0 8px; }
   .lvhud .stat { min-width: 0; flex: 1 1 0; max-width: 72px; padding: 2px 4px; white-space: nowrap; }
@@ -86,15 +86,16 @@
       <li>‘최소’는 가장 적게 움직여 나가는 수다. 모든 단계는 컴퓨터로 모든 경우를 찾아 풀 수 있음을 확인했다.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>밀기·빠져나가기</b><a href="../arrow-escape/index.html">새 떼 날리기</a><a href="../river-cross/index.html">강 건너기</a><a href="../trap-fox/index.html">여우 가두기</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
-// 스위치 벽 탈출 핵심 (게임 파일의 <script id="core">와 같은 코드)
+
 var SW = (function () {
-  // 글자판: '#' 벽, '.' 바닥, 'P' 사람, 'E' 출구, '$' 상자
-  // 색 벽: 'R','G','B' 처음 닫힘 / 'r','g','b' 처음 열림
-  // 둥근 스위치(밟을 때마다 뒤집기): '1' 빨강, '2' 초록, '3' 파랑
-  // 누름판(올라가 있는 동안 뒤집기): '4' 빨강, '5' 초록, '6' 파랑
+
+
+
+
   function parse(str) {
     var rows = str.split('|'), H = rows.length, W = 0;
     rows.forEach(function (r) { W = Math.max(W, r.length); });
@@ -114,7 +115,7 @@ var SW = (function () {
     return { W: W, H: H, wall: cell, gateC: gateC, gateOpen: gateOpen, sw: sw, plate: plate, exit: exit, start: { p: p, t: 0, boxes: boxes } };
   }
   var DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
-  // 색마다 뒤집힌 횟수의 홀짝: 스위치 비트 ^ 눌린 누름판 수
+
   function flips(L, s) {
     var f = s.t;
     var occ = s.boxes.concat([s.p]);
@@ -126,7 +127,7 @@ var SW = (function () {
     if (f === undefined) f = flips(L, s);
     return !!(L.gateOpen[i] ^ ((f >> c) & 1));
   }
-  // 한 수: {s, push, toggled} 또는 {err}
+
   function step(L, s, d) {
     var x = s.p % L.W + DX[d], y = ((s.p / L.W) | 0) + DY[d];
     if (x < 0 || y < 0 || x >= L.W || y >= L.H) return { err: 'wall' };
@@ -146,7 +147,7 @@ var SW = (function () {
     return { s: { p: n, t: t, boxes: boxes }, push: push, toggled: toggled, win: n === L.exit };
   }
   function key(s) { return s.p + ':' + s.t + ':' + s.boxes.join(','); }
-  // 너비 우선 탐색. {opt, path(방향 목록), states}
+
   function solve(L, limit) {
     limit = limit || 1000000;
     var q = [L.start], dist = {}, prev = {}, k0 = key(L.start); dist[k0] = 0; prev[k0] = null; var h = 0;
@@ -196,16 +197,16 @@ function loadLevel(i) {
   try { localStorage.setItem('stdg:switch-escape:last', li); } catch (e) { }
   $('lvGrid').classList.remove('show');
   STDG.start();
-  /* 맞수: 여우는 최소 수, 토끼는 최소 + 최소의 절반(올림), 거북은 최소의 두 배 + 2. 단계마다 따로 센다 */
+   
   const o = LEVELS[li].opt; STDG.goal([o * 2 + 2, o + Math.ceil(o / 2), o], { dir: 'low', unit: '수', key: 'L' + (li + 1) });
   resize(); hud(); message(); legend();
 }
-let hints = 0; // 이 판에서 본 힌트 수
+let hints = 0;
 function hud() {
   const p = prog();
   $('lv').textContent = (li + 1) + '/' + LEVELS.length;
   $('moves').textContent = moves;
-  $('opt').textContent = LEVELS[li].opt; /* 최소 수는 늘 보인다 (맞수 여우가 최소 수다) */
+  $('opt').textContent = LEVELS[li].opt;  
   $('undoBtn').disabled = !hist.length; $('hintBtn').disabled = done;
   $('prevBtn').disabled = li === 0; $('nextBtn').disabled = li === LEVELS.length - 1;
   renderGrid();
@@ -215,10 +216,10 @@ function message(t, warn) {
   if (t) { m.textContent = t; return; }
   if (done) { m.textContent = '탈출!'; return; }
   let any = false; for (let d = 0; d < 4; d++) if (SW.step(L, S, d).s) any = true;
-  if (!any) { m.className = 'msg warn'; m.textContent = '움직일 수 없다. 되돌리기를 써 본다.'; return; }
-  m.textContent = li === 0 && !moves ? '방향 단추를 누르거나 판을 밀어 움직인다. 둥근 스위치를 밟으면 같은 색 벽이 열린다.' : '출구까지 간다.'; /* 첫 단계의 길잡이 */
+  if (!any) { m.className = 'msg warn'; m.textContent = '움직일 수 없다. 되돌리기를 써 보자.'; return; }
+  m.textContent = li === 0 && !moves ? '방향 단추를 누르거나 판을 밀어 움직인다. 둥근 스위치를 밟으면 같은 색 벽이 열린다.' : '출구까지 간다.';  
 }
-/* 손맛: 막힌 쪽으로 계속 눌러도 떨림은 0.45초에 한 번만 */
+ 
 let lastNope = 0;
 const stuck = () => { for (let d = 0; d < 4; d++) if (SW.step(L, S, d).s) return false; return true; };
 function move(d) {
@@ -226,10 +227,10 @@ function move(d) {
   const r = SW.step(L, S, d);
   if (!r.s) {
     if (!RM) { bump = { d, t: performance.now() }; kick(); }
-    if (r.err === 'gate') message('닫힌 벽이다. 같은 색 스위치를 찾아본다.', true);
+    if (r.err === 'gate') message('닫힌 벽이다. 같은 색 스위치를 찾아보자.', true);
     else if (r.err === 'box') message('상자를 그쪽으로 밀 수 없다.', true);
     else message();
-    if (performance.now() - lastNope > 450) { lastNope = performance.now(); if (r.err === 'gate' || r.err === 'box') STDG.fx.bad($('msg')); else STDG.fx.buzz('pop'); } /* 닫힌 벽·상자는 까닭 줄이 흔들리고, 그냥 벽은 살짝 떨리기만 한다 */
+    if (performance.now() - lastNope > 450) { lastNope = performance.now(); if (r.err === 'gate' || r.err === 'box') STDG.fx.bad($('msg')); else STDG.fx.buzz('pop'); }  
     return;
   }
   hist.push(S);
@@ -243,14 +244,14 @@ function move(d) {
   else if (before !== after) message('누름판: ' + [0, 1, 2].filter(c => (before ^ after) >> c & 1).map(c => COLNAME[c]).join('·') + ' 벽이 뒤집혔다.');
   else message();
   hud(); kick();
-  /* 한 걸음은 톡, 벽이 뒤집히면 알림 줄이 튀고, 상자를 밀면 살짝 떨린다. 꼼짝 못 하게 되면 되돌리기 단추가 흔들린다 */
+   
   if (!r.win) {
     if (before !== after) STDG.fx.pop($('msg')); else { STDG.fx.tap(); if (r.push) STDG.fx.buzz('pop'); }
     if (stuck()) STDG.fx.bad($('undoBtn'));
   }
 }
 function undo() { if (!hist.length) return; S = hist.pop(); moves--; done = false; pAnim = null; flash = null; hintD = null; STDG.fx.back(); STDG.live(moves); hud(); message(); draw(); }
-// 힌트: 지금 자리에서 가장 짧은 길의 다음 한 걸음
+
 function hint() {
   if (done || !L) return; hints++;
   const r = SW.solve(Object.assign({}, L, { start: S }));
@@ -269,7 +270,7 @@ function win() {
   STDG.finish({ win: true, score: moves, dir: 'low', unit: '수', help: hints });
   const opt = LEVELS[li].opt, last = li === LEVELS.length - 1;
   message();
-  setTimeout(() => STDG.overlay(last ? '마지막 단계까지 깼다!' : (li + 1) + '단계 깸', moves + '수로 탈출했다. 최소 ' + opt + '수' + (moves === opt ? ' — 가장 짧은 길!' : '') + (hints ? '\n힌트 ' + hints + '번' : ''), [
+  setTimeout(() => STDG.overlay(last ? '마지막 단계까지 깼다!' : (li + 1) + '단계 깸', moves + '수로 탈출했다. 최소 ' + opt + '수' + (moves === opt ? '. 가장 짧은 길이다!' : '') + (hints ? '\n힌트 ' + hints + '번' : ''), [
     { label: '다음', primary: true, onClick: () => loadLevel(last ? 0 : li + 1) },
     { label: '다시', onClick: restart }]), 300);
 }
@@ -287,7 +288,7 @@ function renderGrid() {
 function resize() {
   if (!L) return;
   const w = Math.min(area.clientWidth || area.parentElement.clientWidth, 520);
-  // 판 아래 글 한 줄과 방향 단추가 한 화면에 들도록 남은 높이에 맞춘다
+
   const top = area.getBoundingClientRect().top + (window.scrollY || 0), below = 27 + 114 + 12;
   const availH = Math.max(window.innerHeight - top - below, window.innerHeight * 0.36);
   tile = Math.floor(Math.min(58, w / L.W, availH / L.H));
@@ -384,7 +385,7 @@ function legend() {
   const dpr = window.devicePixelRatio || 1;
   items.forEach(([k, t]) => {
     const span = document.createElement('span');
-    const c = document.createElement('canvas'); c.width = c.height = Math.round(18 * dpr); c.setAttribute('aria-hidden', 'true'); // 옆 글이 뜻을 말하는 꾸밈 그림
+    const c = document.createElement('canvas'); c.width = c.height = Math.round(18 * dpr); c.setAttribute('aria-hidden', 'true');
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const keep = ctx; ctx = g;
     try { drawFloor(0, 0, 18, 0); if (k === 'sw') drawSwitch(0, 0, 18, 0); if (k === 'gate0') drawGate(0, 0, 18, 0, false); if (k === 'gate1') drawGate(0, 0, 18, 0, true); if (k === 'plate') drawPlate(0, 0, 18, 0, false); if (k === 'box') drawBox(0, 0, 18); } finally { ctx = keep; }

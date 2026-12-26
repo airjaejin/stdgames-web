@@ -6,12 +6,12 @@
 <title>혼자 잡기 장기 · STDGames</title>
 <meta name="claude:search" content="혼자 잡기 장기: 생각하는 퍼즐. 규칙: 움직일 때마다 다른 말을 잡아야 한다. 등불을 든 말만 남기면 성공. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="움직일 때마다 다른 말을 잡아야 한다. 등불을 든 말만 남기면 성공. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="움직일 때마다 다른 말을 잡아야 한다. 등불을 든 말만 남기면 성공. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/solo-capture/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="혼자 잡기 장기 · STDGames">
-<meta property="og:description" content="움직일 때마다 다른 말을 잡아야 한다. 등불을 든 말만 남기면 성공. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="움직일 때마다 다른 말을 잡아야 한다. 등불을 든 말만 남기면 성공. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/solo-capture/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/solo-capture/og.jpg">
 <meta property="og:image:width" content="720">
@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"혼자 잡기 장기","description":"움직일 때마다 다른 말을 잡아야 한다. 등불을 든 말만 남기면 성공.","url":"https://airjaejin.github.io/stdgames-web/games/solo-capture/index.html","image":"https://airjaejin.github.io/stdgames-web/games/solo-capture/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
   .topbar a, .topbar .icon-btn { height: 44px; }
   :root { --bw: #ecd9ae; --bl: #7a5a33; --last: #e8b93c; --risk: #b3301c; --go: #1a7a43; --pw: #fff8e6; --pe: #6b4a26; --pj: #234b8f; --lp: #ffd873; --le: #a4460f; }
@@ -75,6 +75,8 @@
   .who-table span { line-height: 1.4; }
   @media (max-height: 720px) { .topbar { padding: 4px 12px; } .rule { margin-bottom: 6px; line-height: 1.4; } .opts { margin-bottom: 6px; } .line { margin-bottom: 6px; } .tip { margin-top: 5px; } }
   @media (prefers-reduced-motion: reduce) { .pz { transition: none; } }
+
+  html[data-ui="2"] .play { --bs: min(100%, 440px, max(280px, calc(100vh - 278px))); } @supports (height: 100dvh) { html[data-ui="2"] .play { --bs: min(100%, 440px, max(280px, calc(100dvh - 278px))); } }
 </style>
 </head>
 <body>
@@ -114,22 +116,23 @@
       <li><b>등불을 든 말</b>은 잡을 수 없다. 잡고 잡아서 그 말만 남으면 성공이다.</li>
       <li>아무도 잡을 수 없는데 둘 이상 남으면 막힌 것이다. 되돌리면 된다.</li>
       <li>말마다 가는 길은 아래와 같다. 장기를 몰라도 된다. 말을 누르면 길이 점으로 보이고, 막힌 말에는 ✕ 가 뜬다.</li>
-      <li>힌트는 지금 자리에서 다음 한 수와 까닭을 알려 준다. 이미 막혔으면 몇 수를 되돌려야 하는지 알려 준다.</li>
+      <li>힌트는 지금 자리에서 다음 한 수와 이유를 알려 준다. 이미 막혔으면 몇 수를 되돌려야 하는지 알려 준다.</li>
     </ul>
     <div class="who-table" id="whoTable"></div>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>판 놀이와 묘수</b><a href="../mixed-chess/index.html">섞인 군대 체스</a><a href="../pop-four/index.html">빼는 사목</a><a href="../nine-boards/index.html">아홉 판 삼목</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
 'use strict';
-/* 혼자 잡기 장기: 규칙과 풀이. 화면과 떨어져 있어 Node에서도 시험할 수 있다.
- * 자리 하나 = 말 종류(1 졸 2 마 3 상 4 차 5 포) | 등불을 들었으면 8. 0번 자리는 왼쪽 위. */
+
+
 var Solo = (function () {
   var J = 1, M = 2, S = 3, C = 4, F = 5, LAMP = 8, LET = '.jmscp';
   var NAME = ['', '졸', '마', '상', '차', '포'];
   var ORTH = [[-1, 0], [0, 1], [1, 0], [0, -1]];
 
-  /* '1m3/...' 글자판을 판으로. 큰 글자가 등불을 든 말이다 */
+   
   function parse(str) {
     var rows = str.split('/'), cells = [], w = 0;
     rows.forEach(function (row) {
@@ -150,7 +153,7 @@ var Solo = (function () {
   }
   function clone(b) { return { w: b.w, h: b.h, c: b.c.slice() }; }
   function count(b) { var n = 0; for (var i = 0; i < b.c.length; i++) if (b.c[i]) n++; return n; }
-  /* 한 말의 길을 모두 훑는다. hit = 잡을 수 있는 자리, no = 못 잡는 말과 까닭 { at 말 자리, by 막은 자리, why } */
+   
   function look(b, s) {
     var v = b.c[s], t = v & 7, hit = [], no = [], r = (s / b.w) | 0, f = s % b.w, i, k, d, y, x, q, over;
     function at(y, x) { return y < 0 || x < 0 || y >= b.h || x >= b.w ? -1 : y * b.w + x; }
@@ -167,7 +170,7 @@ var Solo = (function () {
         if (over >= 0 && !(no.length && no[no.length - 1].at === over)) no.push({ at: over, by: over, why: 'nobridge' });
       }
     } else {
-      var far = t === S ? 2 : 1; /* 마: 곧게 한 칸 + 비스듬히 한 칸. 상: 곧게 한 칸 + 비스듬히 두 칸 */
+      var far = t === S ? 2 : 1;  
       for (i = 0; i < 4; i++) for (d = -1; d <= 1; d += 2) {
         var oy = ORTH[i][0], ox = ORTH[i][1], sy = oy ? 0 : d, sx = ox ? 0 : d, path = [at(r + oy, f + ox)];
         for (k = 1; k <= far; k++) { y = r + oy * (1 + k) + sy * k; x = f + ox * (1 + k) + sx * k; path.push(at(y, x)); }
@@ -182,7 +185,7 @@ var Solo = (function () {
   function moves(b) { var out = []; for (var s = 0; s < b.c.length; s++) if (b.c[s]) { var L = reach(b, s); for (var i = 0; i < L.length; i++) out.push([s, L[i]]); } return out; }
   function apply(b, m) { b.c[m[1]] = b.c[m[0]]; b.c[m[0]] = 0; return b; }
   function key(b) { return String.fromCharCode.apply(null, b.c); }
-  /* 빠짐없이 풀기. ways = 끝까지 가는 차례의 수, p = 아무렇게나 둘 때 성공할 확률 */
+   
   function solver() {
     var memo = new Map();
     function go(b) {
@@ -200,7 +203,7 @@ var Solo = (function () {
   }
   function good(b, go) { return moves(b).filter(function (m) { return go(apply(clone(b), m)).ways > 0; }); }
 
-  /* ---------- 사람에게 보여 줄 말 ---------- */
+   
   function bat(w) { return (w.charCodeAt(w.length - 1) - 0xAC00) % 28 !== 0; }
   function nm(v) { return (v & LAMP ? '등불 든 ' : '') + NAME[v & 7]; }
   function eul(v) { return nm(v) + (bat(nm(v)) ? '을' : '를'); }
@@ -214,7 +217,7 @@ var Solo = (function () {
     return '포는 다른 포를 잡지 못한다.';
   }
   function hunters(b, s) { return moves(b).filter(function (m) { return m[1] === s; }).map(function (m) { return m[0]; }); }
-  /* 지금 자리에서 다음 한 수와 까닭. 이미 막혔으면 null */
+   
   function hint(b, go) {
     var ok = good(b, go), all = moves(b); if (!ok.length) return null;
     var best = null, i;
@@ -228,7 +231,7 @@ var Solo = (function () {
     }
     return best;
   }
-  /* 막혔을 때 왜 막혔는지 */
+   
   function stuckWhy(b) {
     var n = count(b), i, lamp = false;
     for (i = 0; i < b.c.length; i++) if (b.c[i] && look(b, i).no.some(function (x) { return x.why === 'lamp'; })) lamp = true;
@@ -244,7 +247,7 @@ if (typeof module !== 'undefined') module.exports = Solo;
 (function () {
   STDG.init('solo-capture');
   var S = Solo, $ = function (id) { return document.getElementById(id); };
-  // 풀이 프로그램으로 빠짐없이 풀어 본 판들. 글자 하나가 말 하나(j 졸, m 마, s 상, c 차, p 포, 큰 글자는 등불을 든 말), 숫자는 빈자리, ':' 뒤는 누가 누구를 잡는지의 가짓수
+
   var LV = {
     e: '5/5/cc3/1C3/5:2 5/3cC/3c1/5/5:2 5/5/5/1c2C/1j3:2 5/5/5/3C1/1j1c1:1 3p1/5/3cC/5/5:1 c2C1/5/5/j4/5:1 p1c2/J4/5/5/5:1 5/5/3M1/5/c1m2:1 5/1m3/1C3/cp3/5:3 5/1c1mc/5/5/4C:3 5/5/4m/2c2/3Mm:2 5/2m2/4c/3Cp/5:1 3C1/5/1c1s1/5/4m:3 5/5/5/2jCc/4j:2 5/M4/2c2/1c3/1c3:1 5/5/m1m2/4M/1m3:3 c1j1C/5/5/2p2/5:1 1p1m1/5/2c1S/5/5:1 5/1Cj2/5/5/m1c2:1 1cm2/1m3/5/1C3/5:1',
     m: '5/2m2/S1m1j/5/3c1:2 2sCp/2j2/5/5/4j:1 3S1/5/j4/2sc1/m4:1 cp3/mc3/5/3S1/5:2 5/1p3/1jm2/2j2/3S1:1 5/4S/2m2/2c2/1jc2:2 1m3/5/1cc2/5/1Js2:1 5/Cj3/2p1s/m4/1c3:2 5/1j3/1ms1C/5/2s1s:1 3pm/3Jp/c2c1/5/5:2 1s3/4s/1m1m1/1C3/2j2:1 1j1sj/4C/4j/5/4p:2 5/c2m1/2j2/M2p1/3j1:1 3jc/p4/2pm1/1M3/5:1 4j/5/c3p/2C2/s1p2:1 p2j1/5/3j1/j1c2/2M2:1 5/3m1/5/C3j/1j1pj:1 5/1cC2/c2pj/5/4m:2 2s2/4m/mC1m1/5/j4:1 p4/spc2/4M/c4/5:1',
@@ -254,7 +257,7 @@ if (typeof module !== 'undefined') module.exports = Solo;
   Object.keys(LV).forEach(function (d) { LV[d] = LV[d].split(' '); });
   var LS = 'stdg:solo-capture:';
   function lsGet(k, d) { try { var v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
-  function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } }
+  function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {   } }
   var DN = { e: '쉬움', m: '보통', h: '어려움', d: '오늘' };
   var HOW = ['', '위나 옆으로 한 칸 간다.', '곧게 한 칸, 이어서 비스듬히 한 칸 간다.', '곧게 한 칸, 이어서 비스듬히 두 칸 간다.', '곧게 쭉 가서 처음 만나는 말을 잡는다.', '말 하나를 뛰어넘어 그 너머의 말을 잡는다.'];
   var opt = lsGet('opt', null) || {}; if (!DN[opt.d]) opt.d = 'e'; opt.i = opt.i || {};
@@ -265,7 +268,7 @@ if (typeof module !== 'undefined') module.exports = Solo;
 
   function dayNo() { var t = STDG.todaySeed().split('-'); return Math.round((Date.UTC(+t[0], +t[1] - 1, +t[2]) - Date.UTC(2026, 0, 1)) / 864e5); }
   function current() { var d = opt.d, n = LV[d].length; return LV[d][d === 'd' ? ((dayNo() % n) + n) % n : opt.i[d]].split(':'); }
-  /* 여덟모 나무 말. 가장자리 표시가 가는 길이다: 세모는 곧은 길, 점 붙은 세모는 뛰어넘는 길, 점은 꺾어 가는 길(마는 찬 점, 상은 빈 점) */
+   
   function art(v) {
     var t = v & 7, m = '', k, tri = function (a, cls) { return '<path class="' + cls + '" transform="rotate(' + a + ' 20 20)" d="M20 3.4l2.7 3.6h-5.4z"/>'; };
     if (t === S.C) for (k = 0; k < 4; k++) m += tri(k * 90, 't');
@@ -284,7 +287,7 @@ if (typeof module !== 'undefined') module.exports = Solo;
     for (i = 0; i < n * n; i++) { var a = document.createElement('div'), m = document.createElement('div'); a.className = 'sq'; m.className = 'mk'; $('grid').appendChild(a); $('marks').appendChild(m); SQ.push(a); MK.push(m); }
   }
   function drawAll() { layer.textContent = ''; pcs = {}; for (var i = 0; i < b.c.length; i++) if (b.c[i]) { var el = document.createElement('div'); dress(el, b.c[i]); place(el, i); layer.appendChild(el); pcs[i] = el; } }
-  // 말이 닿는 빈자리. 갈 수 있는 자리가 아니라 길이 어디로 뻗는지만 점으로 보인다
+
   function ways(s) { var out = [], c = S.clone(b); for (var i = 0; i < b.c.length; i++) if (!b.c[i]) { c.c = b.c.slice(); c.c[i] = S.J; if (S.reach(c, s).indexOf(i) >= 0) out.push(i); } return out; }
   function paint() {
     var i, n = b.w; for (i = 0; i < n * n; i++) { SQ[i].className = 'sq'; MK[i].className = 'mk'; }
@@ -316,7 +319,7 @@ if (typeof module !== 'undefined') module.exports = Solo;
       var p = b.c[sel], no = S.look(b, sel).no[0], why = no ? '<br><span class="sub">✕ ' + S.whyNot(b, sel, no) + '</span>' : '';
       t.innerHTML = '<b>' + S.eun(p) + '</b> ' + HOW[p & 7] + (caps.length ? '<br><span class="sub">고리가 뜬 말을 누르면 잡는다.</span>' : why ? why : '<br><span class="sub">지금 잡을 수 있는 말이 없다.</span>');
     } else t.innerHTML = !hist.length ? '말을 누르면 잡을 수 있는 말에 고리가 뜬다.<br><span class="sub">마지막에 <b>' + S.nm(b.c[b.c.findIndex(function (v) { return v & S.LAMP; })]) + '</b>만 남겨야 한다.</span>' : '<span class="sub">남은 말로 계속 잡는다.</span>';
-    levels(); STDG.progress(n0 > 1 ? (n0 - n) / (n0 - 1) : 1); /* 진행 띠: 잡은 말 / 잡아야 할 말 */
+    levels(); STDG.progress(n0 > 1 ? (n0 - n) / (n0 - 1) : 1);  
   }
   function levels() {
     var box = $('levels'), d = opt.d; box.textContent = '';
@@ -327,17 +330,17 @@ if (typeof module !== 'undefined') module.exports = Solo;
   function load() {
     gen++; var q = current(); start = q[0]; paths = +q[1]; b = S.parse(start); n0 = S.count(b); go = null; undos = hints = 0; counted = false; lsSet('opt', opt); build(); rival(); reset(); STDG.hideOverlay(); STDG.start();
   }
-  /* 맞수: 기록은 푼 판 수다 (쉬움·보통·어려움 60판). 거북 3판, 토끼 20판(쉬움 한 묶음), 여우 60판(모두).
-   * 풀이 프로그램으로 잰 값: 아무렇게나 두어도 쉬움은 45%, 보통은 7%, 어려움은 0.4%가 풀린다. 푼 판 수는 판이 끝날 때만 바뀌므로 판 도중 값(STDG.live)은 알리지 않는다 */
+  
+
   function rival() { STDG.goal([3, 20, 60], { dir: 'high', unit: '판' }); }
-  function reset() { gen++; b = S.parse(start); hist = []; sel = -1; caps = []; last = null; hint = null; won = false; drawAll(); ui(); var f = b.c.findIndex(Boolean); kb.set((f / b.w) | 0, f % b.w); /* 키보드 커서는 첫 말에서 시작한다 */ }
+  function reset() { gen++; b = S.parse(start); hist = []; sel = -1; caps = []; last = null; hint = null; won = false; drawAll(); ui(); var f = b.c.findIndex(Boolean); kb.set((f / b.w) | 0, f % b.w);   }
   function play(m, snap) {
     hist.push({ c: b.c.slice(), last: last }); var el = pcs[m[0]], dead = pcs[m[1]];
     dead.classList.add('gone'); setTimeout(function () { dead.remove(); }, 180);
     S.apply(b, m); delete pcs[m[0]]; pcs[m[1]] = el; layer.appendChild(el); dress(el, b.c[m[1]]);
     if (snap) { el.classList.add('still'); setTimeout(function () { el.classList.remove('still'); }, 30); } else void el.offsetWidth;
     place(el, m[1]); last = m; sel = -1; caps = []; hint = null;
-    /* 손맛: 잡은 말이 튀고 남은 말 수가 튄다. 막히면 되돌리기 단추가 흔들리고, 둘만 남았는데 잡을 수 있으면 알린다 */
+     
     var left = S.count(b); STDG.fx.pop(el); STDG.fx.anim($('left'), 'stdg-bump');
     if (left === 1) finish(); ui();
     if (left > 1 && !S.moves(b).length) STDG.fx.bad($('undoBtn'));
@@ -358,17 +361,17 @@ if (typeof module !== 'undefined') module.exports = Solo;
   function askHint() {
     if (won) return; go = go || S.solver(); hints++; sel = -1; caps = []; hint = S.hint(b, go);
     if (hint) { STDG.fx.tap(); ui(); return; }
-    // 이미 막힌 길이다. 몇 수를 되돌리면 풀리는지 센다
+
     var k = hist.length, n = 0; while (k > 0) { k--; n++; if (go({ w: b.w, h: b.h, c: hist[k].c }).ways > 0) break; }
     ui(); $('undoBtn').classList.add('call'); STDG.fx.bad($('undoBtn'));
     $('tip').innerHTML = '<span class="hot">이 길은 이미 막혔다.</span> ' + (n === 1 ? '한 수' : n === 2 ? '두 수' : n === 3 ? '세 수' : n + '수') + ' 되돌려 보자. 거기서는 끝까지 가는 길이 있다.';
   }
 
-  /* ---------- 손대기 ---------- */
+   
   function sqAt(e) { var q = $('bd').getBoundingClientRect(), x = Math.floor((e.clientX - q.left) / q.width * b.w), y = Math.floor((e.clientY - q.top) / q.height * b.h); return x < 0 || y < 0 || x >= b.w || y >= b.h ? -1 : y * b.w + x; }
   var drag = null, bd = $('bd');
   function choose(s) { sel = s; caps = S.reach(b, s); hint = null; STDG.fx.tap(); ui(); }
-  // 키보드: 방향키로 자리를 고르고 Enter 로 말을 고른 뒤, 고리가 뜬 말에서 Enter 로 잡는다
+
   var kb = STDG.kbGrid(bd, { rows: function () { return b.h; }, cols: function () { return b.w; },
     rect: function (r, c) { var w = bd.clientWidth / b.w, h = bd.clientHeight / b.h; return { x: c * w, y: r * h, w: w, h: h }; },
     act: function (r, c) { if (won) return; var s = r * b.w + c;
@@ -379,9 +382,9 @@ if (typeof module !== 'undefined') module.exports = Solo;
   bd.addEventListener('pointerdown', function (e) {
     if (e.button || won) return; e.preventDefault(); var s = sqAt(e); if (s < 0) return;
     if (b.c[s]) {
-      // 고리가 뜬 말을 누른 것이면 손을 뗄 때 잡는다. 그대로 끌면 그 말을 고른 것으로 본다
+
       var hit = sel >= 0 && s !== sel && caps.indexOf(s) >= 0; drag = { id: e.pointerId, s: s, x: e.clientX, y: e.clientY, on: false, again: sel === s, hit: hit ? [sel, s] : null, el: pcs[s] };
-      if (!hit) choose(s); try { bd.setPointerCapture(e.pointerId); } catch (x) { /* 흉내 낸 손가락 */ }
+      if (!hit) choose(s); try { bd.setPointerCapture(e.pointerId); } catch (x) {   }
     }
     else { if (sel >= 0 && MK[s].classList.contains('way')) { STDG.toast('빈자리로는 갈 수 없다. 꼭 다른 말을 잡아야 한다.'); STDG.fx.bad(pcs[sel]); } sel = -1; caps = []; ui(); }
   });
@@ -394,14 +397,14 @@ if (typeof module !== 'undefined') module.exports = Solo;
     if (!drag || drag.id !== e.pointerId) return; var d = drag; drag = null;
     if (!d.on) { if (d.hit) { if (e.type === 'pointerup') play(d.hit); } else if (d.again) { sel = -1; caps = []; ui(); } return; }
     d.el.classList.remove('drag'); var s = e.type === 'pointerup' ? sqAt(e) : -1;
-    if (s >= 0 && s !== d.s && caps.indexOf(s) >= 0) play([d.s, s], true); else { place(d.el, d.s); if (s >= 0 && s !== d.s) STDG.fx.bad(d.el); /* 잡을 수 없는 칸에 놓았다 */ }
+    if (s >= 0 && s !== d.s && caps.indexOf(s) >= 0) play([d.s, s], true); else { place(d.el, d.s); if (s >= 0 && s !== d.s) STDG.fx.bad(d.el);   }
   }
   bd.addEventListener('pointerup', drop); bd.addEventListener('pointercancel', drop);
 
   $('seg').onclick = function (e) { var x = e.target.closest('button'); if (!x || x.dataset.v === opt.d) return; opt.d = x.dataset.v; load(); };
   $('prev').onclick = function () { opt.i[opt.d]--; load(); }; $('next').onclick = function () { opt.i[opt.d]++; load(); };
   $('undoBtn').onclick = undo; $('hintBtn').onclick = askHint; $('resetBtn').onclick = function () { undos++; STDG.fx.back(); reset(); };
-  // 새 판: 아직 못 푼 다음 판으로 간다
+
   $('newBtn').onclick = function () {
     var d = opt.d; if (d === 'd') { STDG.toast('오늘의 판은 하루에 하나다.'); return; }
     for (var k = 1; k <= LV[d].length; k++) { var i = (opt.i[d] + k) % LV[d].length; if (!done[d][i]) { opt.i[d] = i; load(); return; } }

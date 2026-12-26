@@ -6,12 +6,12 @@
 <title>가지 열매 떨구기 · STDGames</title>
 <meta name="claude:search" content="가지 열매 떨구기: 손 빠르기 아케이드. 규칙: 쏠 열매를 직접 골라 가지에 달린 같은 열매 셋을 맞춰 떨군다. 정해진 수 안에 가지를 비운다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="쏠 열매를 직접 골라 가지에 달린 같은 열매 셋을 맞춰 떨군다. 정해진 수 안에 가지를 비운다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="쏠 열매를 직접 골라 가지에 달린 같은 열매 셋을 맞춰 떨군다. 정해진 수 안에 가지를 비운다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/bubble-pick/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="가지 열매 떨구기 · STDGames">
-<meta property="og:description" content="쏠 열매를 직접 골라 가지에 달린 같은 열매 셋을 맞춰 떨군다. 정해진 수 안에 가지를 비운다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="쏠 열매를 직접 골라 가지에 달린 같은 열매 셋을 맞춰 떨군다. 정해진 수 안에 가지를 비운다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/bubble-pick/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/bubble-pick/og.jpg">
 <meta property="og:image:width" content="720">
@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"가지 열매 떨구기","description":"쏠 열매를 직접 골라 가지에 달린 같은 열매 셋을 맞춰 떨군다. 정해진 수 안에 가지를 비운다.","url":"https://airjaejin.github.io/stdgames-web/games/bubble-pick/index.html","image":"https://airjaejin.github.io/stdgames-web/games/bubble-pick/og.jpg","inLanguage":"ko","genre":"손 빠르기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
   .rule { word-break: keep-all; margin-bottom: 6px; }
   .lv { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 0 0 6px; } .lv .sq { min-width: 40px; min-height: 40px; padding: 0; } .lv > b { min-width: 84px; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -62,18 +62,19 @@
       <li>PC에서는 ←/→로 겨누고 스페이스로 쏜다. 1~5로 열매를 고르고, Z는 되돌리기, H는 힌트다.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>손 빠르기</b><a href="../ball-bricks/index.html">불씨로 등 켜기</a><a href="../spin-breaker/index.html">판 돌리는 벽돌깨기</a><a href="../tail-throw/index.html">꼬리 던지는 뱀</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
 'use strict';
-/* 가지 열매 떨구기의 규칙. 판은 가로 16 (열매 반지름이 1). 열매는 줄을 맞추지 않고 가지와 다른 열매에 닿는 대로 매달린다.
- * 쏜 열매는 무엇에든 닿으면 그 자리에 붙고, 같은 열매 셋이 모이면 떨어진다. 가지와 이어지지 않게 된 열매도 함께 떨어진다. */
+
+
 const BP = (function () {
-  const W = 16, H = 19, SX = W / 2, SY = 16.6; // 새총 자리
-  const HIT = 1.8, TOUCH = 2.3, BRANCH = 1.42, BHIT = 1.12; // 날아가다 멈추는 거리, 서로 닿은 것으로 치는 거리, 가지에 매달린 것으로 치는 거리, 가지에 부딪는 거리
-  const LOW = 13.8; // 이보다 아래(풀밭 가까이)에는 매달리지 못하고 땅에 떨어진다. 새총 앞이 막히지 않는다
+  const W = 16, H = 19, SX = W / 2, SY = 16.6;
+  const HIT = 1.8, TOUCH = 2.3, BRANCH = 1.42, BHIT = 1.12;
+  const LOW = 13.8;
   const KINDS = ['앵두', '자두', '귤', '밤', '머루'];
-  // 나무 모양 여덟: 가지마다 꺾인 점들
+
   const TREES = [
     [[[0, 2.6], [5, 2.2], [12.4, 3.6]]],
     [[[8, 0], [8, 2.6]], [[8, 2.6], [5.4, 3], [2.2, 5.4]], [[8, 2.6], [10.6, 3], [13.8, 5.4]]],
@@ -88,14 +89,14 @@ const BP = (function () {
   function segDist(s, x, y) { const dx = s[2] - s[0], dy = s[3] - s[1], q = dx * dx + dy * dy, t = q ? Math.max(0, Math.min(1, ((x - s[0]) * dx + (y - s[1]) * dy) / q)) : 0; return Math.hypot(x - s[0] - dx * t, y - s[1] - dy * t); }
   const onBranch = (S, x, y) => S.some(s => segDist(s, x, y) <= BRANCH);
 
-  // ---------- 날아가기 ----------
-  // 점 (x,y) 에서 (dx,dy) 쪽으로 갈 때 반지름 r 의 원에 처음 닿는 거리 (안 닿으면 Infinity)
+
+
   function rayDisc(x, y, dx, dy, cx, cy, r) { const ax = x - cx, ay = y - cy, b = ax * dx + ay * dy, c = ax * ax + ay * ay - r * r; if (c <= 0) return b < 0 ? 0 : Infinity; const d = b * b - c; if (d < 0 || b > 0) return Infinity; return -b - Math.sqrt(d); }
-  function raySeg(x, y, dx, dy, s) { // 두께 있는 가지(양 끝이 둥글다)
+  function raySeg(x, y, dx, dy, s) {
     let t = Math.min(rayDisc(x, y, dx, dy, s[0], s[1], BHIT), rayDisc(x, y, dx, dy, s[2], s[3], BHIT)); const L = Math.hypot(s[2] - s[0], s[3] - s[1]); if (!L) return t; const ux = (s[2] - s[0]) / L, uy = (s[3] - s[1]) / L;
     for (const k of [-1, 1]) { const ox = s[0] - uy * BHIT * k, oy = s[1] + ux * BHIT * k, den = dx * uy - dy * ux; if (Math.abs(den) < 1e-9) continue; const q = ((ox - x) * uy - (oy - y) * ux) / den, along = (x + dx * q - ox) * ux + (y + dy * q - oy) * uy; if (q >= 0 && along >= 0 && along <= L && q < t) t = q; } return t;
   }
-  // 겨눈 각으로 쏘면: pts 꺾이는 점들, end 멈춘 자리 또는 null (하늘로 날아가거나, low 면 너무 낮아 땅에 떨어짐)
+
   function trace(st, ang) {
     let x = SX, y = SY, dx = Math.cos(ang), dy = -Math.sin(ang); const pts = [[x, y]];
     for (let n = 0; n < 9; n++) {
@@ -108,19 +109,19 @@ const BP = (function () {
     return { pts, end: null };
   }
 
-  // ---------- 붙고 떨어지기 ----------
+
   const near = (a, b) => { const dx = a.x - b.x, dy = a.y - b.y; return dx * dx + dy * dy <= TOUCH * TOUCH; };
   function group(F, i, same) { const seen = new Set([i]), q = [i]; while (q.length) { const a = q.pop(); for (let j = 0; j < F.length; j++) if (!seen.has(j) && (!same || F[j].k === F[i].k) && near(F[a], F[j])) { seen.add(j); q.push(j); } } return seen; }
-  function loose(F, segs) { // 가지와 이어지지 않은 열매의 번호
+  function loose(F, segs) {
     const seen = new Set(), q = []; F.forEach((f, i) => { if (f.b === undefined) f.b = onBranch(segs, f.x, f.y); if (f.b) { seen.add(i); q.push(i); } });
     while (q.length) { const a = q.pop(); for (let j = 0; j < F.length; j++) if (!seen.has(j) && near(F[a], F[j])) { seen.add(j); q.push(j); } } return F.map((_, i) => i).filter(i => !seen.has(i));
   }
-  // 열매 k 를 end 자리에 붙인다. 돌려주는 것: got 셋이 모여 떨어진 열매, fell 매달릴 데를 잃은 열매
+
   function put(F, segs, end, k) {
     if (!end) return { f: F, got: [], fell: [], stay: false }; const L = F.concat({ x: end[0], y: end[1], k }), g = group(L, L.length - 1, true); if (g.size < 3) return { f: L, got: [], fell: [], stay: true, pair: g.size };
     const rest = L.filter((_, i) => !g.has(i)), lo = new Set(loose(rest, segs)); return { f: rest.filter((_, i) => !lo.has(i)), got: L.filter((_, i) => g.has(i)), fell: rest.filter((_, i) => lo.has(i)), stay: false };
   }
-  // ---------- 단계 ----------
+
   const E2 = v => v.toString(36).padStart(2, '0');
   const pack = F => F.map(f => E2(Math.round(f.x * 50)) + E2(Math.round(f.y * 50)) + f.k).join('');
   const unpack = s => (s.match(/.{5}/g) || []).map(t => ({ x: parseInt(t.slice(0, 2), 36) / 50, y: parseInt(t.slice(2, 4), 36) / 50, k: +t[4] }));
@@ -130,11 +131,11 @@ const BP = (function () {
     if (st.over || !(st.n[k] > 0)) return null; const t = trace(st, ang), r = put(st.f, st.segs, t.end, k); st.n[k]--; st.shots++; st.f = r.f;
     if (!st.f.length) { st.over = st.win = true; } else if (!left(st)) st.over = true; return Object.assign(r, { pts: t.pts, end: t.end, low: !!t.low });
   }
-  // ---------- 봇: 힌트와 바구니를 정할 때 ----------
+
   const ANG = Array.from({ length: 58 }, (_, i) => (12 + i * 156 / 57) * Math.PI / 180);
-  // 남은 일의 어림: 가지에 닿은 덩어리는 모자란 만큼 쏘아야 한다. 매달리기만 한 덩어리는 함께 떨어질 수 있어 적게 친다
+
   function work(F, segs) { const seen = new Set(); let s = 0; F.forEach((f, i) => { if (seen.has(i)) return; const g = group(F, i, true); let root = false; g.forEach(j => { seen.add(j); if (F[j].b === undefined) F[j].b = onBranch(segs, F[j].x, F[j].y); root = root || F[j].b; }); s += (root ? 1 : 0.35) * Math.max(1, 3 - g.size) + g.size * 0.04; }); return s; }
-  // 여러 갈래를 함께 살피며 가장 적게 쏘고 비우는 길을 찾는다. lim: 쏠 수 있는 열매 수(종류마다)
+
   function solve(st, width, lim, maxDepth, angs) {
     let B = [{ f: st.f, n: lim.slice(), path: [], w: work(st.f, st.segs) }];
     for (let d = 1; d <= maxDepth && B.length; d++) {
@@ -146,7 +147,7 @@ const BP = (function () {
     }
     return null;
   }
-  // 길의 첫 발을 덜 튕기는 쉬운 각으로 바꾼다. 나머지 길이 그대로 통할 때만
+
   function clears(st, path) { let F = st.f; for (const [k, a] of path) { const e = trace({ f: F, segs: st.segs }, a).end; if (!e) return false; F = put(F, st.segs, e, k).f; } return !F.length; }
   function easier(st, path) {
     let best = path, n = trace(st, path[0][1]).pts.length; for (const a of ANG) { const t = trace(st, a); if (!t.end || t.pts.length >= n) continue; const p = [[path[0][0], a]].concat(path.slice(1)); if (clears(st, p)) { best = p; n = t.pts.length; } } return best;
@@ -188,21 +189,21 @@ const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area'), LAST = BP.LEVELS.length, NAMES = BP.KINDS;
 const RM = !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PKEY = 'stdg:bubble-pick:progress';
-function loadProg() { let p = null; try { p = JSON.parse(localStorage.getItem(PKEY)); } catch (e) { /* 막힘 */ } return p && Array.isArray(p.done) && p.best ? p : { done: [], best: {} }; }
-function saveProg(p) { try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch (e) { /* 막힘 */ } }
+function loadProg() { let p = null; try { p = JSON.parse(localStorage.getItem(PKEY)); } catch (e) {   } return p && Array.isArray(p.done) && p.best ? p : { done: [], best: {} }; }
+function saveProg(p) { try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch (e) {   } }
 function unlocked() { return Math.min(LAST, Math.max(1, ...loadProg().done.map(x => x + 1))); }
 
 let L = unlocked(), st, view = [], all = 0, sel = 0, aim = Math.PI / 2, aiming = false, valid = false, keyAim = false, flying = null, stack = [], falls = [], hint = null, hints = 0, plan = null, dirty = true, swing = 0;
 const keys = {};
-/* 맞수: 기록은 가지를 비우고 남긴 열매 수(많을수록 좋다). 단계 자료의 마지막 수는 풀이 프로그램이 남긴 수다 (시험이 다시 풀어 본다).
-   여우는 풀이 프로그램과 같게, 토끼는 그 절반, 거북은 하나 남기기 */
+
+
 function rivalMarks(n) { const B = BP.LEVELS[n - 1][3]; return [1, Math.max(2, Math.round(B * 0.5)), Math.max(3, B)]; }
 const jong = w => (w.charCodeAt(w.length - 1) - 0xac00) % 28 > 0, josa = (w, a, b) => w + (jong(w) ? a : b), NUM = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'], num = n => NUM[n] || n + '개';
 
 function startLevel() {
   st = BP.create(L - 1); view = st.f; all = view.length; stack = []; falls = []; flying = null; hint = null; hints = 0; aim = Math.PI / 2; aiming = false; keyAim = false; sel = -1; autoSel();
   STDG.hideOverlay(); STDG.goal(rivalMarks(L), { dir: 'high', unit: '개', key: 'T' + L }); STDG.start();
-  if (L === 1 && !loadProg().done.length) { hint = step(); if (hint) { sel = hint.k; aim = hint.a; } say('판을 누른 채 끌어 겨누고 떼면 쏜다. 새총을 누르면 점선대로 쏜다.', 'why'); } // 처음 온 사람에게 한 발을 미리 보여 준다 (힌트로 세지 않는다)
+  if (L === 1 && !loadProg().done.length) { hint = step(); if (hint) { sel = hint.k; aim = hint.a; } say('판을 누른 채 끌어 겨누고 떼면 쏜다. 새총을 누르면 점선대로 쏜다.', 'why'); }
   else { const b = loadProg().best[L]; say(b == null ? '같은 열매 셋이 닿으면 떨어진다. 바구니가 비기 전에 가지를 비운다.' : '내 최고는 바구니에 ' + num(b) + ' 남기기다.'); }
   basket(); hud(); resize();
 }
@@ -219,7 +220,7 @@ function basket(bump) {
 }
 function pick(k) { if (st.over || flying) return; if (!st.n[k]) { STDG.fx.bad($('basket').querySelector('[data-k="' + k + '"]')); return say(josa(NAMES[k], '은', '는') + ' 다 썼다. 다른 열매를 고른다.', 'bad'); } sel = k; if (hint && hint.k !== k) hint = null; basket(); STDG.fx.tap(); dirty = true; }
 
-// ---------- 쏘기 ----------
+
 function shoot() {
   if (flying || st.over || sel < 0 || !st.n[sel]) return; stack.push({ f: st.f, n: st.n.slice(), shots: st.shots }); const k = sel, follow = plan && plan.f === st.f && plan.path[0][0] === k && plan.path[0][1] === aim, ev = BP.shoot(st, aim, k); plan = follow && plan.path.length > 1 ? { f: st.f, path: plan.path.slice(1) } : null; hint = null; aiming = false; swing = 1;
   const pts = ev.pts, seg = []; let len = 0; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); len += d; } flying = { pts, seg, len, d: 0, k, ev }; STDG.fx.tap(); basket(k); hud(); dirty = true;
@@ -242,7 +243,7 @@ function finish() {
   } else setTimeout(() => STDG.overlay('바구니가 비었다', '가지에 열매 ' + view.length + '개가 남았다.', [{ label: '한 발 되돌리기', onClick: undo }, { label: '이 나무 다시', primary: true, onClick: startLevel }]), RM ? 100 : 500);
 }
 function undo() { if (flying || !stack.length || st.win) return; const s = stack.pop(); st.f = s.f; st.n = s.n; st.shots = s.shots; st.over = false; view = st.f; falls = []; hint = null; autoSel(); say('한 발 되돌렸다.'); basket(); hud(); STDG.fx.back(); dirty = true; }
-// 다음 한 발: 남은 바구니로 다 비우는 길의 첫 발. 못 찾으면 지금 가장 나은 한 발. 힌트대로 쏘는 동안은 찾아 둔 길(plan)을 이어 쓴다
+
 function step() {
   if (!plan || plan.f !== st.f) { let p = null; for (const w of [5, 16, 40]) if ((p = BP.solve(st, w, st.n, BP.left(st)))) break; plan = p && { f: st.f, path: p }; }
   if (!plan) { let b = null; for (const q of BP.ANG) { const e = BP.trace(st, q).end; if (!e) continue; for (let i = 0; i < 5; i++) if (st.n[i]) { const w = BP.work(BP.put(st.f, st.segs, e, i).f, st.segs); if (!b || w < b.w) b = { w, a: q, k: i }; } } return b && { k: b.k, a: b.a, sure: false, r: BP.put(st.f, st.segs, BP.trace(st, b.a).end, b.k) }; }
@@ -254,37 +255,37 @@ function showHint() {
   basket(); STDG.fx.tap(); STDG.fx.flash($('msg')); dirty = true;
 }
 
-// ---------- 그리기 ----------
+
 let S = 20, CW = 320, CH = 360, dpr = 1, dark = false, ground = null, art = [];
-const VH = 18.4; // 보이는 높이
+const VH = 18.4;
 const xy = p => { const r = cv.getBoundingClientRect(); return { x: r.left + p[0] * S, y: r.top + p[1] * S }; };
-// 열매 다섯. 겉모양이 서로 뚜렷이 다르다. r 은 반지름
+
 function fruit(c, k, x, y, r) {
   c.save(); c.translate(x, y); c.scale(r, r); c.lineJoin = 'round'; c.lineCap = 'round'; const line = (col, w) => { c.strokeStyle = col; c.lineWidth = w; c.stroke(); }, fill = col => { c.fillStyle = col; c.fill(); }, leaf = (a, b, q, s) => { c.save(); c.translate(a, b); c.rotate(q); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(0.3 * s, -0.3 * s, 0.75 * s, 0); c.quadraticCurveTo(0.3 * s, 0.3 * s, 0, 0); fill('#4d9a45'); line('#225a22', 0.06); c.restore(); };
-  if (k === 0) { // 앵두: 꼭지로 이어진 두 알
+  if (k === 0) {
     c.beginPath(); c.moveTo(-0.45, 0.2); c.quadraticCurveTo(-0.3, -0.5, 0.05, -0.9); c.quadraticCurveTo(0.35, -0.4, 0.47, 0.1); line('#3f7a33', 0.1); leaf(0.05, -0.86, 0.15, 0.95); for (const [a, b] of [[-0.45, 0.42], [0.48, 0.34]]) { c.beginPath(); c.arc(a, b, 0.47, 0, 7); fill('#e02f3c'); line('#7d0f1c', 0.08); c.beginPath(); c.arc(a - 0.13, b - 0.16, 0.1, 0, 7); fill('#ffc7c2'); } }
-  else if (k === 1) { // 자두: 길쭉하고 가운데 골이 진 보라
+  else if (k === 1) {
     c.rotate(0.22); c.beginPath(); c.ellipse(0, 0.08, 0.68, 0.86, 0, 0, 7); fill('#7a4fc0'); line('#351a66', 0.08); c.beginPath(); c.moveTo(0.02, -0.76); c.quadraticCurveTo(0.4, 0.1, 0.06, 0.9); line('#482886', 0.09); c.beginPath(); c.ellipse(-0.3, -0.18, 0.14, 0.34, 0.2, 0, 7); fill('rgba(225,208,255,.55)'); c.beginPath(); c.moveTo(0, -0.76); c.lineTo(0.06, -1); line('#6b4a26', 0.13); }
-  else if (k === 2) { // 귤: 납작한 주황, 별 모양 꼭지, 겉의 점
+  else if (k === 2) {
     c.beginPath(); c.ellipse(0, 0.06, 0.94, 0.78, 0, 0, 7); fill('#ff9620'); line('#9a4a00', 0.08); for (const [a, b] of [[-0.55, 0.1], [-0.28, 0.42], [0.12, 0.52], [0.5, 0.3], [0.62, -0.06], [-0.1, 0.16], [0.24, 0.1]]) { c.beginPath(); c.arc(a, b, 0.055, 0, 7); fill('#c86400'); } c.beginPath(); for (let q = 0; q < 10; q++) { const a = q * Math.PI / 5 - Math.PI / 2, d = q % 2 ? 0.13 : 0.34; c.lineTo(Math.cos(a) * d, -0.42 + Math.sin(a) * d * 0.72); } c.closePath(); fill('#3f8a3a'); line('#1f5220', 0.05); }
-  else if (k === 3) { // 밤: 위가 뾰족하고 밑이 밝은 갈색
+  else if (k === 3) {
     const nut = () => { c.beginPath(); c.moveTo(0, -0.95); c.bezierCurveTo(0.3, -0.62, 0.98, -0.42, 0.9, 0.22); c.bezierCurveTo(0.84, 0.72, 0.4, 0.82, 0, 0.82); c.bezierCurveTo(-0.4, 0.82, -0.84, 0.72, -0.9, 0.22); c.bezierCurveTo(-0.98, -0.42, -0.3, -0.62, 0, -0.95); c.closePath(); }; nut(); fill('#7b3f1a'); c.save(); c.clip(); c.beginPath(); c.ellipse(0, 0.86, 0.95, 0.42, 0, 0, 7); fill('#dcb27a'); c.restore(); nut(); line('#3d1b07', 0.08); c.beginPath(); c.moveTo(-0.42, -0.3); c.quadraticCurveTo(-0.62, -0.02, -0.56, 0.26); line('#c98650', 0.11); }
-  else { // 머루: 작은 알이 모인 송이
+  else {
     c.beginPath(); c.moveTo(0, -0.55); c.lineTo(0.03, -1); line('#6b4a26', 0.12); leaf(0.02, -0.8, -0.1, 0.9); for (const [a, b] of [[-0.54, -0.34], [0, -0.4], [0.54, -0.34], [-0.3, 0.12], [0.3, 0.12], [0, 0.6]]) { c.beginPath(); c.arc(a, b, 0.33, 0, 7); fill('#24407e'); line('#0b1838', 0.07); c.beginPath(); c.arc(a - 0.1, b - 0.11, 0.085, 0, 7); fill('#b8cdff'); } }
   c.restore();
 }
 function resize() {
-  const y0 = area.getBoundingClientRect().top + scrollY, below = $('basket').offsetHeight + $('msg').offsetHeight + document.querySelector('.controls').offsetHeight + 26, wide = Math.min(area.clientWidth || 340, 460), room = innerHeight - y0 - below;
+  const y0 = area.getBoundingClientRect().top + scrollY, below = $('basket').offsetHeight + $('msg').offsetHeight + document.querySelector('.controls').offsetHeight + (STDG.ui2 ? 32 : 26), wide = Math.min(area.clientWidth || 340, 460), room = innerHeight - y0 - below;
   S = Math.max(Math.min(wide / BP.W, 13.6), Math.min(wide / BP.W, room / VH)); dpr = Math.min(3, window.devicePixelRatio || 1); CW = Math.round(S * BP.W); CH = Math.round(S * VH); cv.style.width = CW + 'px'; cv.style.height = CH + 'px'; cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr);
   dark = matchMedia('(prefers-color-scheme: dark)').matches; art = NAMES.map((_, k) => { const c = document.createElement('canvas'); c.width = c.height = Math.ceil(2.3 * S * dpr); fruit(c.getContext('2d'), k, c.width / 2, c.height / 2, 0.97 * S * dpr); return c; }); paintGround(); dirty = true;
 }
-function paintGround() { // 과수원: 하늘, 언덕, 풀밭, 양옆 울타리, 가지와 잎
+function paintGround() {
   ground = document.createElement('canvas'); ground.width = cv.width; ground.height = cv.height; const c = ground.getContext('2d'), W = BP.W, P = dark ? { s: ['#17213a', '#26304a'], h: ['#1d3040', '#1c3a35'], g: '#24452f', w: '#6d4f33', wd: '#3b2a1a', b: '#8a6238', bd: '#38220f', bl: '#b58a56', lf: ['#2f6b3a', '#3d7f45'] } : { s: ['#d9eefc', '#fdf4dc'], h: ['#cfe6c8', '#b5d8a4'], g: '#8fc277', w: '#c79a63', wd: '#8a6234', b: '#8c5f34', bd: '#4c2e12', bl: '#c0915a', lf: ['#7fbf6a', '#9ed184'] }; c.scale(S * dpr, S * dpr); c.lineCap = 'round'; c.lineJoin = 'round';
   const q = c.createLinearGradient(0, 0, 0, VH); q.addColorStop(0, P.s[0]); q.addColorStop(1, P.s[1]); c.beginPath(); if (c.roundRect) c.roundRect(0, 0, W, VH, 0.6); else c.rect(0, 0, W, VH); c.save(); c.clip(); c.fillStyle = q; c.fillRect(0, 0, W, VH);
   c.fillStyle = P.h[0]; c.beginPath(); c.moveTo(0, 14.6); c.quadraticCurveTo(4.5, 12, 9, 14.4); c.quadraticCurveTo(13, 12.6, W, 14.2); c.lineTo(W, VH); c.lineTo(0, VH); c.fill(); c.fillStyle = P.h[1]; c.beginPath(); c.moveTo(0, 15.8); c.quadraticCurveTo(5, 14.4, W, 16); c.lineTo(W, VH); c.lineTo(0, VH); c.fill(); c.fillStyle = P.g; c.fillRect(0, 17.2, W, 2);
   for (let i = 0; i < 26; i++) { const x = (i * 0.63 + (i * 7 % 5) * 0.05) % W; c.strokeStyle = P.g; c.lineWidth = 0.09; c.beginPath(); c.moveTo(x, 17.3); c.lineTo(x - 0.12, 16.85); c.moveTo(x + 0.1, 17.3); c.lineTo(x + 0.26, 16.92); c.stroke(); }
-  for (const x of [0, W - 0.24]) { c.fillStyle = P.w; c.fillRect(x, 0, 0.24, VH); c.fillStyle = P.wd; for (let y = 1.4; y < VH; y += 3.1) c.fillRect(x, y, 0.24, 0.12); } // 튕기는 울타리
-  const T = BP.TREES[st.tree]; let n = 0; for (const B of T) for (let i = 1; i < B.length; i++) { const [a, b, d, e] = [...B[i - 1], ...B[i]], len = Math.hypot(d - a, e - b), ux = (d - a) / len, uy = (e - b) / len; for (let t = 0.5; t < len; t += 0.72) { n++; const s = n % 2 ? 1 : -1, x = a + ux * t, y = b + uy * t, an = Math.atan2(uy, ux) + s * (0.9 + (n * 5 % 4) * 0.16); c.save(); c.translate(x, y); c.rotate(an); c.fillStyle = P.lf[n % 2]; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(0.45, -0.42, 1.05, 0); c.quadraticCurveTo(0.45, 0.42, 0, 0); c.fill(); c.restore(); } } // 잎은 열매 뒤에 옅게
+  for (const x of [0, W - 0.24]) { c.fillStyle = P.w; c.fillRect(x, 0, 0.24, VH); c.fillStyle = P.wd; for (let y = 1.4; y < VH; y += 3.1) c.fillRect(x, y, 0.24, 0.12); }
+  const T = BP.TREES[st.tree]; let n = 0; for (const B of T) for (let i = 1; i < B.length; i++) { const [a, b, d, e] = [...B[i - 1], ...B[i]], len = Math.hypot(d - a, e - b), ux = (d - a) / len, uy = (e - b) / len; for (let t = 0.5; t < len; t += 0.72) { n++; const s = n % 2 ? 1 : -1, x = a + ux * t, y = b + uy * t, an = Math.atan2(uy, ux) + s * (0.9 + (n * 5 % 4) * 0.16); c.save(); c.translate(x, y); c.rotate(an); c.fillStyle = P.lf[n % 2]; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(0.45, -0.42, 1.05, 0); c.quadraticCurveTo(0.45, 0.42, 0, 0); c.fill(); c.restore(); } }
   const path = () => { c.beginPath(); for (const B of T) B.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); }; path(); c.strokeStyle = P.bd; c.lineWidth = 0.62; c.stroke(); path(); c.strokeStyle = P.b; c.lineWidth = 0.42; c.stroke(); c.translate(-0.05, -0.08); path(); c.strokeStyle = P.bl; c.lineWidth = 0.1; c.stroke(); c.restore();
 }
 function put(k, x, y, a, al) { const w = 2.3 * S; ctx.save(); ctx.translate(x * S, y * S); if (a) ctx.rotate(a); if (al) ctx.globalAlpha = al; ctx.drawImage(art[k], -w / 2, -w / 2, w, w); ctx.restore(); }
@@ -292,12 +293,12 @@ function posOn(f) { let d = f.d; for (let i = 0; i < f.seg.length; i++) { if (d 
 function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, CW, CH); ctx.drawImage(ground, 0, 0, CW, CH); view.forEach(f => put(f.k, f.x, f.y));
   const ink = dark ? '#ffffff' : '#1d2430', show = !flying && !st.over && sel >= 0 && ((aiming && valid) || keyAim || hint);
-  if (show) { // 겨눔 점선, 붙을 자리, 함께 닿을 같은 열매
+  if (show) {
     const t = BP.trace(st, aim); let walked = 0; ctx.fillStyle = ink; for (let i = 1; i < t.pts.length; i++) { const a = t.pts[i - 1], b = t.pts[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 0.8 - walked % 0.8; s < d; s += 0.8) { ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc((a[0] + (b[0] - a[0]) * s / d) * S, (a[1] + (b[1] - a[1]) * s / d) * S, 0.14 * S, 0, 7); ctx.fill(); } walked += d; } ctx.globalAlpha = 1;
     if (t.end) { put(sel, t.end[0], t.end[1], 0, 0.6); const F = st.f.concat({ x: t.end[0], y: t.end[1], k: sel }), g = BP.group(F, F.length - 1, true); ctx.strokeStyle = ink; ctx.lineWidth = g.size >= 3 ? 2.5 : 1.5; ctx.setLineDash(g.size >= 3 ? [] : [4, 3]); g.forEach(i => { ctx.beginPath(); ctx.arc(F[i].x * S, F[i].y * S, 1.02 * S, 0, 7); ctx.stroke(); }); ctx.setLineDash([]); }
     else { ctx.fillStyle = ink; ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'center'; const p = t.pts[t.pts.length - 1]; ctx.fillText(t.low ? '땅에 떨어진다' : '하늘', Math.max(t.low ? 48 : 20, Math.min(CW - (t.low ? 48 : 20), p[0] * S)), t.low ? p[1] * S + 20 : 14); }
   }
-  // 새총: Y 자 나무와 고무줄
+
   const X = BP.SX * S, Y = BP.SY * S, pull = show ? 0.5 : swing > 0 ? 0 : 0.18, px = X - Math.cos(aim) * pull * S, py = Y + Math.sin(aim) * pull * S; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; const fork = (w, col) => { ctx.strokeStyle = col; ctx.lineWidth = w * S; ctx.beginPath(); ctx.moveTo(X - 1.25 * S, Y - 0.5 * S); ctx.quadraticCurveTo(X - 1.15 * S, Y + 0.75 * S, X, Y + 1.05 * S); ctx.quadraticCurveTo(X + 1.15 * S, Y + 0.75 * S, X + 1.25 * S, Y - 0.5 * S); ctx.moveTo(X, Y + 1.05 * S); ctx.lineTo(X, Y + 2.2 * S); ctx.stroke(); };
   const band = s => { ctx.strokeStyle = '#b3432f'; ctx.lineWidth = 0.16 * S; ctx.beginPath(); ctx.moveTo(X + s * 1.25 * S, Y - 0.45 * S); ctx.lineTo(px + s * 0.6 * S, py + 0.25 * S); ctx.stroke(); }; band(-1); band(1); fork(0.62, '#4c2e12'); fork(0.4, dark ? '#a9783f' : '#a8743c'); if (!flying && !st.over && sel >= 0) put(sel, px / S, py / S);
   if (flying) { const [x, y] = posOn(flying); put(flying.k, x, y, flying.d * 0.35); } falls.forEach(f => put(f.k, f.x, f.y, f.a));
@@ -307,17 +308,17 @@ function tick(dt) {
   if (keys.l) aim = Math.min(Math.PI - 0.15, aim + 0.9 * dt); if (keys.r) aim = Math.max(0.15, aim - 0.9 * dt);
 }
 let last = 0;
-function frame(t) { const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t; const live = flying || falls.length || keys.l || keys.r; tick(dt); if (dirty || live) { dirty = false; draw(); } requestAnimationFrame(frame); } // 움직이는 것이 없으면 다시 그리지 않는다
+function frame(t) { const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t; const live = flying || falls.length || keys.l || keys.r; tick(dt); if (dirty || live) { dirty = false; draw(); } requestAnimationFrame(frame); }
 document.addEventListener('visibilitychange', () => { last = 0; dirty = true; });
 
-// ---------- 입력 ----------
+
 let onSling = false;
 function setAim(e) {
   const r = cv.getBoundingClientRect(), dx = (e.clientX - r.left) / S - BP.SX, dy = BP.SY - (e.clientY - r.top) / S; if (dy < 0.4 || Math.hypot(dx, dy) < 1.7) return false; let a = Math.max(0.15, Math.min(Math.PI - 0.15, Math.atan2(dy, dx)));
-  if (hint && sel === hint.k && Math.abs(a - hint.a) < 0.03) a = hint.a; aim = a; return true; // 힌트 점선 가까이에서는 그 길에 붙는다
+  if (hint && sel === hint.k && Math.abs(a - hint.a) < 0.03) a = hint.a; aim = a; return true;
 }
 cv.addEventListener('pointerdown', e => {
-  e.preventDefault(); if (flying || st.over) return; const r = cv.getBoundingClientRect(); onSling = !!(hint || keyAim) && Math.hypot((e.clientX - r.left) / S - BP.SX, (e.clientY - r.top) / S - BP.SY) < 2.2; aiming = true; if (!onSling) { keyAim = false; valid = setAim(e); } try { cv.setPointerCapture(e.pointerId); } catch (_) { /* 합성 입력 */ } dirty = true;
+  e.preventDefault(); if (flying || st.over) return; const r = cv.getBoundingClientRect(); onSling = !!(hint || keyAim) && Math.hypot((e.clientX - r.left) / S - BP.SX, (e.clientY - r.top) / S - BP.SY) < 2.2; aiming = true; if (!onSling) { keyAim = false; valid = setAim(e); } try { cv.setPointerCapture(e.pointerId); } catch (_) {   } dirty = true;
 });
 cv.addEventListener('pointermove', e => { if (!aiming) return; const v = setAim(e); if (onSling && !v) return; onSling = false; keyAim = false; valid = v; dirty = true; });
 cv.addEventListener('pointerup', () => { if (!aiming) return; aiming = false; dirty = true; if (onSling || valid) shoot(); onSling = false; });
@@ -330,7 +331,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keyup', e => { if (e.key === 'ArrowLeft') keys.l = false; if (e.key === 'ArrowRight') keys.r = false; dirty = true; });
 $('newBtn').onclick = startLevel; $('undoBtn').onclick = undo; $('hintBtn').onclick = showHint; $('prevBtn').onclick = () => { if (L > 1) { L--; startLevel(); } }; $('nextBtn').onclick = () => { if (L < unlocked()) { L++; startLevel(); } };
 window.addEventListener('resize', resize); if (matchMedia('(prefers-color-scheme: dark)').addEventListener) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', resize);
-window.__demo = () => { L = 9; startLevel(); const h = step(); hint = h; sel = h.k; aim = h.a; basket(); dirty = true; }; // 카드 그림을 찍을 때
+window.__demo = () => { L = 9; startLevel(); const h = step(); hint = h; sel = h.k; aim = h.a; basket(); dirty = true; };
 startLevel(); requestAnimationFrame(frame);
 </script>
 </body>

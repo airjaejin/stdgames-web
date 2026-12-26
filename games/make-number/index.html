@@ -6,12 +6,12 @@
 <title>목표 수 만들기 · STDGames</title>
 <meta name="claude:search" content="목표 수 만들기: 생각 퀴즈. 규칙: 숫자 네 개를 한 번씩 모두 써서 더하고 빼고 곱하고 나눠 목표 수를 만든다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="숫자 네 개를 한 번씩 모두 써서 더하고 빼고 곱하고 나눠 목표 수를 만든다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="숫자 네 개를 한 번씩 모두 써서 더하고 빼고 곱하고 나눠 목표 수를 만든다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/make-number/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="목표 수 만들기 · STDGames">
-<meta property="og:description" content="숫자 네 개를 한 번씩 모두 써서 더하고 빼고 곱하고 나눠 목표 수를 만든다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="숫자 네 개를 한 번씩 모두 써서 더하고 빼고 곱하고 나눠 목표 수를 만든다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/make-number/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/make-number/og.jpg">
 <meta property="og:image:width" content="720">
@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"목표 수 만들기","description":"숫자 네 개를 한 번씩 모두 써서 더하고 빼고 곱하고 나눠 목표 수를 만든다.","url":"https://airjaejin.github.io/stdgames-web/games/make-number/index.html","image":"https://airjaejin.github.io/stdgames-web/games/make-number/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
   .modes { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; } .modes .seg button { font-size: 14px; padding: 6px 11px; min-height: 44px; }
   .goal { text-align: center; margin: 4px 0 12px; } .goal span { display: block; font-size: 13px; color: var(--muted); } .goal b { font-size: 54px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -28,9 +28,9 @@
   .tiles button.long { font-size: 24px; } .tiles button.gone { visibility: hidden; } .tiles button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); } .tiles button.tip { box-shadow: 0 0 0 3px var(--warn); border-color: var(--warn); } .tiles button.win { background: var(--good); border-color: var(--good); color: #fff; } .tiles button.new { animation: pop .18s ease-out; } .tiles.shake { animation: shake .24s; }
   .tiles.end .gone { display: none; } .tiles.end button { grid-column: 2 / 4; }
   .fr { display: inline-flex; flex-direction: column; align-items: center; font-size: 24px; line-height: 1.12; } .fr i { font-style: normal; border-bottom: 2.5px solid currentColor; padding: 0 5px; } .fr u { text-decoration: none; } .fr.s { font-size: 13px; vertical-align: middle; line-height: 1.15; } .fr.s i { border-bottom-width: 1.4px; padding: 0 2px; }
-  .ops button:disabled { opacity: .45; cursor: default; box-shadow: none; } /* 문제를 다 풀었으면 셈 단추는 쉰다 */
-  .log span.wait { border-style: dashed; color: var(--muted); } /* 고르는 중인 식: 7 − ? */
-  .hud .stat.off { border-style: dashed; } .hud .stat.off b { color: var(--muted); } /* 힌트나 풀이를 본 판: 시간을 기록하지 않는다 */
+  .ops button:disabled { opacity: .45; cursor: default; box-shadow: none; }
+  .log span.wait { border-style: dashed; color: var(--muted); }
+  .hud .stat.off { border-style: dashed; } .hud .stat.off b { color: var(--muted); }
   .ops { margin-top: 10px; } .ops button { height: 56px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--panel); font-size: 28px; font-weight: 700; cursor: pointer; box-shadow: var(--shadow); line-height: 1; } .ops button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); } .ops button.tip { box-shadow: 0 0 0 3px var(--warn); border-color: var(--warn); }
   .log { min-height: 30px; margin: 12px auto 0; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; font-size: 14px; font-variant-numeric: tabular-nums; } .log span { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; }
   .say { min-height: 44px; text-align: center; font-size: 15px; margin: 8px auto 0; max-width: 400px; word-break: keep-all; } .say b.g { color: var(--good); } .say b.b { color: var(--bad); }
@@ -39,10 +39,10 @@
   @keyframes pop { from { transform: scale(.8); } to { transform: none; } } @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
   @media (prefers-reduced-motion: reduce) { .tiles button.new, .tiles.shake { animation: none; } }
   @media (max-height: 700px) { .goal b { font-size: 46px; } .goal { margin-bottom: 8px; } .hud { margin-bottom: 6px; } .tiles button { height: 78px; } .ops button { height: 50px; } }
-  /* 키가 작은 폰(320×568): 되돌리기·힌트 단추까지 한 화면에 들게 더 줄인다 */
+
   @media (max-height: 600px) { .modes { margin-bottom: 6px; } .goal b { font-size: 36px; } .goal { margin: 0 0 6px; } .tiles button { height: 62px; font-size: 30px; } .ops { margin-top: 8px; } .ops button { height: 44px; font-size: 24px; } .log { margin-top: 6px; } .say { margin-top: 4px; } }
   [hidden] { display: none !important; }
-  /* 글씨를 크게 키운 좁은 화면: 가로로 넘치지 않게 줄을 바꾸고 줄인다 */
+
   @media (max-width: 300px) { .modes .seg button { padding: 6px 8px; word-break: keep-all; } .btnrow { flex-wrap: wrap; } .btnrow .btn { flex: 1 1 auto; padding: 0 10px; } .tiles, .ops { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; } .tiles button { font-size: 26px; } .tiles button.long { font-size: 18px; } }
 </style>
 </head>
@@ -77,20 +77,21 @@
       <li><b>오늘</b>은 누구나 같은 다섯 문제가 나온다. 쉬운 것 둘, 보통 둘, 어려운 것 하나다.</li>
       <li>컴퓨터에서는 1~4로 자리를, + - * /로 셈을 고르고 Backspace로 되돌린다.</li>
     </ul>
-    <p style="margin:10px 0 4px;font-weight:600">규칙 견주기</p>
+    <p style="margin:10px 0 4px;font-weight:600">규칙 비교</p>
     <div class="seg" id="ruleSeg"><button data-r="0">새 규칙: 목표가 바뀜</button><button data-r="1">원래 규칙: 늘 24</button></div>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>셈·숫자 칸 퍼즐</b><a href="../mobile-balance/index.html">모빌 달기</a><a href="../matchsticks/index.html">성냥개비 셈</a><a href="../cross-math/index.html">식 가로세로</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
 'use strict';
-/* 목표 수 만들기: 숫자 네 개를 한 번씩 모두 써서 목표 수를 만드는 풀이기와 문제 만들기.
- * 값은 [분자, 분모]인 분수로 셈한다. 풀이는 더하기와 곱하기의 차례만 다른 것을 같은 풀이로 센다. */
+
+
 const MN = (function () {
   const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { const t = a % b; a = b; b = t; } return a; };
   const fr = (n, d) => { if (d < 0) { n = -n; d = -d; } const g = gcd(n, d) || 1; return [n / g, d / g]; };
   const OPS = ['+', '-', '*', '/'], SIGN = { '+': '+', '-': '−', '*': '×', '/': '÷' };
-  function calc(a, op, b) { // 나눌 수 없으면 null
+  function calc(a, op, b) {
     if (op === '+') return fr(a[0] * b[1] + b[0] * a[1], a[1] * b[1]);
     if (op === '-') return fr(a[0] * b[1] - b[0] * a[1], a[1] * b[1]);
     if (op === '*') return fr(a[0] * b[0], a[1] * b[1]);
@@ -98,9 +99,9 @@ const MN = (function () {
   }
   const same = (a, n) => a[1] === 1 && a[0] === n;
   const show = a => a[1] === 1 ? String(a[0]).replace('-', '−') : String(a[0]).replace('-', '−') + '/' + a[1];
-  // 식 나무의 이름: 더하기 묶음과 곱하기 묶음을 펼쳐 차례를 없앤다
-  // 노드 = { v, k:'n'|'s'|'p', t:[[부호, 이름]…] } s: ± 항들, p: ×÷ 인수들
-  // 1을 곱하거나 1로 나누는 것은 어디에 붙여도 같은 풀이로 본다(ones에 몇 번인지만 적는다)
+
+
+
   const leafNode = v => ({ v: [v, 1], k: 'n', t: null, id: String(v), ones: 0 });
   function join(a, op, b) {
     const v = calc(a.v, op, b.v); if (!v) return null;
@@ -110,13 +111,13 @@ const MN = (function () {
     const part = (x, f) => x.k === k ? x.t.map(([g, id]) => [f ? -g : g, id]) : [[f ? -1 : 1, x.id]];
     let t = part(a, false).concat(part(b, inv)).sort((x, y) => y[0] - x[0] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0));
     if (!add && t.length > 1 && t.some(x => x[1] !== '1')) { const u = t.filter(x => x[1] !== '1'); ones += t.length - u.length; t = u; }
-    if (add && t.every(x => x[0] < 0)) t = t.map(x => [1, x[1]]); // 나오지 않지만 안전하게
+    if (add && t.every(x => x[0] < 0)) t = t.map(x => [1, x[1]]);
     const id = '(' + t.map(([g, s]) => (add ? (g > 0 ? '+' : '-') : (g > 0 ? '*' : '/')) + s).join('') + ')';
     return { v, k, t, id, ones };
   }
-  // 모든 풀이를 훑는다. visit(마지막 노드, 걸음들) — 걸음 = [왼쪽 값, 셈, 오른쪽 값, 결과]
-  // 걸음들은 한 배열을 늘였다 줄이며 쓴다. 남겨 둘 때는 visit 쪽에서 복사한다 (휴대폰에서 새 판이 빨리 열리게)
-  // keep(값): 마지막 셈에서 쓸 값만 끝까지 만든다 (visit 가 어차피 버릴 값은 건너뛴다)
+
+
+
   function walk(nodes, steps, visit, keep) {
     if (nodes.length === 1) { visit(nodes[0], steps); return; }
     const last = nodes.length === 2 && keep;
@@ -131,28 +132,28 @@ const MN = (function () {
       }
     }
   }
-  const plain = steps => steps.every(s => s[3][0] >= 0); // 음수가 나오지 않는 길
-  const whole = steps => steps.every(s => s[3][1] === 1); // 분수가 나오지 않는 길
+  const plain = steps => steps.every(s => s[3][0] >= 0);
+  const whole = steps => steps.every(s => s[3][1] === 1);
   const cost = steps => steps.reduce((c, s) => c + (s[3][0] < 0 ? 20 : 0) + (s[3][1] > 1 ? 10 : 0) + (s[1] === '/' ? 1.2 : s[1] === '*' ? .6 : s[1] === '-' ? .4 : 0) + Math.abs(s[3][0]) / 400, 0);
-  // 네 수로 만들 수 있는 1~100의 자연수마다 서로 다른 풀이를 모은다: Map(목표 → Map(이름 → 걸음))
+
   function table(nums) {
     const T = new Map(), C = new Map();
     walk(nums.map(leafNode), [], (n, steps) => { const [a, b] = n.v; if (b !== 1 || a < 1 || a > 100) return; let m = T.get(a); if (!m) T.set(a, m = new Map()); const id = n.id + '|' + n.ones, o = m.get(id), k = a + id; if (!o) { m.set(id, steps.slice()); C.set(k, cost(steps)); return; } const c = cost(steps); if (c < C.get(k)) { m.set(id, steps.slice()); C.set(k, c); } }, v => v[1] === 1 && v[0] >= 1 && v[0] <= 100);
-    for (const m of T.values()) for (const [id, st] of [...m]) if (!plain(st)) m.delete(id); // 음수를 거쳐야만 하는 것은 부호만 바꾼 같은 풀이가 따로 있다
+    for (const m of T.values()) for (const [id, st] of [...m]) if (!plain(st)) m.delete(id);
     for (const [k, m] of [...T]) if (!m.size) T.delete(k);
     return T;
   }
-  function solve(vals, target) { // 지금 놓인 수들(분수)에서 목표까지의 풀이 하나. 없으면 null
+  function solve(vals, target) {
     let best = null; walk(vals.map(v => ({ v, k: 'n', t: null, id: show(v) })), [], (n, steps) => { if (same(n.v, target) && (!best || cost(steps) < cost(best))) best = steps.slice(); }, v => same(v, target)); return best;
   }
-  // ---------- 문제 만들기 ----------
-  const LEVELS = [ // 풀이 수와 쓰는 수의 범위
+
+  const LEVELS = [
     { name: '쉬움', hi: 9, min: 5, max: 99, t: [10, 40] },
     { name: '보통', hi: 10, min: 3, max: 4, t: [10, 60] },
     { name: '어려움', hi: 13, min: 1, max: 2, t: [10, 99] },
   ];
-  const SET24 = ['1138114612351238123912481258126612671339134513471348134913671368136914782236223822392245224622472248226823362338233923462356235923662369237823992446244824562458246624672468246924882568258926682679334633483356335933693446344834493457345834663468347734793489349935583568356935793668366936783679368937783788389944584556457845794667466846774688468946995667', '1126112a11361137113911451147114811551156115711661225122612271228122a12341236123712441245124612471249124a125612571259125a12681269127812791288128913331334133513361338133a1344134a1356135713581359135a13661378137a13881389144414461447144814491455145714581459145a1466146714681488148914aa15561567156a1578157a158815891688168a1699177a17892223222a2233223422372244224922552256226622672269226a2278233323352337233a23442345234723482349235523572358235a236723682379237a23882389238a244524472457245924782479249a2559256625672588258a25aa2666266726692678267a26892699269a278827aa2888289a33343337333a3344334533473349335a33673368337933893445344734553459345a3469355635573559356635673578357a35893599359a366736773688369936aa377a3799379a38894447444a44554456445a446844694478448a4555455945664567457745884589459a45aa46694678468a477847884789479a488855565566556755785589558a566a567856885689568a5699569a56aa5788578958885889588a6668666966796689668a669a678a67996889688a6899', '1118111b111c111d11271128112911341135113a113b113c113d11441149114a115811681169116c117a118811ad11bc11cd1224122912331255126b126d1277127a127b127c128a129b129d12ac12bb12dd1337133b1346136a13771379137c138a138b138d1399139a13cc1445144a144b145b145d1469146a14771479147b149d15551559155a155b155c156615681569156d1579158d159a159d15ab15ad15bb15bc15cc166616681669166a1679169d16ac16ad16bc16bd16cd177c179a179b17ad17cc17cd17dd1888188a188b189d18ab18bc18bd18cc19ac19ad19bb19bc19bd19cc1aac1acc1bbc1bcc1bcd1ccc1ccd1cdd2225222722292235223a223b223d225722582259226b226d2277227a227c2289229a22ab22ad22bb22bc22cd22dd235c2377238d239c23aa23bb23dd24492455245a2477248924aa24bc25572558255a2569257725782579259a266b266d267b277a277d27892889288b28bb28bc28cd28dd299b299d29aa29dd2aab2abb2bbb2ddd33353339333b334d33553357336633773378337d3388338d339a339d33ad3444344a344b34563478349d34aa355c356d357d358d35aa35bc366a366b367a368a36bd36cd3779377c378937bb37dd388a38ac399a399d39aa39bd39dd3abc3bbc3bcc3ccc3ccd3cdd44454449444b4457445d446b446d4477447a447d4489449b44aa44bc455745584568456b456c456d457a459945dd466a4679468d4777478a478b479947aa47bb47bc47bd47dd4889488b488d4899489a48ab49ab49ac49bb4aab4aac4abc4abd555c557a557b5588558b558c5599559a559b55aa55ab55bb55dd56665668566956775679568d569d56bb56dd5779577a577b578a579a579b579c57aa57ab57ad57bd57cc589d58ac58cc59ab59bd5aab5aad5abb5acd666a666b667a667b6688668b668d669d66bc66cd677a677b6789678c67aa67bb6888688b689a689b68ab68ad68bc699a69bc69bd6aad6abc6acd6bbc6bcc6bcd6ccc6ccd6cdd777c778b779a77ad7889788a788b788c788d789a789d78aa78ab79cc7aac7abd7acd888a888b888d889c889d88ac88bc88cd899c89bb8acd8bcc999c99ad9bcc9bcd9cccaaacaaadaabcaacdacccaddd']; // 목표가 24인 네 수 (단계마다, 한 글자가 수 하나: a=10 … d=13). 미리 셈해 둔 것
-  function make(level, rnd, fixed) { // fixed: 목표를 24로 묶는 원래 규칙
+  const SET24 = ['1138114612351238123912481258126612671339134513471348134913671368136914782236223822392245224622472248226823362338233923462356235923662369237823992446244824562458246624672468246924882568258926682679334633483356335933693446344834493457345834663468347734793489349935583568356935793668366936783679368937783788389944584556457845794667466846774688468946995667', '1126112a11361137113911451147114811551156115711661225122612271228122a12341236123712441245124612471249124a125612571259125a12681269127812791288128913331334133513361338133a1344134a1356135713581359135a13661378137a13881389144414461447144814491455145714581459145a1466146714681488148914aa15561567156a1578157a158815891688168a1699177a17892223222a2233223422372244224922552256226622672269226a2278233323352337233a23442345234723482349235523572358235a236723682379237a23882389238a244524472457245924782479249a2559256625672588258a25aa2666266726692678267a26892699269a278827aa2888289a33343337333a3344334533473349335a33673368337933893445344734553459345a3469355635573559356635673578357a35893599359a366736773688369936aa377a3799379a38894447444a44554456445a446844694478448a4555455945664567457745884589459a45aa46694678468a477847884789479a488855565566556755785589558a566a567856885689568a5699569a56aa5788578958885889588a6668666966796689668a669a678a67996889688a6899', '1118111b111c111d11271128112911341135113a113b113c113d11441149114a115811681169116c117a118811ad11bc11cd1224122912331255126b126d1277127a127b127c128a129b129d12ac12bb12dd1337133b1346136a13771379137c138a138b138d1399139a13cc1445144a144b145b145d1469146a14771479147b149d15551559155a155b155c156615681569156d1579158d159a159d15ab15ad15bb15bc15cc166616681669166a1679169d16ac16ad16bc16bd16cd177c179a179b17ad17cc17cd17dd1888188a188b189d18ab18bc18bd18cc19ac19ad19bb19bc19bd19cc1aac1acc1bbc1bcc1bcd1ccc1ccd1cdd2225222722292235223a223b223d225722582259226b226d2277227a227c2289229a22ab22ad22bb22bc22cd22dd235c2377238d239c23aa23bb23dd24492455245a2477248924aa24bc25572558255a2569257725782579259a266b266d267b277a277d27892889288b28bb28bc28cd28dd299b299d29aa29dd2aab2abb2bbb2ddd33353339333b334d33553357336633773378337d3388338d339a339d33ad3444344a344b34563478349d34aa355c356d357d358d35aa35bc366a366b367a368a36bd36cd3779377c378937bb37dd388a38ac399a399d39aa39bd39dd3abc3bbc3bcc3ccc3ccd3cdd44454449444b4457445d446b446d4477447a447d4489449b44aa44bc455745584568456b456c456d457a459945dd466a4679468d4777478a478b479947aa47bb47bc47bd47dd4889488b488d4899489a48ab49ab49ac49bb4aab4aac4abc4abd555c557a557b5588558b558c5599559a559b55aa55ab55bb55dd56665668566956775679568d569d56bb56dd5779577a577b578a579a579b579c57aa57ab57ad57bd57cc589d58ac58cc59ab59bd5aab5aad5abb5acd666a666b667a667b6688668b668d669d66bc66cd677a677b6789678c67aa67bb6888688b689a689b68ab68ad68bc699a69bc69bd6aad6abc6acd6bbc6bcc6bcd6ccc6ccd6cdd777c778b779a77ad7889788a788b788c788d789a789d78aa78ab79cc7aac7abd7acd888a888b888d889c889d88ac88bc88cd899c89bb8acd8bcc999c99ad9bcc9bcd9cccaaacaaadaabcaacdacccaddd'];
+  function make(level, rnd, fixed) {
     const L = LEVELS[level], ri = n => Math.floor(rnd() * n);
     if (fixed && SET24.length) {
       const S = SET24[level], k = ri(S.length / 4), nums = [...S.slice(k * 4, k * 4 + 4)].map(c => parseInt(c, 16)); for (let i = 3; i > 0; i--) { const j = ri(i + 1); [nums[i], nums[j]] = [nums[j], nums[i]]; }
@@ -164,7 +165,7 @@ const MN = (function () {
       for (const [t, m] of T) {
         if (fixed ? t !== 24 : t < L.t[0] || t > L.t[1]) continue;
         const sols = [...m.values()], n = sols.length; if (n < L.min || n > L.max) continue;
-        const easy = sols.some(s => s.every(x => x[1] === '+' || x[1] === '-')); // 더하기 빼기만으로 되는 것
+        const easy = sols.some(s => s.every(x => x[1] === '+' || x[1] === '-'));
         if (level === 0 ? !sols.some(s => whole(s) && s.every(x => x[1] !== '/')) : easy) continue;
         if (level === 1 && !sols.some(whole)) continue;
         if (nums.includes(t)) continue;
@@ -184,13 +185,13 @@ if (typeof module !== 'undefined') module.exports = MN;
 (function () {
   'use strict';
   const $ = id => document.getElementById(id), KEY = 'stdg:make-number:save', N = 5, mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'), say2 = s => (s >= 60 ? Math.floor(s / 60) + '분 ' : '') + Math.floor(s % 60) + '초';
-  let D = { level: 0, rule: 0, best: {}, day: null }; try { D = Object.assign(D, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* 저장이 막힌 브라우저 */ }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { /* 저장이 막힌 브라우저 */ } };
+  let D = { level: 0, rule: 0, best: {}, day: null }; try { D = Object.assign(D, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {   }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {   } };
   let G = null, sel = null, op = null, tick = 0;
-  /* 맞수 (다섯 문제를 힌트 없이 푼 초, 적을수록 좋다) [제안값]: 한 문제에 걸리는 초 × 5 (한 문제는 누름 아홉 번에 생각하는 시간).
-     쉬움 30초씩 150 · 16초씩 80 · 9초씩 45, 보통 60초씩 300 · 30초씩 150 · 16초씩 80, 어려움 120초씩 600 · 60초씩 300 · 30초씩 150, 오늘(쉬움 둘, 보통 둘, 어려움 하나) 300 · 150 · 80. 원래 규칙(늘 24)도 같은 값을 쓰고 기록은 따로 센다 */
+  
+
   const RIVAL = [[150, 80, 45], [300, 150, 80], [600, 300, 150], [300, 150, 80]];
-  // 손맛: draw() 가 수 칸을 새로 그리므로 움직임은 그린 뒤의 칸에 건다
+
   const tileEl = i => $('tiles').querySelector('[data-t="' + i + '"]');
   const num = (v, small) => v[1] === 1 ? MN.show(v) : '<span class="fr' + (small ? ' s' : '') + '"><i>' + String(v[0]).replace('-', '−') + '</i><u>' + v[1] + '</u></span>';
   const stepText = s => num(s[0], 1) + ' ' + MN.SIGN[s[1]] + ' ' + num(s[2], 1) + ' = ' + num(s[3], 1), key = () => D.level + (D.level < 3 && D.rule ? 'r' : '');
@@ -201,13 +202,13 @@ if (typeof module !== 'undefined') module.exports = MN;
     STDG.goal(RIVAL[D.level], { dir: 'low', unit: '초', key: 'L' + key() }); STDG.start(); load();
     let prev = performance.now(); tick = setInterval(() => { const t = performance.now(), d = (t - prev) / 1000; prev = t; if (G.run && !document.hidden && !STDG.held()) { G.sec += Math.min(d, 1.5); $('time').textContent = mmss(G.sec); liveSec(); } }, 250);
   }
-  // 맞수 줄: 화면 시계의 초가 바뀔 때마다. 힌트나 풀이를 본 판은 시간을 기록하지 않으므로 값을 비운다
+
   function liveSec() { if (G.help) return; const s = Math.floor(G.sec); if (s !== G.shown) { G.shown = s; STDG.live(s); } }
   function helped() { G.help++; G.helped = true; if (G.help === 1) { STDG.live(null); STDG.toast('힌트나 풀이를 본 판은 시간을 기록하지 않는다'); } }
   const prob = i => G.probs[i] || (G.probs[i] = MN.make(lvOf(i), G.rnd, D.level < 3 && D.rule === 1));
   function load() {
     const p = prob(G.i); G.p = p; G.t = p.nums.map(n => [n, 1]); G.hist = []; G.steps = []; G.done = false; G.tip = null; G.run = true; sel = op = null; G.fresh = -1; G.helped = false;
-    $('cnt').textContent = '목표 · 풀이 ' + p.n + '가지'; $('goal').textContent = p.target; $('sols').hidden = true; note(G.i ? '' : '수, 셈, 수 차례로 누르세요.'); draw();
+    $('cnt').textContent = '목표 · 풀이 ' + p.n + '가지'; $('goal').textContent = p.target; $('sols').hidden = true; note(G.i ? '' : '수, 셈, 수 차례로 누른다.'); draw();
     if (D.level < 3 && G.i + 1 < N) { const g = G; setTimeout(() => { if (G === g) prob(G.i + 1); }, 400); }
   }
   const note = h => { $('say').innerHTML = h; };
@@ -217,7 +218,7 @@ if (typeof module !== 'undefined') module.exports = MN;
     const left = G.t.filter(Boolean).length;
     $('tiles').classList.toggle('end', G.done && left === 1); $('tiles').innerHTML = G.t.map((v, i) => '<button data-t="' + i + '" class="' + (!v ? 'gone' : (sel === i ? 'on' : '') + (G.tip && G.tip.t.includes(i) ? ' tip' : '') + (G.fresh === i ? ' new' : '') + (left === 1 && MN.same(v, G.p.target) ? ' win' : '') + (MN.show(v).length > 3 ? ' long' : '')) + '"' + (v ? ' aria-label="' + MN.show(v) + '"' : ' tabindex="-1" aria-hidden="true"') + '>' + (v ? num(v) : '') + '</button>').join(''); G.fresh = -1;
     $('ops').querySelectorAll('button').forEach(x => { x.className = (op === x.dataset.o ? 'on' : '') + (G.tip && G.tip.o === x.dataset.o ? ' tip' : ''); x.disabled = G.done; });
-    $('log').innerHTML = G.steps.map(s => '<span>' + stepText(s) + '</span>').join('') + (!G.done && sel !== null && op && G.t[sel] ? '<span class="wait">' + num(G.t[sel], 1) + ' ' + MN.SIGN[op] + ' ?</span>' : ''); // 고른 수와 셈을 식으로 미리 보여 준다
+    $('log').innerHTML = G.steps.map(s => '<span>' + stepText(s) + '</span>').join('') + (!G.done && sel !== null && op && G.t[sel] ? '<span class="wait">' + num(G.t[sel], 1) + ' ' + MN.SIGN[op] + ' ?</span>' : '');
     $('timeStat').classList.toggle('off', G.help > 0); $('timeLbl').textContent = G.help ? '연습 시간' : '시간'; $('timeStat').title = G.help ? '힌트나 풀이를 본 판은 시간을 기록하지 않는다' : '';
     STDG.progress((G.i + (G.done ? 1 : G.steps.length / 4)) / N);
     $('btns').innerHTML = G.done ? '<button class="btn primary" data-b="next">' + (G.i + 1 < N ? '다음 문제' : '결과 보기') + '</button>' : '<button class="btn" data-b="undo"' + (G.hist.length ? '' : ' disabled') + '>되돌리기</button><button class="btn" data-b="hint">힌트</button><button class="btn" data-b="give">풀이 보기</button>';
@@ -225,26 +226,26 @@ if (typeof module !== 'undefined') module.exports = MN;
   function tile(i) {
     if (G.done || !G.t[i]) return; G.tip = null;
     if (sel === null) sel = i; else if (sel === i) { sel = null; op = null; } else if (!op) sel = i; else {
-      const a = G.t[sel], b = G.t[i], v = MN.calc(a, op, b); if (!v) { STDG.toast('0으로는 나눌 수 없어요'); STDG.fx.bad(tileEl(i)); return; }
+      const a = G.t[sel], b = G.t[i], v = MN.calc(a, op, b); if (!v) { STDG.toast('0으로는 나눌 수 없다'); STDG.fx.bad(tileEl(i)); return; }
       G.hist.push({ t: G.t.slice(), steps: G.steps.slice() }); G.steps = G.steps.concat([[a, op, b, v]]); G.t = G.t.slice(); G.t[sel] = null; G.t[i] = v; G.fresh = i; sel = i; op = null;
-      // 남은 셈 수: 거의 다 왔다는 것만 알리고, 이 길로 풀리는지는 알려 주지 않는다
+
       const left = G.t.filter(Boolean).length; note(left > 1 ? (left === 2 ? '<b>셈 한 번</b>만 남았다.' : '남은 수 ' + left + '개 · 셈 ' + (left - 1) + '번 남았다.') : '');
-      if (left === 1) { sel = null; if (MN.same(v, G.p.target)) { finish(true); return; } note('<b class="b">' + MN.show(v) + '</b>' + (/[136780]$/.test(MN.show(v)) ? '이' : '가') + ' 남았어요. 되돌려서 다른 길을 찾아보세요.'); const el = $('tiles'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); STDG.fx.bad(null); }
-      else STDG.fx.pop(null); // 두 수가 하나로 합쳐졌다 (새 칸은 제 움직임으로 튄다)
+      if (left === 1) { sel = null; if (MN.same(v, G.p.target)) { finish(true); return; } note('<b class="b">' + MN.show(v) + '</b>' + (/[136780]$/.test(MN.show(v)) ? '이' : '가') + ' 남았다. 되돌려서 다른 길을 찾아보자.'); const el = $('tiles'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); STDG.fx.bad(null); }
+      else STDG.fx.pop(null);
       draw(); return;
     }
     STDG.fx.tap(); draw();
   }
-  function opClick(o) { if (G.done) return; if (sel === null) { const on = G.t.map((v, i) => v ? i : -1).filter(i => i >= 0); if (on.length === 1) return; STDG.toast('먼저 수를 고르세요'); STDG.fx.bad($('ops').querySelector('[data-o="' + o + '"]')); return; } op = op === o ? null : o; G.tip = null; STDG.fx.tap(); draw(); }
+  function opClick(o) { if (G.done) return; if (sel === null) { const on = G.t.map((v, i) => v ? i : -1).filter(i => i >= 0); if (on.length === 1) return; STDG.toast('수부터 골라야 한다'); STDG.fx.bad($('ops').querySelector('[data-o="' + o + '"]')); return; } op = op === o ? null : o; G.tip = null; STDG.fx.tap(); draw(); }
   const acts = {
     undo() {
       const h = G.hist.pop(); if (!h) return; const before = G.t; G.t = h.t; G.steps = h.steps; sel = op = null; G.tip = null; note(''); draw();
-      STDG.fx.tap(); G.t.forEach((v, i) => { if (v !== before[i]) STDG.fx.anim(tileEl(i), 'stdg-bump'); }); // 되돌아온 두 수만 살짝 튄다
+      STDG.fx.tap(); G.t.forEach((v, i) => { if (v !== before[i]) STDG.fx.anim(tileEl(i), 'stdg-bump'); });
     },
     hint() {
       helped(); STDG.fx.tap();
       const on = G.t.map((v, i) => v ? i : -1).filter(i => i >= 0), s = on.length > 1 && MN.solve(on.map(i => G.t[i]), G.p.target);
-      if (!s) { note('지금 남은 수로는 목표 수가 나오지 않아요. 되돌려 보세요.'); G.tip = null; draw(); return; }
+      if (!s) { note('지금 남은 수로는 목표 수가 나오지 않는다. 되돌려 보자.'); G.tip = null; draw(); return; }
       const [a, o, b] = s[0], ia = on.find(i => MN.show(G.t[i]) === MN.show(a)), ib = on.find(i => i !== ia && MN.show(G.t[i]) === MN.show(b)); G.tip = { t: [ia, ib], o }; sel = op = null;
       const r = s[0][3], rest = on.filter(i => i !== ia && i !== ib).map(i => num(G.t[i], 1)).concat(num(r, 1));
       note('먼저 ' + num(a, 1) + ' ' + MN.SIGN[o] + ' ' + num(b, 1) + ' = ' + num(r, 1) + (s.length === 1 ? '. 이것이 목표 수다.' : '. 그러면 남은 ' + rest.join(', ') + '에서 목표 수 ' + G.p.target + '까지 갈 수 있다.')); draw();
@@ -254,19 +255,19 @@ if (typeof module !== 'undefined') module.exports = MN;
   };
   function finish(ok) {
     G.done = true; G.run = false; if (ok) G.solved++;
-    // 힌트 없이 맞히면 이어진 수가 는다. 셋째부터는 '×3 연속' 이 떠오른다
+
     G.streak = ok && !G.helped ? G.streak + 1 : 0;
-    note(ok ? '<b class="g">맞았어요.</b>' + (G.p.n > 1 ? ' 다른 풀이도 보세요.' : ' 풀이가 이것 하나뿐인 문제였어요.') : '<b>풀이</b>를 따라가 보세요.');
+    note(ok ? '<b class="g">맞았다.</b>' + (G.p.n > 1 ? ' 다른 풀이도 보자.' : ' 풀이가 이것 하나뿐인 문제였다.') : '<b>풀이</b>를 따라가 보자.');
     const mine = ok ? G.steps.map(s => MN.show(s[3])).join() : '', list = G.p.sols.filter(s => !ok || G.p.n > 1).slice(0, 6);
     $('sols').innerHTML = '<h3>' + (G.p.n > 6 ? '풀이 ' + G.p.n + '가지 가운데 여섯' : '풀이 ' + G.p.n + '가지') + '</h3><ol>' + list.map(s => '<li>' + s.map(stepText).join(', ') + '</li>').join('') + '</ol>'; $('sols').hidden = !list.length; draw();
-    // 맞힌 칸은 초록 바탕이라 떠오르는 글은 목표 수 위에 띄운다 (칸은 제 움직임으로 튄다)
+
     if (ok) { if (G.streak >= 3) { STDG.fx.combo(null, G.streak); STDG.fx.float($('goal'), '×' + G.streak + ' 연속'); } else { STDG.fx.good(null); STDG.fx.float($('goal'), '맞았다'); } }
   }
   function end() {
-    if (G.over) { STDG.overlay.apply(STDG, G.over); return; } // 결과 창을 닫고 '결과 보기'를 다시 눌렀다: 판을 두 번 세지 않고 창만 다시 연다
+    if (G.over) { STDG.overlay.apply(STDG, G.over); return; }
     clearInterval(tick); const clean = G.solved === N && !G.help, sec = Math.round(G.sec), k = key(), rec = clean && (!D.best[k] || sec < D.best[k]); if (rec) D.best[k] = sec;
-    const first = D.level === 3 && (!D.day || D.day.d !== STDG.todaySeed()); if (first) D.day = { d: STDG.todaySeed(), ok: G.solved, s: sec }; save(); STDG.finish({ win: G.solved === N, score: clean ? sec : undefined, dir: 'low', unit: '초', secs: sec, help: G.help }); // 기록은 걸린 시간 하나: 힌트·풀이 없이 다 푼 판만 넘긴다 (D.best 와 같은 조건)
-    const lv = ['쉬움', '보통', '어려움', '오늘 문제'][D.level] + (D.level < 3 && D.rule ? '(원래 규칙)' : ''); // 기록은 난이도마다 따로 둔다
+    const first = D.level === 3 && (!D.day || D.day.d !== STDG.todaySeed()); if (first) D.day = { d: STDG.todaySeed(), ok: G.solved, s: sec }; save(); STDG.finish({ win: G.solved === N, score: clean ? sec : undefined, dir: 'low', unit: '초', secs: sec, help: G.help });
+    const lv = ['쉬움', '보통', '어려움', '오늘 문제'][D.level] + (D.level < 3 && D.rule ? '(원래 규칙)' : '');
     G.over = [G.solved + '문제를 풀었다', '걸린 시간 ' + say2(sec) + (clean ? (rec ? '\n' + lv + '에서 가장 빠른 기록이다.' : '\n' + lv + '에서 가장 빠른 기록은 ' + say2(D.best[k]) + '다.') : '\n힌트와 풀이를 ' + G.help + '번 보아 시간은 기록에 남지 않는다.') + (D.level === 3 ? '\n오늘 문제는 내일 바뀐다.' : ''), [{ label: '다시', primary: true, onClick: newGame }].concat(D.level < 2 ? [{ label: '더 어렵게', onClick: () => { D.level++; save(); newGame(); } }] : [])];
     STDG.overlay.apply(STDG, G.over);
   }
@@ -277,8 +278,8 @@ if (typeof module !== 'undefined') module.exports = MN;
     if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.overlay.show')) return;
     if (/^[1-4]$/.test(e.key)) tile(+e.key - 1); else if ('+-*/'.includes(e.key)) { e.preventDefault(); opClick(e.key); } else if (e.key === 'Backspace') { e.preventDefault(); if (!G.done) acts.undo(); } else if (e.key === 'Enter' && G.done) { e.preventDefault(); acts.next(); } else if (e.key === 'h' && !G.done) acts.hint();
   });
-  // 예전에는 공통 기록에 푼 문제 수(높을수록 좋다)를 넘겼다. 초 기록과 섞이지 않게, 그 잣대로 적힌 값은 한 번만 지운다 (날짜와 판 수는 둔다)
-  try { const o = JSON.parse(localStorage.getItem('stdg:make-number')); if (o && o.unit === '문제') { ['fbest', 'fdir', 'top', 'tdir', 'wb'].forEach(k => delete o[k]); if (Array.isArray(o.recent)) o.recent = o.recent.map(x => ({ t: x && x.t })); o.unit = '초'; o.dir = 'low'; localStorage.setItem('stdg:make-number', JSON.stringify(o)); } } catch (e) { /* 저장이 막힌 브라우저 */ }
+
+  try { const o = JSON.parse(localStorage.getItem('stdg:make-number')); if (o && o.unit === '문제') { ['fbest', 'fdir', 'top', 'tdir', 'wb'].forEach(k => delete o[k]); if (Array.isArray(o.recent)) o.recent = o.recent.map(x => ({ t: x && x.t })); o.unit = '초'; o.dir = 'low'; localStorage.setItem('stdg:make-number', JSON.stringify(o)); } } catch (e) {   }
   STDG.init('make-number'); newGame(); window.MNUI = { g: () => G, tile, opClick };
 })();
 </script>

@@ -4,24 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>빛 꺾기 · STDGames</title>
-<meta name="claude:search" content="빛 꺾기: 생각하는 퍼즐. 규칙: 빈칸에 거울을 놓아 빛이 별을 번호 차례로 지나게 한다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<meta name="claude:search" content="빛 꺾기: 생각하는 퍼즐. 규칙: 빈칸에 거울을 놓아 빛이 별을 번호 순서대로 지나게 한다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="빈칸에 거울을 놓아 빛이 별을 번호 차례로 지나게 한다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="빈칸에 거울을 놓아 빛이 별을 번호 순서대로 지나게 한다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/light-bend/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="빛 꺾기 · STDGames">
-<meta property="og:description" content="빈칸에 거울을 놓아 빛이 별을 번호 차례로 지나게 한다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="빈칸에 거울을 놓아 빛이 별을 번호 순서대로 지나게 한다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/light-bend/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/light-bend/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"빛 꺾기","description":"빈칸에 거울을 놓아 빛이 별을 번호 차례로 지나게 한다.","url":"https://airjaejin.github.io/stdgames-web/games/light-bend/index.html","image":"https://airjaejin.github.io/stdgames-web/games/light-bend/og.jpg","inLanguage":"ko","genre":"선·그림 논리 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"빛 꺾기","description":"빈칸에 거울을 놓아 빛이 별을 번호 순서대로 지나게 한다.","url":"https://airjaejin.github.io/stdgames-web/games/light-bend/index.html","image":"https://airjaejin.github.io/stdgames-web/games/light-bend/og.jpg","inLanguage":"ko","genre":"선·그림 논리 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
-  /* 판은 밝은 화면에서도 밤하늘처럼 어둡게: 빛이 더해져 밝아지는 그림('lighter')이 보이도록 */
+
   :root {
     --lb-board: #1b2335; --lb-tile: #243049; --lb-wall: #4d5870; --lb-hatch: #7b87a0;
     --lb-mirror: #e9eef8; --lb-mirror-back: #7d8aa6; --lb-staroff: #93a0b8; --lb-startext: #dfe5f0;
@@ -61,7 +61,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">빈칸에 거울을 놓아 빛이 별을 번호 차례로 지나게 한다.</p>
+  <p class="rule">빈칸에 거울을 놓아 빛이 별을 번호 순서대로 지나게 한다.</p>
   <div class="modes">
     <div class="seg" id="sizeSeg">
       <button data-v="5">5×5 쉬움</button>
@@ -89,33 +89,34 @@
       <li>거울은 빛을 직각으로 꺾는다. 별 칸은 빛이 곧게 지나고, 벽에 닿거나 판 밖으로 나가면 빛이 멈춘다.</li>
       <li>거울을 정해진 개수(판 위 '거울 n개')만큼 놓아 빛이 별을 번호 차례로 모두 지나면 끝난다. 별을 차례와 다르게 먼저 지나면 안 된다.</li>
       <li>빛이 지난 별은 채워지고 그 뒤의 빛 색이 바뀐다. 겹친 빛은 더 밝다.</li>
-      <li>답은 하나뿐이다. 힌트는 공짜이고, 지금 놓인 거울을 보고 다음 한 수와 그 까닭을 알려 준다.</li>
+      <li>답은 하나뿐이다. 힌트는 공짜이고, 지금 놓인 거울을 보고 다음 한 수와 그 이유를 알려 준다.</li>
       <li>5×5 쉬움은 별 둘, 6×6 은 별 셋이다. 오늘의 판은 하루 동안 누구나 같은 6×6 판이다. 걸린 시간을 잰다.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>선·그림 논리 퍼즐</b><a href="../hidden-ships/index.html">숨은 배 찾기</a><a href="../shuffled-nonogram/index.html">순서 없는 노노그램</a><a href="../room-loop/index.html">방 고리</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
 var LB = (function () {
-  // 방향: 0 오른쪽, 1 아래, 2 왼쪽, 3 위. 칸 번호 v = r*N + c
+
   var DR = [0, 1, 0, -1], DC = [1, 0, -1, 0];
-  // 거울 m: 0 없음, 1 '/', 2 '\'
+
   var SLASH = [3, 2, 1, 0], BACK = [1, 0, 3, 2];
   function turn(d, m) { return m === 1 ? SLASH[d] : m === 2 ? BACK[d] : d; }
-  // 크기마다: 별 수 K, 거울 수 범위 n, 처음 벽 수 범위, 벽 최대 (답이 둘 이상이면 다른 답의 빛길에 벽을 더한다), 마지막 별까지 빛길 칸 수 최소
+
   var SPEC = {
     5: { K: 2, n: [2, 3], walls: [1, 3], maxWalls: 5, minLen: 6 },
     6: { K: 3, n: [4, 5], walls: [2, 4], maxWalls: 7, minLen: 11 },
   };
-  function ways(U, r) { // 남은 빈칸 U 곳에 거울 r 개를 놓는 가짓수 (방향 둘)
+  function ways(U, r) {
     if (r < 0 || r > U) return 0;
     var w = 1; for (var i = 0; i < r; i++) w = w * (U - i) / (i + 1) * 2;
     return Math.round(w);
   }
-  // 답 세기: 빈칸에 거울을 꼭 n 개 놓아 빛이 별을 차례대로 다 지나는 놓기의 수 (limit 에서 멈춘다).
-  // 빛을 따라가며 처음 닿는 빈칸마다 없음 / '/' / '\' 로 갈라 본다 (빛이 닿지 않는 칸은 빛길을 바꾸지 못한다).
-  // 마지막 별을 지난 뒤로는 무엇을 놓아도 되므로, 아직 안 정한 빈칸에 남은 거울을 놓는 가짓수를 한꺼번에 더한다.
-  // found: 찾은 답마다 {mir: [[칸, 거울]], cells: 빛이 지난 칸, extra: 빛길 밖에 놓을 남은 거울 수}
+
+
+
+
   function count(P, limit, found) {
     var N = P.N, NN = N * N, K = P.K, n = P.n, cells = P.cells;
     var M = new Int8Array(NN).fill(-1), U = 0, total = 0, stack = [], mstack = [];
@@ -128,13 +129,13 @@ var LB = (function () {
     function go(r, c, d, prog, used) {
       var base = stack.length, steps = 0;
       for (;;) {
-        if (r < 0 || c < 0 || r >= N || c >= N || steps++ > 4 * NN) break; // 판 밖: 별이 다 켜지기 전이면 답이 아니다
+        if (r < 0 || c < 0 || r >= N || c >= N || steps++ > 4 * NN) break;
         var v = r * N + c, t = cells[v];
-        if (t === -1) break; // 벽
+        if (t === -1) break;
         stack.push(v);
         if (t > 0) {
           if (t === prog + 1) { prog++; if (prog === K) { leaf(used); break; } }
-          else if (t > prog + 1) break; // 차례보다 먼저 지난다
+          else if (t > prog + 1) break;
         } else if (M[v] === -1) {
           M[v] = 0; U--;
           if (total < limit) go(r + DR[d], c + DC[d], d, prog, used);
@@ -153,9 +154,9 @@ var LB = (function () {
     go(P.src.r, P.src.c, P.src.d, 0, 0);
     return total;
   }
-  // 빛 따라가기 (화면과 판정): M[v] = 0/1/2.
-  // cells: 지난 칸 차례, dirs: 그 칸을 떠나는 방향, hits: 별을 처음 지난 때 [{k, i(지난 칸 차례)}], lit: 차례대로 켜진 별 수,
-  // err: 차례보다 먼저 지난 별 {k, want, i} 또는 null, end: 'out' | 'wall'
+
+
+
   function trace(P, M) {
     var N = P.N, K = P.K, r = P.src.r, c = P.src.c, d = P.src.d, out = { cells: [], dirs: [], hits: [], lit: 0, err: null, end: 'out', win: false };
     var seen = {}, steps = 0;
@@ -175,8 +176,8 @@ var LB = (function () {
     return out;
   }
   function solMap(P) { var S = new Int8Array(P.N * P.N); P.sol.forEach(function (x) { S[x[0]] = x[1]; }); return S; }
-  // 한 판 해 보기 (rnd 는 0~1 난수). 빛 구멍과 벽을 놓고, 빛을 따라가며 거울 답을 놓고, 빛길 위에 별을 놓는다.
-  // 답이 둘 이상이면 다른 답의 빛길 위 빈칸 하나를 벽으로 막고 다시 센다. 안 되면 null
+
+
   function attempt(N, rnd) {
     var S = SPEC[N], NN = N * N, K = S.K, cells = new Array(NN).fill(0);
     var n = S.n[0] + ((rnd() * (S.n[1] - S.n[0] + 1)) | 0);
@@ -201,7 +202,7 @@ var LB = (function () {
       r += DR[d]; c += DC[d];
     }
     if (used < n) return null;
-    // 별 자리: 한 번만 지나는 거울 없는 칸 (빛 구멍 바로 앞 칸은 빼고). 마지막 별은 마지막 거울 뒤에 (그래야 거울이 모두 쓸모 있다)
+
     var cand = [];
     for (var j = 1; j < path.length; j++) if (vis[path[j]] === 1 && M[path[j]] === 0) cand.push(j);
     var tail = cand.filter(function (x) { return x > lastMir; });
@@ -220,7 +221,7 @@ var LB = (function () {
     if (sol.length !== n) return null;
     var keep = {}; for (var j4 = 0; j4 <= lastJ; j4++) keep[path[j4]] = 1;
     var P = { N: N, K: K, n: n, cells: cells, src: { r: sr, c: sc, d: sd }, sol: sol };
-    if (trace(P, new Int8Array(NN)).err) return null; // 거울 없이도 차례가 틀리는 판은 첫 화면부터 틀림 표시가 떠서 뺀다
+    if (trace(P, new Int8Array(NN)).err) return null;
     for (var guard = 0; guard < 8; guard++) {
       var found = [], cnt = count(P, 2, found);
       if (cnt === 1) break;
@@ -243,9 +244,9 @@ var LB = (function () {
     for (var t = 0; t < 3000; t++) { var P = attempt(N, rnd); if (P) { P.tries = t + 1; return P; } }
     return null;
   }
-  // 힌트: 답의 빛길을 처음부터 따라가다가 지금 놓기와 처음 어긋나는 칸을 고친다.
-  // 그 칸 앞까지는 지금 빛도 답과 같은 길을 오므로, 까닭(어느 쪽으로 꺾여 어디로 가는지)이 화면과 맞는다.
-  var DIRN = ['오른쪽', '아래쪽', '왼쪽', '위쪽'], GLYPH = ['', '╱', '╲']; // 글꼴에 따라 \ 가 ₩ 로 보여서 선 그림 글자를 쓴다
+
+
+  var DIRN = ['오른쪽', '아래쪽', '왼쪽', '위쪽'], GLYPH = ['', '╱', '╲'];
   function whereNext(P, T, S, i) {
     for (var j = i + 1; j < T.cells.length; j++) {
       var v = T.cells[j], t = P.cells[v];
@@ -271,7 +272,7 @@ var LB = (function () {
     for (u = 0; u < NN; u++) if (M[u] !== S[u]) return { v: u, m: S[u], kind: 'spare', why: '답에 쓰이지 않는 이 거울을 치운다.' };
     return null;
   }
-  // 차례가 틀린 까닭 한 문장: 별 2를 별 1보다 먼저 지난다
+
   function orderWhy(err) { return '빛이 별 ' + err.k + (err.k === 2 ? '를' : '을') + ' 별 ' + err.want + '보다 먼저 지난다.'; }
   return { SPEC: SPEC, DR: DR, DC: DC, turn: turn, ways: ways, count: count, trace: trace, solMap: solMap, attempt: attempt, make: make, hint: hint, orderWhy: orderWhy };
 })();
@@ -285,12 +286,12 @@ const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area'), tipEl = $('tip'
 const KEY = 'stdg:light-bend:';
 const ls = {
   get(k) { try { return localStorage.getItem(KEY + k); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem(KEY + k, v); } catch (e) { /* 막힘 */ } },
+  set(k, v) { try { localStorage.setItem(KEY + k, v); } catch (e) {   } },
 };
 const lessMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const { DR, DC } = LB;
-const PAD = 0.56; // 판 둘레 (칸 단위): 빛 구멍과 빛이 나가는 자리
-// 빛 색: 별을 하나 지날 때마다 바뀐다 (0: 처음, 1: 별 1 뒤, 2: 별 2 뒤, 다 켜지면 맨 끝 색). 켜진 별도 그 색으로 채운다
+const PAD = 0.56;
+
 const BEAM = ['#7fdcff', '#ffd66e', '#ff9ed8', '#a9ff9a'];
 const beamCol = s => (P && s >= P.K ? BEAM[3] : BEAM[s]);
 
@@ -299,7 +300,7 @@ let size = 6, cell = 40, W = 0, dpr = 1, colors = {};
 let run = { acc: 0, since: 0, on: false }, tick = 0;
 let shown = 0, grow = null, bursts = [], mirA = {}, hintRing = null, errRing = null, flow = null, raf = 0, lastErrKey = '';
 
-// ── 시작 크기: 도전장이나 오늘의 판이면 그 크기, 아니면 지난번 크기 (처음이면 5×5 쉬움부터)
+
 {
   const ch = STDG.challenge(), saved = +ls.get('size');
   size = saved === 5 || saved === 6 ? saved : 5;
@@ -315,9 +316,9 @@ const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(
 const placed = () => { let k = 0; for (let v = 0; v < M.length; v++) if (M[v]) k++; return k; };
 const elapsed = () => (run.acc + (run.since ? performance.now() - run.since : 0)) / 1000;
 
-// 판 둘레(빛 구멍 줄 밖)의 밤하늘 점: 판 씨앗과 상관없이 고정 (꾸밈)
-/* 맞수: 크기마다 넘을 시간 [거북, 토끼, 여우]. 답대로 놓는 누름 수(판 80개의 가운데 값 5×5 4번 · 6×6 7번)에 한 번의 시간을 곱했다
-   (거북 15~17초, 토끼 5~6초, 여우 2초. 시계는 판에 처음 손댄 때부터 가므로 여우는 미리 길을 다 본 사람이다). 오늘의 판은 6×6 이다 */
+
+
+
 const RIVAL = { 5: [60, 20, 8], 6: [120, 45, 15] };
 const sky = (() => { const r = STDG.rng('light-bend-sky'), out = []; for (let i = 0; i < 18; i++) { const side = i % 4, t = 0.06 + r() * 0.88, o = 0.012 + r() * 0.022; out.push([side === 0 ? t : side === 1 ? 1 - o : side === 2 ? t : o, side === 0 ? o : side === 1 ? t : side === 2 ? 1 - o : t, 0.25 + r() * 0.35]); } return out; })();
 function newGame(sz) {
@@ -325,16 +326,16 @@ function newGame(sz) {
   ls.set('size', size);
   const seed = STDG.round(); STDG.setMode(String(size));
   P = LB.make(size, STDG.rng(seed));
-  for (let k = 1; !P && k < 20; k++) P = LB.make(size, STDG.rng(seed + k * 7919)); // 만들기에 실패한 씨앗은 시험에서 나온 적이 없다
+  for (let k = 1; !P && k < 20; k++) P = LB.make(size, STDG.rng(seed + k * 7919));
   M = new Int8Array(P.N * P.N); hist = []; done = false; finished = false; hints = 0;
   run = { acc: 0, since: 0, on: false }; TR = null; grow = null; bursts = []; mirA = {}; hintRing = null; errRing = null; flow = null; lastErrKey = '';
   STDG.start();
-  STDG.goal(RIVAL[size], { dir: 'low', unit: '초' }); STDG.progress(0); /* 고르기 이름은 STDG.setMode 의 크기다 */
+  STDG.goal(RIVAL[size], { dir: 'low', unit: '초' }); STDG.progress(0);  
   syncSeg(); showBest();
   retrace(true);
   resize();
 }
-function restart() { // 같은 판 처음부터 (되돌리기로 돌아갈 수 있다)
+function restart() {
   if (!P || done || !placed()) return;
   tipHold = 0; hist.push(M.slice()); M.fill(0); STDG.fx.back(); retrace();
 }
@@ -344,7 +345,7 @@ function syncSeg() {
 }
 function showBest() { const b = ls.get('best:' + size); $('best').textContent = b === null ? '-' : fmt(+b); }
 
-// ── 크기: 폭과 남은 높이 가운데 작은 쪽 (판 아래 안내 줄과 단추 줄이 한 화면에 들도록)
+
 function resize() {
   if (!P) return;
   const top = area.getBoundingClientRect().top + window.scrollY;
@@ -358,7 +359,7 @@ function resize() {
   draw(performance.now());
 }
 
-// ── 빛길 모양: 꼭짓점(빛 구멍, 꺾인 칸 가운데, 끝)과 빛 구멍에서 잰 거리 (칸 단위)
+
 function geom(tr) {
   const N = P.N, d0 = P.src.d, e = 0.5 + PAD / 2;
   const verts = [[P.src.c + 0.5 - DC[d0] * e, P.src.r + 0.5 - DR[d0] * e]], vd = [0];
@@ -379,14 +380,14 @@ function pointAt(s) {
   }
   return verts[0];
 }
-// 놓기가 바뀌면 빛길을 다시 셈한다. 바뀐 칸 앞까지는 그대로 두고, 그 뒤만 빠르게 다시 뻗어 나간다 (250ms 안)
+
 function retrace(instant) {
   const old = TR;
   TR = LB.trace(P, M); G = geom(TR);
   let j = 0;
   if (old) while (j < old.cells.length && j < TR.cells.length && old.cells[j] === TR.cells[j] && old.dirs[j] === TR.dirs[j]) j++;
   const common = !old ? 0 : j < TR.cells.length && j < old.cells.length && old.cells[j] === TR.cells[j] ? G.at(j) : j > 0 ? G.at(j - 1) + 0.5 : 0;
-  if (!instant && TR.win && !done) { done = true; stopClock(); } // 다 풀렸다: 더 누르지 못하게 하고, 빛이 다 뻗으면 흐름 연출 뒤 결과
+  if (!instant && TR.win && !done) { done = true; stopClock(); }
   if (instant) { shown = G.len; grow = null; }
   else if (lessMotion()) { cross(common, G.len); shown = G.len; grow = null; onGrown(); }
   else {
@@ -396,14 +397,14 @@ function retrace(instant) {
   }
   syncHud(); setStatus(); kick();
 }
-// 빛 끝이 a 에서 b 로 나아가는 사이에 지난 별: 켜짐(소리, 퍼짐) 또는 차례 틀림
+
 function cross(a, b) {
   for (const h of G.lit) if (h.d > a + 1e-6 && h.d <= b + 1e-6) starLit(h);
   if (G.err && G.err.d > a + 1e-6 && G.err.d <= b + 1e-6) starWrong(G.err);
 }
 function onGrown() { if (TR.win && done && !flow && !finished) startFlow(); }
 
-// ── 소리: 별이 켜질 때마다 오음 음계 음이 하나씩 쌓이고, 마지막 별에서 짧은 가락이 된다 (사이트 소리 설정을 따른다, 기본 끔)
+
 let actx = null, echo = null;
 const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
 const TUNES = { 2: [[0, 3], [2, 4], [1, 3]], 3: [[0, 2, 3], [0, 2, 4], [1, 2, 4], [2, 3, 4], [0, 1, 3]] };
@@ -431,18 +432,18 @@ function bell(f, at, dur, vol) {
       o.connect(g); g.connect(a.destination); if (echo) g.connect(echo);
       o.start(t); o.stop(t + dur + 0.05);
     }
-  } catch (e) { /* 소리가 막힌 브라우저 */ }
+  } catch (e) {   }
 }
 function tune() { const list = TUNES[P.K]; return list[(P.src.r * 7 + P.src.c * 3 + P.n) % list.length]; }
 function noteFor(k) { bell(PENTA[tune()[k - 1]], 0, 1.3, 0.075); }
-function finalTune() { // 마지막 별: 지나온 음을 차례로 한 번 더, 그리고 한 옥타브 위 으뜸음으로 끝맺는다 (0.6초 안)
+function finalTune() {
   const t = tune();
   t.forEach((q, i) => bell(PENTA[q], 0.14 + i * 0.09, 0.9, 0.055));
   bell(PENTA[5], 0.14 + t.length * 0.09, 1.8, 0.08); bell(PENTA[0], 0.14 + t.length * 0.09, 1.8, 0.04);
 }
 const wake = () => { STDG.fx.unlock(); audio(); };
 
-// ── 손맛
+
 function screenAt(v) { const q = cv.getBoundingClientRect(), N = P.N; return { x: q.left + (PAD + v % N + 0.5) * cell, y: q.top + (PAD + ((v / N) | 0) + 0.2) * cell }; }
 function starLit(h) {
   if (!lessMotion()) bursts.push({ v: h.v, k: h.k, t0: performance.now() });
@@ -459,7 +460,7 @@ function starWrong(e) {
   kick();
 }
 
-// ── 그리기
+
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 const X = gx => (PAD + gx) * cell;
 function starPath(cx, cy, R, r) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; ctx.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } ctx.closePath(); }
@@ -468,7 +469,7 @@ function glowDot(x, y, rad, col, alpha) {
   g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.globalAlpha = alpha; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
 }
-// 빛 조각: [s1, s2] 구간을 별이 켜진 자리에서 나눠 색을 바꾼다. 차례가 틀린 별 뒤는 흐리게
+
 function beamPieces(L) {
   const out = [], cuts = G.lit.map(h => h.d).concat(G.err ? [G.err.d] : []).sort((a, b) => a - b);
   const stageAt = s => G.lit.filter(h => h.d < s).length;
@@ -481,7 +482,7 @@ function beamPieces(L) {
   }
   return out;
 }
-// 빛 한 겹: 굵기(칸 배), 진하기, 흰 속심인가
+
 function strokeBeam(pcs, wMul, alpha, white, g) {
   g = g || ctx; g.lineCap = 'round';
   for (const p of pcs) {
@@ -490,14 +491,14 @@ function strokeBeam(pcs, wMul, alpha, white, g) {
   }
   g.globalAlpha = 1;
 }
-// 빛 번짐: 판의 1/3 크기 그림판에 흐리게 그린 뒤 키워서 더한다 ('lighter'). 흐림을 작은 그림판에서 하므로 폰에서도 가볍다
+
 const glowCv = document.createElement('canvas'), gctx = glowCv.getContext('2d'), GS = 1 / 3;
 function glowBeam(pcs, extra) {
   const gw = Math.max(1, Math.ceil(W * GS));
   if (glowCv.width !== gw) { glowCv.width = gw; glowCv.height = gw; }
   gctx.setTransform(1, 0, 0, 1, 0, 0); gctx.globalCompositeOperation = 'source-over'; gctx.clearRect(0, 0, gw, gw);
   gctx.setTransform(GS, 0, 0, GS, 0, 0); gctx.globalCompositeOperation = 'lighter';
-  // 굵고 옅은 줄부터 가늘고 진한 줄까지 겹쳐 그리면, 키울 때 부드럽게 번진다 (그림자 흐림보다 훨씬 가볍다)
+
   for (const [wMul, a] of [[0.78, 0.05], [0.58, 0.07], [0.42, 0.1], [0.28, 0.16], [0.18, 0.26]]) strokeBeam(pcs, wMul, a, false, gctx);
   if (extra) for (const [wMul, a] of [[0.9, 0.08], [0.5, 0.16], [0.26, 0.3]]) strokeBeam(extra, wMul, a, false, gctx);
   ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = true;
@@ -521,7 +522,7 @@ function paintBase() {
       g.stroke(); g.restore();
     } else { g.fillStyle = colors.tile; g.fill(); }
   }
-  // 판 둘레의 희미한 밤하늘 점 (늘 같은 자리)
+
   g.globalCompositeOperation = 'lighter';
   for (const [x, y, a] of sky) { const gr = g.createRadialGradient(x * W, y * W, 0, x * W, y * W, Math.max(2, c * 0.05)); gr.addColorStop(0, '#cfe3ff'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = a; g.fillStyle = gr; g.beginPath(); g.arc(x * W, y * W, Math.max(2, c * 0.05), 0, 7); g.fill(); }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
@@ -536,7 +537,7 @@ function mirrorLine(cx, cy, ang, sc, lit) {
   ctx.beginPath(); ctx.moveTo(cx - dx, cy - dy); ctx.lineTo(cx + dx, cy + dy); ctx.stroke();
   if (lit) { ctx.globalCompositeOperation = 'lighter'; glowDot(cx, cy, cell * 0.34, '#ffffff', 0.35); ctx.globalCompositeOperation = 'source-over'; }
 }
-const ANG = [0, -Math.PI / 4, Math.PI / 4]; // '/' 는 왼쪽 아래에서 오른쪽 위로
+const ANG = [0, -Math.PI / 4, Math.PI / 4];
 function draw(now) {
   if (!P || !W || !TR) return;
   const N = P.N, c = cell;
@@ -544,27 +545,27 @@ function draw(now) {
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   ctx.clearRect(0, 0, W, W);
   if (baseKey !== P.cells.join() + W + dpr + colors.board) paintBase();
-  ctx.drawImage(baseCv, 0, 0, W, W); // 판 바탕, 칸, 벽, 밤하늘 점은 판이 바뀔 때만 다시 그린다
+  ctx.drawImage(baseCv, 0, 0, W, W);
   const onBeam = new Set(TR.cells.filter((v, i) => G.at(i) <= shown + 1e-6));
-  // 빛 ('lighter': 겹친 곳은 더 밝다)
+
   const L = flow ? G.len : shown, pcs = beamPieces(L);
-  // 다 풀면: 빛 구멍에서 끝까지 한 번 더 밝게 흐른다 (0.6초). 별 글씨를 덮지 않게 별보다 먼저 그린다
+
   const fk = flow ? Math.min(1, (now - flow.t0) / 600) : 0, fs = flow ? G.len * (fk < 0.5 ? 2 * fk * fk : 1 - Math.pow(-2 * fk + 2, 2) / 2) : 0;
   glowBeam(pcs, flow ? beamPieces(fs) : null);
   ctx.globalCompositeOperation = 'lighter';
   strokeBeam(pcs, 0.12, 0.6); strokeBeam(pcs, 0.05, 0.95, true);
   if (flow) strokeBeam(beamPieces(fs), 0.08, 0.6, true);
-  // 빛 구멍
+
   const d0 = P.src.d, e = 0.5 + PAD / 2, sx = X(P.src.c + 0.5 - DC[d0] * e), sy = X(P.src.r + 0.5 - DR[d0] * e);
   glowDot(sx, sy, c * 0.55, BEAM[0], 0.55);
-  // 끝: 벽에 닿으면 튀는 빛, 밖으로 나가면 흐려지는 빛
+
   if (!grow) { const p = pointAt(G.len); glowDot(X(p[0]), X(p[1]), c * (G.end === 'wall' ? 0.34 : 0.26), '#ffffff', G.end === 'wall' ? 0.45 : 0.25); }
   ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = '#f4fbff'; ctx.beginPath(); ctx.arc(sx, sy, c * 0.13, 0, 7); ctx.fill();
-  ctx.fillStyle = colors.board; ctx.beginPath(); // 빛 구멍의 방향 표시 (작은 세모)
+  ctx.fillStyle = colors.board; ctx.beginPath();
   const tx = sx + DC[d0] * c * 0.02, ty = sy + DR[d0] * c * 0.02, k1 = c * 0.07;
   ctx.moveTo(tx + DC[d0] * k1, ty + DR[d0] * k1); ctx.lineTo(tx - DC[d0] * k1 * 0.6 - DR[d0] * k1, ty - DR[d0] * k1 * 0.6 + DC[d0] * k1); ctx.lineTo(tx - DC[d0] * k1 * 0.6 + DR[d0] * k1, ty - DR[d0] * k1 * 0.6 - DC[d0] * k1); ctx.closePath(); ctx.fill();
-  // 거울
+
   for (let v = 0; v < N * N; v++) {
     const a = mirA[v], m = M[v];
     if (!m && !a) continue;
@@ -576,7 +577,7 @@ function draw(now) {
       else mirrorLine(cx, cy, ANG[a.from], 1 - ease, false);
     } else mirrorLine(cx, cy, ANG[m], 1, onBeam.has(v));
   }
-  // 별
+
   const font = Math.max(13, Math.round(c * 0.27));
   for (let v = 0; v < N * N; v++) {
     const k = P.cells[v]; if (k <= 0) continue;
@@ -590,7 +591,7 @@ function draw(now) {
       ctx.fillStyle = '#161a26';
     } else {
       starPath(cx, cy, R, R * 0.46); ctx.fillStyle = colors.board; ctx.fill();
-      const aim = !done && !G.err && k === TR.lit + 1; /* 다음에 켤 별: 지금 빛 색의 굵은 테와 바깥 점선 고리 */
+      const aim = !done && !G.err && k === TR.lit + 1;  
       ctx.lineWidth = bad ? 2.5 : aim ? 3 : 2; ctx.strokeStyle = bad ? colors.err : aim ? beamCol(TR.lit) : colors.staroff;
       if (bad) ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
       if (aim) { ctx.lineWidth = 1.5; ctx.globalAlpha = 0.8; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.arc(cx, cy, c * 0.46, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
@@ -598,13 +599,13 @@ function draw(now) {
     }
     ctx.font = '800 ' + font + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(String(k), cx, cy + c * 0.035);
-    if (bad) { // 차례 틀림: 빨간 동그라미 속 느낌표 (색 말고 모양으로도)
+    if (bad) {
       const bx = cx + c * 0.3, by = cy - c * 0.3, br = Math.max(8, c * 0.15);
       ctx.fillStyle = colors.err; ctx.beginPath(); ctx.arc(bx, by, br, 0, 7); ctx.fill();
       ctx.fillStyle = '#ffffff'; ctx.font = '900 ' + Math.max(12, Math.round(br * 1.4)) + 'px system-ui, sans-serif'; ctx.fillText('!', bx, by + 1);
     }
   }
-  // 별이 켜질 때 퍼지는 빛
+
   if (bursts.length) {
     ctx.globalCompositeOperation = 'lighter';
     for (const b of bursts) {
@@ -617,15 +618,15 @@ function draw(now) {
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
-  // 다 풀면: 빛 덩이가 빛 구멍에서 끝까지 한 번 흐른다 (0.6초)
-  if (flow) { // 흐르는 빛 덩이
+
+  if (flow) {
     const p = pointAt(fs);
     ctx.globalCompositeOperation = 'lighter';
     glowDot(X(p[0]), X(p[1]), c * 0.8, '#ffffff', 0.55);
     if (fk >= 1) glowDot(X(p[0]), X(p[1]), c * 1.2, BEAM[3], 0.5);
     ctx.globalCompositeOperation = 'source-over';
   }
-  // 힌트 자리, 차례가 틀린 별: 한 번 퍼지며 사라지는 테두리 (깜빡이지 않는다)
+
   for (const [ring, col, life] of [[hintRing, colors.hint, 1500], [errRing, colors.err, 700]]) {
     if (!ring) continue;
     const k = Math.min(1, (now - ring.t0) / life), x = X(ring.v % N), y = X((ring.v / N) | 0), grow2 = lessMotion() ? 0 : k * 3;
@@ -652,7 +653,7 @@ function frame(now) {
   if (busy) kick();
 }
 
-// ── 판 위 상태 글
+
 function syncHud() {
   $('mir').textContent = placed() + '/' + P.n; $('mirLab').textContent = '거울 ' + P.n + '개';
   $('stars').textContent = TR.lit + '/' + P.K;
@@ -669,16 +670,16 @@ function setTip(text, cls) {
 }
 function setStatus() {
   if (done) { setTip(finished ? '다 풀었다. 새 판을 눌러 다음 판을 한다.' : '별이 모두 켜졌다.', 'good'); return; }
-  if (performance.now() < tipHold) return; // 힌트 글은 다음 수까지 둔다
+  if (performance.now() < tipHold) return;
   if (TR.err) { setTip(LB.orderWhy(TR.err), 'bad'); return; }
   const n = placed();
-  if (!n) { setTip('', ''); return; } // 거울을 놓기 전에는 하는 법 한 줄
+  if (!n) { setTip('', ''); return; }
   const next = TR.lit + 1;
   if (n === P.n) setTip('거울 ' + P.n + '개를 다 놓았지만 빛이 별 ' + next + '에 닿지 않는다. 거울을 눌러 바꾼다.', '');
   else setTip((TR.lit ? '별 ' + TR.lit + (TR.lit === 2 ? '가' : '이') + ' 켜졌다. ' : '') + '다음은 별 ' + next + '. 남은 거울 ' + (P.n - n) + '개.', '');
 }
 
-// ── 시계: 판에 처음 손댄 때부터, 다른 창을 보는 동안은 멈춘다
+
 function startClock() { if (run.on) return; run.on = true; run.since = performance.now(); }
 function stopClock() { if (run.since) run.acc += performance.now() - run.since; run.since = 0; }
 document.addEventListener('visibilitychange', () => {
@@ -687,7 +688,7 @@ document.addEventListener('visibilitychange', () => {
 });
 tick = setInterval(() => { if (P && run.on && !done) { $('time').textContent = fmt(elapsed()); STDG.live(Math.floor(elapsed())); } }, 1000);
 
-// ── 누르기
+
 function setMirror(v, m) {
   if (!lessMotion()) mirA[v] = { from: M[v], to: m, t0: performance.now() };
   M[v] = m;
@@ -737,11 +738,11 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault(); act(q[0], q[1]);
 });
 
-// ── 다 풀었을 때
+
 function startFlow() {
   if (lessMotion()) { finish(); return; }
   flow = { t0: performance.now() }; kick();
-  setTimeout(finish, 650); // 그리기 고리가 멈춰 있어도 (다른 창) 결과는 뜬다
+  setTimeout(finish, 650);
 }
 function finish() {
   if (finished) return;
@@ -751,7 +752,7 @@ function finish() {
   const prev = ls.get('best:' + size), rec = prev === null || secs < +prev;
   if (rec) ls.set('best:' + size, secs);
   showBest(); syncHud(); setStatus(); draw(performance.now());
-  // 처음 5×5 쉬움을 풀면 다음 판은 6×6
+
   const up = P.N === 5 && !ls.get('up');
   if (up) ls.set('up', 1);
   const next = up ? 6 : size;
@@ -760,7 +761,7 @@ function finish() {
     [{ label: '판 보기' }, { label: '다음 판', primary: true, onClick: () => newGame(next) }]);
 }
 
-// ── 단추, 키보드
+
 $('newBtn').onclick = () => { STDG.fx.tap(); newGame(); };
 $('resetBtn').onclick = restart;
 $('undoBtn').onclick = undo;

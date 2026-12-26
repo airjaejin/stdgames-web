@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>반응 속도 · STDGames</title>
+<title>반응 속도 · 반응속도 테스트 · STDGames</title>
 <meta name="claude:search" content="반응 속도: 손 빠르기 게임. 규칙: 화면 색이 바뀌는 순간 누른다. 다섯 번의 평균을 잰다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
-<meta name="description" content="화면 색이 바뀌는 순간 누른다. 다섯 번의 평균을 잰다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta name="description" content="화면 색이 바뀌는 순간 누른다. 다섯 번의 평균을 잰다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/reaction/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="STDGames">
 <meta property="og:title" content="반응 속도 · STDGames">
-<meta property="og:description" content="화면 색이 바뀌는 순간 누른다. 다섯 번의 평균을 잰다. 무료, 가입 없이 브라우저에서 바로 한다.">
+<meta property="og:description" content="화면 색이 바뀌는 순간 누른다. 다섯 번의 평균을 잰다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/reaction/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/reaction/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"반응 속도","description":"화면 색이 바뀌는 순간 누른다. 다섯 번의 평균을 잰다.","url":"https://airjaejin.github.io/stdgames-web/games/reaction/index.html","image":"https://airjaejin.github.io/stdgames-web/games/reaction/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"반응 속도","alternateName":"반응속도 테스트","description":"화면 색이 바뀌는 순간 누른다. 다섯 번의 평균을 잰다.","url":"https://airjaejin.github.io/stdgames-web/games/reaction/index.html","image":"https://airjaejin.github.io/stdgames-web/games/reaction/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../../shared/base.css?v=90035a95">
 <style>
   .pad {
     width: 100%; max-width: 520px; height: 340px; border-radius: 16px; margin: 0 auto;
@@ -27,7 +27,7 @@
     cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
     background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 16px;
   }
-  .pad { height: min(340px, calc(100dvh - 264px)); min-height: 180px; } /* 키가 작은 폰(320×568)에서도 판과 회차 줄이 한 화면에 든다 (모르는 브라우저는 윗줄 값) */
+  .pad { height: min(340px, calc(100dvh - 264px)); min-height: 180px; }
   .pad .big { font-size: 34px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .pad .sub { font-size: 15px; margin-top: 8px; opacity: .85; word-break: keep-all; }
   .pad.wait { background: #b8342a; color: #fff; border-color: #b8342a; }
@@ -39,7 +39,7 @@
   .trials b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
   .trials span { font-size: 13px; color: var(--muted); }
   .trials .cur { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-  /* 손맛: 기다리는 동안 판 안쪽 테두리가 숨 쉬듯 조였다 풀린다. 이번 판에서 가장 빠른 회차엔 ★ */
+
   .pad.wait { animation: rxWait 1.2s ease-in-out infinite; }
   @keyframes rxWait { 50% { box-shadow: inset 0 0 0 7px rgba(255,255,255,.3), var(--shadow); } }
   .trials .top { border-color: var(--good); box-shadow: inset 0 0 0 1px var(--good); }
@@ -72,21 +72,22 @@
       <li>화면 주사율과 기기에 따라 몇십 ms 차이가 날 수 있다. 같은 기기에서 비교하자.</li>
     </ul>
   </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>기억·반응·암산</b><a href="../quick-math/index.html">암산 1분</a><a href="../memory-cards/index.html">짝 맞추기</a><a href="../spot-diff/index.html">다른 그림 찾기</a></nav>
 </div>
-<script src="../../shared/stdg.js"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=1140897d"></script>
 <script id="core">
 'use strict';
 const RX = (function () {
   const TRIALS = 5, MIN_DELAY = 1500, MAX_DELAY = 5000;
   function delay(rnd) { return MIN_DELAY + rnd() * (MAX_DELAY - MIN_DELAY); }
   function average(list) { return list.length ? Math.round(list.reduce((a, b) => a + b, 0) / list.length) : null; }
-  // 판정: 상태와 누른 시각으로 다음 상태
-  // state: 'idle' | 'wait' | 'go' | 'early' | 'shown' | 'done'
+
+
   function press(g, now) {
     if (g.state === 'idle' || g.state === 'early' || g.state === 'shown') { g.state = 'wait'; g.goAt = now + delay(g.rnd); return 'arm'; }
     if (g.state === 'wait') {
       if (now < g.goAt) { g.state = 'early'; g.falses++; return 'early'; }
-      return null; // 화면이 바뀌기 직전: 무시
+      return null;
     }
     if (g.state === 'go') {
       const ms = Math.max(0, Math.round(now - g.shownAt));
@@ -107,13 +108,13 @@ STDG.init('reaction');
 const $ = id => document.getElementById(id);
 const pad = $('pad');
 let g = null, timer = 0;
-/* 맞수 (다섯 번 평균 ms, 낮을수록 좋다) [제안값]: 거북 400(느긋하게 눌러도 넘는다) · 토끼 300(익숙한 사람의 보통 판, 결과 글 '보통이다' 350 과 '빠르다' 280 사이) · 여우 230(결과 글 '번개 같다' 220 바로 앞) */
+ 
 const RIVAL = [400, 300, 230];
 
 function showBest() { const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b; }
 function renderTrials() {
   let h = '';
-  // 이번 판에서 가장 빠른 회차 (두 번 이상 쟀을 때, 100ms 미만은 미리 누른 것일 수 있어 빼고 센다)
+
   const fair = g.times.filter(t => t >= 100), top = g.times.length > 1 && fair.length ? g.times.indexOf(Math.min(...fair)) : -1;
   for (let i = 0; i < RX.TRIALS; i++) {
     const t = g.times[i];
@@ -127,7 +128,7 @@ function renderTrials() {
 function view(cls, big, sub) { pad.className = 'pad ' + cls; $('big').textContent = big; $('sub').textContent = sub || ''; }
 function newGame() {
   clearTimeout(timer); STDG.hideOverlay();
-  // 기다리는 시간들(부정출발 뒤 다시 기다림 포함)은 이 판의 씨앗에서 차례로 뽑는다
+
   g = RX.newGame(STDG.rng(STDG.round()));
   STDG.goal(RIVAL, { dir: 'low', unit: 'ms' }); STDG.progress(0);
   view('', '눌러서 시작', '빨간 화면이 초록으로 바뀌면 바로 누른다');
@@ -138,13 +139,13 @@ function goNow() {
   g.state = 'go';
   view('go', '지금!', '');
   g.shownAt = performance.now();
-  // 초록이 실제로 그려지는 화면(프레임)의 시작 시각부터 잰다. 그리기 전 기다림은 기록에 넣지 않는다
+
   const mine = g;
   requestAnimationFrame(ts => { if (g === mine && g.state === 'go' && ts > g.shownAt) g.shownAt = ts; });
 }
 function act(stamp) {
   const now = performance.now();
-  // 이벤트 시각(e.timeStamp)은 performance.now와 같은 기준. 이상하면 지금 시각을 쓴다.
+
   const t = (stamp > 0 && stamp <= now && now - stamp < 1000) ? stamp : now;
   if (g.state === 'done') { newGame(); return; }
   if (g.state === 'idle' && g.times.length === 0 && g.falses === 0) STDG.start();
@@ -161,14 +162,14 @@ function act(stamp) {
   } else if (r === 'hit') {
     const ms = g.times[g.times.length - 1];
     renderTrials();
-    // 맞수 줄: 지금까지의 평균. 평균은 남은 회차로 다시 내려갈 수 있으니, 거북보다 느린 동안은 값을 비워 '맞수는 지나갔다'가 뜨지 않게 한다
+
     { const a = RX.average(g.times); STDG.live(a <= RIVAL[0] ? a : null); } STDG.progress(g.times.length / RX.TRIALS);
     STDG.fx.anim($('trials').children[g.times.length - 1], 'stdg-bump');
     if (g.state === 'done') finish();
     else {
       const word = ms < 100 ? '너무 빠르다. 미리 누르지 않았는지 보자. ' : ms < 220 ? '번개 같다. ' : ms < 280 ? '빠르다. ' : '';
       view('shown', ms + ' ms', word + '눌러서 ' + (g.times.length + 1) + '회차');
-      // 손맛: 아주 빠르면 튀어 오르며 '번개!', 빠르면 맞음 소리, 그 밖엔 가볍게 튄다
+
       if (ms >= 100 && ms < 220) STDG.fx.pop($('big'), '번개!');
       else if (ms >= 100 && ms < 280) STDG.fx.good($('big'));
       else { STDG.fx.tap(); STDG.fx.anim($('big'), 'stdg-bump'); }
@@ -187,7 +188,7 @@ function finish() {
     [{ label: '다시', primary: true, onClick: newGame }, { label: '닫기' }]);
 }
 pad.addEventListener('pointerdown', e => { e.preventDefault(); if (e.button > 0) return; act(e.timeStamp); });
-// 기다리거나 초록인 동안 화면을 떠나면 그 회차를 멈춘다 (돌아와서 늦게 누른 시간이 평균에 섞이지 않게). 부정출발로 세지 않는다
+
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden || !g || (g.state !== 'wait' && g.state !== 'go')) return;
   clearTimeout(timer); g.state = 'shown';
