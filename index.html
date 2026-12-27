@@ -47,7 +47,7 @@
   .overlay .tabs .btn[aria-selected="true"] { border-color: var(--accent); color: var(--accent-text); font-weight: 800; box-shadow: inset 0 0 0 2px var(--accent); }
   .overlay .night { margin: 0 0 8px; } .overlay .night p { margin: 4px 0 0; font-size: 13px; color: var(--ink); text-align: left; word-break: keep-all; }
 
-  .meBtn { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-weight: 700; font-size: 15px; box-shadow: var(--shadow); cursor: pointer; font-variant-numeric: tabular-nums; }
+  .meBtn { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-weight: 700; font-size: 15px; box-shadow: var(--shadow); cursor: pointer; font-variant-numeric: tabular-nums; }
   .meBtn .off { color: var(--muted); font-weight: 600; }
   .meBtn .rk i { font-style: normal; }
   .meBtn.tight { gap: 8px; padding: 0 12px; } .meBtn.tight .rk i.nm { display: none; }
@@ -182,7 +182,7 @@
   .overlay .vs .vsr .btn { flex: none; min-height: 44px; padding: 0 10px; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
   .overlay .vs a.vsr { text-decoration: none; color: inherit; }
   .overlay .vs a.vsr .go { flex: none; font-size: 13px; font-weight: 700; color: var(--accent-text); }
-  .overlay .vs .join { margin: 4px 0 12px; }
+  .overlay .vs .join { margin: 4px 0 12px; } html[data-ui="2"] .overlay .vs .join { margin: 0 0 8px; } html[data-ui="2"] .vs.known > .stdg-fd > summary { min-height: 40px; padding: 0; } html[data-ui="2"] #startGrid.slide .s { white-space: normal; overflow: visible; word-break: keep-all; } html[data-ui="2"] .vs.known > .stdg-fd:not([open]) > summary small { display: none; } html[data-ui="2"] .vs > .lb { margin-top: var(--s2); }
   .overlay .vs .join input::placeholder { font-size: 14px; }
   .overlay .card:has(.vs) > .controls { position: sticky; bottom: -16px; background: var(--panel); padding: 8px 0 16px; margin-bottom: -16px !important; }
   .overlay .vs .vslock { margin: 8px 0 0; font-size: 13px; color: var(--muted); word-break: keep-all; }
@@ -369,6 +369,23 @@
   html[data-ui="2"] .duel .lg, html[data-ui="2"] .duel .kl { display: none; } html[data-ui="2"] .duel .giftRow .btn, html[data-ui="2"] .duel .bundleRow .btn { min-height: 48px; border-radius: var(--r2); font-size: var(--f2); box-shadow: none; } html[data-ui="2"] .duel .tmr { font-size: var(--f1); margin: var(--s2) 0 0; }
   html[data-ui="2"] .duel.fin .g3 a.card.mini { min-height: 48px; padding: var(--s1) 6px; text-align: center; } html[data-ui="2"] .duel.fin .g3 a.card.mini :is(picture, .gic), html[data-ui="2"] .duel.fin .g3 .dstamp { display: none; }
   html[data-ui="2"] .duel.fin .g3 a.card.mini .t { min-height: 0; font-size: var(--f1); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: flex; justify-content: center; background: var(--panel); border-top: 1px solid var(--line); padding: 0 max(6px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6px, env(safe-area-inset-left)); --dk: 56px; }
+  .dock button { position: relative; flex: 1 1 0; max-width: 170px; height: 56px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--f1); font-weight: 600; line-height: 1.2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .dock svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .dock [aria-current] { color: var(--accent-text); font-weight: 800; box-shadow: inset 0 3px var(--accent); } .dock button:focus-visible { outline-offset: -4px; }
+  .dock i { position: absolute; top: 5px; left: calc(50% + 7px); min-width: 20px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 13px; font-style: normal; line-height: 18px; font-weight: 700; } .dock i:empty { min-width: 10px; width: 10px; height: 10px; padding: 0; background: var(--warn); }
+  html[data-ui="2"] body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); } html[data-ui="2"] :is(.toast, .stdg-stampnote.low) { bottom: calc(68px + env(safe-area-inset-bottom)); } html[data-ui="2"] .stdg-stampnote.low:not(.show) { visibility: hidden; }
+  html[data-ui="2"] :is(.randRow, #openBar, body > footer) { display: none; } html[data-at] .stdg-snow { display: none; }
+  .overlay.place { z-index: 40; bottom: calc(56px + env(safe-area-inset-bottom)); padding: 0; background: var(--bg); align-items: stretch; } .overlay.place .card { max-width: 720px; max-height: none; box-sizing: border-box; border: 0; border-radius: 0; box-shadow: none; animation: none; padding: 0 max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); } .overlay.win2.place .ox { display: none; } .overlay.place h2:focus { outline: none; }
+  .overlay.place .vs > .join { margin: 0 0 var(--s2); } .chipRow { display: flex; gap: 6px; overflow-x: auto; margin: 0 -2px var(--s2); padding: 2px; scrollbar-width: none; } .chipRow .btn { flex: 1 0 auto; min-height: 44px; padding: 0 10px; border-radius: 999px; font-size: var(--f2); font-weight: 600; box-shadow: none; } .chipRow small { font-size: var(--f1); color: var(--muted); } .chipRow [aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; } .chipRow [aria-pressed="true"] small { color: inherit; } .chipRow [aria-pressed="true"]::before { content: "✓ "; }
+  .allg.finding :is(.chipRow, #keyRow, .plAll) { display: none; } .plAll { margin-top: var(--s4); } .setx { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); } .setx .btn { flex: 1 1 auto; min-height: 44px; font-size: var(--f2); display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: var(--ink); }
+  header #jrBtn { position: relative; z-index: 1; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--panel) 90%, transparent); color: var(--ink); font: inherit; font-size: var(--f1); font-weight: 600; cursor: pointer; } header #jrBtn b { color: var(--accent-text); } header #jrBtn.new { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  html[data-ui="2"] .slH { gap: var(--s2); margin: 0 0 var(--s2); } html[data-ui="2"] .slH h2 { flex: 1 1 auto; margin: 0; } .slH .slN { margin: 0; } .slH #randBtn { flex: none; min-height: 44px; max-width: 60%; padding: 0 12px; border-radius: 999px; font-size: var(--f2); font-weight: 600; box-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } @media (max-width: 699px) { .slH .slN { display: none; } }
+  html[data-ui="2"] #startGrid .reNew { flex: 0 0 46%; background: var(--panel, var(--card)); border: 1px solid var(--line); border-radius: var(--r2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: var(--s3); font: inherit; color: var(--accent-text); cursor: pointer; scroll-snap-align: end; word-break: keep-all; } .reNew small { font-size: var(--f1); color: var(--muted); }
+  @media (max-width: 340px) { .chipRow { gap: 4px; } .chipRow .btn { padding: 0 7px; } } @media (max-width: 300px) { .chipRow { flex-wrap: wrap; } html[data-ui="2"] .slH { flex-wrap: wrap; } .slH #randBtn { max-width: 100%; } }
+  @media (max-height: 480px) and (orientation: landscape) { html[data-ui="2"] header { min-height: 80px; padding-bottom: 24px; } }
+  @media (min-width: 600px) { .dock button { flex-direction: row; gap: 8px; height: 48px; font-size: var(--f2); } .dock i { position: static; } .overlay.place { bottom: calc(48px + env(safe-area-inset-bottom)); } }
   html[data-ui="2"] footer { padding-top: var(--s2); border-top: 0; } html[data-ui="2"] .duel .dstamp { width: 36px; height: 36px; }
   @media (max-width: 340px) { html[data-ui="2"] a.card.mini .s { letter-spacing: -.05em; } }
   :root { --free: #17703d; }
@@ -395,16 +412,16 @@
 <footer>
   <div class="row"><button class="btn" id="moveBtn">기록 옮기기</button><button class="btn" id="wipeBtn">이 기기의 기록 모두 지우기</button><button class="btn" id="allBtn">모든 게임 한꺼번에 열기</button></div>
 </footer>
-<script>addEventListener('load',function(){if(document.querySelector('.duel'))return;var e=document.querySelector('.stdg-err');if(e)e.parentNode.removeChild(e);document.querySelector('footer').style.display='none';document.getElementById('meBtn').style.display='none';document.querySelector('main').innerHTML='<section class="stdg-lost" role="alert"><h2>첫 화면을 펴지 못했다</h2><p>파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 이 기기의 기록은 지워지지 않았다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="list.html">게임 모두 보기</a></div></section>'})</script>
-<script src="shared/stdg.js?v=cf78a0b9"></script>
+<script>addEventListener('load',function(){if(document.querySelector('.duel'))return;var e=document.querySelector('.stdg-err');if(e)e.parentNode.removeChild(e);document.querySelector('footer').style.display='none';var m=document.getElementById('meBtn');if(m)m.style.display='none';document.querySelector('main').innerHTML='<section class="stdg-lost" role="alert"><h2>첫 화면을 펴지 못했다</h2><p>파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 이 기기의 기록은 지워지지 않았다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="list.html">게임 모두 보기</a></div></section>'})</script>
+<script src="shared/stdg.js?v=7fbe90b4"></script>
 <script src="shared/pics.js?v=8a288c7e"></script>
 <script src="shared/icons.js?v=6364a126"></script>
 <script src="shared/art.js?v=e6552c93"></script>
-<script src="games.js?v=175a275f"></script>
+<script src="games.js?v=1c0e8a4e"></script>
 <script src="journey.js?v=073c8055"></script>
-<script src="diary.js?v=0273da95"></script>
+<script src="diary.js?v=d46d7dac"></script>
 <script>
-  const U2 = !!STDG.ui2; if (U2) document.documentElement.dataset.ui = '2';
+  const U2 = !!STDG.ui2; if (U2) { document.documentElement.dataset.ui = '2'; for (const i of ['meBtn', 'vsBtn']) document.getElementById(i).remove(); }
   if (!STDG.store.ok) { const e = document.createElement('p'); e.className = 'nosave'; e.id = 'noSave'; e.setAttribute('role', 'status'); e.textContent = STDG.noSave; document.querySelector('main').prepend(e); }
 
   { const q = new URLSearchParams(location.search), u = q.get('r') && STDG.room.url(q.get('r')), at = q.get('at'); if (u) location.replace(u + (at && /^[0-9a-z]{1,8}$/.test(at) ? '&at=' + at : '')); }
@@ -412,9 +429,9 @@
   const TODAY = STDG.todaySeed(), fmt = v => typeof v === 'number' ? (Number.isInteger(v) ? v.toLocaleString('ko-KR') : String(Math.round(v * 100) / 100)) : String(v);
 
   function dayTurn() {
-    if (STDG.todaySeed() === TODAY || document.hidden || document.querySelector('.overlay.show') || document.getElementById('randBtn').dataset.rolling) return;
+    if (STDG.todaySeed() === TODAY || document.hidden || document.querySelector('.overlay.show:not(.place)') || document.getElementById('randBtn').dataset.rolling) return;
     const f = document.activeElement; if (f && f.tagName === 'INPUT' && f.value) return;
-    if (location.hash) history.replaceState(null, '', location.pathname + location.search); location.reload();
+    if (location.hash && !document.querySelector('.overlay.place')) history.replaceState(null, '', location.pathname + location.search); location.reload();
   }
   for (const [t, e] of [[window, 'pageshow'], [window, 'focus'], [document, 'visibilitychange']]) t.addEventListener(e, dayTurn);
   setInterval(dayTurn, 3000);
@@ -657,19 +674,23 @@
 
   const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', squash = t => String(t).toLowerCase().replace(/[\s·]+/g, '');
   const choOf = t => [...t].map(c => { const k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c; }).join('');
-  const allSt = { q: '', show: 'all', vs: '', sort: 'group', peek: '' };  
+  const allSt = { q: '', show: 'all', vs: '', sort: 'group', peek: '', tag: '' };  
+
+  const nearOf = (g, q) => { const n = squash(g.title), has = x => squash(x || '').includes(q); return n.startsWith(q) ? 0 : n.includes(q) ? 1 : (g.alias || '').split(' ').some(x => q.startsWith(squash(x)) && x.length > 1) || has(g.alias) || has((g.seek || [])[0]) ? 2 : has(g.group) || STDG_TAGS.some(x => x[3](g) && (has(x[1]) || x[2].split(' ').some(w => q.includes(w)))) ? 3 : 9; };
   function allFind(open, o) {
     const q = squash(allSt.q), cho = q && [...q].every(c => CHO.includes(c));
     return STDG_GAMES.filter(g => {
       const op = open.has(g.slug);
       if ((allSt.show === 'open' && !op) || (allSt.show === 'lock' && op) || (allSt.show === 'wish' && !o.wish.includes(g.slug))) return false;
       if (allSt.vs && (g.vs || 'solo') !== allSt.vs) return false;
-      if (!q) return true;
+      if (allSt.tag && !STDG_TAGS.find(x => x[0] === allSt.tag)[3](g)) return false;
+      if (!q || (U2 && !cho && nearOf(g, q) < 9)) return true;
       const t = squash(g.title);
       return cho ? choOf(t).includes(q) : t.includes(q) || squash(g.group).includes(q) || (op && squash(g.rule).includes(q));  
     });
   }
   function allOpen(preset) {
+    if (U2 && !drawing) return place('all', [preset]);
     if (preset) Object.assign(allSt, preset);
     const total = STDG_GAMES.length;
     STDG.overlay('전체 게임', '', [{ label: '닫기', primary: true }]);
@@ -683,6 +704,8 @@
     if (U2) {
       const pk = document.createElement('div'); pk.className = 'allpk'; pk.id = 'allPk'; pk.append(cA, cB, box.querySelector('.alinfo')); pk.hidden = !picked(); box.querySelector('.allq').after(pk);
       pickB = document.createElement('button'); pickB.type = 'button'; pickB.className = 'btn'; pickB.setAttribute('aria-controls', 'allPk'); pickB.setAttribute('aria-expanded', String(!pk.hidden)); pickB.onclick = () => { pk.hidden = !pk.hidden; pickB.setAttribute('aria-expanded', String(!pk.hidden)); }; clr.after(pickB); clr.textContent = '지우기';
+      const ch = document.createElement('div'); ch.className = 'chipRow'; ch.setAttribute('role', 'group'); ch.setAttribute('aria-label', '바로 고르기'); for (const x of STDG_TAGS) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.dataset.tag = x[0]; b.innerHTML = x[1] + ' <small>' + STDG_GAMES.filter(x[3]).length + '</small>'; b.onclick = () => { allSt.tag = allSt.tag === x[0] ? '' : x[0]; allSt.peek = ''; draw(); }; ch.append(b); } box.querySelector('.allq').after(ch);
+      const al = document.createElement('div'); al.className = 'acts plAll'; al.append(FOOT.allBtn); box.append(al);
     }
     const chip = (host, key, val, label, n) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.dataset.v = val; b.textContent = label; if (n) { const sm = document.createElement('small'); b.appendChild(sm); } b.onclick = () => { allSt[key] = val; allSt.peek = ''; draw(); }; host.appendChild(b); };
     chip(cA, 'show', 'all', '전체', 1); chip(cA, 'show', 'open', '열린 것', 1); chip(cA, 'show', 'lock', '잠긴 것', 1); chip(cA, 'show', 'wish', '★ 찜', 1);
@@ -691,7 +714,8 @@
     function draw(focus) {
       const open = openSet(), o = STDG.open.get(), td = todayDuel(), nOpen = STDG_GAMES.filter(g => open.has(g.slug)).length, nLock = total - nOpen;
       if ((!nLock && allSt.show !== 'all') || (allSt.show === 'wish' && !o.wish.length)) allSt.show = 'all';
-      if (U2) { const h2 = document.getElementById('stdgOvT'), sm = document.createElement('small'); sm.textContent = nLock ? '열린 것 ' + nOpen + '/' + total + ' · 🔑 ' + o.keys : total + '개'; h2.textContent = '전체 게임 '; h2.append(sm); pickB.textContent = '고르기' + (picked() ? ' ' + picked() : ''); pickB.setAttribute('aria-pressed', String(!!picked())); clr.hidden = !allSt.q; }
+      if (U2) { const h2 = document.getElementById('stdgOvT'), sm = document.createElement('small'); sm.textContent = nLock ? '열린 것 ' + nOpen + '/' + total : total + '개'; h2.textContent = '전체 게임 '; h2.append(sm); pickB.textContent = '고르기' + (picked() ? ' ' + picked() : ''); pickB.setAttribute('aria-pressed', String(!!picked())); clr.hidden = !allSt.q; box.classList.toggle('finding', !!allSt.q); box.querySelectorAll('.chipRow .btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tag === allSt.tag))); FOOT.allBtn.parentNode.hidden = !nLock;
+        const kr = box.querySelector('#keyRow'), nx = nLock && o.keys < 1 ? nextKeyGame(open) : null; if (kr) kr.remove(); if (nLock) box.querySelector('.chipRow').after(o.keys > 0 ? hrw('🔑 열쇠 <b>' + o.keys + '</b>개', '새 게임 열기', openPick, 'keyRow') : nx ? hrw('🔑 열쇠 <b>0</b>개', nx.title + ' 한 판이면 하나', 'games/' + nx.slug + '/index.html', 'keyRow') : hrw('🔑 열쇠 <b>0</b>개', '내일 새 게임이 온다', pastOpen, 'keyRow')); }
       else sub.textContent = nLock ? total + '개 중 ' + nOpen + '개가 열려 있다 · 🔑 열쇠 ' + o.keys + '개' : total + '개가 모두 열렸다.';
       cA.hidden = !nLock;
       [total, nOpen, nLock, o.wish.length].forEach((n, i) => { cA.children[i].querySelector('small').textContent = n; });
@@ -699,6 +723,7 @@
       [...cB.children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === allSt.vs)));
       sel.value = allSt.sort; if (input.value !== allSt.q) input.value = allSt.q;
       const gs = allFind(open, o), fin = g => STDG.statsFor(g.slug).finishes || 0, ko = (a, b) => a.title.localeCompare(b.title, 'ko');
+      const flat = U2 && allSt.sort === 'group' && (allSt.q.trim() || allSt.tag), qq = squash(allSt.q); if (flat) gs.sort((a, b) => (qq ? nearOf(a, qq) - nearOf(b, qq) : 0) || open.has(b.slug) - open.has(a.slug));
       if (allSt.sort === 'name') gs.sort(ko);
       else if (allSt.sort === 'min') gs.sort((a, b) => (a.min || 3) - (b.min || 3) || ko(a, b));
       else if (allSt.sort === 'played') gs.sort((a, b) => fin(b) - fin(a) || (open.has(b.slug) - open.has(a.slug)) || ko(a, b));
@@ -724,7 +749,7 @@
             const p = document.createElement('div'); p.className = 'alp';
             const ru = document.createElement('p'); ru.textContent = g.rule; const gp = document.createElement('p'); gp.className = 'g'; gp.textContent = '종류: ' + g.group; p.append(ru, gp);
             const acts = document.createElement('div'); acts.className = 'acts';
-            if (o.keys > 0) { const k = document.createElement('button'); k.type = 'button'; k.className = 'btn primary'; k.textContent = '🔑 열쇠로 열기'; k.setAttribute('aria-label', g.title + ': 열쇠 하나를 쓴다. 지금 열쇠 ' + o.keys + '개가 있다.'); k.onclick = () => { STDG.hideOverlay(); pickGame(g); }; acts.appendChild(k); }
+            if (o.keys > 0) { const k = document.createElement('button'); k.type = 'button'; k.className = 'btn primary'; k.textContent = '🔑 열쇠로 열기'; k.setAttribute('aria-label', g.title + ': 열쇠 하나를 쓴다. 지금 열쇠 ' + o.keys + '개가 있다.'); k.onclick = () => { if (!U2) STDG.hideOverlay(); pickGame(g); };   acts.appendChild(k); }
             const w = document.createElement('button'); w.type = 'button'; w.className = 'btn'; w.dataset.wish = g.slug; w.textContent = wished ? '★ 찜 풀기' : '☆ 찜하기'; w.setAttribute('aria-pressed', String(wished));
             w.onclick = () => { if (!STDG.open.wish(g.slug, !wished)) { STDG.toast('찜은 다섯 개까지다. 하나를 빼야 넣을 수 있다.'); return; } STDG.toast(wished ? '찜을 풀었다.' : '찜했다. 새 게임을 열 때 맨 앞에 나온다.'); draw('[data-wish="' + g.slug + '"]'); };
             acts.appendChild(w); p.appendChild(acts);
@@ -737,8 +762,8 @@
       };
       if (!gs.length) {
         const e = document.createElement('p'); e.className = 'alempty'; e.textContent = '그런 게임이 없다. 다른 이름으로 찾거나 고른 조건을 풀면 된다.';
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '모두 보기'; b.onclick = () => { Object.assign(allSt, { q: '', show: 'all', vs: '', peek: '' }); draw(); input.focus({ preventScroll: true }); }; e.appendChild(b); listEl.appendChild(e);
-      } else if (allSt.sort === 'group') {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '모두 보기'; b.onclick = () => { Object.assign(allSt, { q: '', show: 'all', vs: '', peek: '', tag: '' }); draw(); input.focus({ preventScroll: true }); }; e.appendChild(b); listEl.appendChild(e);
+      } else if (allSt.sort === 'group' && !flat) {
         for (const [name, desc] of STDG_GROUPS) {
           const part = gs.filter(g => g.group === name); if (!part.length) continue;
 
@@ -796,7 +821,7 @@
   }
   let jrFresh = false, jrSaid = false;
   function jrRow(j) {
-    const box = document.getElementById('jrRow'); box.innerHTML = ''; if (!j) return;
+    if (U2) return; const box = document.getElementById('jrRow'); box.innerHTML = ''; if (!j) return;
     const left = STDG.journey.left(j), a = askNow(j), R = STDG.rivals.list[j.rv - 1], b = document.createElement('button');
     b.type = 'button'; b.id = 'jrBtn'; b.className = 'jr' + (jrFresh ? ' new' : '');
     b.innerHTML = '<span class="ji" aria-hidden="true">🏮</span><span class="jt"><b></b><span></span></span><span class="jc" aria-hidden="true">›</span>';
@@ -805,7 +830,7 @@
     b.querySelector('b').textContent = head; b.querySelector('.jt span').textContent = line;
     b.setAttribute('aria-label', '마을 이야기 ' + (j.n + 1) + '장 ' + head + '. ' + line.replace(/\.$/, '') + '. 마을 이야기 보기');
     b.onclick = jrOpen; box.appendChild(b);
-    if (jrFresh && !jrSaid && !U2) { jrSaid = true; setTimeout(() => STDG.note('🏮', '새 장이 열렸다', (j.n + 1) + '장 ' + j.t, false, 4200), 2600); }
+    if (jrFresh && !jrSaid) { jrSaid = true; setTimeout(() => STDG.note('🏮', '새 장이 열렸다', (j.n + 1) + '장 ' + j.t, false, 4200), 2600); }
   }
   function jrOpen() {
     const J = window.STDG_JOURNEY, j = STDG.journey.get(); if (!J || !j) return;
@@ -858,11 +883,52 @@ bar.innerHTML = '';
     bar.appendChild(p);
   }
 
+
+
+  const DOCK = [['home', '오늘', 'homeBtn', '<path d="M4 11.500 12 5l8 6.500V19a1 1 0 0 1-1 1h-4.500v-5h-5v5H5a1 1 0 0 1-1-1z"/>'], ['all', '게임', 'gamesBtn', '<path d="M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z"/>'], ['vs', '친구', 'vsBtn', '<circle cx="9" cy="8.500" r="3.300"/><path d="M3 19.500c.4-3.600 2.800-5.400 6-5.400s5.600 1.800 6 5.400M15.500 5.600a3.300 3.300 0 0 1 0 5.900M17.500 14.600c2 .7 3.200 2.400 3.500 4.900"/>'], ['me', '나', 'meBtn', '<circle cx="12" cy="8.500" r="3.600"/><path d="M4.800 20c.5-4 3.400-6 7.200-6s6.700 2 7.200 6"/>']];
+  let at = 'home', drawing = false, subWin = false;
+  const winNo = () => (history.state && history.state.stdgWin) || 0, FOOT = Object.fromEntries(['moveBtn', 'wipeBtn', 'allBtn'].map(i => [i, document.getElementById(i)]));
+  function place(k, a) {
+    const path = location.pathname + location.search, was = at, el = document.querySelector('.overlay'); at = k; subWin = false; drawing = true;
+    if (k === 'home') { const D = document.getElementById('dock'), f = a !== 'shut' && D.contains(document.activeElement) ? document.activeElement : D.querySelector('[data-k="' + was + '"]'); STDG.hideOverlay(); history.replaceState(history.state, '', path); if (was !== 'home') { render(); f.focus({ preventScroll: true }); } }
+    else {
+      if (winNo() || a === 'load') history.replaceState({ stdgWin: winNo() || 1 }, '', path + '#' + k); else history.pushState({ stdgWin: 1 }, '', path + '#' + k);
+      ({ all: allOpen, vs: vsOpen, me: meOpen })[k](...(Array.isArray(a) ? a : []));
+    }
+    drawing = false; const o = document.querySelector('.overlay'), on = k !== 'home', d = document.getElementById('dock');
+    if (o) { o.classList.toggle('place', on); o.setAttribute('role', on ? 'region' : 'dialog'); if (on) o.removeAttribute('aria-modal'); else o.setAttribute('aria-modal', 'true'); if (d.previousElementSibling !== o) d.before(o); if (on && !el || was !== k) o.querySelector('.card').scrollTop = 0; }
+    document.querySelectorAll('header, main').forEach(e => { e.inert = on; }); if (on) document.documentElement.dataset.at = k; else delete document.documentElement.dataset.at; dock();
+    const lost = m => { if (at !== k || !on || (m !== 1 && d.contains(document.activeElement)) || o.contains(document.activeElement)) return; const h = document.getElementById('stdgOvT'); h.tabIndex = -1; h.focus({ preventScroll: true }); }; lost(was !== k ? 1 : 0);   setTimeout(lost, 60);
+  }
+  if (U2) {
+    const show = STDG.overlay, hide = STDG.hideOverlay, back = () => { if (!document.querySelector('.overlay.show')) place(subWin ? at : 'home', subWin ? undefined : 'shut'); };
+    STDG.overlay = (...a) => {
+      if (!drawing && at !== 'home' && !subWin) { subWin = true; const o = document.querySelector('.overlay'); o.classList.remove('place'); o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); if (winNo() < 2) history.pushState({ stdgWin: 2 }, '', location.href); }
+      return show.apply(STDG, a);
+    };
+    STDG.hideOverlay = () => { hide.call(STDG); if (!drawing && at !== 'home') queueMicrotask(back); };
+    addEventListener('popstate', () => { if (winNo()) { if (subWin) place(at); else history.back(); } else if (at !== 'home') place('home'); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && at !== 'home' && !subWin) { e.preventDefault(); place('home'); } });
+
+    addEventListener('pagehide', () => { if (at === 'all') try { sessionStorage.setItem('stdg-all', JSON.stringify([allSt, [...document.querySelectorAll('.overlay .stdg-fd[open]')].map(d => d.dataset.fd), document.querySelector('.overlay .card').scrollTop])); } catch (e) {   } });
+  }
+  function allBack() {
+    let v = null; try { v = winNo() && JSON.parse(sessionStorage.getItem('stdg-all')); } catch (e) {   } if (v) Object.assign(allSt, v[0]); place('all', 'load'); if (!v) return;
+    v[1].forEach(id => { const d = [...document.querySelectorAll('.overlay .stdg-fd')].find(x => x.dataset.fd === id); if (d) d.open = true; }); document.querySelector('.overlay .card').scrollTop = v[2];
+  }
+
+  function dock() {
+    let d = document.getElementById('dock');
+    if (!d) { d = document.createElement('nav'); d.id = 'dock'; d.className = 'dock'; d.setAttribute('aria-label', '자리'); d.innerHTML = DOCK.map(x => '<button type="button" id="' + x[2] + '" data-k="' + x[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + x[3] + '</svg><span>' + x[1] + '</span></button>').join(''); d.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k === 'home' && at === 'home') scrollTo({ top: 0 }); else place(b.dataset.k); if (b.dataset.k === 'me' && b.dataset.dot) { homeNews = null; delete b.dataset.dot; if (STDG.sceneWait()) STDG.sceneShow(); dock(); } }; document.body.append(d); }
+    const w = waits().length, news = !!(homeNews || STDG.sceneWait()) && !document.getElementById('newsRow'), say = { vs: w ? '친구. 나를 기다리는 판 ' + w + '개' : '', me: news ? '나. 새 소식이 있다' : '' };
+    for (const b of d.children) { const k = b.dataset.k, i = b.querySelector('i'); if (i) i.remove(); if (k === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); if (say[k]) { b.setAttribute('aria-label', say[k]); const e = document.createElement('i'); e.setAttribute('aria-hidden', 'true'); if (k === 'vs') e.textContent = w; b.append(e); } else b.removeAttribute('aria-label'); if (k === 'me') { if (news) b.dataset.dot = '1'; else delete b.dataset.dot; } }
+  }
+
   const MORE = STDG_MORE({ by: Object.fromEntries(STDG_GAMES.map(g => [g.slug, g])), fmt, mins: MINTXT, dayOf, md: mdOf, today: TODAY, duel: todayDuel, dayUrl, open: openSet, vs: () => vsOpen(), me: t => meOpen(t), past: () => pastOpen(), suggest: open => (STDG.open.gift.fresh() && freshPick(open).length ? freshPick(open) : suggest(open)), pic, redraw: () => render() });
 
   function drawSky() {
     const A = window.STDG_ART, hd = document.querySelector('header'), el = document.getElementById('sky'); if (!A || !hd) return;
-    const dark = matchMedia('(prefers-color-scheme: dark)').matches, r = hd.getBoundingClientRect(), k = r.width >= 700 ? 1.45 : 1, j = STDG.journey.get(), days = STDG.days(), m = new Date(); m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+    const dark = matchMedia('(prefers-color-scheme: dark)').matches, r = hd.getBoundingClientRect(), k = r.width >= 700 && r.height > 116 ? 1.45 : 1, j = STDG.journey.get(), days = STDG.days(), m = new Date(); m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
     const week = Array.from({ length: 7 }, (x, i) => { const d = new Date(m); d.setDate(d.getDate() + i); return !!days[dayOf(d)]; }), o = A.sky({ w: r.width / k, h: r.height / k, now: new Date(), dark, lit: j ? j.cards : [], week, flags: U2 && STDG.week.on() ? STDG.week.flags().length : 0, id: 'home' });
     el.innerHTML = o.svg; el.setAttribute('aria-label', o.label); el.title = o.label; hd.style.setProperty('--skyInk', o.ink);
     let c = hd.querySelector('.fest'); if (o.fest) { if (!c) { c = document.createElement('span'); c.className = 'fest'; hd.appendChild(c); } c.textContent = o.fest.icon + ' ' + o.fest.name; } else if (c) c.remove();
@@ -895,16 +961,23 @@ bar.innerHTML = '';
       if (slide) { const r = document.createElement('span'); r.className = 'ru'; r.textContent = g.rule; a.querySelector('.t').after(r); }
       grid.appendChild(a);
     }
+
+    if (slide) {
+      const x = !o.all && o.keys > 0 ? suggest(open)[0] : null;
+      if (x) { const a = mini(x.g, '🔑 ' + x.why, '#all'), r = document.createElement('span'); r.className = 'ru'; r.textContent = x.g.rule; a.querySelector('.t').after(r); a.dataset.reco = 'lock'; a.setAttribute('aria-label', x.g.title + '. 아직 잠긴 게임이다. ' + x.why + '. 열쇠로 연다'); a.onclick = e => { e.preventDefault(); allOpen({ q: x.g.title, peek: x.g.slug, show: 'all', vs: '', tag: '', sort: 'group' }); }; grid.insertBefore(a, grid.children[3] || null); if (grid.children.length > 6) grid.lastChild.remove(); }
+      const seen = [...grid.querySelectorAll('a.card')].map(a => (a.getAttribute('href').match(/games\/([^/]+)/) || [])[1]).filter(Boolean);
+      if (mine.filter(g => !seen.includes(g.slug) && !later(g)).length >= 3) { const b = document.createElement('button'); b.type = 'button'; b.className = 'card mini reNew'; b.innerHTML = '<b>다른 추천 보기</b><small>지금 본 것은 이틀 쉰다</small>'; b.onclick = () => { STDG.reco.pass(seen); render(); const c = document.querySelector('#startGrid a.card'); if (c) c.focus({ preventScroll: true }); }; grid.append(b); }
+    }
     slideNav(grid, slide);
     more.hidden = top || U2 || mine.length <= CAP;  
     document.getElementById('moreBtn').textContent = showAll ? '접기' : '이 칸의 게임 모두 보기 (' + mine.length + '개 · 오늘의 게임 ' + td.length + '개는 아래 칸)';
     document.getElementById('moreBtn').setAttribute('aria-expanded', String(showAll));
-    openBar(open, !!(jr && !jr.done));
+    if (!U2) openBar(open, !!(jr && !jr.done));
     const dw = document.getElementById('duelWrap'); dw.innerHTML = ''; dw.appendChild(duelBox(top, jr));
     const M = document.querySelector('main'), rr = M.querySelector('.randRow'), oj = rr.querySelector('.joinWrap'); if (oj) oj.remove(); document.querySelectorAll('#openBar .joinWrap').forEach(e => e.remove());
-    if (top) { if (M.firstElementChild !== dw) M.prepend(dw); rr.appendChild(joinBox()); } else if (M.lastElementChild !== dw) M.append(dw);  
+    if (top) { if (M.firstElementChild !== dw) M.prepend(dw); if (!U2) rr.appendChild(joinBox()); } else if (M.lastElementChild !== dw) M.append(dw);  
     if (U2) tidy(top, jr, open);
-    meBtn(); vsBtn(); drawSky(); STDG.dress(document.querySelector('main'));
+    if (U2) dock(); else { meBtn(); vsBtn(); } drawSky(); STDG.dress(document.querySelector('main'));
   }
 
   function slideNav(grid, on) {
@@ -926,30 +999,34 @@ bar.innerHTML = '';
     if (L.length) { const s = STDG.stamps().find(x => x.name === L[0]); return [(s ? s.icon + ' ' : '') + '새 도장: ' + L[0] + (L.length > 1 ? ' 외 ' + (L.length - 1) + '개' : ''), '도장 보기', () => meOpen('stamp')]; }
     return rk ? [rk[0] + ' ' + rk[1], '랭크 보기', () => meOpen('rank')] : null;
   }
-  function newsRow() {
-    const old = document.getElementById('newsRow'), w = STDG.sceneWait(), n = w ? [w[1] + ' 새 도장: ' + w[2], '펼쳐 보기', () => STDG.sceneShow()] : homeNews; if (old) old.remove(); if (!n) return;
-    const e = hrw('<b></b>', n[1], () => { if (n === homeNews) homeNews = null; n[2](); newsRow(); }, 'newsRow'); e.querySelector('b').textContent = n[0]; const wt = document.getElementById('waitRow'); if (wt) wt.after(e); else document.getElementById('jrRow').prepend(e);
-  }
 
-  function waitRow() {
-    const old = document.getElementById('waitRow'), by = Object.fromEntries(STDG_GAMES.map(g => [g.slug, g])), now = Date.now(), W = []; if (old) old.remove();
+  function waits() {
+    const by = Object.fromEntries(STDG_GAMES.map(g => [g.slug, g])), now = Date.now(), W = [];
     for (const m of STDG.mail.list()) if (by[m.slug] && m.me && !m.over && m.turn === m.me && now - m.t < 30 * 864e5) W.push([m.t, m.other, by[m.slug].title, '두기', m.url]);
     for (const v of STDG.series.list()) { const op = v.table.find(x => !x.me && x.n); if (op && v.next && !v.over && now - v.t < 14 * 864e5 && v.rounds.every(r => by[r.slug])) W.push([v.t, op.name, '세 판 승부 ' + (3 - v.mineN) + '판 남음', '이어 하기', () => MORE.series(v.id)]); }
     for (const x of STDG.room.open()) if (x.k === 'mine' && by[x.slug] && now - x.t < 7 * 864e5) W.push([x.t, x.other, by[x.slug].title + ' ' + fmt(x.v) + x.u, '하기', STDG.room.url(x.code)]);
-    if (!W.length) return; W.sort((a, b) => a[0] - b[0]); const w = W[0], e = hrw('<b></b> <span></span>', w[3], w[4], 'waitRow'); e.querySelector('b').textContent = '⚔️ 내 차례' + (W.length > 1 ? ' ' + W.length : ''); e.querySelector('span span').textContent = w[1] + (jong(w[1]) ? '과 ' : '와 ') + w[2]; document.getElementById('jrRow').prepend(e);
+    return W.sort((a, b) => a[0] - b[0]);
+  }
+
+  function newsRow() {
+    for (const id of ['waitRow', 'newsRow', 'weekRow', 'flagCard']) { const e = document.getElementById(id); if (e) e.remove(); }
+    const box = document.getElementById('jrRow'), W = waits(), s = STDG.sceneWait(), n = s ? [s[1] + ' 새 도장: ' + s[2], '펼쳐 보기', () => STDG.sceneShow()] : homeNews, flag = flagCard(); let e = flag;
+    if (!e && W.length) { const w = W[0]; e = hrw('<b></b> <span></span>', w[3], w[4], 'waitRow'); e.querySelector('b').textContent = '⚔️ 내 차례' + (W.length > 1 ? ' ' + W.length : ''); e.querySelector('span span').textContent = w[1] + (jong(w[1]) ? '과 ' : '와 ') + w[2]; }
+    if (!e && n) { e = hrw('<b></b>', n[1], () => { if (n === homeNews) homeNews = null; n[2](); newsRow(); }, 'newsRow'); e.querySelector('b').textContent = n[0]; }
+    if (!e) e = weekRow(); if (e) box.append(e); dock();
   }
 
 
   { let D = null; try { D = JSON.parse(localStorage.getItem('stdg-days')); } catch (e) {   } if (!D || D.t !== TODAY) try { const W = addDay(STDG.week.of(), -7), o = { t: TODAY }; for (let i = 0; i < 21; i++) { const d = addDay(W, i); if (d >= DUEL0) o[d] = todayDuel(d).map(g => g.slug); } localStorage.setItem('stdg-days', JSON.stringify(o)); } catch (e) {   } }
+  function flagCard() {
+    const F = STDG.week.on() ? STDG.week.flags().filter(f => !f.day || f.day === TODAY) : []; if (!F.length) return null; const f = F[0], c = document.createElement('div'); c.className = 'flagCard'; c.id = 'flagCard'; c.setAttribute('role', 'status'); c.append(STDG.flagEl(1).querySelector('svg')); const t = document.createElement('div'); t.innerHTML = '<b></b><small></small>'; t.firstChild.textContent = (f.w === addDay(STDG.week.of(), -7) ? '지난주' : mdOf(f.w) + ' 주') + ' 한 주 겨루기 1위'; t.lastChild.textContent = MANY[f.n] + ' 사람 가운데 별 ' + f.s + '개. 깃발이 마을에 꽂혔다'; c.append(t); F.forEach(x => STDG.week.flagSeen(x.key)); return c;
+  }
   function weekRow() {
-    for (const id of ['weekRow', 'flagCard']) { const e = document.getElementById(id); if (e) e.remove(); } if (!U2 || !STDG.week.on()) return;
-    const F = STDG.week.flags().filter(f => !f.day || f.day === TODAY); if (F.length) { const f = F[0], c = document.createElement('div'); c.className = 'flagCard'; c.id = 'flagCard'; c.setAttribute('role', 'status'); c.append(STDG.flagEl(1).querySelector('svg')); const t = document.createElement('div'); t.innerHTML = '<b></b><small></small>'; t.firstChild.textContent = (f.w === addDay(STDG.week.of(), -7) ? '지난주' : mdOf(f.w) + ' 주') + ' 한 주 겨루기 1위'; t.lastChild.textContent = MANY[f.n] + ' 사람 가운데 별 ' + f.s + '개. 깃발이 마을에 꽂혔다'; c.append(t); document.querySelector('main').prepend(c); F.forEach(x => STDG.week.flagSeen(x.key)); }
-    const v = MORE.weekNow(); if (!v) return; const a = v.now[0], e = hrw('<b>한 주 겨루기</b> <span></span>', '표 보기', () => MORE.week(v.id), 'weekRow'); e.querySelector('span span').textContent = v.now.length < 2 ? '아직 나 혼자' : a.n ? '1위 ' + v.now.filter(x => x.n === a.n).map(x => x.name).slice(0, 2).join(', ') + ' ' + a.n : '새 주가 시작됐다';
-    const jb = document.getElementById('jrBtn'), row = document.getElementById('jrRow'); if (jb && jb.parentNode === row) jb.before(e); else row.append(e);
+    const v = STDG.week.on() && MORE.weekNow(); if (!v) return null; const a = v.now[0], e = hrw('<b>한 주 겨루기</b> <span></span>', '표 보기', () => MORE.week(v.id), 'weekRow'); e.querySelector('span span').textContent = v.now.length < 2 ? '아직 나 혼자' : a.n ? '1위 ' + v.now.filter(x => x.n === a.n).map(x => x.name).slice(0, 2).join(', ') + ' ' + a.n : '새 주가 시작됐다'; return e;
   }
   const MANY = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
   function tidy(top, jr, open) {
-    const $ = id => document.getElementById(id), M = document.querySelector('main'), du = document.querySelector('.duel'), sec = $('startH').closest('.sec'), rr = document.querySelector('.randRow'), list = todayDuel(), isDone = g => (STDG.statsFor(g.slug).daily || {})[TODAY] !== undefined, dn = list.filter(isDone).length, all = dn === list.length, st = streak(), o = STDG.open.get(), lock = !o.all && STDG_GAMES.some(g => !open.has(g.slug)), stN = starsOf(TODAY);
+    const $ = id => document.getElementById(id), M = document.querySelector('main'), du = document.querySelector('.duel'), list = todayDuel(), isDone = g => (STDG.statsFor(g.slug).daily || {})[TODAY] !== undefined, dn = list.filter(isDone).length, all = dn === list.length, st = streak(), o = STDG.open.get(), lock = !o.all && STDG_GAMES.some(g => !open.has(g.slug)), stN = starsOf(TODAY);
 
     const ring = du.querySelector('.ring'); if (ring) ring.remove(); const tot = du.querySelector('.tot'); tot.textContent = dn + '/' + list.length; tot.setAttribute('aria-label', '오늘의 게임 ' + list.length + '판 중 ' + dn + '판 끝냄');
     const TH = themeOf(TODAY), hi = STDG.hiLine(), gift = lock && !all, bits = [mdOf(TODAY)];
@@ -957,28 +1034,22 @@ bar.innerHTML = '';
     if (dn) bits.push('★ ' + stN + '/' + list.length * 3); if (hi) bits.push(hi); else if (gift) bits.push('셋 다 하면 선물');
     const pg = du.querySelector('.prog'); pg.textContent = bits.join(' · '); pg.title = '★ 끝냄, ★★ 힌트 없이 토끼의 기록을 넘음, ★★★ 여우의 기록을 넘음'; pg.classList.remove('all');
     if (all) du.classList.add('fin'); const gr = du.querySelector('.giftRow'); if (gr && gr.querySelector('p')) gr.remove();
-    if (!top) { du.querySelector('h2').textContent = all ? '오늘은 여기까지' : '오늘의 게임'; du.querySelector('.tmr').hidden = !all; const jw = du.querySelector('.joinWrap'); if (jw) rr.append(jw); if (!all) du.querySelector('.bundleRow').remove(); }
+    if (!top) { du.querySelector('h2').textContent = all ? '오늘은 여기까지' : '오늘의 게임'; du.querySelector('.tmr').hidden = !all; const jw = du.querySelector('.joinWrap'); if (jw) jw.remove(); if (!all) du.querySelector('.bundleRow').remove(); }
     const mins = g => (g.min >= 10 ? '10분 넘게' : (g.min || 3) + '분');
     const ask = (g, q) => { const w = q.w.split(' ').pop() + ' 부탁', t = mins(g) + ' · ' + w; return t.length <= 9 ? t : w; }, SHORT = { key: o.all || !STDG.store.ok ? '처음 하기' : '끝내면 열쇠', like: '좋아한 게임', taste: '좋아할 듯', friend: '친구가 앞섬' };
     const warm = (list[0].min || 3) < Math.max(...list.map(g => g.min || 3));
     du.querySelectorAll('.g3 a.card').forEach((a, i) => { const g = list[i], s = a.querySelector('.s'); if (isDone(g)) return; const q = jr && !jr.done && jr.asks.find(x => !x.d && x.s === g.slug); s.classList.remove('ask'); s.textContent = q ? ask(g, q) : i === 0 && warm ? '몸풀기 ' + mins(g) : mins(g); });
-    document.querySelectorAll('#startGrid a.card').forEach(a => { const s = a.querySelector('.s'), g = STDG_GAMES.find(x => x.title === a.querySelector('.t').firstChild.textContent.trim()), q = g && jr && !jr.done && jr.asks.find(x => !x.d && x.s === g.slug), t = s.textContent.replace(/^약 /, ''); s.textContent = a.dataset.half ? '하다 만 판' : q ? ask(g, q) : s.classList.contains('ms') ? s.lastElementChild.textContent : a.dataset.reco === 'friend' && !/뒤져/.test(t) ? '친구 방 있음' : SHORT[a.dataset.reco] || t; });
+    document.querySelectorAll('#startGrid a.card').forEach(a => { const s = a.querySelector('.s'), g = STDG_GAMES.find(x => x.title === a.querySelector('.t').firstChild.textContent.trim()), q = g && jr && !jr.done && jr.asks.find(x => !x.d && x.s === g.slug), t = s.textContent.replace(/^약 /, ''); if (a.querySelector('.ru')) { if (!q) return; s.textContent = ask(g, q); return; }   s.textContent = a.dataset.half ? '하다 만 판' : q ? ask(g, q) : s.classList.contains('ms') ? s.lastElementChild.textContent : a.dataset.reco === 'friend' && !/뒤져/.test(t) ? '친구 방 있음' : SHORT[a.dataset.reco] || t; });
     if (top) $('startH').textContent = '더 하고 싶으면';
     if (all && $('giftBtn')) du.querySelector('.tmr').hidden = true;
 
     document.querySelectorAll('a.card.go').forEach(a => a.classList.remove('go')); if (!$('giftBtn')) { const c = top ? [...du.querySelectorAll('.g3 a.card')].find((a, i) => !isDone(list[i])) : document.querySelector('#startGrid a.card'); if (c) c.classList.add('go'); }
     $('randBtn').classList.remove('primary');
 
-    const jb = $('jrRow'), old = $('jrBtn'); if (jr) { const left = STDG.journey.left(jr), b = hrw('<b></b> <span></span>', '이야기 보기', jrOpen, 'jrBtn'); b.querySelector('b').textContent = jr.t; b.querySelector('span span').textContent = jr.done ? '마침 · 엽서 ' + jr.card[0] : left ? '부탁 ' + (jr.asks.length - left) + '/' + jr.asks.length : '남은 것은 승부'; if (old) { b.setAttribute('aria-label', old.getAttribute('aria-label')); if (old.classList.contains('new')) b.classList.add('new'); } jb.innerHTML = ''; jb.append(b); }
-    if (top) $('duelWrap').after(jb); else $('startGrid').after(jb);
-
-    waitRow(); newsRow(); weekRow();
-
-    const bar = $('openBar'), n = STDG_GAMES.filter(g => open.has(g.slug)).length, N = STDG_GAMES.length; bar.innerHTML = '';
-    bar.append(hrw(lock ? '열린 게임 <b>' + n + '</b>/' + N : '게임 <b>' + N + '</b>개', '전체 보기', () => allOpen(), 'gamesBtn'));
-    if (lock) { const nx = nextKeyGame(open); bar.append(o.keys > 0 ? hrw('열쇠 <b>' + o.keys + '</b>개', '새 게임 열기', openPick, 'keyRow') : nx ? hrw('열쇠 <b>0</b>개', nx.title + ' 한 판이면 하나', 'games/' + nx.slug + '/index.html', 'keyRow') : hrw('열쇠 <b>0</b>개', '내일 새 게임이 온다', pastOpen, 'keyRow')); }
-    if (top) { if (rr.nextElementSibling !== bar) rr.after(bar); const jw = rr.querySelector('.joinWrap'); if (jw) bar.append(jw); }
-    else { if (sec.nextElementSibling !== rr) sec.after(rr); const jw = rr.querySelector('.joinWrap'); $('duelWrap').after(bar); if (jw) bar.append(jw); }
+    const hd = document.querySelector('header'); let jb = $('jrBtn'); if (!jr) { if (jb) jb.remove(); } else { if (!jb) { jb = document.createElement('button'); jb.type = 'button'; jb.id = 'jrBtn'; jb.onclick = jrOpen; hd.append(jb); } const a = askNow(jr), left = STDG.journey.left(jr); jb.innerHTML = '마을 이야기 <b></b>'; jb.lastChild.textContent = jr.done ? '✓' : left ? (jr.asks.length - left) + '/' + jr.asks.length : '승부'; jb.classList.toggle('new', !!jrFresh); jb.setAttribute('aria-label', '마을 이야기 ' + (jr.n + 1) + '장 ' + jr.t + (jr.done ? '. 마쳤다. 다음 장은 내일 열린다' : left && a ? '. 부탁 ' + jr.asks.length + '개 가운데 ' + (jr.asks.length - left) + '개를 했다. ' + a.w + ': ' + a.q.replace(/\.$/, '') : '. 남은 것은 승부') + '. 마을 이야기 보기'); }
+    let sl = $('startH').closest('.slH'); if (!sl) { sl = document.createElement('div'); sl.className = 'slH'; $('startH').before(sl); sl.append($('startH')); } sl.append($('randBtn'));
+    if (top) $('duelWrap').after($('jrRow')); else $('startGrid').after($('jrRow'));
+    newsRow();
   }
 
 
@@ -986,6 +1057,7 @@ bar.innerHTML = '';
   let frMode = 'all';
   const frOpen = f => MORE.friend(f);
   function vsOpen() {
+    if (U2 && !drawing) return place('vs');
     const open = openSet(), P = STDG_PLAYS, by = Object.fromEntries(STDG_GAMES.map(g => [g.slug, g]));
     const rec = STDG_GAMES.filter(g => g.vs === 'rec' && open.has(g.slug)), turn = STDG_GAMES.filter(g => g.vs === 'turn' && (open.has(g.slug) || g.vsFirst));
     const locked = STDG_GAMES.filter(g => g.vs && !rec.includes(g) && !turn.includes(g)).length;
@@ -1024,7 +1096,7 @@ bar.innerHTML = '';
           if (g && g.vs === 'turn') { const a = document.createElement('a'); a.className = 'btn'; a.href = 'games/' + g.slug + '/index.html?vs=mail'; a.textContent = '겨루기'; a.setAttribute('aria-label', g.title + ' 다시 겨루기: ' + f.name); r.appendChild(a); }
           else if (g && STDG.room.has(g.slug)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '겨루기'; b.setAttribute('aria-label', g.title + ' 다시 겨루기: ' + f.name); b.onclick = () => { const code = STDG.room.make(g.slug); if (code) STDG.room.invite(code, g.title, vsOpen); }; r.appendChild(b); }
           const x = document.createElement('button'); x.type = 'button'; x.className = 'btn x'; x.textContent = '✕'; x.setAttribute('aria-label', f.name + ' 지우기'); x.onclick = () => { STDG.friends.remove(f.name); vsOpen(); STDG.toast(f.name + ': 친구에서 지웠다. 그 친구의 링크를 다시 열면 또 생긴다.'); };
-          if (U2 && f.name === fl[0].name && r.querySelector('.btn')) { const c = r.cloneNode(true), cb = c.querySelector('button.btn'); if (cb) cb.onclick = r.querySelector('button.btn').onclick; c.querySelector('.t').onclick = () => frOpen(f); going.push(c); }
+          
           r.appendChild(x);
         }
         to.appendChild(r);
@@ -1042,7 +1114,7 @@ bar.innerHTML = '';
       const g = by[x.slug], r = row(g, x.k === 'mine' ? 'a' : 'div'); sub(r, x.k === 'mine' ? x.other + ' ' + fmt(x.v) + x.u : x.k === 'send' ? '내 기록을 아직 안 보냈다' : '친구의 답을 기다린다');
       if (x.k === 'mine') { r.href = STDG.room.url(x.code); const go = document.createElement('span'); go.className = 'go'; go.textContent = '내 차례 ›'; r.append(go); }
       else { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = x.k === 'send' ? '보내기' : '다시 보내기'; b.setAttribute('aria-label', g.title + ' ' + b.textContent); b.onclick = () => STDG.room.invite(x.code, g.title, vsOpen); r.append(b); }
-      return r; }); if (R.length) going.length = mails.length;   going.push(...R); }
+      return r; }); going.push(...R); }
 
     sec('ser', '🏆 세 판 승부', '같은 세 판을 각자 하고, 많이 이긴 쪽이 이긴다');
     if (U2) { const g = document.createElement('div'); MORE.seriesBox(g, 'list'); going.splice(mails.length, 0, ...g.children); MORE.seriesBox(to, 'new'); }
@@ -1081,12 +1153,16 @@ bar.innerHTML = '';
 
     if (U2) {
       const lb = t => { const p = document.createElement('p'); p.className = 'lb'; p.textContent = t; return p; }, put = (id, o) => { const f = FD[id]; if (f) box.append(STDG.fold('vs:' + id, f[0], f[1], [...f[2].childNodes], Object.assign({ group: 'vs' }, f[3], o))); };
+      box.append(...FD.join[2].childNodes); const mr = joinBox().querySelector('.myrooms'); FD.rooms = ['🤝 내 대결방 ' + mr.children.length + '개', '만들거나 들어간 방', mr.children.length ? (() => { const e = document.createElement('div'); e.append(mr); return e; })() : null, {}]; if (!mr.children.length) delete FD.rooms;
       if (going.length) box.append(lb('하던 것'), ...going.slice(0, 3));
-      box.append(lb('새로 겨루기')); put('ser', { open: !going.length }); put('rec'); put('turn'); box.append(lb('그 밖에')); put('join'); put('wk'); put('pass'); put('fr');
+
+      const nx = MORE.nextRows(fl.slice(0, 5), Math.max(1, 2 - going.length), vsOpen); box.classList.toggle('known', !!fl.length);   if (nx.length) box.append(...(going.length ? [] : [lb('친구와 다음 판')]), ...nx);
+      if (!fl.length && !going.length && rec.length) { const g = rec.slice().sort((a, b) => (a.min || 3) - (b.min || 3) || (STDG.statsFor(b.slug).finishes || 0) - (STDG.statsFor(a.slug).finishes || 0))[0], r = row(g), b = document.createElement('button'); sub(r, MINTXT(g.min || 3) + '. 링크를 받은 친구가 같은 판을 한다'); b.type = 'button'; b.className = 'btn primary'; b.id = 'firstCall'; b.textContent = '친구 부르기'; b.setAttribute('aria-label', g.title + '에 친구 부르기'); b.onclick = () => { const code = STDG.room.make(g.slug); if (code) STDG.room.invite(code, g.title, vsOpen); }; r.append(b); box.append(lb('처음이면 이 판으로'), r); }
+      box.append(lb('새로 겨루기')); put('ser', { open: !going.length && !nx.length }); put('rec'); put('turn'); if (!fl.length) box.append(lb('그 밖에')); put('rooms'); put('wk'); put('pass'); put('fr');
     }
   }
   function vsBtn() { const n = STDG.mail.list().filter(m => m.me && !m.over && m.turn === m.me).length, b = document.getElementById('vsBtn'); b.textContent = '⚔️ 친구와 겨루기' + (n && !U2 ? ' · 내 차례 ' + n : '');   }
-  document.getElementById('vsBtn').onclick = vsOpen;
+  if (!U2) document.getElementById('vsBtn').onclick = vsOpen;
 
   document.getElementById('randBtn').onclick = e => {
     const btn = e.currentTarget, op = [...openSet()], pk = STDG.reco.pick(STDG_GAMES, { open: new Set(op) }), s = pk ? pk.g.slug : op[Math.floor(Math.random() * op.length)], go = () => { location.href = 'games/' + s + '/index.html'; };  
@@ -1126,7 +1202,7 @@ bar.innerHTML = '';
     ex.querySelector('textarea').onfocus = e => e.target.select();
     if (back) { const b = document.createElement('button'), d = new Date(back); b.type = 'button'; b.className = 'btn'; b.id = 'undoBtn'; b.style.marginTop = '8px'; b.textContent = (d.getMonth() + 1) + '월 ' + d.getDate() + '일에 합치기 전으로 되돌리기'; b.onclick = undoAsk; ex.append(b); }
   };
-  if (STDG.maker && STDG.contact) { const a = document.createElement('a'); a.className = 'btn'; a.id = 'aboutLink'; a.href = 'about.html'; a.textContent = '안내'; document.querySelector('footer .row').append(a); }
+  let aboutLink = null; if (STDG.maker && STDG.contact) { const a = aboutLink = document.createElement('a'); a.className = 'btn'; a.id = 'aboutLink'; a.href = 'about.html'; a.textContent = '안내'; document.querySelector('footer .row').append(a); }
   function openAll() {
     STDG.overlay('모든 게임을 열까?', '잠긴 게임이 한꺼번에 열린다. 다시 잠글 수는 없고, 하나씩 여는 재미도 없어진다.', [
       { label: '그대로 두기', primary: true },
@@ -1142,6 +1218,7 @@ bar.innerHTML = '';
   };
 
   function meBtn() {
+    if (U2) return dock();
     const b = document.getElementById('meBtn'), f = STDG.funStats(), st = STDG.stamps(), got = st.filter(x => x.got).length;
     const rk = STDG.rank.info(), showRk = rk.on && rk.p > 0;
     b.innerHTML = (showRk ? '<span class="rk">' + rk.icon + '<i class="nm"> ' + rk.name + '</i>' + (rk.to ? '<i> ' + (rk.step + 1) + '</i>' : '') + '</span>' : '') + (f.streak ? '<span' + (f.today ? '' : ' class="off"') + '>🔥 ' + f.streak + '일</span>' : '') + '<span>🏅 ' + got + '</span>';
@@ -1152,6 +1229,7 @@ bar.innerHTML = '';
   const ymd = d => { const [, m, dd] = d.split('-').map(Number); return m + '월 ' + dd + '일'; };
   let meTab = 'rank';
   function meOpen(tab) {
+    if (U2 && !drawing) return place('me', [tab]);
     if (typeof tab === 'string') { meTab = tab; if (tab === 'log') MORE.reset(); }
     const f = STDG.funStats(), st = STDG.stamps(), got = st.filter(x => x.got).length;
     const G2 = U2 && STDG.week.on(); STDG.overlay(G2 ? '내 기록과 받은 것' : '내 기록과 도장', '', [{ label: '닫기', primary: true }].concat(U2 ? [] : [{ label: yearOf() < +TODAY.slice(0, 4) ? '지난해 돌아보기' : '올해 돌아보기', keep: true, onClick: yearOpen }]));
@@ -1201,8 +1279,9 @@ bar.innerHTML = '';
     const rkc = pick('.rkc'), nxt = pick('.nxt'), old = pick('.mst').concat(pick('.pls')), rest = [...pr.children].filter(e => ![...rkc, ...nxt, ...old].includes(e)), lb = document.createElement('p'); lb.className = 'lb'; lb.textContent = '곧 얻을 도장';
     pr.append(el('top3', [[fmt(L.length) + '판', '이번 주 끝낸 판'], [best + '개', '이번 주 최고를 깬 게임'], rk.on ? [rk.to ? fmt(rk.left) + '점' : '맨 위', rk.to ? '다음 단계까지' : '랭크 단계'] : [f.streak + '일', '지금 연속']].map(x => '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join('')), ...(nxt.length ? [lb, ...nxt] : []));
     if (rk.on) pr.append(F('me:q', '📋 이번 주 과제 ' + qDone, '', [el('rkc', qList)]), F('me:rk', rk.icon + ' 랭크 ' + rk.label, '모은 점수 ' + fmt(rk.p) + ' · 이번 주 ' + fmt(rk.wp), rkc));
+    const sx = document.createElement('div'); sx.className = 'setx'; sx.append(FOOT.moveBtn, FOOT.wipeBtn, ...(aboutLink ? [aboutLink] : []));
     const yb = document.createElement('button'); yb.type = 'button'; yb.className = 'btn yrb'; yb.textContent = yearOf() < +TODAY.slice(0, 4) ? '지난해 돌아보기' : '올해 돌아보기'; yb.onclick = yearOpen;
-    pr.append(F('me:all', '📊 지금까지', '끝낸 판 ' + fmt(f.fin) + ' · 해 본 게임 ' + f.games, old), F('me:set', '🔊 소리, 떨림, 기록 지키기', '', rest), yb);
+    pr.append(F('me:all', '📊 지금까지', '끝낸 판 ' + fmt(f.fin) + ' · 해 본 게임 ' + f.games, old), F('me:set', '🔊 소리, 떨림, 기록 지키기', '기록 옮기기와 지우기도 여기에', [...rest, sx]), yb);
     const sp = document.getElementById('pane-stamp'), g = sp.querySelector('.stg'), info = sp.querySelector('.stInfo'), no = [...g.querySelectorAll('.stc.no')], g2 = g.cloneNode(false); g2.append(...no); sp.querySelector('.pls').after(info); info.textContent = g.children.length ? '도장을 누르면 언제 얻었는지 나온다.' : '한 판 끝내면 첫 도장을 얻는다.';
     if (no.length) g.after(F('me:no', '아직 못 얻은 도장 ' + no.length + '개', '', [g2])); if (!g.children.length) g.remove();
   }
@@ -1249,7 +1328,7 @@ bar.innerHTML = '';
     const draw = v => {
       box.innerHTML = '';
       const p = document.createElement('p'); box.appendChild(p);
-      p.textContent = v ? '🔒 기록이 지워지지 않게 해 두었다. 폰을 바꿀 때는 첫 화면 맨 아래 \'기록 옮기기\'를 쓰면 된다.' : '🔓 기록은 이 브라우저에만 있다. 오래 안 들어오면 브라우저가 지우기도 한다.';
+      p.textContent = v ? '🔒 기록이 지워지지 않게 해 두었다. 폰을 바꿀 때는 ' + (U2 ? '아래' : '첫 화면 맨 아래') + ' \'기록 옮기기\'를 쓰면 된다.' : '🔓 기록은 이 브라우저에만 있다. 오래 안 들어오면 브라우저가 지우기도 한다.';
       if (ios && !home) { const q = document.createElement('p'); q.textContent = '아이폰·아이패드: 사파리 공유 단추에서 \'홈 화면에 추가\'를 하면 기록이 지워지지 않는다.'; box.appendChild(q); }
       if (!v && navigator.storage && navigator.storage.persist) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '기록 지키기'; box.appendChild(b);
@@ -1277,7 +1356,7 @@ bar.innerHTML = '';
     } }]);
     const ex = document.querySelector('.overlay .stdg-extra'); ex.innerHTML = '<p class="yr"></p>'; ex.firstChild.textContent = lines.join('\n');
   }
-  document.getElementById('meBtn').onclick = () => meOpen('rank');
+  if (!U2) document.getElementById('meBtn').onclick = () => meOpen('rank');
   STDG.log.start();
   render();
   addEventListener('load', () => setTimeout(keepDays, 2500)); addEventListener('pagehide', () => keepDays(true));
@@ -1289,7 +1368,7 @@ bar.innerHTML = '';
     if (seen !== rk.week) { try { localStorage.setItem('stdg:wkseen', rk.week); } catch (e) {   }
       if (rk.on && rk.lw > 0 && seen) { let m = -1; MD.forEach((x, i) => { if (rk.lw >= x.at) m = i; }); if (U2) { if (!homeNews) { homeNews = [(m >= 0 ? MD[m].icon + ' ' : '') + '지난주 ' + fmt(rk.lw) + '점' + (m >= 0 ? ' · ' + MD[m].name : ''), '새 과제 보기', () => meOpen('rank')]; newsRow(); } } else setTimeout(() => STDG.note(m >= 0 ? MD[m].icon : '📅', '지난주 ' + fmt(rk.lw) + '점' + (m >= 0 ? ' · ' + MD[m].name : ''), '새 주가 시작됐다. 과제 셋도 바뀌었다.', false, 4200), 1600); } } }
   if (location.hash === '#pick') openPick();
-  if (location.hash === '#all') allOpen();
+  if (location.hash === '#all') (U2 ? allBack : allOpen)(); else if (U2 && /^#(vs|me)$/.test(location.hash)) place(location.hash.slice(1), 'load');
   if (location.hash === '#log') meOpen('log');
   { const m = location.hash.match(/^#series=([0-9a-z]{1,8})$/); if (m) MORE.series(m[1]); }
   { const q = new URLSearchParams(location.search); if (q.get('s3')) { const id = STDG.series.take(q); history.replaceState(null, '', location.pathname); if (id) { render(); MORE.series(id, true); } else STDG.toast('세 판 승부 링크가 잘렸다. 친구에게 다시 보내 달라고 한다.'); } }

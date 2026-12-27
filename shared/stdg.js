@@ -94,7 +94,7 @@
 
 (function () {
 
-  const MAKER = '', CONTACT = '', BUILT = '2026-12-27 · 7c84e9e';
+  const MAKER = '', CONTACT = '', BUILT = '2026-12-27 · 510f89a';
 
 
 
@@ -439,7 +439,7 @@
     let o = store.get(PREFIX + 'open');
     if (!o) {
       let played = 0; eachGame(v => { if (v.finishes > 0) played++; });
-      o = { picked: [], keys: played ? 1 : 0, all: false };
+      o = { picked: [], keys: played || (UI2 && store.ok) ? 1 : 0, all: false };
     }
     o.picked = o.picked || []; o.like = o.like || {}; o.keys = Math.max(0, Math.min(3, o.keys || 0));
     o.wish = Array.isArray(o.wish) ? o.wish.filter(x => typeof x === 'string' && !o.picked.includes(x)).slice(0, 5) : [];  
@@ -1187,6 +1187,8 @@
     if (ch) store.put(SHOWN, m);
   }
 
+  function recoPass(list) { const T = today(), m = shownGet(); for (const s of list) m[s] = [T, SHOW_DAYS, dayAdd(T, -1), (load(s) || {}).starts || 0]; store.put(SHOWN, m); }
+
   const MV = [/^game$/, v => v.m.length > 0], notDay = v => v.m !== 'daily' || v.day === today();
   const KEPT = {
     'box-claim': MV, 'cham-gonu': MV, 'mini-checkers': MV, 'nine-boards': MV, 'pop-four': MV, 'mixed-chess': [/^game2?$/, v => v.seq.length > 0],
@@ -1206,6 +1208,11 @@
     const st = {}, gs = {}, ks = {}, lg = {}, shown = shownGet(), topOf = {}, likeOf = {};
     for (const g of games) { const f = (load(g.slug) || {}).finishes || 0; if (f && (!topOf[g.group] || f > topOf[g.group][0])) topOf[g.group] = [f, g]; if (like[g.slug] > 0) likeOf[g.group] = g; }
     for (const g of games) { const s = st[g.slug] = Object.assign(blank(), load(g.slug) || {}); gs[g.group] = (gs[g.group] || 0) + s.finishes; ks[g.kind] = (ks[g.kind] || 0) + s.finishes; }
+
+    const gw = {}, L = logList({ limit: 200 }), hr = new Date().getHours(), len = L.filter(e => { const d = Math.abs(new Date(e.t * 1000).getHours() - hr); return Math.min(d, 24 - d) <= 2; }).slice(0, 12).map(e => (games.find(g => g.slug === e.slug) || {}).min || 3).sort((a, b) => a - b), fitMin = len.length >= 5 ? len[len.length >> 1] : 0;
+    for (const g of games) { const s = st[g.slug], d = s.last ? (now - s.last) / 864e5 : 99; gw[g.group] = (gw[g.group] || 0) + s.finishes * (d < 14 ? 1 : d < 45 ? .5 : .25); }
+
+    const missOf = s => { const e = L.find(x => x.slug === s.slug), v = s.v; if (!e || e.mode || e.v === null || e.best || typeof v.fbest !== 'number' || v.finishes < 3) return ''; const gap = Math.round(Math.abs(e.v - v.fbest) * 100) / 100; return gap && gap <= Math.abs(v.fbest) * .1 ? scoreTxt(gap, v.unit || '') : ''; };
     for (const [sl, v] of Object.entries(like)) { const g = games.find(x => x.slug === sl); if (g) lg[g.group] = (lg[g.group] || 0) + v; }
 
     const fr = {}, all = rooms();
@@ -1222,18 +1229,22 @@
     for (const g of games) {
       const noise = r(); if ((!open.has(g.slug) && !fr[g.slug]) || skip.has(g.slug)) continue;
       const s = st[g.slug], days = s.last ? (now - s.last) / 864e5 : null, f = fr[g.slug];
-      let sc = Math.min(6, gs[g.group] || 0) * .5 + Math.min(6, ks[g.kind] || 0) * .2 + (lg[g.group] || 0) * 2 + (like[g.slug] || 0) * 3 + noise, why, k, href = null;
+      const miss = days !== null && days >= .25 && !f ? missOf({ slug: g.slug, v: s }) : '', ms = s.finishes ? starOf(gxOf(s)) : null;
+      let sc = Math.min(6, gw[g.group] || 0) * .5 + Math.min(6, ks[g.kind] || 0) * .2 + (lg[g.group] || 0) * 2 + (like[g.slug] || 0) * 3 + noise, why, k, href = null;
       if (f) { sc += f.mine ? 6 : 15; why = f.mine ? f.who + '에게 뒤져 있다' : f.who + '의 방이 기다린다'; k = 'friend'; href = 'games/' + g.slug + '/index.html?room=' + f.code; }
       else if (half.includes(g.slug)) { sc += half[0] === g.slug ? 17 : 4; why = '하다 만 판'; k = 'resume'; }
       else if (!s.finishes && o.picked.includes(g.slug) && !s.starts) { sc += 6; why = '새로 연 게임'; k = 'new'; }
       else if (!s.finishes) { sc += 3 + (g.first ? Math.max(0, 4 - g.first) * 2 : 0); why = o.all || !store.ok ? '아직 안 해 본 게임' : '끝내면 열쇠 하나'; k = 'key'; }
+      else if (miss) { sc += 5; why = '최고까지 ' + miss; k = 'near'; }
       else if (like[g.slug] > 0) { sc += days !== null && days >= 2 ? 4 : 1; why = '재미있다고 한 게임'; k = 'like'; }
+      else if (ms && ms.n < 5 && ms.pct >= 75 && days >= .25) { sc += 3.5; why = '숙련 ' + (ms.n + 1) + '칸이 눈앞이다'; k = 'ms'; }
       else if (days !== null && days >= 7 && s.finishes >= 2) { sc += 3; why = '오랜만이다'; k = 'back'; }
       else if ((lg[g.group] || 0) > 0 && likeOf[g.group]) { sc += 2; why = eul(likeOf[g.group].title) + ' 좋아해서'; k = 'taste'; }
       else if ((gs[g.group] || 0) - s.finishes >= 3 && topOf[g.group] && topOf[g.group][1] !== g) { sc += 1.5; why = eul(topOf[g.group][1].title) + ' 자주 해서'; k = 'taste'; }
       else { why = days !== null && days < 1 ? '오늘 한 게임' : '해 본 게임'; k = 'played'; }
       const ja = jrAsk.find(a => a.s === g.slug);
       if (ja && !f && k !== 'resume' && !(like[g.slug] < 0)) { sc += 5 - jrAsk.indexOf(ja) * .5; why = jrLeft(jr) ? ja.i + ' ' + ja.w + '의 부탁' : '🏮 승부 한 판'; k = 'ask'; }
+      if (fitMin && (g.min || 3) <= fitMin) sc += 1; if (s.starts >= 4 && s.finishes < s.starts * .3) sc -= 3;
       if (like[g.slug] < 0) sc -= 8;
       if (days !== null && days < .25 && k !== 'friend' && k !== 'resume') sc -= 3;
       const rest = resting(g.slug, shown); if (rest) sc -= 12;
@@ -1265,7 +1276,7 @@
   let gamesAsked = false;
   function needGames() {
     if (!HAS_DOM || window.STDG_GAMES || gamesAsked || !pathSlug) return; gamesAsked = true;
-    for (const src of ['../../games.js?v=175a275f', '../../shared/pics.js?v=8a288c7e', '../../shared/art.js?v=e6552c93']) { const s = document.createElement('script'); s.src = src; s.async = true; s.onerror = () => {}; s.onload = () => { nearLock(); vsDress(); dress(document.querySelector('.stdg-vs')); dress(overlayEl); skyTint(); }; document.head.appendChild(s); }
+    for (const src of ['../../games.js?v=1c0e8a4e', '../../shared/pics.js?v=8a288c7e', '../../shared/art.js?v=e6552c93']) { const s = document.createElement('script'); s.src = src; s.async = true; s.onerror = () => {}; s.onload = () => { nearLock(); vsDress(); dress(document.querySelector('.stdg-vs')); dress(overlayEl); skyTint(); }; document.head.appendChild(s); }
   }
 
   function nearLock() {
@@ -1355,11 +1366,13 @@
     });
   }
 
+
+  let inner = null; const innerStep = () => { if (UI2 && !(window.history.state && window.history.state.stdgWin)) window.history.pushState({ stdgWin: 1 }, ''); };
   if (HAS_DOM && UI2 && window.MutationObserver && window.history && window.history.pushState) {
     let cur = null; const mine = () => !!(window.history.state && window.history.state.stdgWin), top = () => [...document.querySelectorAll('.overlay.show:not(.res2):not(.stdg-gate)')].pop() || null;
     const shut = o => { const x = o.querySelector('.mx') || [...o.querySelectorAll('button')].find(b => /닫기/.test(b.getAttribute('aria-label') || b.textContent) && b.offsetParent); if (x) x.click(); if (o.classList.contains('show')) o.classList.remove('show'); };
     new MutationObserver(() => { const o = top(); if (o && !cur && !mine() && !(navigator.userActivation && !navigator.userActivation.isActive)) window.history.pushState({ stdgWin: 1 }, ''); cur = o; }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'] });
-    addEventListener('popstate', () => { if (mine()) return; const o = top(); if (o) { shut(o); cur = top(); } else window.history.back(); });
+    addEventListener('popstate', () => { if (mine()) return; const o = top(); if (o) { shut(o); cur = top(); if (inner && inner.on()) innerStep(); } else if (inner && inner.on()) { inner.go(); if (inner.on()) innerStep(); } else window.history.back(); });
     addEventListener('pagehide', () => menuShow(false));
   }
 
@@ -1873,7 +1886,7 @@
 
     overlayEl.addEventListener('keydown', e => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const f = onEsc; STDG.hideOverlay(); if (f) f(); return; }
-      if (e.key !== 'Tab') return;
+      if (e.key !== 'Tab' || overlayEl.classList.contains('place')) return;
       const all = [...overlayEl.querySelectorAll('button, a[href], input, textarea, select, summary, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null);
       if (!all.length) return;
       const a = all[0], z = all[all.length - 1];
@@ -1887,7 +1900,7 @@
   const foldOn = new Map();
   function fold(id, name, sub, nodes, o) {
     o = o || {}; const d = document.createElement('details'), s = document.createElement('summary'), t = document.createElement('span'), box = document.createElement('div'); let tapped = false;
-    d.className = 'stdg-fd' + (o.one ? ' one' : ''); t.textContent = name; if (sub) { const m = document.createElement('small'); m.textContent = sub; t.append(' ', m); }
+    d.className = 'stdg-fd' + (o.one ? ' one' : ''); d.dataset.fd = id; t.textContent = name; if (sub) { const m = document.createElement('small'); m.textContent = sub; t.append(' ', m); }
     if (o.group) d.setAttribute('name', o.group); s.append(t); box.append(...nodes); d.append(s, box); d.open = foldOn.has(id) ? foldOn.get(id) : !!o.open;
     s.addEventListener('click', () => { tapped = true; });
     d.addEventListener('toggle', e => { if (e.target !== d || !d.isConnected) return; foldOn.set(id, d.open); if (tapped && d.open) d.scrollIntoView({ block: 'nearest', behavior: lessMotion() ? 'auto' : 'smooth' }); tapped = false; });
@@ -2950,6 +2963,7 @@
   if (HAS_DOM && !REPLAY) setTimeout(() => { if (store.broken.length) topNote('🧺', '깨진 기록이 있어 새로 적는다', '원본은 이 기기에 따로 남겨 두었다', false, 6000); }, 1700);
   window.STDG = {
     tall: () => innerHeight + tallMore, lie: () => document.documentElement.classList.contains('stdg-lie'),
+    inside: o => { inner = o; return innerStep; },
     ui2: UI2,
     kbGrid,
 
@@ -3022,7 +3036,7 @@
       me: () => nickNow() || anonPeek() || '나',
     },
 
-    reco: { list: recommend, open: openSlugs, starters, shown: recoShown, resting: s => resting(s), next: recoNext, pick: recoPick },
+    reco: { list: recommend, open: openSlugs, starters, shown: recoShown, pass: recoPass, resting: s => resting(s), next: recoNext, pick: recoPick },
     streak: () => streakInfo(), days: () => dailyCount(),
     funStats, yearStats,
 

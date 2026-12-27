@@ -110,15 +110,46 @@
       for (const m of S.mail.list()) { const res = M[m.slug + ':' + m.id]; if (res && by[m.slug]) out.push({ t: m.t, slug: m.slug, res, mail: true, n: m.count, url: m.url }); }
       return out.sort((a, b) => b.t - a.t);
     }
+
+    function picks(f) {
+      const V = versus(f), op = H.open(), like = S.open.get().like || {}, r = S.rng('fr:' + H.today + f.name), out = [];
+      for (const g of Object.values(by)) {
+        const rec = g.vs === 'rec' && S.room.has(g.slug), noise = r(), v = f.by[g.slug]; if (!(rec || g.vs === 'turn') || !(op.has(g.slug) || g.vsFirst || v)) continue;
+        const x = V.find(q => q.slug === g.slug && q.res), gap = x && rec && x.mine !== null ? Math.round(Math.abs(x.mine - x.his) * 100) / 100 : 0, close = gap && gap <= Math.abs(x.his) * .15; let sc, why;
+        const wl = v && v.w + '승 ' + v.l + '패';
+        if (v && x && x.res === 'l' && close) { sc = 12; why = '지난번에 ' + H.fmt(gap) + x.u + ' 차이로 졌다'; }
+        else if (v && v.w === v.l && v.w) { sc = 11; why = wl + ', 아직 결판이 안 났다'; }
+        else if (v && v.l > v.w) { sc = 9; why = wl + '로 뒤져 있다'; }
+        else if (x && x.res === 'l') { sc = 9; why = '지난번에 졌다'; }
+        else if (v && (v.w === v.l || (x && x.res === 'd'))) { sc = 10; why = '지난번에 비겼다'; }
+        else if (v) { sc = close ? 6 : 3; why = close ? '지난번에 ' + H.fmt(gap) + x.u + ' 차이로 이겼다' : wl + '로 앞서 있다'; }
+        else { const n = S.statsFor(g.slug).finishes || 0; sc = 4 + Math.min(3, n * .5) + (g.min < 3 ? 1.5 : 0); why = n ? '함께 안 해 본 게임' : '둘이 처음 하는 게임'; if (!n) why = '아직 안 해 본 게임'; }
+        out.push({ g, why, sc: sc + (like[g.slug] || 0) * 2 + noise, old: !!v });
+      }
+      out.sort((a, b) => b.sc - a.sc); const head = []; for (const x of out) if (head.length < 3 && !head.some(y => y.g.group === x.g.group) && !(head.length === 2 && head.every(y => y.old) && x.old && out.some(y => !y.old && !head.some(z => z.g.group === y.g.group)))) head.push(x);
+      return head.concat(out.filter(x => !head.includes(x)));
+    }
+    function pickRow(f, x, back, named) {
+      const g = x.g, r = document.createElement('div'); r.className = 'vsr'; r.innerHTML = pic(g.slug) + '<span class="t"></span>'; r.querySelector('.t').textContent = named ? f.name + ' · ' + g.title : g.title; const sm = document.createElement('small'); sm.textContent = x.why; r.querySelector('.t').append(sm); r.append(duelBtn(f, g, back)); return r;
+    }
+
+    function nextRows(fl, n, back) {
+      const used = new Set(); return fl.map(f => { const L = picks(f), x = L.find(q => !used.has(q.g.slug)); if (x) used.add(x.g.slug); return x && [f, x]; }).filter(Boolean).sort((a, b) => b[1].sc - a[1].sc).slice(0, n).map(([f, x]) => pickRow(f, x, back, true));
+    }
+    function duelBtn(f, g, back) {
+      if (g.vs === 'turn') { const a = document.createElement('a'); a.className = 'btn'; a.href = 'games/' + g.slug + '/index.html?vs=mail'; a.textContent = '겨루기'; a.setAttribute('aria-label', g.title + ' 겨루기: ' + f.name); return a; }
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '겨루기'; b.setAttribute('aria-label', g.title + ' 겨루기: ' + f.name); b.onclick = () => { const code = S.room.make(g.slug); if (code) S.room.invite(code, g.title, back); }; return b;
+    }
     function friend(f) {
       const n = f.w + f.l + f.d, V = versus(f), done = V.filter(x => x.res), RT = { w: '이김', l: '짐', d: '비김' }; let run = 0; for (const x of done) { if (x.res === done[0].res) run++; else break; }
       const say = run >= 2 && done[0].res !== 'd' ? (done[0].res === 'w' ? ' · 지금 ' + run + '판 내리 이겼다' : ' · ' + run + '판 내리 졌다') : '';
       S.overlay(f.name, (f.rank ? '랭크 ' + f.rank.label + ' · ' + H.fmt(f.p) + '점' : '랭크 점수를 아직 못 받았다') + (f.wp !== null ? ' · 이번 주 ' + H.fmt(f.wp) + '점' : '') + (f.was ? '\n전에 쓰던 이름 ' + f.was : '') + '\n' + (n ? '나와 ' + f.w + '승 ' + f.l + '패' + (f.d ? ' ' + f.d + '무' : '') + say : '아직 붙어 본 판이 없다. 같은 방에서 둘 다 한 판을 끝내면 승패가 남는다.'),
-        [{ label: '🏆 세 판 승부 걸기', primary: true, onClick: () => pickSeries(() => friend(f)) }, { label: '돌아가기', onClick: H.vs }]);
+        [{ label: '🏆 세 판 승부 걸기', primary: true, onClick: () => pickSeries(() => friend(f), f) }, { label: '돌아가기', onClick: H.vs }]);
       const ex = extra(), box = document.createElement('div'); box.className = 'vs dy'; ex.appendChild(box); let h = '';
       if (n) h += '<div class="h2h" role="img" aria-label="' + f.w + '승 ' + f.d + '무 ' + f.l + '패">' + [['w', f.w, '승'], ['d', f.d, '무'], ['l', f.l, '패']].filter(x => x[1]).map(x => '<span class="' + x[0] + '" style="flex-grow:' + x[1] + '">' + x[1] + x[2] + '</span>').join('') + '</div>';
       if (done.length) h += '<p class="last">최근 ' + done.slice(0, 8).map(x => '<i class="' + x.res + '">' + ({ w: '승', l: '패', d: '무' })[x.res] + '</i>').join('') + '</p>';
       box.innerHTML = h;
+      { const hd = document.createElement('p'); hd.className = 'hd'; hd.textContent = wa(f.name) + ' 다음 판'; box.append(hd, ...picks(f).slice(0, 3).map(x => pickRow(f, x, () => friend(f)))); }
       if (V.length) {
         const hd = document.createElement('p'); hd.className = 'hd'; hd.textContent = '함께 한 판'; box.appendChild(hd);
         for (const x of V.slice(0, 6)) {
@@ -132,25 +163,25 @@
       for (const sl of list) {
         const g = by[sl], v = f.by[sl], r = document.createElement('div'); r.className = 'vsr'; r.innerHTML = pic(sl) + '<span class="t"></span>'; r.querySelector('.t').textContent = g.title;
         const sm = document.createElement('small'); sm.textContent = v ? v.w + '승 ' + v.l + '패' + (v.d ? ' ' + v.d + '무' : '') : '아직 승패 없음'; r.querySelector('.t').appendChild(sm);
-        if (g.vs === 'turn') { const a = document.createElement('a'); a.className = 'btn'; a.href = 'games/' + sl + '/index.html?vs=mail'; a.textContent = '겨루기'; a.setAttribute('aria-label', g.title + ' 겨루기: ' + f.name); r.appendChild(a); }
-        else if (S.room.has(sl)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '겨루기'; b.setAttribute('aria-label', g.title + ' 겨루기: ' + f.name); b.onclick = () => { const code = S.room.make(sl); if (code) S.room.invite(code, g.title, () => friend(f)); }; r.appendChild(b); }
+        if (g.vs === 'turn' || S.room.has(sl)) r.append(duelBtn(f, g, () => friend(f)));
         box.appendChild(r);
       }
       const p = document.createElement('p'); p.className = 'vslock'; p.textContent = '이 기기에서 같이 한 판만 센다. 친구 점수는 그 친구가 보낸 링크를 열 때 바뀐다.'; box.appendChild(p);
     }
 
 
-    function newSeries(kind) {
-      let list = kind === 'day' ? H.duel(H.today) : [];
-      if (kind !== 'day') {
+
+    function newSeries(kind, f) {
+      let list = kind === 'day' ? H.duel(H.today) : f ? picks(f).map(x => x.g).filter(g => S.room.has(g.slug) && (g.min || 3) <= 5).slice(0, 3) : [];
+      if (kind !== 'day' && list.length < 3) {
         const op = H.open(), all = Object.values(by).filter(g => S.room.has(g.slug) && (g.min || 3) <= 3), own = all.filter(g => op.has(g.slug)), pool = own.length >= 3 ? own : all, sh = pool.map(g => [Math.random(), g]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
         const one = sh.find(g => g.min < 3); if (one) list.push(one); for (const g of sh) if (list.length < 3 && !list.some(x => x.group === g.group)) list.push(g); for (const g of sh) if (list.length < 3 && !list.includes(g)) list.push(g);
       }
       const codes = list.map(g => kind === 'day' ? S.room.encode(g.slug, S.room.dayMode(g.slug), H.today, null) : S.room.make(g.slug)), id = S.series.make(codes, ''); if (!id) { S.toast('세 판을 만들지 못했다.'); return; }
       series(id);
     }
-    function pickSeries(back) {
-      S.overlay('🏆 세 판 승부', '같은 세 판을 각자 하고, 더 많이 이긴 쪽이 이긴다. 어떤 게임으로 할까?', [{ label: '오늘의 세 판으로', primary: true, onClick: () => newSeries('day') }, { label: '새로 세 판 뽑기', onClick: () => newSeries('new') }, { label: '돌아가기', onClick: back || H.vs }]);
+    function pickSeries(back, f) {
+      S.overlay('🏆 세 판 승부', '같은 세 판을 각자 하고, 더 많이 이긴 쪽이 이긴다. 어떤 게임으로 할까?', [...(f ? [{ label: wa(f.name) + ' 하기 좋은 세 판', primary: true, onClick: () => newSeries('fit', f) }] : []), { label: '오늘의 세 판으로', primary: !f, onClick: () => newSeries('day') }, { label: '새로 세 판 뽑기', onClick: () => newSeries('new') }, { label: '돌아가기', onClick: back || H.vs }]);
     }
     const titleOf = v => { const o = v.table.filter(x => !x.me); return o.length ? wa(o[0].name) + (o.length > 1 ? ' 외 ' + (o.length - 1) + '명' : '') : '아직 상대 없음'; };
 
@@ -243,6 +274,6 @@
       const box = document.createElement('div'); box.className = 'gft'; box.innerHTML = '<div class="im"><picture><source media="(prefers-color-scheme: dark)" srcset="games/' + c.g.slug + '/thumb-dark.webp"><img src="games/' + c.g.slug + '/thumb.webp" alt="" width="360" height="270"></picture></div><b></b><p></p><p></p>'; box.querySelector('b').textContent = c.g.title; box.querySelectorAll('p')[0].textContent = c.why; box.querySelectorAll('p')[1].textContent = c.g.rule; extra().appendChild(box);
       S.fx.party(90); S.fx.sfx('best');
     }
-    return { diary, reset() { st = { f: 'all', n: 12, day: '', open: -1 }; }, friend, series, pickSeries, newSeries, seriesBox, week, weekBox, weekNow: wkNow, gift, giftReady };
+    return { diary, picks, nextRows, reset() { st = { f: 'all', n: 12, day: '', open: -1 }; }, friend, series, pickSeries, newSeries, seriesBox, week, weekBox, weekNow: wkNow, gift, giftReady };
   };
 })();

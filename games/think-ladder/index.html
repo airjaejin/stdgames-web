@@ -164,7 +164,7 @@
   <section id="result" hidden></section>
   <section id="record" hidden></section>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cf78a0b9"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=7fbe90b4"></script>
 <script id="core">
 'use strict';
 
@@ -1694,7 +1694,8 @@ if (typeof module !== 'undefined') module.exports = TL;
 
 
   let view = 'home';
-  function show(v) { view = v; for (const k of ['home', 'setup', 'play', 'result', 'record']) $(k).hidden = k !== v; $('topBtn').textContent = v === 'home' ? '기록' : '처음'; window.scrollTo(0, 0); }
+  const step = STDG.inside({ on: () => view !== 'home', go: () => $('topBtn').click() });
+  function show(v) { if (view === 'home' && v !== 'home') step(); view = v; for (const k of ['home', 'setup', 'play', 'result', 'record']) $(k).hidden = k !== v; $('topBtn').textContent = v === 'home' ? '기록' : '처음'; window.scrollTo(0, 0); }
   const item = (id, b, small, main) => '<button class="go' + (main ? ' main' : '') + '" data-go="' + id + '"><span><b>' + b + '</b><small>' + small + '</small></span></button>';
   function home(grown) {
     clearInterval(tick); S = null; STDG.goal(null); STDG.progress(null);
