@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"스위치 벽 탈출","description":"스위치를 밟으면 같은 색 벽이 열리고 닫힌다. 출구로 나간다.","url":"https://airjaejin.github.io/stdgames-web/games/switch-escape/index.html","image":"https://airjaejin.github.io/stdgames-web/games/switch-escape/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=776eaf03">
+<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
 <style>
   .lvhud { flex-wrap: nowrap; gap: 6px; align-items: stretch; margin: 2px 0 8px; }
   .lvhud .stat { min-width: 0; flex: 1 1 0; max-width: 72px; padding: 2px 4px; white-space: nowrap; }
@@ -88,7 +88,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>밀기·빠져나가기</b><a href="../arrow-escape/index.html">새 떼 날리기</a><a href="../river-cross/index.html">강 건너기</a><a href="../trap-fox/index.html">여우 가두기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=af1f9b36"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cf78a0b9"></script>
 <script id="core">
 
 var SW = (function () {
@@ -99,7 +99,7 @@ var SW = (function () {
   function parse(str) {
     var rows = str.split('|'), H = rows.length, W = 0;
     rows.forEach(function (r) { W = Math.max(W, r.length); });
-    var N = W * H, cell = [], gateC = [], gateOpen = [], sw = [], plate = [], boxes = [], p = -1, exit = -1;
+    var cell = [], gateC = [], gateOpen = [], sw = [], plate = [], boxes = [], p = -1, exit = -1;
     for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
       var ch = rows[y][x] || '#', i = y * W + x;
       cell.push(ch === '#' ? 1 : 0); gateC.push(-1); gateOpen.push(0); sw.push(-1); plate.push(-1);
@@ -290,7 +290,7 @@ function resize() {
   const w = Math.min(area.clientWidth || area.parentElement.clientWidth, 520);
 
   const top = area.getBoundingClientRect().top + (window.scrollY || 0), below = 27 + 114 + 12;
-  const availH = Math.max(window.innerHeight - top - below, window.innerHeight * 0.36);
+  const availH = Math.max(STDG.tall() - top - below, STDG.tall() * 0.36);
   tile = Math.floor(Math.min(58, w / L.W, availH / L.H));
   const cw = tile * L.W, ch = tile * L.H, dpr = window.devicePixelRatio || 1;
   cv.style.width = cw + 'px'; cv.style.height = ch + 'px';

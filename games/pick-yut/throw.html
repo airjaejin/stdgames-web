@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>윷 던지기 · 윷가락이 없을 때 · STDGames</title>
+<meta name="description" content="화면을 누르면 윷을 던진다. 도, 개, 걸, 윷, 모와 빽도가 나온다. 말판은 있고 윷가락이 없을 때 쓴다. 설치도 가입도 광고도 없다. 무료.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/pick-yut/throw.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STDGames">
+<meta property="og:title" content="윷 던지기 · 윷가락이 없을 때">
+<meta property="og:description" content="화면을 누르면 윷을 던진다. 도, 개, 걸, 윷, 모와 빽도가 나온다.">
+<meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/pick-yut/throw.html">
+<meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/pick-yut/og.jpg">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
+<style>
+
+  :root { --mat: #ecd9ac; --mid: #4a3718; --bark: #7a4a22; --bark2: #f3dcb4; --belly: #f4dfb6; --belly2: #b98c4b; --mark: #b3261a; }
+  @media (prefers-color-scheme: dark) { :root { --mat: #3a3125; --mid: #f0e2c4; --bark: #8d5a2e; --belly: #e8cf9f; --belly2: #8a6532; } }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  #toss { position: fixed; inset: 0; container: toss / size; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--mat); user-select: none; -webkit-user-select: none; }
+  #tossBtn { border: 0; border-radius: 0; margin: 0; font: inherit; background: var(--mat); color: var(--mid); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; align-items: center; padding: 8px; min-height: 0; min-width: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #tossBtn:focus-visible { outline: 4px solid var(--accent); outline-offset: -6px; }
+  #tossBtn b { font-size: clamp(56px, 19cqmin, 150px); line-height: 1.08; font-weight: 800; white-space: nowrap; min-height: 1.08em; } #tossBtn b small { font-size: .4em; margin-left: .3em; }
+  #tossBtn svg { height: 100%; max-width: 92cqw; overflow: visible; }
+  .far { transform: rotate(180deg); }
+  .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: var(--panel); color: var(--ink); font-size: clamp(17px, 2.8cqmin, 24px); }
+  .foot .last { flex: 1 1 100%; min-height: 1.4em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .foot .btn { flex: 1 1 40%; min-width: 0; color: var(--ink); min-height: 48px; padding: 0 12px; font-size: inherit; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+  .foot .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 700; }
+  @container toss (min-width: 600px) { .foot .last { flex: 1 1 9em; } .foot .btn { flex: 0 0 auto; padding: 0 16px; } }
+  @keyframes fall { from { transform: translateY(-34px) rotate(var(--r)); opacity: 0; } 30% { opacity: 1; } 78% { transform: translateY(1.5px) rotate(4deg); } to { transform: none; } }
+  @keyframes said { from { transform: scale(.7); opacity: 0; } } @keyframes saidf { from { transform: rotate(180deg) scale(.7); opacity: 0; } }
+  .fall { transform-box: fill-box; transform-origin: center; animation: fall .52s cubic-bezier(.3, .2, .5, 1) backwards; animation-delay: calc(var(--k) * 40ms); }
+  .said { animation: said .16s ease-out .56s backwards; } .far.said { animation-name: saidf; }
+  .bark { fill: var(--bark); } .belly { fill: var(--belly); stroke: var(--belly2); stroke-width: .8; } .xx { stroke: var(--bark2); stroke-width: 1.1; stroke-linecap: round; } .gr { stroke: var(--belly2); stroke-width: .8; stroke-linecap: round; opacity: .8; } .bm { fill: var(--mark); }
+  @media (prefers-reduced-motion: reduce) { .fall, .said { animation: none; } }
+</style>
+</head>
+<body>
+<main id="toss">
+  <h1 class="stdg-sr">윷 던지기</h1>
+  <button type="button" id="tossBtn" aria-label="윷 던지기"></button>
+  <div class="foot">
+    <span class="last" id="last"></span>
+    <button type="button" class="btn" id="back"></button><button type="button" class="btn" id="nak"></button><a class="btn" href="index.html">윷 게임 하기</a><a class="btn" href="../../index.html">첫 화면</a>
+  </div>
+  <p id="live" class="stdg-sr" aria-live="polite"></p>
+</main>
+<script>addEventListener('load',function(){if(window.STDG)return;document.getElementById('last').textContent='파일을 다 받지 못했다. 다시 연다.';});</script>
+<script src="../../shared/stdg.js?v=cf78a0b9"></script>
+<script id="core">
+'use strict';
+ 
+var Toss = {
+  VN: ['낙', '도', '개', '걸', '윷', '모', '빽도'], NAK: 0.05,
+
+  faces: function (r, nak) { var f = { up: [], nak: false }, q; for (q = 0; q < 4; q++) f.up.push(r() < 0.5); f.nak = !!nak && r() < Toss.NAK; return f; },
+
+  read: function (f, back) { var k = f.up.filter(Boolean).length; return f.nak ? 0 : back && k === 1 && f.up[0] ? 6 : k || 5; }
+};
+if (typeof module !== 'undefined') module.exports = Toss;
+</script>
+<script>
+'use strict';
+(function () {
+
+  STDG.init('pick-yut');
+  var $ = function (id) { return document.getElementById(id); }, KEY = 'stdg:family:throw', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var kept = STDG.store.get(KEY) || {}, back = kept.back !== 0, nak = kept.nak === 1, n = 0, last = [], busy = false, box = new Uint32Array(1);
+  function rnd() { try { crypto.getRandomValues(box); return box[0] / 4294967296; } catch (e) { return Math.random(); } }
+
+  function sticks(f, fall) {
+    var h = '', k, q, x, up, out; for (k = 0; k < 4; k++) { q = (k + n * 3) % 4; x = 5 + k * 10; up = f.up[q]; out = f.nak && k === 3;
+      h += '<g' + (fall ? ' class="fall"' : '') + ' style="--k:' + [1, 0, 3, 2][k] + ';--r:' + [-200, 150, -120, 230][k] + 'deg"><g transform="' + (out ? 'translate(11 -5) rotate(58 35 15)' : 'rotate(' + [-4, 3, -2, 4][k] + ' ' + x + ' 15)') + '"><rect class="' + (up ? 'belly' : 'bark') + '" x="' + (x - 3.8) + '" y="1" width="7.6" height="28" rx="3.6"/>' + (up ? (back && q === 0 ? '<path class="bm" d="M' + x + ' 8.6l2.5 3.4-2.5 3.4-2.5-3.4zM' + x + ' 15.6l2.5 3.4-2.5 3.4-2.5-3.4z"/>' : '<path class="gr" d="M' + x + ' 7v16"/>') : [8, 15, 22].map(function (y) { return '<path class="xx" d="M' + (x - 1.7) + ' ' + (y - 1.7) + 'l3.4 3.4M' + (x + 1.7) + ' ' + (y - 1.7) + 'l-3.4 3.4"/>'; }).join('')) + '</g></g>'; }
+    return '<svg viewBox="0 0 40 30" aria-hidden="true">' + h + '</svg>';
+  }
+  function draw(t, f, fall) { var s = fall ? ' said' : ''; $('tossBtn').innerHTML = '<b class="far' + s + '" aria-hidden="true">' + t + '</b>' + sticks(f, fall) + '<b class="' + s.trim() + '">' + t + '</b>'; }
+  function foot() {
+    $('last').textContent = last.length ? '지난 것 ' + last.join(' · ') : '화면 어디를 눌러도 던진다';
+    [['back', '빽도', back], ['nak', '낙', nak]].forEach(function (x) { $(x[0]).textContent = x[1] + ' ' + (x[2] ? '있다' : '없다'); $(x[0]).setAttribute('aria-pressed', String(x[2])); });
+  }
+  function idle() { draw('누른다', { up: [true, false, true, false], nak: false }, false); foot(); }
+  function toss() {
+    if (busy) return; busy = true; stay(); var f = Toss.faces(rnd, nak), v = Toss.read(f, back), t = Toss.VN[v], more = v === 4 || v === 5;
+    n++; draw(t + (more ? '<small>한 번 더</small>' : ''), f, true); STDG.fx.tap();
+    setTimeout(function () { busy = false; last.unshift(t); last.length = Math.min(last.length, 6); foot(); $('live').textContent = ''; $('live').textContent = t + (more ? ', 한 번 더' : ''); }, calm ? 60 : 640);
+  }
+
+  var lock = null, lockT = 0;
+  function rest() { clearTimeout(lockT); if (lock) lock.release().catch(function () {}); lock = null; }
+  function stay() {
+    if (!navigator.wakeLock) return; clearTimeout(lockT); lockT = setTimeout(rest, 180000);
+    if (!lock) navigator.wakeLock.request('screen').then(function (l) { if (lock) { l.release().catch(function () {}); return; } lock = l; l.addEventListener('release', function () { if (lock === l) lock = null; }); }).catch(function () {   });
+  }
+  $('tossBtn').onclick = toss;
+  $('back').onclick = function () { back = !back; save(); }; $('nak').onclick = function () { nak = !nak; save(); };
+  function save() { STDG.store.put(KEY, { back: back ? 1 : 0, nak: nak ? 1 : 0 }); if (!busy) idle(); else foot(); }
+  idle();
+})();
+</script>
+</body>
+</html>

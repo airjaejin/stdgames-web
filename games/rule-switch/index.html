@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>바뀌는 규칙 · STDGames</title>
+<meta name="claude:search" content="바뀌는 규칙: 재빨리 고르는 놀이. 규칙: 위에 적힌 규칙대로 아래 셋에서 하나를 고른다. 규칙은 도중에 바뀐다. 60초. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<!-- og -->
+<meta name="description" content="위에 적힌 규칙대로 아래 셋에서 하나를 고른다. 규칙은 도중에 바뀐다. 60초. 설치도 가입도 없이 바로 한다. 무료.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/rule-switch/index.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STDGames">
+<meta property="og:title" content="바뀌는 규칙 · STDGames">
+<meta property="og:description" content="위에 적힌 규칙대로 아래 셋에서 하나를 고른다. 규칙은 도중에 바뀐다. 60초. 설치도 가입도 없이 바로 한다. 무료.">
+<meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/rule-switch/index.html">
+<meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/rule-switch/og.jpg">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="540">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"바뀌는 규칙","description":"위에 적힌 규칙대로 아래 셋에서 하나를 고른다. 규칙은 도중에 바뀐다. 60초.","url":"https://airjaejin.github.io/stdgames-web/games/rule-switch/index.html","image":"https://airjaejin.github.io/stdgames-web/games/rule-switch/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<!-- /og -->
+<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
+<style>
+  .rs { width: 100%; max-width: 420px; margin: 0 auto; }
+  .timebar { height: 8px; border-radius: 8px; background: var(--line); overflow: hidden; margin: 0 0 8px; } .timebar i { display: block; height: 100%; background: var(--accent); transform-origin: left; } .timebar.low i { background: var(--bad); }
+  .law { margin: 0 0 8px; padding: 8px; border-radius: 12px; border: 2px solid var(--accent); text-align: center; font-size: 22px; font-weight: 800; background: var(--panel); }
+  .law.not { border-style: dashed; border-color: var(--bad); } .law.not u { color: var(--bad); text-decoration-thickness: 3px; } @media (prefers-color-scheme: dark) { .law.not u { color: #ff8a7a; } }
+  .card1 { position: relative; display: block; width: 52%; max-width: calc((100dvh - 430px) * 1.3); min-width: 120px; margin: 0 auto; }
+  .pc { border-radius: 12px; border: 1px solid var(--line); background: #fff; box-shadow: var(--shadow); } .pc svg { display: block; width: 100%; height: auto; }
+  .opts3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 420px; margin: 12px auto 0; }
+  .opts3 button { padding: 0; min-width: 0; min-height: 72px; cursor: pointer; touch-action: manipulation; }
+  .opts3 button.ok { outline: 4px solid var(--good); outline-offset: -2px; } .opts3 button.no { outline: 4px dashed var(--bad); outline-offset: -2px; }
+  .msg { word-break: keep-all; text-align: center; min-height: 46px; margin: 8px 0 0; font-size: 15px; font-weight: 600; } .msg.good { color: var(--good); } .msg.bad { color: var(--bad); }
+  @media (prefers-color-scheme: dark) { .msg.bad { color: #ff8a7a; } }
+  .cover { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); } .cover[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="첫 화면으로">← 첫 화면</a>
+  <h1>바뀌는 규칙</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">위에 적힌 규칙대로 아래 셋에서 하나를 고른다. 규칙은 도중에 바뀐다. 60초.</p>
+  <div class="hud">
+    <div class="stat"><b id="time">60</b><span>남은 초</span></div>
+    <div class="stat" id="scoreStat"><b id="score">0</b><span>점수</span></div>
+    <div class="stat"><b id="streak">0</b><span>연속</span></div>
+    <div class="stat"><b id="best">-</b><span>최고</span></div>
+  </div>
+  <div class="board-area"><div class="rs">
+    <div class="timebar" id="bar"><i id="fill"></i></div>
+    <p class="law" id="law">규칙이 여기 나온다</p>
+    <div class="card1 pc"><div id="card"></div><div class="cover" id="cover"><button class="btn primary" id="startBtn">시작</button></div></div>
+  </div></div>
+  <div class="opts3" id="opts"></div>
+  <p class="msg" id="msg"></p>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>가운데 카드에는 <b>색, 모양, 개수</b>가 있다. 위의 규칙이 그중 하나를 고른다.</li>
+      <li>규칙이 <b>색이 같은 것</b>이면 모양과 개수는 보지 않고 색이 같은 카드를 누른다.</li>
+      <li>여덟 번 맞힌 뒤부터는 <b>색이 다른 것</b>처럼 반대로 고르는 규칙이 섞인다. 테두리가 점선이다.</li>
+      <li>규칙은 두 장에서 다섯 장마다 바뀐다. 맞는 카드는 언제나 하나뿐이다.</li>
+      <li>맞히면 1점, 다섯 번 연속부터는 2점이다. 틀리면 1점을 잃고 연속이 끊긴다.</li>
+      <li>색마다 무늬가 다르다. 빨강은 꽉 찼고, 파랑은 줄무늬, 노랑은 점무늬다.</li>
+      <li>키보드는 1, 2, 3 또는 왼쪽, 아래, 오른쪽 화살표다.</li>
+    </ul>
+  </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>기억·반응·암산</b><a href="../number-hunt/index.html">숫자 차례 찾기</a><a href="../reaction/index.html">반응 속도</a><a href="../quick-math/index.html">암산 1분</a></nav>
+</div>
+<script id="core">
+'use strict';
+const RS = (function () {
+  const KEYS = ['c', 's', 'n'], NAME = { c: '색', s: '모양', n: '개수' }, COL = ['빨강', '파랑', '노랑'], SHP = ['동그라미', '네모', '세모'];
+  const pick = (a, r) => a[Math.floor(r() * a.length)], other = (v, r) => (v + 1 + Math.floor(r() * 2)) % 3;
+
+  function make(rule, r, last) {
+    let t; do { t = { c: Math.floor(r() * 3), s: Math.floor(r() * 3), n: Math.floor(r() * 3) }; } while (last && KEYS.every(k => last[k] === t[k]));
+    const k = rule.k, rest = KEYS.filter(x => x !== k), diff = { c: other(t.c, r), s: other(t.s, r), n: other(t.n, r) }, o = [];
+    if (!rule.not) { o.push(Object.assign({}, diff, { [k]: t[k] })); for (const x of rest) o.push(Object.assign({}, diff, { [x]: t[x] })); }
+    else { o.push(Object.assign({}, t, { [k]: diff[k] })); for (const x of rest) o.push(Object.assign({}, diff, { [k]: t[k], [x]: t[x] })); }
+    const at = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [at[i], at[j]] = [at[j], at[i]]; }
+    return { t, k, not: rule.not, o: at.map(i => o[i]), a: at.indexOf(0) };
+  }
+
+  function nextRule(now, right, r) { return { k: pick(KEYS.filter(x => !now || x !== now.k), r), not: right >= 8 && r() < .35, left: 2 + Math.floor(r() * 4) }; }
+  const law = q => NAME[q.k] + (q.k === 's' ? '이 ' : q.k === 'n' ? '가 ' : '이 ') + (q.not ? '다른' : '같은') + ' 것';
+  const val = (k, v) => (k === 'c' ? COL[v] : k === 's' ? SHP[v] : (v + 1) + '개');
+  const why = q => law(q) + '을 고른다. 카드는 ' + val(q.k, q.t[q.k]) + ', 맞는 것은 ' + val(q.k, q.o[q.a][q.k]) + '다';
+  const points = streak => (streak >= 5 ? 2 : 1);
+  return { KEYS, make, nextRule, law, val, why, points };
+})();
+if (typeof module !== 'undefined') module.exports = RS;
+</script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cf78a0b9"></script>
+<script>
+'use strict';
+STDG.init('rule-switch');
+const $ = id => document.getElementById(id), DUR = 60000;
+const FILL = ['#d5383d', 'url(#pB)', 'url(#pY)'], EDGE = ['#8f1f23', '#1d4fae', '#8a6400'];
+const DEFS = '<defs><pattern id="pB" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><rect width="3" height="5" fill="#2f6fde"/></pattern><pattern id="pY" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#ffd23f"/><circle cx="3" cy="3" r="1.3" fill="#8a6400"/></pattern></defs>';
+$('law').insertAdjacentHTML('beforebegin', '<svg width="0" height="0" style="position:absolute" aria-hidden="true">' + DEFS + '</svg>');
+const shape = (v, x) => '<' + (v.s === 0 ? `circle cx="${x}" cy="40" r="13"` : v.s === 1 ? `rect x="${x - 12}" y="28" width="24" height="24"` : `path d="M${x} 26l14 26h-28z"`) + ` fill="${FILL[v.c]}" stroke="${EDGE[v.c]}" stroke-width="2.4" stroke-linejoin="round"/>`;
+const say = v => RS.KEYS.map(k => RS.val(k, v[k])).join(' '), put = (b, v) => { b.innerHTML = draw(v); b.setAttribute('aria-label', say(v)); };
+const draw = v => '<svg viewBox="0 0 104 80" role="img" aria-label="' + say(v) + '">' + [[52], [35, 69], [19, 52, 85]][v.n].map(x => shape(v, x)).join('') + '</svg>';
+const btns = [0, 1, 2].map(i => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pc'; b.addEventListener('pointerdown', e => { e.preventDefault(); choose(i); }); b.addEventListener('click', e => { if (e.detail === 0) choose(i); }); $('opts').appendChild(b); return b; });
+let s = null, raf = 0;
+function msg(t, c) { $('msg').textContent = t; $('msg').className = 'msg' + (c ? ' ' + c : ''); }
+function hud() { $('score').textContent = s.score; $('streak').textContent = s.streak; const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b; }
+function fresh() {
+  cancelAnimationFrame(raf); STDG.hideOverlay();
+  const seed = STDG.round(); s = { r: STDG.rng(seed), rule: null, q: null, score: 0, streak: 0, right: 0, wrong: 0, on: false, lock: false, end: 0, sec: -1 };
+  STDG.goal([20, 40, 65], { dir: 'high', unit: '점' }); STDG.progress(0);
+  $('law').textContent = '규칙이 여기 나온다'; $('law').className = 'law'; $('card').innerHTML = draw({ c: 0, s: 0, n: 1 }); $('cover').hidden = false;
+  btns.forEach((b, i) => { b.className = 'pc'; b.disabled = true; put(b, { c: i, s: i, n: i }); });
+  $('time').textContent = '60'; $('fill').style.transform = ''; $('bar').classList.remove('low'); hud(); msg('시작을 누르면 규칙이 나온다');
+}
+function start() { if (!s || s.on || s.over) fresh(); STDG.start(); s.on = true; s.end = performance.now() + DUR; $('cover').hidden = true; btns.forEach(b => { b.disabled = false; }); msg(''); STDG.live(0); deal(); tick(); }
+function deal() {
+  const turn = !s.rule || s.rule.left <= 0; if (turn) s.rule = RS.nextRule(s.rule, s.right, s.r);
+  s.rule.left--; s.q = RS.make(s.rule, s.r, s.q && s.q.t); s.lock = false;
+  const w = RS.law(s.q).split(' '); $('law').innerHTML = w[0] + ' <u>' + w[1] + '</u> 것'; $('law').className = 'law' + (s.q.not ? ' not' : ''); if (turn) STDG.fx.anim($('law'), 'stdg-bump');
+  $('card').innerHTML = draw(s.q.t); btns.forEach((b, i) => { b.className = 'pc'; put(b, s.q.o[i]); });
+}
+function choose(i) {
+  if (!s || !s.on || s.lock) return; s.lock = true; const ok = i === s.q.a, b = btns[i];
+  if (ok) { s.right++; s.streak++; const p = RS.points(s.streak); s.score += p; b.classList.add('ok'); msg('✓ +' + p, 'good'); STDG.fx.combo(null, s.streak); STDG.fx.float($('scoreStat'), '+' + p); }
+  else { s.wrong++; s.streak = 0; s.score = Math.max(0, s.score - 1); b.classList.add('no'); btns[s.q.a].classList.add('ok'); msg('✗ ' + RS.why(s.q), 'bad'); STDG.fx.bad(b); }
+  hud(); STDG.live(s.score); const me = s; setTimeout(() => { if (me === s && s.on) deal(); }, ok ? 130 : 700);
+}
+function tick() {
+  if (!s.on) return; const left = Math.max(0, s.end - performance.now()), sec = Math.ceil(left / 1000);
+  $('fill').style.transform = 'scaleX(' + left / DUR + ')';
+  if (sec !== s.sec) { s.sec = sec; $('time').textContent = sec; STDG.progress(1 - sec / 60); $('bar').classList.toggle('low', sec <= 10); }
+  if (left > 0) raf = requestAnimationFrame(tick); else over();
+}
+function over() {
+  s.on = false; s.over = true; btns.forEach(b => { b.disabled = true; }); STDG.finish({ win: s.score >= 20, score: s.score, dir: 'high', unit: '점' });
+  const top = STDG.best(s.score, 'high', '점'); hud(); $('cover').hidden = false; msg('끝 · ' + s.score + '점');
+  STDG.overlay(top && s.score ? '새 최고 기록!' : '60초 끝', s.score + '점\n맞힘 ' + s.right + ' · 틀림 ' + s.wrong, [{ label: '다시', primary: true, onClick: start }, { label: '닫기' }]);
+}
+$('startBtn').onclick = start; $('newBtn').onclick = fresh;
+addEventListener('keydown', e => { const i = { 1: 0, 2: 1, 3: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 }[e.key]; if (i !== undefined && s.on && !document.querySelector('.overlay.show')) { choose(i); e.preventDefault(); } });
+fresh();
+</script>
+</body>
+</html>

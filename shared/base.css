@@ -358,6 +358,8 @@ canvas:focus-visible { outline-offset: -3px; }
 .stdg-gate .t { font-weight: 700; margin: 0 0 6px; }
 .stdg-gate .s { color: var(--muted); font-size: 14px; margin: 0 0 16px; word-break: keep-all; }
 .stdg-gate .btn { min-height: 44px; }
+.stdg-vh { display: block; margin: var(--s2) 0 var(--s1); font-size: var(--f3); color: var(--ink); }
+.stdg-gate.duel h2 { word-break: keep-all; margin-bottom: var(--s3); } .stdg-gate .rows { margin: 0 0 var(--s3); } .stdg-gate .controls { flex-direction: column; align-items: stretch; } .stdg-gate .controls .btn { width: 100%; }
 
 
 :root { --f1: 13px; --f2: 15px; --f3: 18px; --f4: 22px; --f5: 34px; --r1: 8px; --r2: 12px; --r3: 20px; --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --on: color-mix(in srgb, var(--accent) 13%, var(--panel)); }
@@ -480,4 +482,22 @@ html[data-ui="2"] .seg button.on { background: var(--on); color: var(--accent-te
 .stdg-opp .h { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); } .stdg-opp .h > :first-child { min-width: 0; } .stdg-opp .h > b, .stdg-opp .who { flex: none; font-size: var(--f2); line-height: 1.35; color: var(--ink); } .stdg-opp .who { font-weight: 700; }
 .stdg-opp .bar { height: 6px; margin: 6px 0 0; border-radius: 999px; background: var(--line); overflow: hidden; } .stdg-opp .bar i { display: block; height: 100%; background: var(--accent); } .stdg-opp small, .stdg-got small { display: block; margin-top: 2px; font-size: var(--f1); line-height: 1.35; color: var(--muted); }
 .overlay.res2 .stdg-got.stdg-one { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-top: var(--s2); } .stdg-got > span { min-width: 0; } .stdg-got b { font-size: var(--f2); }
-.overlay.res2 .stdg-rr { display: flex; align-items: center; gap: var(--s2); margin: 2px 0; text-align: left; } .stdg-rr i { flex: none; width: 34px; font-style: normal; } .stdg-rr > .stdg-tgw, .stdg-rr > span { min-width: 0; } .stdg-rr b { flex: 1 0 auto; text-align: right; } .overlay.res2 .stdg-rr.me { background: var(--on); border-radius: var(--r1); }
+:is(.overlay.res2, .stdg-gate) .stdg-rr { display: flex; align-items: center; gap: var(--s2); margin: 2px 0; padding: 0 var(--s1); text-align: left; } .stdg-rr i { flex: none; width: 34px; font-style: normal; } .stdg-rr > .stdg-tgw, .stdg-rr > span { min-width: 0; } .stdg-rr b { flex: 1 0 auto; text-align: right; } :is(.overlay.res2, .stdg-gate) .stdg-rr.me { background: var(--on); border-radius: var(--r1); }
+
+
+html.stdg-lie { --side: clamp(240px, 40vw, 340px); }
+html.stdg-lie body { position: relative; display: block; min-height: 100dvh; }
+html.stdg-lie .topbar { position: absolute; z-index: 2; right: max(4px, env(safe-area-inset-right)); top: 0; width: var(--side); max-width: none; margin: 0; padding: 2px 0; }
+html.stdg-lie .topbar h1 { font-size: var(--f2); }
+html.stdg-lie .wrap { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); grid-template-rows: 48px repeat(38, auto) 1fr auto; column-gap: 12px; max-width: none; min-height: calc(100dvh - 2px); margin: 0; padding: 4px max(4px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left)); align-content: start; }
+html.stdg-lie .wrap > * { grid-column: 2; margin-left: 0; margin-right: 0; }
+html.stdg-lie .wrap::before { content: ''; grid-column: 2; grid-row: 1; }
+html.stdg-lie .wrap > .stdg-bd { grid-column: 1; grid-row: 1 / -1; align-self: start; justify-self: center; margin: 0; }
+html.stdg-lie .wrap > .stdg-lo { grid-row: -2; align-self: end; }
+html.stdg-lie .stdg-sp { display: none; }
+html.stdg-lie .wrap > .rule { font-size: var(--f1); line-height: 1.35; }
+html.stdg-tight .wrap > .rule { display: none; } html.stdg-tight .wrap { padding-bottom: 0; } html.stdg-tight :is(.controls, .dock, .btnrow) .btn { min-height: 44px; height: 44px; }
+html.stdg-tight .wrap > :not(.stdg-bd) { margin-top: 1px !important; margin-bottom: 1px !important; padding-top: 0; padding-bottom: 0; } html.stdg-lie.stdg-tight .wrap > .hud { margin: 0; }
+html.stdg-lie.stdg-tight .wrap > :is(.tip, .say, .msg) { min-height: 0 !important; }
+html.stdg-lie .stdg-foe { position: fixed; top: 4px; bottom: auto; left: calc((100vw - var(--side)) / 2); min-height: 42px; max-width: calc(100vw - var(--side) - 24px); }
+html[data-ui="2"] :is(button, a, summary, label) { touch-action: manipulation; }

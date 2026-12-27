@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"지뢰밭 건너기","description":"숫자를 보고 지뢰를 피해 출구까지 간다. 지나온 칸은 무너져 돌아갈 수 없다.","url":"https://airjaejin.github.io/stdgames-web/games/mine-path/index.html","image":"https://airjaejin.github.io/stdgames-web/games/mine-path/og.jpg","inLanguage":"ko","genre":"지뢰 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=776eaf03">
+<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
 <style>
 
   .topbar { padding: 6px 12px; }
@@ -62,7 +62,6 @@
   .t2 { fill: var(--tile2); }
   .o { fill: var(--openc); stroke: var(--openline); stroke-width: 1; }
   .nn { font-weight: 800; text-anchor: middle; }
-  .dim { opacity: .34; }
   .pm { font-weight: 700; fill: var(--muted); text-anchor: middle; }
   .fl { fill: var(--flag); } .po { stroke: var(--pole); fill: none; stroke-linecap: round; }
   .mb { fill: var(--minec); } .ms { stroke: var(--minec); stroke-linecap: round; fill: none; }
@@ -185,7 +184,7 @@
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>지뢰 찾기</b><a href="../mine-trap/index.html">지뢰 가두기</a><a href="../hex-sweeper/index.html">육각 지뢰찾기</a><a href="../mine-rules/index.html">규칙 바뀌는 지뢰찾기</a></nav>
 </div>
 <div class="hintcard float" id="hint" hidden></div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=af1f9b36"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cf78a0b9"></script>
 <script id="core">
 
 var MP_DATA = [
@@ -568,7 +567,6 @@ STDG.init(SLUG);
 const $ = id => document.getElementById(id);
 function lsGet(k, d) { try { const v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {   } }
-function lsDel(k) { try { localStorage.removeItem(LS + k); } catch (e) {   } }
 const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s) % 60).padStart(2, '0');
 const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
  
@@ -577,25 +575,10 @@ function mineArt(cx, cy, r) {
   return `<path class="ms" d="${s}" stroke-width="${(r * .3).toFixed(1)}"/><circle class="mb" cx="${cx}" cy="${cy}" r="${r}"/><circle cx="${cx - r * .32}" cy="${cy - r * .34}" r="${(r * .24).toFixed(1)}" fill="#fff" opacity=".75"/>`;
 }
 function flagArt(cx, cy, r) { return `<path class="po" d="M${cx - r * .42} ${cy + r}V${cy - r}M${cx - r * .95} ${cy + r}h${r * 1.1}" stroke-width="${Math.max(1.6, r * .2)}"/><path class="fl" d="M${cx - r * .38} ${cy - r}L${cx + r * .95} ${cy - r * .45}L${cx - r * .38} ${cy + r * .12}Z"/>`; }
-function hatchArt(x, y, c) { const p = 3.5, a = x + p, b = y + p, w = c - 2 * p, k = w / 3; let s = ''; for (let i = 1; i <= 3; i++) s += `M${a} ${b + k * i}L${a + k * i} ${b}`; for (let i = 1; i < 3; i++) s += `M${a + k * i} ${b + w}L${a + w} ${b + k * i}`; return `<path class="ht" d="${s}"/>`; }
 const HEART = 'M12 20.5C5.5 15.6 2.5 12.3 2.5 8.6 2.5 5.8 4.6 3.7 7.3 3.7c1.9 0 3.6 1 4.7 2.7 1.1-1.7 2.8-2.7 4.7-2.7 2.7 0 4.8 2.1 4.8 4.9 0 3.7-3 7-9.5 11.9z';
 function heartsHtml(n, max, lost) { let s = ''; for (let i = 0; i < max; i++) s += `<svg viewBox="0 0 24 24" aria-hidden="true"><path${lost && i === n ? ' class="lost"' : ''} d="${HEART}" style="fill:${i < n ? 'var(--c1)' : 'none'};stroke:${i < n ? 'var(--c1)' : 'var(--muted)'};stroke-width:1.8;${i < n ? '' : 'stroke-dasharray:2.5 2.5'}"/></svg>`; return s; }
 function starsHtml(n, max) { return '<span class="stars">' + '★'.repeat(n) + '<i>' + '★'.repeat((max || 3) - n) + '</i></span>'; }
 function badge(x, y, i) { return `<circle class="evb" cx="${x}" cy="${y}" r="9"/><text class="evt" x="${x}" y="${y + 4.5}" font-size="13">${i + 1}</text>`; }
-
-function pressable(el, at, tap, hold, hover) {
-  let p = null;
-  el.addEventListener('contextmenu', e => e.preventDefault());
-  el.addEventListener('pointerdown', e => {
-    if (p) return; const c = at(e); if (c === null) return; e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (err) {   }
-    p = { id: e.pointerId, c, x: e.clientX, y: e.clientY, done: false, t: 0 };
-    if (e.button === 2) { p.done = true; hold(c); return; }
-    p.t = setTimeout(() => { if (!p || p.done) return; p.done = true; STDG.fx.buzz('pop'); hold(p.c); if (hover) hover(null, true); }, 380); if (hover) hover(c, true);
-  });
-  el.addEventListener('pointermove', e => { if (!p || e.pointerId !== p.id || p.done) return; if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 14) { p.done = true; clearTimeout(p.t); if (hover) hover(null, true); } });
-  const end = ok => e => { if (!p || e.pointerId !== p.id) return; clearTimeout(p.t); const q = p; p = null; if (hover) hover(null, true); if (ok && !q.done) tap(q.c); };
-  el.addEventListener('pointerup', end(true)); el.addEventListener('pointercancel', end(false));
-}
 const bd = $('bd'), hintEl = $('hint'), FIVE = MP_DATA.length, LIMIT = 60, HP = 3;
 let T = null, G = null, V = null, H = null, look = null, tool = 'walk', fx = null, late = 0;
 
@@ -724,7 +707,7 @@ function doneUI() {
 }
 const numCol = (v, pit) => `fill:var(--${v ? (pit ? 'p' : 'n') + Math.min(v, 8) : pit ? 'p0' : 'muted'})`;
 function draw() {
-  const d = G.d, w = d.b.w, h = d.b.h, room = Math.min(bd.parentElement.clientWidth, 460), top = bd.parentElement.offsetTop, tall = innerHeight - top - (lsGet('steps', 0) < 2 ? 110 : 92) - (STDG.ui2 ? 8 : 0), c = Math.max(42, Math.min(70, Math.floor((room - 2) / w), Math.max(44, Math.floor(tall / h)))), W = c * w + 2, Hh = c * h + 2; V = { c, W, Hh };
+  const d = G.d, w = d.b.w, h = d.b.h, room = Math.min(bd.parentElement.clientWidth, 460), top = bd.parentElement.offsetTop, tall = STDG.tall() - top - (lsGet('steps', 0) < 2 ? 110 : 92) - (STDG.ui2 ? 8 : 0), c = Math.max(42, Math.min(70, Math.floor((room - 2) / w), Math.max(44, Math.floor(tall / h)))), W = c * w + 2, Hh = c * h + 2; V = { c, W, Hh };
   bd.setAttribute('viewBox', `-1 -1 ${W} ${Hh}`); bd.setAttribute('width', W); bd.setAttribute('height', Hh); const X = a => (a % w) * c, Y = a => Math.floor(a / w) * c, sc = {}; let s = '', o = ''; if (look !== null && !H) d.g.near[look].forEach(q => { sc[q] = 1; });
   const can = {}; if (!G.done) sides().forEach(q => { if (!G.flag[q] && (tool !== 'flag' || G.vis[q] || q === d.e)) can[q] = 1; }); mini(); const num = (v, x, y, f, st, cl) => `<text class="nn ${cl || ''}" x="${x}" y="${y + f * .36}" font-size="${f}" style="${st}">${v}</text>`;
   const pts = G.path.map(a => (X(a) + c / 2) + ' ' + (Y(a) + c / 2)).join('L'), region = {}; if (G.done === 2 && G.lost.kind === 'way') G.lost.cells.forEach(q => { region[q] = 1; });

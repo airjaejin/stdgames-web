@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"숨바꼭질 방 찾기","description":"단서로 아이들이 숨은 칸을 찾는다. 아무도 없는 방에 보물이 있다.","url":"https://airjaejin.github.io/stdgames-web/games/clue-rooms/index.html","image":"https://airjaejin.github.io/stdgames-web/games/clue-rooms/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=776eaf03">
+<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
 <style>
 
   .rule { margin: 0 -8px 6px; word-break: keep-all; font-size: 13px; letter-spacing: -.6px; }
@@ -56,6 +56,9 @@
 
   html[data-ui="2"] .mini > :is(br, span:last-child) { display: none; } html[data-ui="2"] .wrap > .pick { margin: 0; }
   html[data-ui="2"] .tray { margin: 4px 0; } html[data-ui="2"] .kid { height: 48px; } html[data-ui="2"] .clues { gap: 3px; } html[data-ui="2"] .clues li { min-height: 32px; line-height: 1.15; }
+
+  html.stdg-lie .wrap > .play { position: static; } html.stdg-lie .play > :is(.tray, .cluebox) { position: absolute; right: max(4px, env(safe-area-inset-right)); width: var(--side); margin: 0; }
+  html.stdg-lie .play > .tray { top: 80px; } html.stdg-lie .play > .cluebox { top: 130px; bottom: 60px; overflow-y: auto; }
 </style>
 </head>
 <body>
@@ -104,7 +107,7 @@
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>추리·규칙 찾기</b><a href="../liar-baseball/index.html">거짓말 숫자야구</a><a href="../fake-coin/index.html">가짜 동전 찾기</a><a href="../trick-quiz/index.html">함정 퀴즈</a></nav>
 </div>
 <div class="ghost" id="ghost" aria-hidden="true"></div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=af1f9b36"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cf78a0b9"></script>
 <script id="core">
 'use strict';
 
@@ -548,8 +551,8 @@ const WIN = [['M7 5H33V35H7Z', '#7a5233', LINE, 1.5], ['M10 8H30V32H10Z', '#ffe7
  
 const FLOOR = [['#5a4030', 'wood'], ['#4d5a3d', 'mat'], ['#3c5068', 'tile'], ['#6a4550', 'cloth'], ['#4a4468', 'stone'], ['#37595a', 'weave']];
 function layout() {
-  const w = cv.parentElement.clientWidth, top = cv.getBoundingClientRect().top + scrollY, rest = $('tray').offsetHeight + $('clues').offsetHeight + document.querySelector('.controls').offsetHeight + (STDG.ui2 ? 25 : 21);
-  plateCells = new Set(p.rooms.map((_, g) => plateAt(g))); cell = Math.max(40, Math.min(66, Math.floor(Math.min((w - PAD * 2) / n, (innerHeight - top - rest - PAD * 2) / n)))); if (cell * n + PAD * 2 > w) cell = Math.floor((w - PAD * 2) / n);
+  const w = cv.parentElement.clientWidth, top = cv.getBoundingClientRect().top + scrollY, rest = STDG.lie() ? 4 : $('tray').offsetHeight + $('clues').offsetHeight + document.querySelector('.controls').offsetHeight + (STDG.ui2 ? 25 : 21);
+  plateCells = new Set(p.rooms.map((_, g) => plateAt(g))); cell = Math.max(40, Math.min(66, Math.floor(Math.min((w - PAD * 2) / n, (STDG.tall() - top - rest - PAD * 2) / n)))); if (cell * n + PAD * 2 > w) cell = Math.floor((w - PAD * 2) / n);
   dpr = Math.min(3, window.devicePixelRatio || 1); const W = cell * n + PAD * 2; cv.style.width = cv.style.height = W + 'px'; cv.width = cv.height = Math.round(W * dpr);
   houseImg = document.createElement('canvas'); houseImg.width = houseImg.height = cv.width; const g = houseImg.getContext('2d'); g.scale(dpr, dpr); house(g); draw();
 }

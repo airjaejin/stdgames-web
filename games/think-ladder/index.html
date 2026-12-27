@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"생각 사다리","description":"씨앗에서 숲까지, 다섯 문제 승급 시험에서 넷을 맞히면 한 단계 오른다. 답마다 풀이를 보여 준다.","url":"https://airjaejin.github.io/stdgames-web/games/think-ladder/index.html","image":"https://airjaejin.github.io/stdgames-web/games/think-ladder/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=776eaf03">
+<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
 <style>
   :root { --paper: #fffdf6; --paper-line: #e6dfcd; --floor: #efece4; --sky1: #cfe8ff; --sky2: #f3faff; --soil: #a9794e; --soil2: #8a5f3b; --leaf: #4caf6a; --leaf2: #2f8a50; --trunk: #8a5f3b; --sun: #ffd25e;
     --t0: #c9cdd3; --t1: #8fc1ff; --t2: #ffd27a; --t3: #a6e0ae; --t4: #f4b3cf; --t5: #c9b6f5; --t6: #ffb59a; }
@@ -86,7 +86,7 @@
   .opts button.wrong { border-color: var(--bad); box-shadow: 0 0 0 2px var(--bad); } .opts button.wrong::after { content: '✕'; position: absolute; right: 6px; top: 1px; color: var(--bad); font-weight: 800; font-size: 14px; }
   .opts.locked button { cursor: default; } .opts.locked button:not(.right):not(.wrong) { opacity: .55; }
   .opts.nums { grid-template-columns: repeat(5, 1fr); } .opts.nums > button > i, .opts.names > button > i { display: none; } .opts.nums.wide { grid-template-columns: repeat(3, 1fr); } .opts.nums button { padding: 6px 2px; font-size: 16px; }
-  .opts.four svg { width: 96px; } .opts.four button { padding: 4px; } .opts.duo svg { width: 118px; }
+  .opts.four svg { width: 96px; } .opts.four button { padding: 4px; }
   .opts.papers svg { width: 112px; } .opts.bags svg { width: 118px; } .opts.cubes4 { grid-template-columns: repeat(4, 1fr); } .opts.cubes4 button { padding: 12px 2px 4px; } .opts.faces { grid-template-columns: repeat(5, 1fr); } .opts.faces button { padding: 6px 4px; }
   .opts.six, .opts.pieces { grid-template-columns: repeat(3, 1fr); } .opts.six svg { width: 92px; } .opts.pieces svg { width: 88px; } .opts.pieces button { padding: 2px; }
   .opts.names { grid-template-columns: repeat(3, 1fr); } .opts.names.n4 { grid-template-columns: repeat(4, 1fr); } .opts.names.n5 { grid-template-columns: repeat(5, 1fr); } .opts.names button { font-size: 16px; padding: 4px 2px; }
@@ -112,6 +112,15 @@
   .opts.nums button.right::after, .opts.names button.right::after, .opts.faces button.right::after { right: 3px; top: -3px; font-size: 13px; } .opts.nums button.wrong::after, .opts.names button.wrong::after, .opts.faces button.wrong::after { right: 4px; top: -2px; font-size: 13px; }
   .why p.pause { font-size: 13px; color: var(--muted); margin-top: 8px; } .result .stdg-rv { color: var(--accent-text); font-weight: 700; }
   .review b.g { color: var(--good); } .review b.b { color: var(--bad); } .result h2 { font-size: 20px; } .result p { margin: 4px 0 8px; word-break: keep-all; }
+
+  @media (max-width: 599px) and (max-height: 760px) { .scene { display: flex; align-items: flex-end; height: clamp(72px, calc(100vh - 520px), 200px); } .scene svg { flex: none; } }
+  @media (max-width: 599px) and (max-height: 600px) { .menu { gap: 6px; } .menu .go { padding-top: 7px; padding-bottom: 7px; } }
+  @media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  .wrap { max-width: none; } .topbar { padding-top: 0; padding-bottom: 0; }
+  #home:not([hidden]), #play:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; align-items: start; align-content: start; } #home > *, #play > * { grid-column: 1; }
+  #home > .rule { display: none; } #home > .scene { display: flex; align-items: flex-end; height: calc(100vh - 150px); } .scene svg { flex: none; } #home > .menu { grid-column: 2; grid-row: 1 / 5; margin: 0; } .menu .go { padding-top: 7px; padding-bottom: 7px; } #home > :is(.help, .stdg-near) { grid-column: 1 / 3; }
+  #play > :is(.opts, .sub, .bar) { grid-column: 2; } #play > .opts { grid-row: 1 / 4; margin: 0; } #play > .bar { grid-row: 5; } #play > :is(.tip, .why) { grid-column: 1 / 3; }
+  }
 </style>
 </head>
 <body>
@@ -139,7 +148,7 @@
         <li>틀린 문제는 모아 두었다가 다시 풀 수 있다.</li>
       </ul>
     </details>
-    <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>추리·규칙 찾기</b><a href="../pattern-iq/index.html">도형 규칙 찾기</a><a href="../hidden-rule/index.html">숨은 규칙</a><a href="../house-clues/index.html">이웃집 추리</a></nav>
+    <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>추리·규칙 찾기</b><a href="../pattern-iq/index.html">도형 규칙 찾기</a><a href="../hidden-rule/index.html">숨은 규칙</a><a href="../block-count/index.html">쌓기나무 세기</a></nav>
   </section>
   <section id="setup" hidden></section>
   <section id="play" hidden>
@@ -155,7 +164,7 @@
   <section id="result" hidden></section>
   <section id="record" hidden></section>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=af1f9b36"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cf78a0b9"></script>
 <script id="core">
 'use strict';
 
@@ -840,7 +849,7 @@ const TL = (function () {
   TYPES.pieces = { name: '조각 맞추기', area: '공간', levels: [1, 2, 3, 4, 5], make: piecesMake };
 
 
-  const SIDES = [3, 4, 5, 6, 0], SIDE_NAME = { 0: '동그라미', 3: '세모', 4: '네모', 5: '오각형', 6: '육각형' };
+  const SIDES = [3, 4, 5, 6, 0];
   const FILL3 = ['fill:' + PANEL, 'fill:url(#tlStripe)', 'fill:' + INK];
   function figSvg(f, S) {
     S = S || 100; const c = S / 2, ink = ';stroke:' + INK + ';stroke-width:2.2;stroke-linejoin:round';
@@ -1512,7 +1521,7 @@ const TL = (function () {
         const seen = new Set([cols.join()]), bads = [];
         for (let i = 0; i < 60 && bads.length < 3; i++) { const c = i === 0 ? cols.slice().reverse() : cols.slice(); if (i) { const k = ri(r, c.length); c[k] = Math.max(1, Math.min(hm, c[k] + (r() < .5 ? 1 : -1))); if (i > 6) { const j = ri(r, c.length); c[j] = Math.max(1, Math.min(hm, c[j] + (r() < .5 ? 1 : -1))); } } if (!seen.has(c.join())) { seen.add(c.join()); bads.push(c); } }
         if (bads.length < 3 || new Set(cols).size < 2) continue;
-        const dr = c => silhouette(c, hm, 72), m = mix(r, dr(cols), bads.map(dr)), S = 210, hh = 178;
+        const dr = c => silhouette(c, hm, 72), m = mix(r, dr(cols), bads.map(dr)), S = 210;
         const mark = '<div class="one look">' + cubesSvg(heap(H), 210, { h: 170, max: 30, floor: [w, d] }) + '<b class="' + (side ? 'rt' : 'lt') + '">' + (side ? '옆 ↖' : '앞 ↗') + '</b></div>';
         return { ask: (side ? '오른쪽 옆' : '앞') + '에서 보면 어떤 모양일까?', fig: mark, input: 'one', optCls: 'four', opts: m.opts, answer: m.answer, hint: '한 줄로 선 기둥들 가운데 가장 높은 것만 보인다.', why: ['보는 쪽에서 왼쪽부터 가장 높은 기둥이 ' + cols.join(', ') + '층이다.'], whyFig: '<div class="one">' + topSvg(H) + '</div><p class="sub">위에서 본 모습과 층수 (아래쪽이 앞, 오른쪽이 옆)</p>', data: { H, kind: side ? 'side' : 'front', cols, bads } };
       }

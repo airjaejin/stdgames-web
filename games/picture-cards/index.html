@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"조각 그림 카드","description":"카드 자리를 맞바꿔 그림을 맞춘다. 맞게 붙은 카드는 한 덩어리로 움직인다.","url":"https://airjaejin.github.io/stdgames-web/games/picture-cards/index.html","image":"https://airjaejin.github.io/stdgames-web/games/picture-cards/og.jpg","inLanguage":"ko","genre":"타일·카드 맞추기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=776eaf03">
+<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
 <style>
   .rule { margin-bottom: 8px; }
   .pick { display: flex; justify-content: center; margin: 0 0 8px; }
@@ -140,7 +140,7 @@
   </div>
 </div>
 <div class="probe" id="probe"></div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=af1f9b36"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cf78a0b9"></script>
 <script id="core">
 
 const PC = (function () {
@@ -2206,10 +2206,10 @@ function hud(quiet) {
 const L = { bw: 0, bh: 0, pad: 6,  W: 0, H: 0, cw: 0, ch: 0, gap: 3, dpr: 1 };
 function layout() {
   const below = document.querySelector('.play').getBoundingClientRect().bottom - area.getBoundingClientRect().bottom + 8;
-  const vh = $('probe').getBoundingClientRect().height || innerHeight, top = area.getBoundingClientRect().top + scrollY;
+  const vh = ($('probe').getBoundingClientRect().height || innerHeight) + STDG.tall() - innerHeight, top = area.getBoundingClientRect().top + scrollY;
   const availW = Math.min(area.clientWidth, 500), availH = vh - top - below; L.dpr = Math.min(2, window.devicePixelRatio || 1);
 
-  const C = G ? G.C : 3, R = G ? G.R : 4, k = L.dpr, pad = Math.round(6 * k), w = Math.max(Math.min(216, availW - 12), Math.min(availW - 12, (availH - 12) / 1.4)), a = Math.floor(w * k / C), b = Math.floor(w * 1.4 * k / R);
+  const C = G ? G.C : 3, R = G ? G.R : 4, k = L.dpr, pad = Math.round(6 * k), w = Math.max(Math.min(STDG.lie() ? 150 : 216, availW - 12), Math.min(availW - 12, (availH - 12) / 1.4)), a = Math.floor(w * k / C), b = Math.floor(w * 1.4 * k / R);
   L.pad = pad / k; L.cw = a / k; L.ch = b / k; L.bw = a * C / k; L.bh = b * R / k; L.W = L.bw + L.pad * 2; L.H = L.bh + L.pad * 2; L.gap = Math.max(2.4, L.cw * .042);
   cv.style.width = L.W + 'px'; cv.style.height = L.H + 'px'; const cwp = a * C + pad * 2, chp = b * R + pad * 2; if (cv.width !== cwp || cv.height !== chp) { cv.width = cwp; cv.height = chp; }
   if (G && phase !== 'paint' && phase !== 'idle' && (a * C > pic.width * 1.2 || a * C < pic.width * .6)) sharpen(); paths.clear(); baseKey = ''; wake();

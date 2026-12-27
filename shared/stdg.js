@@ -94,7 +94,7 @@
 
 (function () {
 
-  const MAKER = '', CONTACT = '', BUILT = '2026-12-27 · c529861';
+  const MAKER = '', CONTACT = '', BUILT = '2026-12-27 · 7c84e9e';
 
 
 
@@ -124,8 +124,11 @@
 
   try {
     const me = document.currentScript && document.currentScript.src;
-    if (me && 'serviceWorker' in navigator && (location.hostname.endsWith('.github.io') || localStorage.getItem('stdg:sw') === '1'))
+    if (me && 'serviceWorker' in navigator && (location.hostname.endsWith('.github.io') || localStorage.getItem('stdg:sw') === '1')) {
       addEventListener('load', () => navigator.serviceWorker.register(new URL('../sw.js', me)).catch(() => {}));
+
+      if (!navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => fetch(location.pathname).catch(() => {}), { once: true });
+    }
   } catch (e) {   }
   const PREFIX = 'stdg:';
   const PUBLIC = 'https://airjaejin.github.io/stdgames-web/';
@@ -270,7 +273,6 @@
   const VER = 2, STEPS = { 2: remade }, verOf = (v, rem) => +v || (rem === '1' ? 2 : 1), isGameKey = (k, t) => /^stdg:[a-z0-9-]+$/.test(k) && /"finishes":[1-9]/.test(t || '');
 
   function allKeys() { try { return Object.keys(localStorage).filter(k => k.startsWith('stdg') && !k.startsWith(BAD) && !k.startsWith(BACK)); } catch (e) { return []; } }
-  function backUp(name) { const o = {}; for (const k of allKeys()) o[k] = store.raw(k); return store.put(BACK + name, { t: Date.now(), o }); }
   function migrate() {
     if (REPLAY || !store.ok) return; const v = verOf(store.raw(PREFIX + 'v'), store.raw(PREFIX + 'remade')); if (v > VER) return;
     if (v < VER && allKeys().some(k => isGameKey(k, store.raw(k)))) { store.put(BACK + 'v' + VER, { t: Date.now(), o: Object.fromEntries(allKeys().map(k => [k, store.raw(k)])) }); }
@@ -290,6 +292,7 @@
     [null],   ['liar-baseball', ['lie', 'plain']], ['mix-pour', range(200, i => 'new-' + i).concat(range(100, i => 'old-' + i))],
     [null], ['pattern-iq'], ['light-bend', ['5', '6'], '5'], ['mobile-balance', ['1', '2', '3', '4', 'm'], 'm'],
     ['peg-jump', ['s', 'm', 'l'], 's'], ['hidden-ships', ['6', '7'], '6'], ['disc-move', ['3', '4', '5', 't3', 't4', 't5', 't6', 't7'], '4'], ['planet-merge'], ['tower-stack'], ['gap-flyer'], ['ball-bricks'], ['match3-rush'], ['budget-merge', ['5', '6', '7'], '6'], ['spot-diff'],
+    ['light-order'], ['rule-switch'], ['firefly-watch'],
   ];
   const SEEDS = 2097152;
   const DAY0 = Date.UTC(2026, 0, 1);
@@ -1262,7 +1265,7 @@
   let gamesAsked = false;
   function needGames() {
     if (!HAS_DOM || window.STDG_GAMES || gamesAsked || !pathSlug) return; gamesAsked = true;
-    for (const src of ['../../games.js?v=b6f11c3c', '../../shared/pics.js?v=8a288c7e', '../../shared/art.js?v=e6552c93']) { const s = document.createElement('script'); s.src = src; s.async = true; s.onerror = () => {}; s.onload = () => { nearLock(); vsDress(); dress(document.querySelector('.stdg-vs')); dress(overlayEl); skyTint(); }; document.head.appendChild(s); }
+    for (const src of ['../../games.js?v=175a275f', '../../shared/pics.js?v=8a288c7e', '../../shared/art.js?v=e6552c93']) { const s = document.createElement('script'); s.src = src; s.async = true; s.onerror = () => {}; s.onload = () => { nearLock(); vsDress(); dress(document.querySelector('.stdg-vs')); dress(overlayEl); skyTint(); }; document.head.appendChild(s); }
   }
 
   function nearLock() {
@@ -1289,7 +1292,7 @@
     'omok-puzzle': { pick: '.list, .note', lv: ['#now', '.line'], say: '둘 자리를 누르고 「두기」를 누른다. 정해진 수 안에 흑 다섯 줄을 만든다.' }, 'spin-breaker': { pick: '.controls', low: '.rotpad' }, 'rule-dice': { board: '#table', low: '#playArea' }, 'fake-coin': { board: '#scale', low: '#btns', top: 1 },
     'river-cross': { board: '.scene' }, 'disc-move': { board: '.stage' }, 'cross-math': { board: '.field', low: '#dock' }, 'house-clues': { pick: '.live', to: ['.clock', '.chead'], board: '#street', keep: '#opts', low: '#acts', top: 1 }, 'hex-sweeper': { pick: '#ngTog', board: '#area' },
     'sudoku': { low: '#pad' }, 'picture-cards': { pick: '#albumBtn' }, 'fading-omok': { pick: '#againBtn' }, 'trap-fox': { pick: '#againBtn' }, 'sum-cross': { low: '#pad' }, 'make-number': { board: '#tiles', low: '#btns', top: 1 }, 'liar-baseball': { board: '#log', low: '#play', top: 1 }, 'hidden-rule': { board: '#play', low: '#choices', top: 1 },
-    'n-back': { low: '#sameBtn' }, 'tail-throw': { low: '.padrow' }, 'twin-snakes': { low: '#dpad' }, 'tower-stack': { low: '#hand' }, 'spot-diff': { low: '.sdfoot' }, 'reaction': { low: '#trials' }, 'nine-boards': { pick: '#preBtn' }, 'domino-zones': { pick: '#todayBtn' },
+    'n-back': { low: '#sameBtn' }, 'rule-switch': { low: '#opts' }, 'block-count': { low: '#pad' }, 'tail-throw': { low: '.padrow' }, 'twin-snakes': { low: '#dpad' }, 'tower-stack': { low: '#hand' }, 'spot-diff': { low: '.sdfoot' }, 'reaction': { low: '#trials' }, 'nine-boards': { pick: '#preBtn' }, 'domino-zones': { pick: '#todayBtn' },
   };
   const PICKS = '.opts, .modes, .modebar, .sizes, .sizebar, .lvbar, .lvgrid, .levels, .lvnote, .pick > .seg, .bar > .seg, .toprow > .seg, .hud > .seg, .bar > .btn, p.rec, label.opt', BOARDS = '.board-area, .play, #play, .stage, .scene, .board-box, .field, .scroller', LOWS = '.controls, .dock, .dpad, .padrow, .btnrow';
   const UI2 = HAS_DOM && !REPLAY && (() => { const q = Q.get('ui'); if (SEE) return q === '2';   try { if (q === '1' || q === '2') sessionStorage.setItem('stdg-ui', q); return sessionStorage.getItem('stdg-ui') === '2'; } catch (e) { return q === '2'; } })();
@@ -1336,11 +1339,13 @@
 
     const sp = c => { const i = document.createElement('i'); i.className = 'stdg-sp ' + c; i.setAttribute('aria-hidden', 'true'); return i; }, child = e => { while (e && e.parentNode !== wrap) e = e.parentNode; return e; };
     const B = child(board), low = child(q(F.low)) || (B && kids().slice(kids().indexOf(B) + 1).find(e => e.matches(LOWS)));
+    if (B) B.classList.add('stdg-bd'); if (low && low !== B) low.classList.add('stdg-lo');
     if (B && !F.top) B.before(sp('a')); if (low && low !== B) low.before(sp('b')); else if (B && !F.top) wrap.append(sp('b'));
 
     const R = document.documentElement; let q0 = 0, q1 = 0; const open = () => { cancelAnimationFrame(q0); clearTimeout(q1); R.classList.remove('stdg-fold'); }, fold = () => { R.classList.add('stdg-fold'); cancelAnimationFrame(q0); clearTimeout(q1); q0 = requestAnimationFrame(() => { q0 = requestAnimationFrame(open); }); q1 = setTimeout(open, 200); };
     R.classList.add('stdg-fold'); addEventListener('load', fold); addEventListener('resize', fold, true);
     for (const t of ['click', 'change']) document.addEventListener(t, e => { if (e.target.closest && e.target.closest('.overlay, #newBtn')) fold(); }, true);
+    if (B && window.matchMedia) layFit(B);
     menuEl.addEventListener('click', e => { if (e.target === menuEl || e.target.closest('.mx')) { menuShow(false); return; } const b = e.target.closest('button'); if (b && (b.closest('.mrow') || (b.closest('.mpick') && !b.matches('.tog, #lvBtn, #listBtn, #bookBtn')) || (b.closest('.stdg-set') && /기록|친구/.test(b.textContent)))) menuShow(false); }, true);
     menuEl.addEventListener('change', e => { if (e.target.matches('select')) menuShow(false); });
     menuEl.addEventListener('keydown', e => {
@@ -1348,6 +1353,36 @@
       if (e.key !== 'Tab') return; const all = [...menuEl.querySelectorAll('button, select, summary, a[href]')].filter(x => !x.disabled && x.offsetParent !== null), a = all[0], z = all[all.length - 1];
       if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
     });
+  }
+
+  if (HAS_DOM && UI2 && window.MutationObserver && window.history && window.history.pushState) {
+    let cur = null; const mine = () => !!(window.history.state && window.history.state.stdgWin), top = () => [...document.querySelectorAll('.overlay.show:not(.res2):not(.stdg-gate)')].pop() || null;
+    const shut = o => { const x = o.querySelector('.mx') || [...o.querySelectorAll('button')].find(b => /닫기/.test(b.getAttribute('aria-label') || b.textContent) && b.offsetParent); if (x) x.click(); if (o.classList.contains('show')) o.classList.remove('show'); };
+    new MutationObserver(() => { const o = top(); if (o && !cur && !mine() && !(navigator.userActivation && !navigator.userActivation.isActive)) window.history.pushState({ stdgWin: 1 }, ''); cur = o; }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    addEventListener('popstate', () => { if (mine()) return; const o = top(); if (o) { shut(o); cur = top(); } else window.history.back(); });
+    addEventListener('pagehide', () => menuShow(false));
+  }
+
+  let tallMore = 0; const LIE = '(orientation: landscape) and (max-height: 520px) and (min-width: 560px)';
+
+  function layFit(B) {
+    const D = document.documentElement, lie = matchMedia(LIE), slim = matchMedia('(max-width: 599px)'); let busy = false, t9 = 0;
+    const core = () => { let t = 1e9, b = 0, l = 1e9, r = 0; const c = [...B.querySelectorAll('canvas, svg'), ...B.children].filter(x => x.getClientRects().length && x.getBoundingClientRect().height > 40); for (const x of c.length ? c : [B]) { const q = x.getBoundingClientRect(); t = Math.min(t, q.top); b = Math.max(b, q.bottom); l = Math.min(l, q.left); r = Math.max(r, q.right); } return { w: r - l, h: b - t }; };
+    const poke = async () => { busy = true; dispatchEvent(new Event('resize')); await new Promise(f => setTimeout(f, 170)); await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f))); busy = false; };
+    const lay = async () => {
+      if (busy) return; D.classList.toggle('stdg-lie', lie.matches);
+      if (!lie.matches) { tallMore = 0; if (B.style.maxWidth) { B.style.maxWidth = ''; await poke(); } if (!slim.matches) D.classList.remove('stdg-tight'); else if (!D.classList.contains('stdg-tight') && D.scrollHeight > innerHeight + 1) { D.classList.add('stdg-tight'); await poke(); } return; }
+      D.classList.remove('stdg-tight'); B.style.maxWidth = ''; scrollTo(0, 0); if (/auto|scroll/.test(getComputedStyle(B).overflowY)) return;
+      for (let i = 0; i < 6; i++) {
+        const c = core(), room = innerHeight - 12;
+        if (c.h > room + 1) { if (tallMore > 0) { tallMore = Math.max(0, tallMore - (c.h - room)); await poke(); if (core().h < c.h - 1) continue; } B.style.maxWidth = Math.floor(Math.min(B.clientWidth, c.w) * room / c.h) + 'px'; await poke(); if (core().h > c.h - 1) break; }
+        else if (room - c.h > 8 && B.parentNode.clientWidth && B.clientWidth - c.w > 8 && tallMore < 400) { tallMore += room - c.h; await poke(); if (core().h <= c.h + 1) break; } else break;
+      }
+      if ([...B.parentNode.children].some(e => e !== B && e.getClientRects().length && e.getBoundingClientRect().bottom > innerHeight + 1)) D.classList.add('stdg-tight');
+    };
+    const later = ms => { clearTimeout(t9); t9 = setTimeout(lay, ms); };
+    D.classList.toggle('stdg-lie', lie.matches); addEventListener('load', () => later(60)); addEventListener('resize', () => { if (busy) return; D.classList.toggle('stdg-lie', lie.matches); later(260); }, true);
+    document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.overlay, #newBtn')) later(420); }, true);
   }
 
   function menuShow(on) {
@@ -1721,7 +1756,7 @@
   if (HAS_DOM && Q.get('pf') !== null) {
     const v = String(Q.get('pf')).split('~'), n = cleanName(v[0]), p = Math.floor(+v[1]), wp = Math.floor(+v[2]), wk = /^\d{4}-\d\d-\d\d$/.test(v[3] || '') ? v[3] : '', id = isTag(v[4]) ? v[4] : '', real = n && n !== '나' && n !== '친구';
     const rms = [Q.get('room')].concat(String(Q.get('s3') || '').split('.')).map(decodeRoom).filter(Boolean), ml = pathSlug && String(Q.get('m') || '').split('~')[0].toUpperCase();
-    try { const u = new URL(location.href); u.searchParams.delete('pf'); history.replaceState(null, '', u.toString()); } catch (e) {   }
+    try { const u = new URL(location.href); u.searchParams.delete('pf'); window.history.replaceState(null, '', u.toString()); } catch (e) {   }
     const note = (ic, t, s, ms) => setTimeout(() => topNote(ic, t, s, false, ms), 900);
     if (real && id && id !== store.raw(PREFIX + 'me')) wkHeard(v, id, n);
     if (real && id && id === store.raw(PREFIX + 'me')) {
@@ -1740,7 +1775,7 @@
         if (!stale) { o.p = p; o.pt = Date.now(); if (badge(v[5]).t >= 0) o.b = badgeTxt(badge(v[5])); else delete o.b; if (wk && isFinite(wp) && wp >= 0 && wp <= p) { o.wp = wp; o.wk = wk; } } delete o.x; if (pathSlug) o.g = pathSlug;
       });
       sentBy = to; for (const [k, old, sl] of aka) roomAka(k, old, to, sl);
-      const lv = levelOf(stale ? friends()[to].p || 0 : p); note(lv.icon, '보낸 사람: ' + to, mv ? '전에 쓰던 이름은 ' + mv.was + '. ' + (mv.one ? '친구 칸의 이름도 바꿨다.' : '친구 칸에 따로 적었다.') : '랭크 ' + lv.label + '. 친구 칸에 적었다.', mv ? 4600 : 3200);
+      const lv = levelOf(stale ? friends()[to].p || 0 : p); if (!UI2 || (!ml && (!rms[0] || rms[0].slug !== pathSlug || Q.get('at') !== null || Q.get('s3') !== null))) note(lv.icon, '보낸 사람: ' + to, mv ? '전에 쓰던 이름은 ' + mv.was + '. ' + (mv.one ? '친구 칸의 이름도 바꿨다.' : '친구 칸에 따로 적었다.') : '랭크 ' + lv.label + '. 친구 칸에 적었다.', mv ? 4600 : 3200);
     }
   }
   const CH = (() => {
@@ -1869,7 +1904,7 @@
     return u.toString();
   }
 
-  const jong = t => { const c = String(t).charCodeAt(String(t).length - 1) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 !== 0; }, eul = t => t + (jong(t) ? '을' : '를');
+  const jong = t => { const s = String(t), c = s.charCodeAt(s.length - 1) - 0xAC00; return c >= 0 && c <= 11171 ? c % 28 !== 0 : /[013678]$/.test(s); }, eul = t => t + (jong(t) ? '을' : '를');
   function jrGet() {
     let j = store.get(PREFIX + 'journey');
     if (!j || typeof j !== 'object' || !Array.isArray(j.asks) || typeof j.n !== 'number') return null;
@@ -2124,6 +2159,16 @@
     rows.forEach((r, i) => { const rank = rows.findIndex(x => x[1] === r[1]) + 1; if (i < max || r[0] === me) lines.push(rank + '위 ' + r[0] + ' ' + fmt(r[1]) + u + (r[0] === me && r[0] !== '나' ? ' ← 나' : '')); });
     return lines.join('\n');
   }
+
+  function versus(room, u) {
+    const rows = (room && room.rows) || [], me = myName(room), i = rows.findIndex(x => x[0] === me); if (rows.length !== 2 || i < 0 || rows[0][1] === rows[1][1]) return '';
+    const o = rows[1 - i][0], d = ' (' + fmt(Math.abs(Math.round((rows[0][1] - rows[1][1]) * 100) / 100)) + (u || '') + ' 차이)'; return i === 0 ? eul(o) + ' 이겼다!' + d : o + (jong(o) ? '이' : '가') + ' 이겼다' + d;
+  }
+
+  function roomDue(room) { const x = room && (room.rows || []).find(r => r[0] === meIn(room)); return !!x && x[1] !== room.sn; }
+  function roomSent(code) { const room = roomGet(code), x = room && (room.rows || []).find(r => r[0] === meIn(room)); if (room) roomPut(code, Object.assign({ iv: Date.now() }, x ? { sn: x[1] } : {})); }
+
+  function rematchUrl() { const c = encodeRoom(slugNow(), curMode || (CH && CH.mode) || null, null, Math.floor(luck() * SEEDS)); return c ? link({ room: c }, true) : ''; }
   function resultLine(r) {
     if (SH && (!cur || cur.kind === 'free') && typeof r.score === 'number' && r.win !== false && shOn(r.key, r.dir)) { const u = r.unit || '', win = r.dir === 'low' ? r.score < SH.v : r.score > SH.v; return '\n친구 ' + fmt(SH.v) + u + ' → 나 ' + fmt(r.score) + u + ' · ' + (r.score === SH.v ? '비겼다!' : win ? '이겼다!' : '아직 친구가 앞선다'); }
     if (!cur || cur.kind === 'free' || r.score === undefined || r.score === null) return '';
@@ -2133,8 +2178,9 @@
       const me = myName(room), rows = room.rows, i = rows.findIndex(x => x[0] === me), top = leader(room, me);
       let head = '';
       const tie = rows.length > 1 && i >= 0 && rows.filter(x => x[1] === rows[0][1]).length > 1 && rows[i][1] === rows[0][1];
-      if (rows.length > 1) head = tie ? '공동 1위다!' : i === 0 ? '1위다!' : top ? '1위 ' + top[0] + '까지 ' + fmt(Math.abs(Math.round((top[1] - rows[i][1]) * 100) / 100)) + u + '. 같은 판으로 한 번 더?' : '';
+      if (rows.length > 1) head = versus(room, u) || (tie ? '공동 1위다!' : i === 0 ? '1위다!' : top ? '1위 ' + top[0] + '까지 ' + fmt(Math.abs(Math.round((top[1] - rows[i][1]) * 100) / 100)) + u + '. 같은 판으로 한 번 더?' : '');
       if (rows.length === 1 && i === 0) return '\n대결방 ' + code + ' · 아직 나 혼자다';
+      if (two() && versus(room, u)) return '\n' + head + '\n' + tableText(room, me, u, 5);
       return '\n대결방 ' + code + ' 기록표 (' + rows.length + '명)\n' + tableText(room, me, u, 5) + (head ? '\n' + head : '');
     }
     if (!CH || CH.target === null) return '';
@@ -2292,7 +2338,7 @@
 
   function roomRows(p, room, u, L) {
     const me = myName(room), rows = room.rows, by = new Map(rows.filter((r, i) => i < 5 || r[0] === me).map((r, i) => [tableText(room, me, u, 5).split('\n')[i], r])); if (!L.some(t => by.has(t))) return; p.textContent = '';
-    L.forEach((t, i) => { const r = by.get(t); if (!r) { p.append((i && !by.has(L[i - 1]) ? '\n' : '') + t); return; } const e = document.createElement('span'), a = document.createElement('i'), b = document.createElement('b'); e.className = 'stdg-rr' + (r[0] === me ? ' me' : ''); a.textContent = rows.findIndex(x => x[1] === r[1]) + 1 + '위'; b.textContent = fmt(r[1]) + u; e.append(a, nameTag(r[0], badgeOf(r[0], me)), b); if (r[0] === me && me !== '나') { const s = document.createElement('span'); s.className = 'stdg-sr'; s.textContent = ' (나)'; e.append(s); } p.append(e); });
+    L.forEach((t, i) => { const r = by.get(t); if (!r) { if (t === versus(room, u)) { const h = document.createElement('b'); h.className = 'stdg-vh'; h.textContent = t; p.append(h); } else p.append((i && !by.has(L[i - 1]) ? '\n' : '') + t); return; } const e = document.createElement('span'), a = document.createElement('i'), b = document.createElement('b'); e.className = 'stdg-rr' + (r[0] === me ? ' me' : ''); a.textContent = rows.findIndex(x => x[1] === r[1]) + 1 + '위'; b.textContent = fmt(r[1]) + u; e.append(a, nameTag(r[0], badgeOf(r[0], me)), b); if (r[0] === me && me !== '나') { const s = document.createElement('span'); s.className = 'stdg-sr'; s.textContent = ' (나)'; e.append(s); } p.append(e); });
   }
   function resultTwo(el, fr, I) {
     const r = lastResult, d = get(), h2 = el.querySelector('h2'), p = el.querySelector('p'), ex = el.querySelector('.stdg-extra'), foot = el.querySelector('.stdg-foot'), box = el.querySelector('.controls');
@@ -2342,10 +2388,14 @@
     const btn = (label, go, cls) => { const b = document.createElement(typeof go === 'string' ? 'a' : 'button'); b.className = 'btn' + (cls || ''); b.textContent = label; if (typeof go === 'string') b.href = go; else { b.type = 'button'; b.onclick = () => go(b); } return b; };
     const isPeek = b => /^(판|탑|그림|하늘) 보기$|^닫기$/.test(b.textContent.trim()), peeks = ownAll.filter(isPeek), own = ownAll.filter(b => !isPeek(b)), share = [...box.querySelectorAll('.stdg-share')], by = k => share.find(b => b.dataset.k === k);
     for (const k of ['send', 'share']) { const b = by(k); if (b && !room) b.textContent = '결과 보내기'; }
-    const prim = own.find(b => b.classList.contains('primary')) || own[0] || null, first = main ? btn(main[0], main[1], ' primary stdg-next') : prim; if (first && first !== prim && prim) prim.classList.remove('primary'); if (first) first.classList.add('primary');
-    const acts = [], alt = main ? [] : own.filter(b => b !== prim); if (r.win === false && alt[0]) acts.push(alt[0]);   if (n && n.act) acts.push(btn(n.act[0], n.act[1])); if (room) acts.push(by('send')); acts.push(...alt);
+    const prim = own.find(b => b.classList.contains('primary')) || own[0] || null; let first = main ? btn(main[0], main[1], ' primary stdg-next') : prim; if (first && first !== prim && prim) prim.classList.remove('primary'); if (first) first.classList.add('primary');
+
+    const rc = room && !main && !I.sr && !modeOff() ? roomCode() : null, rm = rc && roomGet(rc); let duel = null;
+    if (rm && by('send')) { by('send').textContent = '친구에게 기록 보내기'; if (roomDue(rm)) duel = by('send'); else if (rm.rows.length > 1) { const u = rematchUrl(); if (u) duel = btn('새 판으로 다시 붙기', u); } }
+    if (duel) { if (first) first.classList.remove('primary'); first = duel; first.classList.add('primary'); }
+    const acts = [], alt = main ? [] : own.filter(b => b !== first && (duel || b !== prim)); if (r.win === false && alt[0]) acts.push(alt[0]);   if (n && n.act) acts.push(btn(n.act[0], n.act[1])); if (duel) acts.push(by('again')); else if (room) acts.push(by('send')); acts.push(...alt);
     const wk = I.today && !room && !early && wkOn() ? wkIds(wkGet())[0] : ''; if (wk) { const s = resultSaved; acts.push(by('again'), btn('한 주 표 보내기', () => wkSheet(wk, () => { if (s) STDG.overlay(s[0], s[1], s[2] || [{ label: '닫기', primary: true }], { result: true }); }, '결과로 돌아가기'))); }
-    if (!early || room) acts.push(by('again'), by('send'), by('share'), by('rep')); const A = acts.filter((b, i) => b && acts.indexOf(b) === i), show = n && n.k === 'like' ? [] : A.slice(0, 2), rest = [...(main ? own : []), ...A.filter(b => !show.includes(b)), ...share.filter(b => !A.includes(b))];
+    if (!early || room) acts.push(by('again'), by('send'), by('share'), by('rep')); const A = acts.filter((b, i) => b && b !== first && acts.indexOf(b) === i), show = n && n.k === 'like' ? [] : A.slice(0, 2), rest = [...(main ? own : []), ...A.filter(b => !show.includes(b)), ...share.filter(b => b !== first && !A.includes(b))];
     box.innerHTML = ''; if (first) box.append(first); show.forEach(b => box.append(b));
     if (n && n.k === 'like') { const b = [...like.querySelectorAll('button')], q = mk('p', 'stdg-nw stdg-one', '이 게임 어떤가?'); ex.append(q); b.forEach(x => { const f = x.onclick; x.onclick = () => { f.call(x); q.textContent = +x.dataset.v > 0 ? '이런 게임을 더 보여 주겠다' : '다른 종류로 보여 주겠다'; b.forEach(y => y.remove()); }; box.append(x); }); }
 
@@ -2636,7 +2686,7 @@
       foot.append(fold('inv', '다른 방법', ['QR', o.code ? '방 코드' : ''].concat(in2.map(b => b.label.replace(/^[^가-힣]+/, ''))).filter(Boolean).join(', '), [box, qb, ...in2.map(b => button(b.k)), ex.querySelector('.stdg-code')].filter(Boolean)));
       if (o.note) foot.append(line('stdg-nt', o.note));
     }
-    inp.value = o.name || nickNow() || anonName();
+    inp.value = o.name || nickNow() || anonName(); if (w2 && inp.value === anonName()) { inp.placeholder = '비우면 「' + inp.value + '」'; inp.value = ''; }
     const nameNow = () => { const n = cleanName(inp.value); try { if (n) localStorage.setItem(PREFIX + 'nick', n); } catch (e) {   } return n; };
     function qrShow(force) {
       const on = force !== undefined ? force : box.hidden;
@@ -2702,16 +2752,16 @@
       const m = make(n), c = cardImage(r, n, code, await cardArt(r));
       const blob = await new Promise(res => c.toBlob(res, 'image/png'));
       const file = blob && new File([blob], 'stdgames-' + x.slug + '.png', { type: 'image/png' });
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: m.text + '\n' + m.url }); back(); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-      try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {   }
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: m.text + '\n' + m.url }); roomSent(code); back(); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      roomSent(code); try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {   }
       STDG.toast((await copyText(m.text + '\n' + m.url)) ? '그림은 저장했고 링크는 복사했다.' : '그림을 저장했다.');
       back();
     }
     sh = inviteSheet({
-      title: x.inRoom ? '기록표 보내기' : '친구 부르기', game: x.game, code, emo: x.emo, name: room0.me && room0.me !== '나' ? room0.me : '',
+      title: x.inRoom || (!r && two() && roomDue(room0)) ? '기록표 보내기' : '친구 부르기', game: x.game, code, emo: x.emo, name: room0.me && room0.me !== '나' ? room0.me : '',
       text: '링크를 누르거나, QR을 찍거나, 첫 화면에 방 코드를 넣으면 친구도 같은 판을 한다.' + (r ? ' 기록표는 링크를 주고받을 때마다 쌓인다.' : '') + ' 기록표에 쓸 이름을 적는다. ' + linkSay(),
       short: '링크를 누른 친구도 같은 판을 한다.' + (r ? ' 기록표는 링크를 주고받을 때마다 쌓인다.' : ''), note: linkSay(),
-      make, back, backLabel: x.backLabel, sent: () => { if (!at && pathSlug) back(); },
+      make, back, backLabel: x.backLabel, sent: () => { roomSent(code); if (!at && pathSlug) back(); },
       qrSay: () => at ? '⏱ ' + clockTxt(at) + '에 같이 시작한다. 친구가 카메라로 찍는다.' : '',
       more: [{ k: 'at', label: '⏱ 같이 시작', onClick: together }].concat(r ? [{ k: 'img', label: '그림으로 저장', onClick: image }] : !pathSlug ? [{ k: 'in', label: '방에 들어가기', main: true, onClick: enter }] : []),
     });
@@ -2740,11 +2790,11 @@
   function gate() {
     const raw = Q.get('at'), went = Q.get('go');
     const strip = () => { const u = new URL(location.href); u.searchParams.delete('at'); u.searchParams.delete('go'); return u; };
-    if (went !== null && raw === null) { try { history.replaceState(null, '', strip().toString()); } catch (e) {   } if (went === '1') { syncOn = true; setTimeout(() => STDG.toast('시작! 친구와 같은 판이다.'), 300); } return; }
+    if (went !== null && raw === null) { try { window.history.replaceState(null, '', strip().toString()); } catch (e) {   } if (went === '1') { syncOn = true; setTimeout(() => STDG.toast('시작! 친구와 같은 판이다.'), 300); } return; }
     if (raw === null || !pathSlug) return;
     const at = parseInt(raw, 36), left = at - Date.now() / 1000;
     if (!(left > 0 && left < 900)) {
-      try { history.replaceState(null, '', strip().toString()); } catch (e) {   }
+      try { window.history.replaceState(null, '', strip().toString()); } catch (e) {   }
       if (left <= 0 && left > -600) setTimeout(() => STDG.toast('친구가 ' + timeTxt(Math.max(1, Math.round(-left))) + ' 먼저 시작했다. 지금 바로 간다.'), 300);
       return;
     }
@@ -2764,7 +2814,24 @@
     tick(); iv = setInterval(tick, 100); wakeOn();
     try { btn.focus({ preventScroll: true }); } catch (e) {   }
   }
-  if (HAS_DOM) { if (document.body) gate(); else document.addEventListener('DOMContentLoaded', gate); }
+
+  function duelGate() {
+    if (!UI2 || !sentBy || !CH || !CH.room || Q.get('at') !== null || Q.get('s3') !== null) return;
+    const room = roomGet(CH.room), rows = (room && room.rows) || [], me = meIn(room), mine = rows.find(x => x[0] === me), his = rows.find(x => x[0] === sentBy), u = lastUnit(), low = CH.dir === 'low', ga = sentBy + (jong(sentBy) ? '이' : '가');
+    const mk = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; if (t) e.textContent = t; return e; }, el = mk('div', 'stdg-gate duel'), c = mk('div', 'card'), place = mine ? rows.filter(x => better(x[1], mine[1], CH.dir)).length + 1 : 0;
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'stdgGateT');
+    const h = mk('h2', '', !mine ? ga + ' 불렀다' : versus(room, u) || (rows.length > 1 ? (rows.length === 2 ? '비겼다' : rows.length + '명 가운데 ' + place + '위다') : ga + ' 다시 보냈다')); h.id = 'stdgGateT'; c.append(mk('p', 't', gameName()), h);
+    if (rows.length) { const L = mk('div', 'rows'); rows.forEach((x, i) => { if (i > 4 && x[0] !== me) return; const r = mk('p', 'stdg-rr' + (x[0] === me ? ' me' : '')), n = nameTag(x[0], badgeOf(x[0], me)); r.append(mk('i', '', rows.findIndex(y => y[1] === x[1]) + 1 + '위'), n, mk('b', '', fmt(x[1]) + u)); if (x[0] === me) r.append(mk('span', 'stdg-sr', ' (나)')); L.append(r); }); c.append(L); }
+    c.append(mk('p', 's', !mine ? (his ? '똑같은 판이다. ' + fmt(his[1]) + u + '보다 ' + (low ? '낮으면' : '높으면') + ' 이긴다.' : '똑같은 판을 각자 한다. 끝내고 기록을 보내면 누가 이겼는지 안다.') : '기록은 ' + (low ? '낮을수록' : '높을수록') + ' 좋다.'));
+    const B = mk('div', 'controls'), add = (t, on, main) => { const b = mk('button', 'btn' + (main ? ' primary' : ''), t); b.type = 'button'; b.onclick = typeof on === 'string' ? () => { location.href = on; } : on; B.append(b); };
+    const again = () => { const x = new URL(location.href); x.searchParams.set('go', '0'); location.replace(x.toString()); }, nu = mine ? rematchUrl() : '', win = !!mine && place === 1;
+    if (!mine) add(his ? '도전하기' : '시작', again, true);
+    else { if (nu && win) add('새 판으로 다시 붙기', nu, true); add('이 판 다시 하기', again, !(nu && win)); if (nu && !win) add('새 판으로 다시 붙기', nu); }
+    add('첫 화면', '../../index.html'); c.append(B); el.append(c); document.body.appendChild(el);
+    const F = [...B.children]; el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Tab') { e.preventDefault(); F[(F.indexOf(document.activeElement) + (e.shiftKey ? F.length - 1 : 1)) % F.length].focus(); } }, true);
+    try { F[0].focus({ preventScroll: true }); } catch (e) {   }
+  }
+  if (HAS_DOM) { const g = () => { gate(); duelGate(); }; if (document.body) g(); else document.addEventListener('DOMContentLoaded', g); }
 
 
 
@@ -2790,7 +2857,7 @@
   function mailSave() {
     const g = mailNow; if (!g || REPLAY) return;
     mailPut(g.key, { me: g.me, mv: g.moves.join('.'), o: g.opts, turn: g.over ? 0 : g.turn, n: g.names.slice(0, 2), done: g.counted ? 1 : 0 });
-    if (!SEE) try { history.replaceState(null, '', link(mailQuery(g), true)); } catch (e) {   }
+    if (!SEE) try { window.history.replaceState(null, '', link(mailQuery(g), true)); } catch (e) {   }
     mailBanner();
   }
   const mailView = () => mailNow ? { id: mailNow.id, opts: mailNow.opts, moves: mailNow.moves.slice(), me: mailNow.me, turn: mailNow.turn, over: mailNow.over, names: mailNow.names.slice(), isNew: mailNow.isNew, fresh: mailNow.fresh } : null;
@@ -2838,6 +2905,7 @@
       if (me) names[me - 1] = nickNow() || names[me - 1] || '';
       mailNow = { key, id: g.id, opts: g.opts, moves, turn: turn || 1, over: turn === 0, me, names, isNew: !old, fresh, counted: !!(old && old.done) };
       { const other = me ? names[me === 1 ? 1 : 0] : '', at = other && (friendAt(key, other, friends()) || other), known = other && friends()[at]; if (other && !(known && known.g === slugNow())) friendPut(at, o => { o.g = slugNow(); }); }
+      if (UI2 && sentBy && me) { const w = sentBy + (jong(sentBy) ? '이' : '가'), mineT = turn === me, end = turn === 0; setTimeout(() => topNote('📮', end ? w + ' 끝난 판을 보냈다' : fresh ? w + (moves.length ? ' 두고 보냈다' : ' 불렀다') : '이미 받은 수다', end ? '판에서 결과를 본다.' : mineT ? '이제 내 차례다. 두면 보낼 링크가 나온다.' : '지금은 ' + sentBy + '의 차례다.', false, 3600), 900); }
       mailSave();
       return mailView();
     },
@@ -2864,7 +2932,7 @@
 
     leave() {
       if (!mailNow) return; mailNow = null; mailBanner();
-      try { const u = new URL(location.href); u.searchParams.delete('m'); u.searchParams.delete('mn'); u.searchParams.delete('vs'); history.replaceState(null, '', u.toString()); } catch (e) {   }
+      try { const u = new URL(location.href); u.searchParams.delete('m'); u.searchParams.delete('mn'); u.searchParams.delete('vs'); window.history.replaceState(null, '', u.toString()); } catch (e) {   }
     },
 
     list() {
@@ -2881,6 +2949,7 @@
   if (HAS_DOM) frame();
   if (HAS_DOM && !REPLAY) setTimeout(() => { if (store.broken.length) topNote('🧺', '깨진 기록이 있어 새로 적는다', '원본은 이 기기에 따로 남겨 두었다', false, 6000); }, 1700);
   window.STDG = {
+    tall: () => innerHeight + tallMore, lie: () => document.documentElement.classList.contains('stdg-lie'),
     ui2: UI2,
     kbGrid,
 
@@ -3142,6 +3211,15 @@
       invite(code, name, back) {
         const rm = decodeRoom(code); if (!rm) return null;
         return roomSheet({ slug: rm.slug, game: name || rm.slug, code: rm.code, r: null, emo: '', back, backLabel: back ? '뒤로' : '닫기', enter: q => 'games/' + rm.slug + '/index.html?room=' + rm.code + (q ? '&at=' + q : '') });
+      },
+
+      open() {
+        const sr = STDG.series.list().reduce((a, v) => a.concat(v.rounds.map(r => r.code)), []), out = [];
+        for (const x of STDG.room.list()) {
+          const rm = decodeRoom(x.code), me = meIn(x), rows = x.rows || [], o = rows.find(r => r[0] !== me), m = rows.find(r => r[0] === me); if (!rm || rm.day || sr.includes(x.code) || Date.now() - x.t > 14 * 864e5) continue;
+          const k = o && !m ? 'mine' : m && (o || x.iv) && roomDue(x) ? 'send' : !o && x.iv ? 'wait' : ''; if (k) out.push({ code: x.code, slug: rm.slug, k, t: k === 'wait' ? x.iv : x.t, other: o ? o[0] : '', v: o ? o[1] : null, u: x.u || '' });
+        }
+        return out;
       },
       dayMode: s => (ROOM_GAMES.find(g => g[0] === s) || [])[2] || null,
       list() { const all = rooms(); return Object.keys(all).map(k => Object.assign({ code: k }, all[k])).sort((a, b) => b.t - a.t); },

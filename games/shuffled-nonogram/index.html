@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"순서 없는 노노그램","alternateName":"노노그램 퍼즐","description":"줄 끝의 수만큼 이어 칠해 그림을 찾는다. 다만 수의 순서는 알려 주지 않는다.","url":"https://airjaejin.github.io/stdgames-web/games/shuffled-nonogram/index.html","image":"https://airjaejin.github.io/stdgames-web/games/shuffled-nonogram/og.jpg","inLanguage":"ko","genre":"선·그림 논리 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=776eaf03">
+<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
 <style>
 
   .topbar { padding: 6px 12px; }
@@ -183,7 +183,7 @@
 </div>
 <div class="hintcard top" id="hint" hidden></div>
 <div class="bookpage" id="book" hidden></div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=af1f9b36"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cf78a0b9"></script>
 <script id="core">
 
 var SN_PICS = [
@@ -353,7 +353,6 @@ var SN = (function () {
    
   var DIGIT_END = { 0: 1, 1: 1, 2: 0, 3: 1, 4: 0, 5: 0, 6: 1, 7: 1, 8: 1, 9: 0 };
   function J(x, a, b) { x = +x; return x + ((x === 10 ? 1 : x === 12 ? 0 : x === 11 ? 1 : DIGIT_END[x % 10]) ? a : b); }
-  function seq(clue) { return clue.join('·'); }
   function same(a, b) { return a.length === b.length && a.every(function (x, i) { return x === b[i]; }); }
   function met(p, clue, f) { var r = runsOf(f, p.n); if (p.shuf) r = sorted(r); return same(r, clue); }
 
@@ -438,7 +437,6 @@ STDG.init(SLUG);
 const $ = id => document.getElementById(id);
 function lsGet(k, d) { try { const v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {   } }
-function lsDel(k) { try { localStorage.removeItem(LS + k); } catch (e) {   } }
 const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s) % 60).padStart(2, '0');
 const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const PAL = { k: '#2b2f36', w: '#ffffff', a: '#98a2ad', l: '#d3d9e0', r: '#e5484d', o: '#f28c28', y: '#f7c948', g: '#4fae5a', d: '#2b6e45', b: '#3b7dd8', n: '#2b4680', c: '#7cc6ee', p: '#8e5cc2', m: '#f291b5', t: '#8a5a3b', s: '#f6d7b0' };
@@ -484,7 +482,7 @@ function layout() {
   const p = G.p, n = p.n, room = Math.min(bd.parentElement.clientWidth, 560);
   const wid = c => Math.max(1, c.length) * 13 + c.filter(v => v > 9).length * 5;
   const lw = Math.max(34, ...p.R.map(wid)) + 8, rowsN = Math.max(1, ...p.C.map(c => c.length)), th = Math.max(34, rowsN * 16 + 8);
-  const tall = window.innerHeight - 232 - th, c = Math.max(26, Math.min(46, Math.floor((room - lw - 3) / n), Math.max(28, Math.floor(tall / n))));
+  const tall = STDG.tall() - 232 - th, c = Math.max(26, Math.min(46, Math.floor((room - lw - 3) / n), Math.max(28, Math.floor(tall / n))));
   V = { n, c, lw, th, W: lw + c * n + 3, H: th + c * n + 3 };
 }
 function build() {

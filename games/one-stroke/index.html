@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"한붓그리기","description":"모든 선을 한 번씩만 지나도록 손을 떼지 않고 그린다.","url":"https://airjaejin.github.io/stdgames-web/games/one-stroke/index.html","image":"https://airjaejin.github.io/stdgames-web/games/one-stroke/og.jpg","inLanguage":"ko","genre":"선·그림 논리 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=776eaf03">
+<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
 <style>
 
   .hud { flex-wrap: nowrap; gap: 6px; margin: 4px 0 8px; }
@@ -78,7 +78,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>선·그림 논리 퍼즐</b><a href="../lights-off/index.html">불 끄기</a><a href="../pipe-flip/index.html">관 잇기 색 뒤집기</a><a href="../light-bend/index.html">빛 꺾기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=af1f9b36"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cf78a0b9"></script>
 <script id="core">
 var CORE = (function () {
   var LEVELS = 30;
@@ -277,7 +277,7 @@ function syncUI() {
   STDG.progress(usedOrder.length / LV.edges.length);
 }
 
-let BOX = null, ox = 0, oy = 0;
+let ox = 0, oy = 0;
 function resize() {
   if (!LV) return;
 
@@ -287,7 +287,7 @@ function resize() {
   W = Math.floor(Math.min(area.clientWidth, 520));
 
   const top = area.getBoundingClientRect().top + (window.scrollY || 0);
-  const maxH = Math.max(240, Math.min(window.innerHeight * 0.6, window.innerHeight - top - 104));
+  const maxH = Math.max(240, Math.min(STDG.tall() * 0.6, STDG.tall() - top - 104));
   sp = Math.min(W / bw, maxH / bh, W / 2.6);
   H = Math.round(bh * sp);
   ox = (W - (x1 - x0) * sp) / 2 - x0 * sp; oy = (H - (y1 - y0) * sp) / 2 - y0 * sp;

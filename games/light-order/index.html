@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>등불 차례 · STDGames</title>
+<meta name="claude:search" content="등불 차례: 기억 놀이. 규칙: 등불이 켜진 차례를 외워 그대로 누른다. 달이 뜨면 거꾸로 누른다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<!-- og -->
+<meta name="description" content="등불이 켜진 차례를 외워 그대로 누른다. 달이 뜨면 거꾸로 누른다. 설치도 가입도 없이 바로 한다. 무료.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/light-order/index.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STDGames">
+<meta property="og:title" content="등불 차례 · STDGames">
+<meta property="og:description" content="등불이 켜진 차례를 외워 그대로 누른다. 달이 뜨면 거꾸로 누른다. 설치도 가입도 없이 바로 한다. 무료.">
+<meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/light-order/index.html">
+<meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/light-order/og.jpg">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="540">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"등불 차례","description":"등불이 켜진 차례를 외워 그대로 누른다. 달이 뜨면 거꾸로 누른다.","url":"https://airjaejin.github.io/stdgames-web/games/light-order/index.html","image":"https://airjaejin.github.io/stdgames-web/games/light-order/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<!-- /og -->
+<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
+<style>
+  .lan { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: min(320px, calc(100dvh - 350px)); margin: 0 auto; padding: 12px; border-radius: 20px; background: #1c2447; }
+  .lan button { position: relative; aspect-ratio: 1 / 1; min-width: 0; padding: 0; border: 2px solid #3b4675; border-radius: 12px; background: #263159; color: #fff; cursor: pointer; touch-action: manipulation; }
+  .lan button svg { width: 62%; height: 62%; display: block; margin: auto; }
+  .lan .glass { fill: #45517f; } .lan .cap { fill: #8c97c4; }
+  .lan button.lit { background: #6b5317; border-color: #ffd65c; } .lan button.lit .glass { fill: #ffd65c; } .lan button.lit .cap { fill: #fff2c4; }
+  .lan button b { position: absolute; left: 6px; top: 4px; font-size: 18px; line-height: 1.2; }
+  .lan button.no { border-color: #ff8a7a; border-style: dashed; }
+  .lan button:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+  .way { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; margin: 8px 0 0; font-size: 18px; font-weight: 700; text-align: center; }
+  .way svg { width: 26px; height: 26px; flex: none; }
+  .msg { word-break: keep-all; text-align: center; min-height: 24px; margin: 4px 0 0; font-size: 15px; font-weight: 600; }
+  .msg.good { color: var(--good); } .msg.bad { color: var(--bad); }
+  @media (prefers-color-scheme: dark) { .msg.bad { color: #ff8a7a; } }
+  html.stdg-lie .lan { max-width: 260px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="첫 화면으로">← 첫 화면</a>
+  <h1>등불 차례</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">등불이 켜진 차례를 외워 그대로 누른다. 달이 뜨면 거꾸로 누른다.</p>
+  <div class="hud">
+    <div class="stat"><b id="len">3</b><span>차례 길이</span></div>
+    <div class="stat" id="scoreStat"><b id="score">0</b><span>켠 등불</span></div>
+    <div class="stat"><b id="life">3</b><span>남은 기회</span></div>
+    <div class="stat"><b id="best">-</b><span>최고</span></div>
+  </div>
+  <div class="board-area"><div class="lan" id="lan"></div></div>
+  <p class="way" id="way" aria-live="polite"></p>
+  <p class="msg" id="msg" aria-live="polite"></p>
+  <div class="controls">
+    <button class="btn" id="hintBtn" disabled>한 번 더 보기</button>
+    <button class="btn primary" id="goBtn">시작</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li><b>시작</b>을 누르면 등불이 하나씩 켜졌다 꺼진다. 차례를 외운다.</li>
+      <li>다 켜지면 해나 달이 뜬다. <b>해</b>면 켜진 차례 그대로, <b>달</b>이면 맨 나중 것부터 거꾸로 누른다.</li>
+      <li>맞히면 등불이 하나 늘고, 틀리면 하나 준다. 첫 판은 등불 셋이다.</li>
+      <li>세 번 틀리면 끝난다. 점수는 맞힌 차례의 등불 수를 모두 더한 것이다.</li>
+      <li><b>한 번 더 보기</b>는 언제든 누를 수 있다. 다만 도움을 받은 판으로 적힌다.</li>
+      <li>키보드는 숫자 1~9로 누른다. 1이 왼쪽 위, 9가 오른쪽 아래다.</li>
+    </ul>
+  </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>기억·반응·암산</b><a href="../firefly-watch/index.html">반딧불이 지켜보기</a><a href="../rule-switch/index.html">바뀌는 규칙</a><a href="../number-hunt/index.html">숫자 차례 찾기</a></nav>
+</div>
+<script id="core">
+'use strict';
+const LO = (function () {
+  const MIN = 3, LIVES = 3;
+
+  function make(len, rnd, first) {
+    const seq = []; let bag = [];
+    while (seq.length < len) {
+      if (!bag.length) { bag = [0, 1, 2, 3, 4, 5, 6, 7, 8]; for (let i = 8; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag[0] === seq[seq.length - 1]) bag.push(bag.shift()); }
+      seq.push(bag.shift());
+    }
+    return { seq, back: rnd() < .5 && !first };
+  }
+  const answer = q => (q.back ? q.seq.slice().reverse() : q.seq.slice());
+  const next = (len, ok) => (ok ? len + 1 : Math.max(MIN, len - 1));
+  return { MIN, LIVES, make, answer, next };
+})();
+if (typeof module !== 'undefined') module.exports = LO;
+</script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cf78a0b9"></script>
+<script>
+'use strict';
+STDG.init('light-order');
+const $ = id => document.getElementById(id), sleep = ms => new Promise(f => setTimeout(f, ms));
+const NAME = ['왼쪽 위', '가운데 위', '오른쪽 위', '왼쪽', '한가운데', '오른쪽', '왼쪽 아래', '가운데 아래', '오른쪽 아래'];
+const LAMP = '<svg viewBox="0 0 40 40" aria-hidden="true"><path class="cap" d="M18 2h4v5h7v4H11V7h7zM12 33h16v4H12z"/><path class="glass" d="M11 13h18l3 9-3 9H11l-3-9z"/></svg>';
+const SUN = '<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="6" fill="var(--warn)"/><path d="M13 1v4M13 21v4M1 13h4M21 13h4M4.5 4.5l3 3M18.5 18.5l3 3M4.5 21.5l3-3M18.5 7.5l3-3" stroke="var(--warn)" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const MOON = '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M17 2a11 11 0 1 0 7 15A9 9 0 0 1 17 2z" fill="var(--accent)"/></svg>';
+const lamps = NAME.map((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = LAMP; b.setAttribute('aria-label', n + ' 등불'); b.addEventListener('pointerdown', e => { e.preventDefault(); tap(i); }); b.addEventListener('click', e => { if (e.detail === 0) tap(i); }); $('lan').appendChild(b); return b; });
+let s = null, run = 0;
+function msg(t, c) { $('msg').textContent = t; $('msg').className = 'msg' + (c ? ' ' + c : ''); }
+function way(h) { $('way').innerHTML = h; }
+function hud() { $('len').textContent = s.len; $('score').textContent = s.score; $('life').textContent = s.life; const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b; }
+function wipe() { lamps.forEach(b => { b.classList.remove('lit', 'no'); const n = b.querySelector('b'); if (n) n.remove(); }); }
+function fresh() {
+  run++; STDG.hideOverlay(); wipe();
+  s = { seed: STDG.round(), k: 0, len: LO.MIN, score: 0, life: LO.LIVES, help: 0, q: null, want: [], at: 0, phase: 'idle' };
+  STDG.goal([12, 25, 45], { dir: 'high', unit: '개' });
+  hud(); way('등불 셋부터 시작한다'); msg('');
+  $('goBtn').textContent = '시작'; $('goBtn').disabled = false; $('hintBtn').disabled = true;
+}
+async function show() {
+  const my = ++run; s.phase = 'show'; s.at = 0; wipe(); $('goBtn').disabled = $('hintBtn').disabled = true;
+  way('차례를 외운다'); msg('');
+  await sleep(500);
+  for (const i of s.q.seq) {
+    while (document.hidden) await sleep(200);
+    if (my !== run) return;
+    lamps[i].classList.add('lit'); STDG.fx.sfx('tap'); await sleep(520); lamps[i].classList.remove('lit'); await sleep(180);
+  }
+  if (my !== run) return;
+  s.phase = 'tap'; $('hintBtn').disabled = false; $('goBtn').textContent = '누르는 중';
+  way(s.q.back ? MOON + '<span>달이 떴다. 거꾸로 누른다</span>' : SUN + '<span>해가 떴다. 그대로 누른다</span>');
+}
+function ask() { s.k++; s.q = LO.make(s.len, STDG.rng(s.seed + ':' + s.k), s.k === 1); s.want = LO.answer(s.q); hud(); show(); }
+function tap(i) {
+  if (!s || s.phase !== 'tap') return;
+  const b = lamps[i];
+  if (i === s.want[s.at]) {
+    s.at++; b.classList.add('lit'); STDG.fx.combo(null, s.at); setTimeout(() => { if (s.phase === 'tap') b.classList.remove('lit'); }, 160);
+    if (s.at < s.want.length) { msg(s.at + ' / ' + s.want.length); return; }
+    s.score += s.len; s.len = LO.next(s.len, true); s.phase = 'wait'; STDG.live(s.score); $('score').textContent = s.score; STDG.fx.float($('scoreStat'), '+' + s.want.length);
+    lamps.forEach(x => x.classList.add('lit')); msg('✓ 다 맞혔다. 다음은 등불 ' + s.len + '개', 'good');
+    const my = run; setTimeout(() => { if (my === run) ask(); }, 1000); return;
+  }
+  s.phase = 'wait'; s.life--; b.classList.add('no'); STDG.fx.bad(b);
+  const w = s.want[s.at], at = {}; s.want.forEach((v, k) => { (at[v] = at[v] || []).push(k + 1); });
+  for (const v in at) { const n = document.createElement('b'); n.textContent = at[v].join('·'); lamps[v].appendChild(n); lamps[v].classList.add('lit'); }
+  way(s.q.back ? MOON + '<span>누를 차례를 적었다</span>' : SUN + '<span>누를 차례를 적었다</span>');
+  msg('✗ ' + (s.at + 1) + '번째는 ' + NAME[w] + ' 등불이다' + (s.q.back ? '. 달이라 끝에서부터 센다' : ''), 'bad');
+  s.len = LO.next(s.len, false); $('life').textContent = s.life; $('hintBtn').disabled = true;
+  $('goBtn').disabled = false; $('goBtn').textContent = s.life ? '다음' : '결과 보기';
+  if (!s.life) { s.phase = 'over'; const my = run; setTimeout(() => { if (my === run) over(); }, 1600); }
+}
+function over() {
+  if (s.done) return; s.done = true; $('goBtn').textContent = '다시 하기'; $('goBtn').disabled = false;
+  STDG.finish({ win: s.score >= 12, score: s.score, dir: 'high', unit: '개', help: s.help });
+  const top = STDG.best(s.score, 'high', '개'); hud();
+  STDG.overlay(top && s.score ? '새 최고 기록!' : '여기까지', '등불 ' + s.score + '개를 켰다\n맞힌 차례 ' + (s.k - LO.LIVES) + '번' + (s.help ? ' · 다시 본 것 ' + s.help + '번' : ''), [{ label: '다시', primary: true, onClick: () => { fresh(); go(); } }, { label: '닫기' }]);
+}
+function go() {
+  if (s.done) fresh();
+  if (s.phase === 'over') { over(); return; }
+  if (s.phase === 'idle') { STDG.start(); STDG.live(0); }
+  if (s.phase === 'idle' || s.phase === 'wait') ask();
+}
+$('goBtn').onclick = go; $('newBtn').onclick = fresh;
+$('hintBtn').onclick = () => { if (s.phase !== 'tap') return; s.help++; show(); };
+addEventListener('keydown', e => { if (/^[1-9]$/.test(e.key) && !document.querySelector('.overlay.show')) { tap(e.key - 1); e.preventDefault(); } });
+fresh();
+</script>
+</body>
+</html>

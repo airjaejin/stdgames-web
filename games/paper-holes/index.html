@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>접은 종이 구멍 · STDGames</title>
+<meta name="claude:search" content="접은 종이 구멍: 머릿속으로 펼쳐 보는 놀이. 규칙: 종이를 접어 구멍을 뚫었다. 펼쳤을 때 구멍이 날 자리를 모두 누른다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
+<!-- og -->
+<meta name="description" content="종이를 접어 구멍을 뚫었다. 펼쳤을 때 구멍이 날 자리를 모두 누른다. 설치도 가입도 없이 바로 한다. 무료.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/paper-holes/index.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STDGames">
+<meta property="og:title" content="접은 종이 구멍 · STDGames">
+<meta property="og:description" content="종이를 접어 구멍을 뚫었다. 펼쳤을 때 구멍이 날 자리를 모두 누른다. 설치도 가입도 없이 바로 한다. 무료.">
+<meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/paper-holes/index.html">
+<meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/paper-holes/og.jpg">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="540">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"접은 종이 구멍","description":"종이를 접어 구멍을 뚫었다. 펼쳤을 때 구멍이 날 자리를 모두 누른다.","url":"https://airjaejin.github.io/stdgames-web/games/paper-holes/index.html","image":"https://airjaejin.github.io/stdgames-web/games/paper-holes/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<!-- /og -->
+<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
+<style>
+  .ph { width: 100%; max-width: 400px; margin: 0 auto; }
+  .strip { display: grid; grid-template-columns: repeat(var(--m), minmax(0, 92px)); justify-content: center; gap: 8px; margin: 0 0 8px; }
+  .strip figure { margin: 0; text-align: center; font-size: 13px; color: var(--muted); } .strip svg { display: block; width: 100%; height: auto; }
+  .ph .was { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 3; } .ph .pa { stroke: #54719b; stroke-width: 1; } .ph .l1 { fill: #e8f0fb; } .ph .l2 { fill: #bcd2ef; } .ph .l3 { fill: #8fb1de; } .ph .l4 { fill: #6890c8; }
+  .ph .hole { fill: #1f2328; stroke: #fff; stroke-width: 1.4; } .ph .crease { stroke: #c8412f; stroke-width: 2.6; } .ph .arr { fill: none; stroke: #c8412f; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  @media (prefers-color-scheme: dark) { .ph .crease, .ph .arr { stroke: #ff8a7a; } .ph .strip .pa { stroke: #1b2a44; } }
+  .open { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; max-width: max(176px, min(240px, calc(100dvh - 440px))); margin: 0 auto; border: 2px solid #54719b; background: #e8f0fb; }
+  .open button { position: relative; aspect-ratio: 1 / 1; min-width: 0; padding: 0; border: 1px dashed #9fb4d3; background: none; cursor: pointer; touch-action: manipulation; }
+  .open button::before { content: ''; position: absolute; inset: 26%; border-radius: 50%; border: 2px solid #9fb4d3; } .open button.on::before { background: #1f2328; border-color: #1f2328; }
+  .open button::after { position: absolute; right: 2px; top: 0; font-size: 15px; font-weight: 800; line-height: 1.2; color: #1f2328; } .open button.ok::after { content: '✓'; color: #14693a; } .open button.no::after { content: '✗'; color: #a52a1a; } .open button.lack::before { border: 3px dashed #a52a1a; } .open button.lack::after { content: '!'; color: #a52a1a; }
+  .open button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+  .msg { word-break: keep-all; text-align: center; min-height: 46px; margin: 8px auto 0; max-width: 420px; font-size: 15px; font-weight: 600; } .msg.good { color: var(--good); } .msg.bad { color: var(--bad); }
+  @media (prefers-color-scheme: dark) { .msg.bad { color: #ff8a7a; } }
+  .controls { margin: 8px 0; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" aria-label="첫 화면으로">← 첫 화면</a>
+  <h1>접은 종이 구멍</h1>
+  <button class="icon-btn" id="newBtn">새 판</button>
+</div>
+<div class="wrap">
+  <p class="rule">종이를 접어 구멍을 뚫었다. 펼쳤을 때 구멍이 날 자리를 모두 누른다.</p>
+  <div class="hud">
+    <div class="stat"><b id="no">1</b><span>문제</span></div>
+    <div class="stat" id="scoreStat"><b id="score">0</b><span>맞힘</span></div>
+    <div class="stat"><b id="life">3</b><span>남은 기회</span></div>
+    <div class="stat"><b id="best">-</b><span>최고</span></div>
+  </div>
+  <div class="board-area"><div class="ph"><div class="strip" id="strip"></div><div class="open" id="open"></div></div></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+  <div class="controls">
+    <button class="btn" id="hintBtn">힌트</button>
+    <button class="btn primary" id="goBtn">확인</button>
+  </div>
+  <details class="help">
+    <summary>하는 법</summary>
+    <ul>
+      <li>위 그림은 왼쪽부터 접은 차례다. 빨간 선을 따라 화살표 쪽으로 접는다. 마지막 그림의 검은 점이 뚫은 구멍이다.</li>
+      <li>색이 짙을수록 종이가 여러 겹이다. 겹친 곳에 뚫으면 겹마다 구멍이 난다.</li>
+      <li>아래는 다 펼친 종이다. 구멍이 날 자리를 모두 누르고 <b>확인</b>을 누른다. 다시 누르면 지워진다.</li>
+      <li>맨 나중에 접은 것부터 거꾸로 펼치면 쉽다. 구멍은 접은 선을 거울로 삼아 맞은편에 하나 더 생긴다.</li>
+      <li>힌트를 누르면 맨 나중에 접은 것부터 하나씩 펼친 모습을 보여 준다.</li>
+      <li>시간은 재지 않는다. 세 번 틀리면 끝난다.</li>
+    </ul>
+  </details>
+  <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>추리·규칙 찾기</b><a href="../house-clues/index.html">이웃집 추리</a><a href="../clue-rooms/index.html">숨바꼭질 방 찾기</a><a href="../liar-baseball/index.html">거짓말 숫자야구</a></nav>
+</div>
+<script id="core">
+'use strict';
+const PH = (function () {
+  const N = 4, LIVES = 3, LV = [[1, 1], [1, 2], [2, 1], [2, 2], [3, 1], [3, 2], [4, 1], [4, 2]];
+  const levelOf = i => Math.min(LV.length - 1, Math.floor(i / 2));
+
+  const flat = () => ({ at: Array.from({ length: N * N }, (_, i) => [i % N, Math.floor(i / N)]), b: [0, 0, N, N] });
+
+  function folds(S) { const out = []; for (const a of [0, 1]) for (let c = S.b[a] + 1; c < S.b[a + 2]; c++) { const l = c - S.b[a], r = S.b[a + 2] - c; if (l <= r) out.push({ a, c, lo: true }); if (r <= l) out.push({ a, c, lo: false }); } return out; }
+  function fold(S, f) { const b = S.b.slice(); b[f.lo ? f.a : f.a + 2] = f.c; return { b, at: S.at.map(p => { const q = p.slice(); if (f.lo ? q[f.a] < f.c : q[f.a] >= f.c) q[f.a] = 2 * f.c - 1 - q[f.a]; return q; }) }; }
+  const layers = S => { const m = {}; for (const [x, y] of S.at) m[x + ',' + y] = (m[x + ',' + y] || 0) + 1; return m; };
+  function make(i, r) {
+    const [nf, nh] = LV[levelOf(i)];
+    for (let t = 0; t < 500; t++) {
+      const st = [flat()], fs = []; while (fs.length < nf) { const o = folds(st[st.length - 1]); if (!o.length) break; const f = o[Math.floor(r() * o.length)]; fs.push(f); st.push(fold(st[st.length - 1], f)); }
+      const S = st[st.length - 1], L = layers(S), cell = Object.keys(L).sort(); if (fs.length < nf || cell.length < nh + (nf > 3 ? 0 : 1)) continue;
+      const pick = []; while (pick.length < nh) { const c = cell[Math.floor(r() * cell.length)]; if (!pick.includes(c)) pick.push(c); }
+      if (!pick.some(c => L[c] > 1) || (nf > 1 && !pick.some(c => L[c] > 2))) continue;
+      const ans = []; S.at.forEach((p, k) => { if (pick.includes(p.join())) ans.push(k); }); if (ans.length > 12) continue;
+      return { fs, st, pick, ans };
+    }
+    return make(0, r);
+  }
+  const holes = (P, k) => [...new Set(P.ans.map(i => P.st[k].at[i].join()))];
+  const side = f => (f.a ? (f.lo ? '위에서 아래로' : '아래에서 위로') : (f.lo ? '왼쪽에서 오른쪽으로' : '오른쪽에서 왼쪽으로'));
+  const judge = (P, on) => ({ ok: on.length === P.ans.length && P.ans.every(i => on.includes(i)), lack: P.ans.filter(i => !on.includes(i)), extra: on.filter(i => !P.ans.includes(i)) });
+  function why(P) { const n = []; for (let k = P.fs.length; k >= 0; k--) n.push(holes(P, k).length); return '하나씩 펼치면 구멍이 ' + n.join('개 → ') + '개가 된다'; }
+  return { N, LIVES, LV, levelOf, flat, folds, fold, layers, make, holes, side, judge, why };
+})();
+if (typeof module !== 'undefined') module.exports = PH;
+</script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cf78a0b9"></script>
+<script>
+'use strict';
+STDG.init('paper-holes');
+const $ = id => document.getElementById(id), N = PH.N, C = 22, E = 6;
+let s = null;
+const cells = Array.from({ length: N * N }, (_, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', (Math.floor(i / N) + 1) + '째 줄 ' + (i % N + 1) + '째 칸'); b.onclick = () => tap(i); $('open').appendChild(b); return b; });
+function msg(t, c) { $('msg').textContent = t; $('msg').className = 'msg' + (c ? ' ' + c : ''); }
+function hud() { $('no').textContent = s.i + 1; $('score').textContent = s.score; $('life').textContent = s.life; const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b; }
+
+function pic(k, f, hole) {
+  const S = s.P.st[k], L = PH.layers(S), P = v => E + v * C; let g = '<rect class="was" x="' + E + '" y="' + E + '" width="' + N * C + '" height="' + N * C + '"/>';
+  for (const q in L) { const [x, y] = q.split(',').map(Number); g += '<rect class="pa l' + (L[q] > 7 ? 4 : L[q] > 3 ? 3 : L[q] > 1 ? 2 : 1) + '" x="' + P(x) + '" y="' + P(y) + '" width="' + C + '" height="' + C + '"/>'; }
+  if (hole) for (const q of PH.holes(s.P, k)) { const [x, y] = q.split(',').map(Number); g += '<circle class="hole" cx="' + P(x + .5) + '" cy="' + P(y + .5) + '" r="6"/>'; }
+  if (f) { const [x0, y0, x1, y1] = S.b, m = f.a ? (x0 + x1) / 2 : (y0 + y1) / 2, d = f.lo ? 1 : -1, pt = (u, v) => (f.a ? [P(v), P(u)] : [P(u), P(v)]).map(z => z.toFixed(1)).join(' '), a = f.c - .7 * d, b = f.c + .7 * d;
+    g += '<path class="crease" d="M' + (f.a ? P(x0) + ' ' + P(f.c) + 'H' + P(x1) : P(f.c) + ' ' + P(y0) + 'V' + P(y1)) + '"/><path class="arr" d="M' + pt(a, m) + 'Q' + pt(f.c, m - .75) + ' ' + pt(b, m) + 'M' + pt(b - .42 * d, m - .12) + 'L' + pt(b, m) + 'L' + pt(b + .1 * d, m - .45) + '"/>'; }
+  return '<svg viewBox="0 0 ' + (N * C + 2 * E) + ' ' + (N * C + 2 * E) + '" role="img" aria-label="' + (f ? PH.side(f) + ' 접기' : hole ? '구멍 ' + PH.holes(s.P, k).length + '개' : '') + '">' + g + '</svg>';
+}
+function strip(list) { $('strip').style.setProperty('--m', list.length); $('strip').innerHTML = list.map(x => '<figure>' + x[0] + '<figcaption>' + x[1] + '</figcaption></figure>').join(''); }
+const asked = () => s.P.fs.map((f, k) => [pic(k, f), (k + 1) + '번 접기']).concat([[pic(s.P.fs.length, null, true), '구멍 뚫기']]);
+const undone = n => { const m = s.P.fs.length, out = []; for (let k = m; k >= m - n; k--) out.push([pic(k, null, true), k === m ? '접힌 채' : k === 0 ? '다 펼침' : (m - k) + '번 펼침']); return out; };
+function deal() { s.P = PH.make(s.i, STDG.rng(s.seed + ':' + s.i)); s.on = []; s.h = 0; s.wait = false; cells.forEach(b => { b.className = ''; b.setAttribute('aria-pressed', 'false'); }); strip(asked()); $('hintBtn').disabled = false; $('goBtn').textContent = '확인'; hud(); }
+function fresh() {
+  STDG.hideOverlay(); s = { seed: STDG.round(), i: 0, score: 0, life: PH.LIVES, help: 0 };
+  STDG.start(); STDG.goal([5, 10, 16], { dir: 'high', unit: '문제' }); STDG.live(0); deal(); msg('아래 종이에서 구멍이 날 자리를 누른다');
+}
+function tap(i) { if (s.wait || s.done) return; const k = s.on.indexOf(i); if (k < 0) s.on.push(i); else s.on.splice(k, 1); cells[i].className = k < 0 ? 'on' : ''; cells[i].setAttribute('aria-pressed', k < 0 ? 'true' : 'false'); STDG.fx.tap(); msg('구멍 ' + s.on.length + '개'); }
+function go() {
+  if (s.done) { fresh(); return; }
+  if (s.wait) { if (!s.life) { over(); return; } s.i++; deal(); msg(''); return; }
+  if (!s.on.length) { msg('구멍이 날 자리를 먼저 누른다'); return; }
+  const v = PH.judge(s.P, s.on); s.wait = true; $('hintBtn').disabled = true; strip(undone(s.P.fs.length));
+  for (const i of s.on) cells[i].className = 'on ' + (v.extra.includes(i) ? 'no' : 'ok'); for (const i of v.lack) cells[i].className = 'lack';
+  if (v.ok) { s.score++; STDG.live(s.score); msg('✓ ' + PH.why(s.P), 'good'); STDG.fx.good(null); STDG.fx.float($('scoreStat'), '+1'); }
+  else { s.life--; msg('✗ ' + (v.lack.length ? '빠진 자리 ' + v.lack.length : '') + (v.lack.length && v.extra.length ? ', ' : '') + (v.extra.length ? '잘못 누른 자리 ' + v.extra.length : '') + '. ' + PH.why(s.P), 'bad'); STDG.fx.bad($('open')); }
+  hud(); $('goBtn').textContent = s.life ? '다음' : '결과 보기';
+}
+function over() {
+  s.done = true; STDG.finish({ win: s.score >= 5, score: s.score, dir: 'high', unit: '문제', help: s.help }); const top = STDG.best(s.score, 'high', '문제'); hud(); $('goBtn').textContent = '다시 하기';
+  STDG.overlay(top && s.score ? '새 최고 기록!' : '여기까지', s.score + '문제를 맞혔다' + (s.help ? '\n힌트 ' + s.help + '번' : ''), [{ label: '다시', primary: true, onClick: fresh }, { label: '닫기' }]);
+}
+$('goBtn').onclick = go; $('newBtn').onclick = fresh;
+$('hintBtn').onclick = () => { if (s.wait || s.done) return; const m = s.P.fs.length; if (s.h >= m) { s.h = 0; strip(asked()); $('hintBtn').textContent = '힌트'; msg('접은 차례를 다시 보여 준다'); return; } s.h++; s.help++; const f = s.P.fs[m - s.h]; strip(undone(s.h)); msg(PH.side(f) + ' 접은 것을 펼쳤다. 선 맞은편에 같은 구멍이 난다'); if (s.h === m) $('hintBtn').textContent = '접은 차례 보기'; };
+fresh();
+</script>
+</body>
+</html>
