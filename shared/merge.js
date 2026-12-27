@@ -29,7 +29,7 @@
   const later = (a, b) => b.date > a.date || (b.date === a.date && b.streak > a.streak) ? b : a, part = (...f) => (a, b) => { const o = Object.assign({}, a); for (const [k, g] of f) if (k in a || k in b) o[k] = g(a[k], b[k]); return o; };
   const OWN = [
     [/^((crumble-push|river-cross|switch-escape|matchsticks):progress|slide-out:solved|budget-merge:rec|slide-blocked:best|one-stroke:mixBest|(island-bridge|one-stroke|rect-split|sudoku|sum-cross):bestTime|lights-off:bestMoves|(cross-math|house-clues):best)$|^shuffled-nonogram:done:|^(color-link|crown-zones|clue-rooms|disc-move|hex-sweeper|hidden-ships|light-bend|mine-trap|mobile-balance|number-hunt|peg-jump|room-loop|rule-sudoku):best:/, lo],
-    [/^(clump-pop:best|arrow-escape:prog|gap-flyer:far|hidden-rule:streak|pin-circle:unlocked|(lights-off|one-stroke):cleared|mine-rules:(stars|seen|tips)|mine-path:(rounds|steps)|cross-math:runBest|mobile-balance:solved|(janggi-mate|solo-capture):done|shuffled-nonogram:tips)$|^(n-back|rule-dice):best:|^mine-rules:free:|^(clue-rooms|domino-zones):wins:/, hi],
+    [/^(clump-pop:best|arrow-escape:prog|gap-flyer:far|hidden-rule:streak|pin-circle:unlocked|(lights-off|one-stroke):cleared|mine-rules:(stars|seen|tips)|mine-path:(rounds|steps)|cross-math:runBest|mobile-balance:solved|(janggi-mate|solo-capture):done|shuffled-nonogram:tips)$|^(n-back|rule-dice):best:|^n-back:prac$|^mine-rules:free:|^(clue-rooms|domino-zones):wins:/, hi],
     [/^omok-puzzle:(stars|daily)$/, or],
     [/^(bubble-pick|dot-chain|pipe-flip):progress$/, part(['done', uni], ['best', hi])],
     [/^mix-pour:prog:/, part(['stars', hi])], [/^fake-coin:save$/, part(['done', hi])], [/^(make-number|liar-baseball):save$/, part(['best', lo])],
@@ -172,6 +172,7 @@
     { const w1 = g('week'), w2 = h('week'); if (w1 || w2) put('week', week(O(w1), O(w2), out[P + 'me'], tags)); }
     const f1 = O(g('friends')), f2 = O(h('friends')); if (keys(f1, f2).length) put('friends', folk(f1, f2, tags));
     for (const k of ['nick', 'anon']) if (!mine[P + k] && code[P + k]) out[P + k] = nm(code[P + k]);
+    { const a = O(J(mine['stdg-calm'])), b = O(J(code['stdg-calm'])), A = Array.isArray, o = Object.assign({}, a); for (const k of Object.keys(b)) { const x = b[k], y = a[k]; if (!A(x)) continue; if (!A(y)) { o[k] = x; continue; } const p = typeof x[1] === 'number' && (typeof y[1] !== 'number' || (y[2] === 'low' ? x[1] < y[1] : x[1] > y[1])) ? x : y; o[k] = [Math.max(x[0] | 0, y[0] | 0), p[1], p[2], p[3]]; } if (Object.keys(o).length) out['stdg-calm'] = JSON.stringify(o); }
     if (!mine['stdg-set'] && code['stdg-set']) out['stdg-set'] = code['stdg-set'];
     const m1 = O(J(mine['stdg-mail'])), m2 = O(J(code['stdg-mail'])), len = x => String(O(x).mv || '').split('.').filter(Boolean).length; if (keys(m1, m2).length) out['stdg-mail'] = JSON.stringify(newest(byDay(m1, m2, (p, q) => O(p).me === O(q).me && len(q) > len(p) ? Object.assign({}, q, { done: O(p).done || O(q).done ? 1 : 0 }) : p), {}, 20));
     return { out, twin, was, now: fin(T), p: T.p || 0 };

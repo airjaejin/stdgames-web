@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"암산 1분","alternateName":"암산 게임","description":"1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다.","url":"https://airjaejin.github.io/stdgames-web/games/quick-math/index.html","image":"https://airjaejin.github.io/stdgames-web/games/quick-math/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
+<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
 <style>
   .timebar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; max-width: 420px; margin: 0 auto 12px; }
   .timebar i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; }
@@ -62,6 +62,7 @@
   @media (prefers-color-scheme: dark) { .hud .stat.low b, .hud .stat.low span { color: #ff8a7a; } }
 
   html.stdg-lie .wrap > .hud { grid-column: 1; grid-row: 1 / -1; align-self: end; } html.stdg-lie .pad { gap: 6px; margin: 4px 0 0; } html.stdg-lie .pad button { min-height: 0; height: min(56px, calc((100dvh - 128px) / 4)); }
+  html.stdg-big.stdg-big div:has(> #startbox:not([hidden])) > #expr { visibility: hidden; }
 </style>
 </head>
 <body>
@@ -104,12 +105,14 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>기억·반응·암산</b><a href="../memory-cards/index.html">짝 맞추기</a><a href="../spot-diff/index.html">다른 그림 찾기</a><a href="../n-back/index.html">N칸 전 기억</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=7fbe90b4"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
 <script id="core">
 'use strict';
 const QM = (function () {
   const MAXLV = 7;
   function level(streak) { return Math.min(MAXLV, Math.floor(streak / 3)); }
+
+  const step = (p, ok, two) => (ok ? Math.min(MAXLV * 3, p + 1) : Math.max(0, (level(p) - (two ? 2 : 1)) * 3));
   function points(streak) { return 1 + Math.min(4, Math.floor((streak - 1) / 5)); }
   function gen(lv, rnd) {
     const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
@@ -129,14 +132,15 @@ const QM = (function () {
       default: return pick([() => add(250, 999), () => mul(21, 59, 4, 9), () => mul(12, 25, 12, 19), () => div(12, 40, 6, 15)])();
     }
   }
-  return { gen, level, points, MAXLV };
+  return { gen, level, step, points, MAXLV };
 })();
 if (typeof module !== 'undefined') module.exports = QM;
 </script>
 <script>
 'use strict';
 STDG.init('quick-math');
-const DUR = 60000;
+const DUR = 60000, MANY = 20;
+let calm = STDG.calm();
 const $ = id => document.getElementById(id);
 const exprEl = $('expr'), ansEl = $('answer'), fbEl = $('fb'), padEl = $('pad');
 let st = null;
@@ -144,9 +148,11 @@ let rafId = 0, seed = 0, rngs = [];
 
 function rndFor(lv) { return rngs[lv] || (rngs[lv] = STDG.rng(seed + ':' + lv)); }
 STDG.goal([15, 30, 50], { unit: '점' });  
-let pending = STDG.round();
+let one = false, base = 0;
+function newSeed() { const v = STDG.round(), k = STDG.roundInfo().kind; one = k === 'free' ? STDG.near.on : (STDG.challenge() || {}).mode === 's'; base = one ? Math.max(0, STDG.near.from()) : 0; STDG.setMode(one ? 's' : null); return v; }
+let pending = newSeed();
 
-function showBest() { const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b; }
+function showBest() { const b = STDG.modeBest(); $('best').textContent = b === null ? '-' : b; }
 function setHud() {
   const k = st ? st.streak : 0, pts = QM.points(k + 1);
   $('score').textContent = st ? st.score : 0;
@@ -174,36 +180,39 @@ function idle() {
   ansEl.textContent = ' '; ansEl.className = 'answer';
   fbEl.textContent = '시작을 누르고 답을 숫자판으로 누른다'; fbEl.className = 'fb tip';
   $('lvl').textContent = '';
-  $('time').textContent = shownTime = '60.0'; $('timefill').style.transform = 'scaleX(1)'; setLow(false, DUR);
+  calm = STDG.calm(true, '시계 없이 셈 ' + MANY + '문제를 푼다. 맞힐수록 어려워진다.'); $('time').textContent = shownTime = calm ? '' + MANY : '60.0'; $('timeLbl').textContent = calm ? '남은 문제' : '남은 초'; $('timefill').style.transform = 'scaleX(1)'; if (!calm) setLow(false, DUR); else fbEl.textContent = '시계 없이 ' + MANY + '문제를 푼다';
   $('startbox').hidden = false; padEl.classList.add('off');
   setHud(); showBest();
 }
 function start() {
   STDG.hideOverlay();
   STDG.start();
-  seed = pending !== null ? pending : STDG.round(); pending = null; rngs = [];
+  seed = pending !== null ? pending : newSeed(); pending = null; rngs = [];
   ansEl.style.visibility = '';
-  st = { t0: performance.now(), score: 0, streak: 0, maxStreak: 0, correct: 0, wrong: 0, cur: null, input: '', lock: false, end: false, key: '' };
+  st = { t0: performance.now(), score: 0, streak: 0, pos: base * 3, top: -1, bad: 0, maxStreak: 0, correct: 0, wrong: 0, cur: null, input: '', lock: false, end: false, key: '' };
   setLow(false, DUR);
   $('startbox').hidden = true; padEl.classList.remove('off');
   fbEl.textContent = ''; fbEl.className = 'fb';
-  next(); setHud(); tick(); STDG.live(0);
+  next(); setHud(); if (calm) left20(); else tick(); STDG.live(0);
 }
+
+function left20() { const n = MANY - st.correct - st.wrong; $('time').textContent = n; $('timefill').style.transform = 'scaleX(' + n / MANY + ')'; STDG.progress(1 - n / MANY); return n; }
 function next() {
+  if (calm && left20() <= 0) { finish(); return; }
   let p;
-  const lv = QM.level(st.streak);
+  const lv = QM.level(one ? st.pos : st.streak);
   do { p = QM.gen(lv, rndFor(lv)); } while (p.a + p.op + p.b === st.key);
   st.key = p.a + p.op + p.b;
   st.cur = p; st.input = ''; st.lock = false;
   exprEl.textContent = p.a + ' ' + p.op + ' ' + p.b + ' =';
   ansEl.textContent = ' '; ansEl.className = 'answer';
-  $('lvl').textContent = '단계 ' + (QM.level(st.streak) + 1);
+  $('lvl').textContent = '단계 ' + (lv + 1);
 }
 function judge(skip) {
   const ok = !skip && Number(st.input) === st.cur.ans;
   st.lock = true;
   if (ok) {
-    st.streak++; st.correct++; st.maxStreak = Math.max(st.maxStreak, st.streak);
+    st.top = Math.max(st.top, QM.level(one ? st.pos : st.streak)); st.bad = 0; st.pos = QM.step(st.pos, true); st.streak++; st.correct++; st.maxStreak = Math.max(st.maxStreak, st.streak);
     const pts = QM.points(st.streak);
     st.score += pts; STDG.live(st.score);
     ansEl.className = 'answer good';
@@ -216,7 +225,7 @@ function judge(skip) {
     setTimeout(() => { if (st && !st.end) next(); }, 140);
   } else {
     const had = st.streak;
-    st.streak = 0; st.wrong++;
+    st.streak = 0; st.wrong++; st.bad++; st.pos = QM.step(st.pos, false, st.bad > 1);
     ansEl.className = 'answer bad';
     if (skip) STDG.fx.tap(); else STDG.fx.bad(ansEl);
     if (had >= 3) STDG.fx.float($('streakStat'), '연속 끊김', true);
@@ -252,12 +261,13 @@ function tick() {
 function finish() {
   st.end = true; padEl.classList.add('off'); setLow(false, 0);
   exprEl.textContent = '끝!'; ansEl.textContent = ' '; ansEl.className = 'answer'; fbEl.textContent = ''; ansEl.style.visibility = 'hidden';
+  const was = STDG.modeBest(); if (one && st.top >= 0) STDG.near.keep(st.top);
   STDG.finish({ win: st.score > 0, score: st.score, dir: 'high', unit: '점' });
-  const isBest = st.score > 0 && STDG.best(st.score, 'high');
+  const top = st.score > 0 && STDG.best(st.score, 'high'), isBest = one ? st.score > 0 && (was === null || st.score > was) : top;
   showBest();
   const total = st.correct + st.wrong;
-  STDG.overlay(isBest ? '새 최고 기록!' : '시간 끝',
-    '점수 ' + st.score + '점\n맞힘 ' + st.correct + ' / ' + total + '문제' + (total ? ' (' + Math.round(st.correct / total * 100) + '%)' : '') + (st.maxStreak >= 2 ? ' · 가장 긴 연속 ' + st.maxStreak : ''),
+  STDG.overlay(isBest ? '새 최고 기록!' : calm ? MANY + '문제 끝' : '시간 끝',
+    '점수 ' + st.score + '점\n맞힘 ' + st.correct + ' / ' + total + '문제' + (total ? ' (' + Math.round(st.correct / total * 100) + '%)' : '') + (st.maxStreak >= 2 ? ' · 가장 긴 연속 ' + st.maxStreak : '') + (one ? '\n' + (st.top < 0 ? '' : st.top + 1 + '단계까지 풀었다. ') + (st.top < QM.MAXLV ? '다음은 ' + (st.top + 2) + '단계' : '가장 어려운 단계다') : ''),
     [{ label: '다시', primary: true, onClick: start }, { label: '닫기', onClick: () => { $('startbox').hidden = false; } }]);
 }
 

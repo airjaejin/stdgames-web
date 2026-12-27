@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"골패 가로세로","description":"골패를 모두 놓아 가로줄과 세로줄 끝에 적힌 합을 맞춘다.","url":"https://airjaejin.github.io/stdgames-web/games/domino-zones/index.html","image":"https://airjaejin.github.io/stdgames-web/games/domino-zones/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
+<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
 <style>
 
   :root {
@@ -96,6 +96,7 @@
   @media (max-width: 340px) { .pick .seg button { padding: 3px 9px; } .hud.slim { gap: 2px 10px; } .controls .btn { padding: 0 12px; } }
 
   html.stdg-lie .wrap > .play { position: static; } html.stdg-lie .play > .msg { position: absolute; left: auto; top: 84px !important; right: max(4px, env(safe-area-inset-right)); width: var(--side); }
+  html.stdg-big.stdg-big .play > .msg { height: auto; }
 </style>
 </head>
 <body>
@@ -133,7 +134,7 @@
   </div>
   <div class="controls">
     <button class="btn" id="undoBtn">되돌리기</button>
-    <button class="btn" id="clearBtn">모두 빼기</button>
+    <button class="btn" id="clearBtn">처음부터</button>
     <button class="btn primary" id="hintBtn">힌트</button>
   </div>
   <label class="opt"><input type="checkbox" id="numChk"><span class="box" aria-hidden="true"></span> 눈 대신 숫자로 보기</label>
@@ -151,7 +152,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>셈·숫자 칸 퍼즐</b><a href="../crown-zones/index.html">구역 등불</a><a href="../make-number/index.html">목표 수 만들기</a><a href="../mobile-balance/index.html">모빌 달기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=7fbe90b4"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
 <script id="core">
 'use strict';
 
@@ -689,7 +690,7 @@ const inHand = () => pz.doms.length - (pz.fixed >= 0 ? 1 : 0);
 function layout() {
   if (!pz) return;
   const W = playW = play.clientWidth, n = inHand(), low = window.innerHeight <= 600, PAD = 9;
-  MSG = STDG.lie() ? 8 : low ? 52 : 58;
+  MSG = STDG.lie() ? 8 : low ? 52 : 58; if (STDG.big() > 1) MSG = Math.round(MSG * STDG.big() * 1.3);
   cols = n <= 5 ? n : n <= 8 ? 4 : 5;
   const rows = Math.ceil(n / cols), hgt = q => (rows > 1 ? Math.max(low ? 40 : 43, q * 1.6) : q * 2 + 3);
   slotW = Math.min((W - 8) / cols, 104); hc = Math.min(n <= 5 ? 32 : 27, (slotW - 5) / 2);

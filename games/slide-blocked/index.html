@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"막힌 칸 숫자 밀기","alternateName":"15퍼즐","description":"고정된 벽이 있는 판에서 숫자 조각을 밀어 차례대로 놓는다.","url":"https://airjaejin.github.io/stdgames-web/games/slide-blocked/index.html","image":"https://airjaejin.github.io/stdgames-web/games/slide-blocked/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
+<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
 <style>
   .rule { word-break: keep-all; }
   .modes { display: flex; justify-content: center; margin: 0 0 8px; }
@@ -30,6 +30,7 @@
   @media (max-width: 374px) { .phase.why { white-space: normal; } }
   .hud .stat b { font-variant-numeric: tabular-nums; }
   .controls { margin: 8px 0; }
+  html.stdg-big.stdg-big .phase, html.stdg-big.stdg-big .phase.why { white-space: normal; overflow: visible; margin: 0 0 6px; }
 </style>
 </head>
 <body>
@@ -51,7 +52,7 @@
   <div class="phase" id="phase"></div>
   <div class="board-area" id="area"><canvas id="cv"></canvas></div>
   <div class="controls">
-    <button class="btn" id="restartBtn">처음 배치로</button>
+    <button class="btn" id="restartBtn">처음부터</button>
     <button class="btn" id="undoBtn">되돌리기</button>
     <button class="btn" id="hintBtn">힌트</button>
   </div>
@@ -70,7 +71,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>밀기·빠져나가기</b><a href="../slide-out/index.html">나룻배 물길 내기</a><a href="../crumble-push/index.html">무너지는 창고</a><a href="../switch-escape/index.html">스위치 벽 탈출</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=7fbe90b4"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
 <script id="core">
 
 var SB = (function () {
@@ -295,9 +296,15 @@ function undo() {
 }
 
 let gameNo = 0;
-function newGame(same) {
+const KEEP = {
+  v: 1,
+  get: () => !b || over || !(hist.length || hints) ? null : { mode, W, H, p: start, b, moves, h: hist.slice(-40).map(h => [h.b, h.moves]), hints },
+  set: k => { if (!SB.MODES[k.mode]) return false; mode = k.mode; modeUI(); newGame(false, k); if (SB.isSolved(b, W, H)) setTimeout(afterAnim, 300); },
+};
+function newGame(same, k) {
   gameNo++;
-  if (!same || !start) {
+  if (k) { W = k.W; H = k.H; start = k.p; opt = null; model = SB.MODES[mode].rows ? SB.rowLen(start) : 0; runSolver(); }
+  else if (!same || !start) {
     STDG.fresh(); const g = SB.make(mode, STDG.rng(Math.floor(Math.random() * 4294967296)));
     W = g.W; H = g.H; start = g.b.slice(); opt = null; model = SB.MODES[mode].rows ? SB.rowLen(start) : 0;
     runSolver();
@@ -305,6 +312,7 @@ function newGame(same) {
   b = start.slice(); goal = SB.solved(W, H, b.map(v => v < 0));
   moves = 0; over = false; anim = null; hist = []; hintId++; hintCell = -1; why = ''; lastGap = -1; glow = nope = null; bestOk = okCount();
   hints = 0; firstTime = !STDG.stats().finishes;
+  if (k) { b = k.b; moves = k.moves; hist = k.h.map(h => ({ b: h[0], moves: h[1] })); hints = k.hints; bestOk = okCount(); why = '하던 판을 이어서 한다.'; }
   STDG.hideOverlay(); STDG.start(); rival(); resize(); hud();
 }
 function runSolver() {
@@ -488,7 +496,7 @@ $('hintBtn').onclick = showHint;
 readColors();
 if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); const f = () => { readColors(); draw(); }; mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }
 window.addEventListener('resize', resize);
-modeUI(); newGame();
+modeUI(); if (!STDG.resume(KEEP)) newGame();
 </script>
 </body>
 </html>

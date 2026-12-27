@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"꽃밭 다섯 줄","description":"꽃을 옮겨 같은 꽃 다섯을 한 줄로 모은다. 옮길 때마다 씨앗이 꽃으로 핀다.","url":"https://airjaejin.github.io/stdgames-web/games/five-lines/index.html","image":"https://airjaejin.github.io/stdgames-web/games/five-lines/og.jpg","inLanguage":"ko","genre":"타일·카드 맞추기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
+<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
 <style>
   .rule { word-break: keep-all; margin-bottom: 6px; }
   .hud { margin: 4px 0 4px; }
@@ -65,7 +65,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>타일·카드 맞추기</b><a href="../clump-pop/index.html">덩어리 터뜨리기</a><a href="../dot-chain/index.html">번갈아 잇기</a><a href="../match3-rush/index.html">손님 빵 맞추기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=7fbe90b4"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
 <script id="core">
 'use strict';
 
@@ -166,11 +166,18 @@ function hud() {
   if (s.turn > 0 && !done) STDG.live(view.score);
   $('undoLeft').textContent = undoLeft; $('undoBtn').disabled = !undoSnap || undoLeft <= 0; $('hintBtn').disabled = done;
 }
-function newGame() {
-  gameId++; s = F.create(Math.floor(Math.random() * 4294967296)); look();
+function newGame() { begin(null); }
+function begin(k) {
+  gameId++; s = k ? k.s : F.create(Math.floor(Math.random() * 4294967296)); look();
   sel = -1; reach = []; busy = false; skip = false; pending = -1; mover = null; scale = {}; puff = []; undoSnap = null; undoLeft = 3; hintMove = null; bunch = null; why = ''; hints = 0; run = 0; fresh = [];
+  if (k) { undoSnap = k.u; undoLeft = k.n; hints = k.hints; run = k.run; fresh = k.f; why = '하던 판을 이어서 한다.'; }
   STDG.hideOverlay(); STDG.goal(RIVALS, { dir: 'high', unit: '점' }); STDG.start(); hud(); draw();
 }
+const KEEP = {
+  v: 1,
+  get: () => !s || (s.over && !busy) || !(s.turn || hints) ? null : { s, u: undoSnap, n: undoLeft, hints, run, f: fresh },
+  set: k => { begin(k); if (s.over) setTimeout(end, 300); },
+};
 
  
 function reason(h) {
@@ -323,7 +330,8 @@ window.__demo = () => { const T = ['.0.4.1..', '..3.2..1', '4..0.4..', '..1111.3
 readColors();
 if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'), f = () => { readColors(); draw(); }; mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }
 window.addEventListener('resize', resize);
-newGame(); resize();
+if (!STDG.resume(KEEP)) newGame();
+resize();
 </script>
 </body>
 </html>

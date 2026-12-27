@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"지뢰밭 건너기","description":"숫자를 보고 지뢰를 피해 출구까지 간다. 지나온 칸은 무너져 돌아갈 수 없다.","url":"https://airjaejin.github.io/stdgames-web/games/mine-path/index.html","image":"https://airjaejin.github.io/stdgames-web/games/mine-path/og.jpg","inLanguage":"ko","genre":"지뢰 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
+<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
 <style>
 
   .topbar { padding: 6px 12px; }
@@ -140,6 +140,7 @@
   .go.idle { animation: glow 1.8s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .hop, .bump, .fall, .numin, .flash, .go.idle { animation: none; } .fall, .flash { opacity: 0; } }
   :root { --nl0: #8a8478; --nl1: #2563c9; --nl2: #1f8a4c; --nl3: #c8412f; --nl4: #7a3fb0; --nl5: #b45309; --nl6: #0e7c8b; --nl7: #b0357f; --nl8: #444b54; }
+  html.stdg-big.stdg-big .status { height: auto; flex-wrap: wrap; gap: 0 12px; } html.stdg-big.stdg-big .status > span { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -165,7 +166,7 @@
     <div class="tools" id="tools">
       <div class="seg" id="tool" role="group" aria-label="누를 때 하는 일"><button data-k="walk">걷기</button><button data-k="flag">깃발</button></div>
       <button class="btn" id="hintBtn">힌트</button>
-      <button class="btn" id="againBtn">다시</button>
+      <button class="btn" id="againBtn">처음부터</button>
     </div>
     <div class="donecard" id="doneCard" hidden></div>
   </div>
@@ -177,14 +178,14 @@
       <li>지나온 칸은 무너진다. 출구로 가는 길이 끊기면 그 자리에서 알려 준다.</li>
       <li>확실한 칸만 밟고 길을 스스로 막지 않으면, 어느 판이든 찍지 않고 출구에 닿는다.</li>
       <li>지뢰를 밟으면 하트를 하나 잃고 제자리에 남는다. 지뢰 같은 칸은 길게 눌러 깃발을 꽂아 두면 밟지 않는다.</li>
-      <li><b>힌트</b>는 다음에 밟을 칸과 그 이유를 알려 준다. <b>다시</b>를 눌러도 한 번 본 숫자는 남는다.</li>
+      <li><b>힌트</b>는 다음에 밟을 칸과 그 이유를 알려 준다. <b>처음부터</b>를 눌러도 한 번 본 숫자는 남는다.</li>
       <li>별은 셋이다. 도착하기, 하트를 잃지 않고 한 번에 가기, 힌트 없이 1분 안에 가기. 다섯 판이 한 바퀴다.</li>
     </ul>
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>지뢰 찾기</b><a href="../mine-trap/index.html">지뢰 가두기</a><a href="../hex-sweeper/index.html">육각 지뢰찾기</a><a href="../mine-rules/index.html">규칙 바뀌는 지뢰찾기</a></nav>
 </div>
 <div class="hintcard float" id="hint" hidden></div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=7fbe90b4"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
 <script id="core">
 
 var MP_DATA = [

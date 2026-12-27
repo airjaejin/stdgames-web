@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"골라 두는 윷","alternateName":"윷놀이","description":"둘이 같은 윷패를 받아 하나씩 골라 쓴다. 말을 모두 먼저 내보내면 이긴다.","url":"https://airjaejin.github.io/stdgames-web/games/pick-yut/index.html","image":"https://airjaejin.github.io/stdgames-web/games/pick-yut/og.jpg","inLanguage":"ko","genre":"오래된 놀이","playMode":["SinglePlayer","MultiPlayer"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
+<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
 <style>
 
   :root { --sa: #3b4f9c; --sa2: #ffe9a6; --sb: #df6f1f; --sb2: #ffe08a; --go: #1a7f45; --risk: #b3261a; --mat: #ecd9ac; --mat2: #dcc48d; --edge: #a07c43; --path: #8a6532; --nd: #fffaf0; --nd2: #6f4f24; --star: #c98a12; --mid: #4a3718; --card: #fffdf7; --bark: #7a4a22; --bark2: #f3dcb4; --belly: #f4dfb6; --belly2: #b98c4b; }
@@ -111,7 +111,7 @@
   .controls { margin: 5px 0 8px; } .controls .btn { padding: 0 14px; }
   .rec { text-align: center; font-size: 13px; color: var(--muted); margin: 0; font-variant-numeric: tabular-nums; word-break: keep-all; }
   @media (max-height: 720px) { .topbar { padding: 4px 12px; } .rule { margin-bottom: 4px; line-height: 1.4; } .opts { margin-bottom: 3px; } .tip { margin-top: 3px; } }
-  @media (max-height: 600px) { .tray, .pae { height: 48px; } .hand { min-height: 48px; } .pae svg { height: 22px; } .strip { padding: 2px; } .tip { min-height: 40px; line-height: 1.4; } .controls { margin: 3px 0 6px; } }
+  @media (max-height: 600px) { .tray, .pae { height: 46px; } .hand { min-height: 46px; } .pae svg { height: 22px; } .strip { padding: 2px; } .tip { min-height: 36px; margin-top: 0; line-height: 1.3; } .controls { margin: 3px 0 0; } }
   @media (max-width: 350px) { .strip { gap: 2px; grid-template-columns: 70px minmax(0, 1fr); } .tray .wait i { width: 15px; height: 15px; } .tray .wait i.no { margin: 3.5px; } .hand { gap: 2px; } .controls .btn { padding: 0 11px; } .pae .nm { letter-spacing: -.8px; } }
   @media (max-width: 350px) { .opts .seg button { padding: 6px 7px; } .opts .tog { padding: 0 7px; } .opts .tog .s { display: inline; } .opts .tog .l { display: none; } }
   @media (prefers-reduced-motion: reduce) { #cast .fall, #cast b { animation: none; } .tk, .pae { transition: none; } .nudge .pae.can, .deal .pae, .sp.src::after, .tray.src::after, #state i { animation: none; } }
@@ -121,6 +121,7 @@
   @media (max-width: 300px) { .opts .seg { flex-wrap: wrap; max-width: 100%; } .strip { grid-template-columns: minmax(0, 1fr); } .tray { height: 44px; } .hand { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; } .pae .nm { white-space: normal; font-size: 12px; line-height: 13px; text-align: center; } .pae { height: 60px; } .pae svg { width: 24px; } .bd { width: 100%; } #state, #state.think { font-size: 13px; } .lab { font-size: 11px; } .sp { width: 26px; } .tk .q { font-size: 10px; } .bg { font-size: 10px; padding: 0 2px; } }
 
   html.stdg-lie .bd { width: calc((100dvh - 128px) * 1.18); }
+  .fam { display: block; width: fit-content; min-height: 40px; line-height: 40px; margin: 0 auto; padding: 0 12px; font-size: 15px; font-weight: 600; color: var(--accent-text); text-underline-offset: 3px; }
 </style>
 </head>
 <body>
@@ -152,6 +153,7 @@
     <button class="btn" id="firstBtn">먼저: 나</button>
     <button class="btn" id="sendBtn" hidden>수 보내기</button>
   </div>
+  <a class="fam" href="family.html">온 가족이 하기</a>
   <p class="rec" id="rec"></p>
   <details class="help">
     <summary>하는 법</summary>
@@ -168,7 +170,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>오래된 놀이</b><a href="../gonu/index.html">고누</a><a href="../cham-gonu/index.html">참고누</a><a href="../seed-sow/index.html">씨앗 옮기기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=7fbe90b4"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
 <script id="core">
 'use strict';
 

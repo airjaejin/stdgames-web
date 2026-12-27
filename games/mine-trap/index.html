@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"지뢰 가두기","description":"지뢰 둘레 칸을 모두 열면 지뢰가 갇혀 사라진다.","url":"https://airjaejin.github.io/stdgames-web/games/mine-trap/index.html","image":"https://airjaejin.github.io/stdgames-web/games/mine-trap/og.jpg","inLanguage":"ko","genre":"지뢰 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
+<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
 <style>
   .board-area { margin: 0 auto; }
   #cv { border-radius: 10px; box-shadow: var(--shadow); }
@@ -76,7 +76,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>지뢰 찾기</b><a href="../hex-sweeper/index.html">육각 지뢰찾기</a><a href="../mine-rules/index.html">규칙 바뀌는 지뢰찾기</a><a href="../mine-path/index.html">지뢰밭 건너기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=7fbe90b4"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
 <script id="core">
 'use strict';
  
@@ -201,7 +201,7 @@ const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return
 let size = +(LS.get('stdg:mine-trap:size') || 9);
 if (!SIZES[size]) size = 9;
 let g, startT = 0, elapsed = 0, timerOn = false, flagMode = false, cell = 30, dpr = 1;
-let hintsUsed = 0, shownSec = -1, lossMark = null, acts = [];
+let hintsUsed = 0, shownSec = -1, lossMark = null, acts = [], held = false;
  
 const RIVALS = { 9: [60, 30, 15], 12: [150, 80, 40], 16: [300, 150, 80] };
 let fx = [];
@@ -228,7 +228,7 @@ function getBest() { const v = LS.get(bestKey()); return v ? +v : null; }
 function newGame() {
   const [w, h, m] = SIZES[size];
   g = MineCore.create(w, h, m, STDG.rng((Math.random() * 4294967296) >>> 0));
-  timerOn = false; elapsed = 0; fx = []; lastLeft = 999; hintsUsed = 0; shownSec = -1; lossMark = null; acts = [];
+  timerOn = false; elapsed = 0; fx = []; lastLeft = 999; hintsUsed = 0; shownSec = -1; lossMark = null; acts = []; held = false;
   STDG.goal(RIVALS[size], { dir: 'low', unit: '초', key: 'S' + size }); STDG.progress(0);
   STDG.hideOverlay();
   document.querySelectorAll('#sizeSeg button').forEach(b => b.classList.toggle('on', +b.dataset.s === size));
@@ -460,7 +460,7 @@ function act(i, flagging) {
   else did = MineCore.openCell(g, i);
   if (!did) return; acts.push(i * 2 + (flagging ? 1 : 0));
   if (!timerOn && g.state === 'play' && g.placed && !flagging) {
-    timerOn = true; startT = performance.now(); STDG.start();
+    timerOn = true; startT = performance.now() - elapsed * 1000; if (!held) STDG.start();  
   }
   absorbEvents(before);
   if (hintNow && hintNow.key !== stateKey()) hintNow = null;
@@ -549,14 +549,26 @@ $('sizeSeg').addEventListener('click', e => {
 window.addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') $('flagBtn').click(); else if (e.key === 'h' || e.key === 'H') hint(); });
 $('hintBtn').onclick = hint;
 let rsz; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { layout(); draw(); }, 100); });
-newGame();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && timerOn) startT = performance.now() - elapsed * 1000; });
+const minesNow = () => [...g.mine].flatMap((x, i) => x ? [i] : []);
+function lay(v) {
+  size = v.s; newGame(); for (const i of v.m) if (i >= 0 && i < g.n) g.mine[i] = 1; g.placed = true;
+  for (const a of v.a) { const i = a >> 1; if (a & 1) MineCore.toggleFlag(g, i); else if (g.open[i]) MineCore.chord(g, i); else MineCore.openCell(g, i); }
+  acts = v.a.slice(); g.events.length = 0; lastLeft = safeLeft();
+}
+if (!STDG.resume({
+  v: 1,
+  get: () => !g || !g.placed || g.state !== 'play' ? null : { s: size, m: minesNow(), a: acts, time: Math.round(elapsed * 10) / 10, hints: hintsUsed },
+  set: k => {
+    if (!SIZES[k.s]) return false; lay(k); if (g.state !== 'play') return false; elapsed = k.time; hintsUsed = k.hints; held = true;
+    STDG.start(); STDG.progress(1 - safeLeft() / (g.n - g.mineCount)); updateHud(); draw(); $('tip').textContent = '하던 판을 이어서 한다.';
+  },
+})) newGame();
  
 STDG.seat({
-  get: () => g.placed ? { s: size, m: [...g.mine].flatMap((x, i) => x ? [i] : []), a: g.state === 'play' ? acts : acts.slice(0, -1) } : null,
+  get: () => g.placed ? { s: size, m: minesNow(), a: g.state === 'play' ? acts : acts.slice(0, -1) } : null,
   set: v => {
-    if (!SIZES[v.s]) return; size = v.s; newGame(); for (const i of v.m) if (i >= 0 && i < g.n) g.mine[i] = 1; g.placed = true;
-    for (const a of v.a) { const i = a >> 1; if (a & 1) MineCore.toggleFlag(g, i); else if (g.open[i]) MineCore.chord(g, i); else MineCore.openCell(g, i); }
-    acts = v.a.slice(); g.events.length = 0; tipDefault(); updateHud(); draw();
+    if (!SIZES[v.s]) return; lay(v); tipDefault(); updateHud(); draw();
   },
 });
 </script>

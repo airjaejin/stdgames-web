@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"바위 사이 합치기","description":"바위 사이로 등불을 밀어 같은 수끼리 합친다. 정해진 횟수 안에 목표 수를 만든다.","url":"https://airjaejin.github.io/stdgames-web/games/budget-merge/index.html","image":"https://airjaejin.github.io/stdgames-web/games/budget-merge/og.jpg","inLanguage":"ko","genre":"합치기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
+<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
 <style>
   :root { --yard: #c9cfdb; --stone: #eceff4; --stone2: #e2e6ee; --seam: #b7bfce; --rock: #7f8794; --rock2: #a3abb8; --rock3: #5f6773; --moss: #6f9a5b; --plan: #4a5570; }
   @media (prefers-color-scheme: dark) { :root { --yard: #161c28; --stone: #28303f; --stone2: #232b39; --seam: #3a4457; --rock: #69738a; --rock2: #8a94ab; --rock3: #4a5265; --moss: #6f9a5b; --plan: #c3cde6; } }
@@ -64,7 +64,7 @@
   </div>
   <div class="board-area" id="area"><canvas id="cv"></canvas></div>
   <div class="controls">
-    <button class="btn" id="retryBtn">같은 판 다시</button>
+    <button class="btn" id="retryBtn">처음부터</button>
     <button class="btn" id="hintBtn">힌트</button>
   </div>
   <details class="help">
@@ -81,7 +81,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>합치기</b><a href="../number-match/index.html">숫자 짝 + 낙하</a><a href="../planet-merge/index.html">행성 합치기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=7fbe90b4"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
 <script id="core">
 'use strict';
 
@@ -164,7 +164,8 @@ let hints = 0, hintD = -1;
 const RIVALS = { 5: [22, 18, 14], 6: [42, 34, 29], 7: [80, 69, 55] };
 
 const RO = v => (v === 6 || v === 7 ? '을 ' : '를 ');
-function newGame(fresh) {
+let mvs = [];
+function newGame(fresh, k) {
   today = dayKey();
   if (mode === 'daily') {
     if (DAY && !dayRound) { STDG.round(); dayRound = true; }
@@ -172,16 +173,27 @@ function newGame(fresh) {
     noteText = +today.slice(5, 7) + '월 ' + +today.slice(8) + '일의 판. ' + budget + '번 안에 ' + target + RO(target) + '만든다. 점선 고리는 다음 등불 자리다.'; setNote('');
   } else {
     target = practiceTarget; budget = BM.BUDGET[target]; STDG.setMode(String(target));
-    if (fresh || seed === undefined || seed === today) seed = STDG.round();
+    if (k) seed = STDG.round(k.seed); else if (fresh || seed === undefined || seed === today) seed = STDG.round();
     noteText = '연습. ' + budget + '번 안에 ' + target + RO(target) + '만든다. 점선 고리는 다음 등불 자리다.'; setNote('');
   }
   G = BM.create(STDG.rng(seed)); board = G.b;
-  used = 0; over = false; glows.length = 0; hints = 0; hintD = -1;
-  anim = { t0: performance.now(), moves: [], merged: [], spawned: G.first, prev: null };
+  used = 0; over = false; glows.length = 0; hints = 0; hintD = -1; mvs = [];
+  if (k) { for (const c of k.m) { BM.push(G, +c, target); mvs.push(+c); } board = G.b; used = mvs.length; hints = k.hints; }
+  anim = { t0: performance.now(), moves: [], merged: [], spawned: k ? [] : G.first, prev: null };
 
   STDG.goal(mode === 'practice' || DAY || !STDG.roundInfo() ? RIVALS[target] : null, { dir: 'low', unit: '번', key: String(target) });
-  STDG.start(); hud(); loop();
+  STDG.start(); hud(); loop(); if (k) { setNote('하던 판을 이어서 한다.'); if (used) STDG.live(used); }
 }
+function showMode() {
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  document.querySelectorAll('#targetSeg button').forEach(x => x.classList.toggle('on', +x.dataset.t === practiceTarget));
+  $('targetSeg').hidden = mode !== 'practice';
+}
+const KEEP = {
+  v: 1,
+  get: () => !G || over || !(mvs.length || hints) ? null : { mode, t: target, seed: mode === 'daily' ? 0 : seed, day: today, m: mvs.join(''), hints },
+  set: k => { if (k.mode === 'daily' ? k.day !== dayKey() : !BM.BUDGET[k.t]) return false; mode = k.mode; if (mode === 'practice') practiceTarget = k.t; showMode(); newGame(false, k); },
+};
 
 function hud() {
   const left = budget - used;
@@ -213,7 +225,7 @@ function move(d) {
   if (anim) anim = null;
   const prev = board, prevMax = Math.max(...prev), res = BM.push(G, d, target);
   if (!res.changed) { setNote(DRO[d] + '는 움직이는 등불이 없다. 횟수는 쓰지 않았다.', true); STDG.fx.bad(cv, null, { buzz: false }); return; }
-  board = G.b; used++; hintD = -1; STDG.live(used);
+  board = G.b; used++; mvs.push(d); hintD = -1; STDG.live(used);
   const reached = board.some(v => v >= target);
   anim = { t0: performance.now(), moves: res.moves, merged: res.merged, spawned: res.put >= 0 ? [res.put] : [], prev };
   hud(); mergeFx(res, prevMax); loop();
@@ -405,15 +417,13 @@ $('hintBtn').onclick = hint;
 
 if (CHL) {
   if (!DAY) { mode = 'practice'; if (BM.BUDGET[+CHL.mode]) practiceTarget = +CHL.mode; }
-  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
-  document.querySelectorAll('#targetSeg button').forEach(x => x.classList.toggle('on', +x.dataset.t === practiceTarget));
-  $('targetSeg').hidden = mode !== 'practice';
+  showMode();
 }
 readColors();
 if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); (mq.addEventListener ? mq.addEventListener('change', () => { readColors(); draw(); }) : mq.addListener(() => { readColors(); draw(); })); }
 window.addEventListener('resize', resize);
 resize();
-newGame(true);
+if (!STDG.resume(KEEP)) newGame(true);
 </script>
 </body>
 </html>

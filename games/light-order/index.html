@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"등불 차례","description":"등불이 켜진 차례를 외워 그대로 누른다. 달이 뜨면 거꾸로 누른다.","url":"https://airjaejin.github.io/stdgames-web/games/light-order/index.html","image":"https://airjaejin.github.io/stdgames-web/games/light-order/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
+<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
 <style>
   .lan { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: min(320px, calc(100dvh - 350px)); margin: 0 auto; padding: 12px; border-radius: 20px; background: #1c2447; }
   .lan button { position: relative; aspect-ratio: 1 / 1; min-width: 0; padding: 0; border: 2px solid #3b4675; border-radius: 12px; background: #263159; color: #fff; cursor: pointer; touch-action: manipulation; }
@@ -34,6 +34,7 @@
   .msg { word-break: keep-all; text-align: center; min-height: 24px; margin: 4px 0 0; font-size: 15px; font-weight: 600; }
   .msg.good { color: var(--good); } .msg.bad { color: var(--bad); }
   @media (prefers-color-scheme: dark) { .msg.bad { color: #ff8a7a; } }
+  html[data-ui="2"] .lan { max-width: min(420px, calc(100dvh - 290px)); } html[data-ui="2"] #hintBtn:disabled { display: none; }
   html.stdg-lie .lan { max-width: 260px; }
 </style>
 </head>
@@ -45,10 +46,11 @@
 </div>
 <div class="wrap">
   <p class="rule">등불이 켜진 차례를 외워 그대로 누른다. 달이 뜨면 거꾸로 누른다.</p>
+  <div class="modes" id="two" hidden><div class="seg" id="playSeg"><button data-p="">세 번 틀릴 때까지</button><button data-p="60">60초 판</button></div></div>
   <div class="hud">
     <div class="stat"><b id="len">3</b><span>차례 길이</span></div>
     <div class="stat" id="scoreStat"><b id="score">0</b><span>켠 등불</span></div>
-    <div class="stat"><b id="life">3</b><span>남은 기회</span></div>
+    <div class="stat"><b id="life">3</b><span id="lifeLbl">남은 기회</span></div>
     <div class="stat"><b id="best">-</b><span>최고</span></div>
   </div>
   <div class="board-area"><div class="lan" id="lan"></div></div>
@@ -85,12 +87,13 @@ const LO = (function () {
     return { seq, back: rnd() < .5 && !first };
   }
   const answer = q => (q.back ? q.seq.slice().reverse() : q.seq.slice());
-  const next = (len, ok) => (ok ? len + 1 : Math.max(MIN, len - 1));
-  return { MIN, LIVES, make, answer, next };
+  const next = (len, ok, two) => (ok ? len + 1 : Math.max(MIN, len - (two ? 2 : 1)));
+  const skip = len => { let n = 0; for (let k = MIN; k < len; k++) n += k; return n; };
+  return { MIN, LIVES, make, answer, next, skip };
 })();
 if (typeof module !== 'undefined') module.exports = LO;
 </script>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=7fbe90b4"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
 <script>
 'use strict';
 STDG.init('light-order');
@@ -100,16 +103,18 @@ const LAMP = '<svg viewBox="0 0 40 40" aria-hidden="true"><path class="cap" d="M
 const SUN = '<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="6" fill="var(--warn)"/><path d="M13 1v4M13 21v4M1 13h4M21 13h4M4.5 4.5l3 3M18.5 18.5l3 3M4.5 21.5l3-3M18.5 7.5l3-3" stroke="var(--warn)" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const MOON = '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M17 2a11 11 0 1 0 7 15A9 9 0 0 1 17 2z" fill="var(--accent)"/></svg>';
 const lamps = NAME.map((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = LAMP; b.setAttribute('aria-label', n + ' 등불'); b.addEventListener('pointerdown', e => { e.preventDefault(); tap(i); }); b.addEventListener('click', e => { if (e.detail === 0) tap(i); }); $('lan').appendChild(b); return b; });
+const SEC = 60, MANY = 7; let fast = (STDG.challenge() || {}).mode === '60', calm = false, clock = 0;
 let s = null, run = 0;
 function msg(t, c) { $('msg').textContent = t; $('msg').className = 'msg' + (c ? ' ' + c : ''); }
 function way(h) { $('way').innerHTML = h; }
-function hud() { $('len').textContent = s.len; $('score').textContent = s.score; $('life').textContent = s.life; const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b; }
+function hud() { $('len').textContent = s.len; $('score').textContent = s.score; $('life').textContent = fast ? (calm ? MANY - s.k + (s.phase === 'wait' ? 0 : 1) : s.left) : s.life; const b = STDG.modeBest(); $('best').textContent = b === null ? '-' : b; }
 function wipe() { lamps.forEach(b => { b.classList.remove('lit', 'no'); const n = b.querySelector('b'); if (n) n.remove(); }); }
 function fresh() {
-  run++; STDG.hideOverlay(); wipe();
-  s = { seed: STDG.round(), k: 0, len: LO.MIN, score: 0, life: LO.LIVES, help: 0, q: null, want: [], at: 0, phase: 'idle' };
-  STDG.goal([12, 25, 45], { dir: 'high', unit: '개' });
-  hud(); way('등불 셋부터 시작한다'); msg('');
+  run++; clearInterval(clock); STDG.hideOverlay(); wipe(); calm = STDG.calm(fast); const seed = STDG.round(), len = Math.max(LO.MIN, STDG.near.from()); STDG.setMode(fast ? '60' : null);
+  s = { seed, k: 0, len, top: 0, bad: 0, left: SEC, score: fast ? 0 : LO.skip(len), life: LO.LIVES, help: 0, q: null, want: [], at: 0, phase: 'idle' };
+  STDG.goal(fast ? [7, 12, 20] : [12, 25, 45], { dir: 'high', unit: '개' }); $('lifeLbl').textContent = !fast ? '남은 기회' : calm ? '남은 차례' : '남은 초';
+  for (const b of $('playSeg').children) { b.classList.toggle('on', (b.dataset.p === '60') === fast); b.setAttribute('aria-pressed', String((b.dataset.p === '60') === fast)); }
+  hud(); way(len > LO.MIN ? '등불 ' + len + '개부터 시작한다' : '등불 셋부터 시작한다'); msg(len > LO.MIN && !fast ? '앞의 것은 맞힌 것으로 센다' : '');
   $('goBtn').textContent = '시작'; $('goBtn').disabled = false; $('hintBtn').disabled = true;
 }
 async function show() {
@@ -125,40 +130,42 @@ async function show() {
   s.phase = 'tap'; $('hintBtn').disabled = false; $('goBtn').textContent = '누르는 중';
   way(s.q.back ? MOON + '<span>달이 떴다. 거꾸로 누른다</span>' : SUN + '<span>해가 떴다. 그대로 누른다</span>');
 }
-function ask() { s.k++; s.q = LO.make(s.len, STDG.rng(s.seed + ':' + s.k), s.k === 1); s.want = LO.answer(s.q); hud(); show(); }
+function ask() { if (fast && calm && s.k >= MANY) { over(); return; } s.phase = 'show'; s.k++; s.peek = false; s.q = LO.make(s.len, STDG.rng(s.seed + ':' + s.k), s.k === 1); s.want = LO.answer(s.q); hud(); show(); }
 function tap(i) {
   if (!s || s.phase !== 'tap') return;
   const b = lamps[i];
   if (i === s.want[s.at]) {
     s.at++; b.classList.add('lit'); STDG.fx.combo(null, s.at); setTimeout(() => { if (s.phase === 'tap') b.classList.remove('lit'); }, 160);
     if (s.at < s.want.length) { msg(s.at + ' / ' + s.want.length); return; }
-    s.score += s.len; s.len = LO.next(s.len, true); s.phase = 'wait'; STDG.live(s.score); $('score').textContent = s.score; STDG.fx.float($('scoreStat'), '+' + s.want.length);
+    if (!s.peek) s.top = Math.max(s.top, s.len); s.bad = 0; s.score += s.len; s.len = LO.next(s.len, true); s.phase = 'wait'; STDG.live(s.score); $('score').textContent = s.score; STDG.fx.float($('scoreStat'), '+' + s.want.length);
     lamps.forEach(x => x.classList.add('lit')); msg('✓ 다 맞혔다. 다음은 등불 ' + s.len + '개', 'good');
     const my = run; setTimeout(() => { if (my === run) ask(); }, 1000); return;
   }
-  s.phase = 'wait'; s.life--; b.classList.add('no'); STDG.fx.bad(b);
+  s.phase = 'wait'; if (!fast) s.life--; s.bad++; b.classList.add('no'); STDG.fx.bad(b);
   const w = s.want[s.at], at = {}; s.want.forEach((v, k) => { (at[v] = at[v] || []).push(k + 1); });
   for (const v in at) { const n = document.createElement('b'); n.textContent = at[v].join('·'); lamps[v].appendChild(n); lamps[v].classList.add('lit'); }
   way(s.q.back ? MOON + '<span>누를 차례를 적었다</span>' : SUN + '<span>누를 차례를 적었다</span>');
   msg('✗ ' + (s.at + 1) + '번째는 ' + NAME[w] + ' 등불이다' + (s.q.back ? '. 달이라 끝에서부터 센다' : ''), 'bad');
-  s.len = LO.next(s.len, false); $('life').textContent = s.life; $('hintBtn').disabled = true;
+  s.len = LO.next(s.len, false, STDG.near.on && s.bad > 1); hud(); $('hintBtn').disabled = true;
+  if (fast) { const my = run; setTimeout(() => { if (my === run && !s.done) ask(); }, 1600); return; }
   $('goBtn').disabled = false; $('goBtn').textContent = s.life ? '다음' : '결과 보기';
   if (!s.life) { s.phase = 'over'; const my = run; setTimeout(() => { if (my === run) over(); }, 1600); }
 }
 function over() {
-  if (s.done) return; s.done = true; $('goBtn').textContent = '다시 하기'; $('goBtn').disabled = false;
-  STDG.finish({ win: s.score >= 12, score: s.score, dir: 'high', unit: '개', help: s.help });
-  const top = STDG.best(s.score, 'high', '개'); hud();
-  STDG.overlay(top && s.score ? '새 최고 기록!' : '여기까지', '등불 ' + s.score + '개를 켰다\n맞힌 차례 ' + (s.k - LO.LIVES) + '번' + (s.help ? ' · 다시 본 것 ' + s.help + '번' : ''), [{ label: '다시', primary: true, onClick: () => { fresh(); go(); } }, { label: '닫기' }]);
+  if (s.done) return; s.done = true; run++; clearInterval(clock); s.phase = 'over'; $('hintBtn').disabled = true; $('goBtn').textContent = '다시 하기'; $('goBtn').disabled = false; if (s.top) STDG.near.keep(s.top);
+  const was = STDG.modeBest(); STDG.finish({ win: s.score >= (fast ? 7 : 12), score: s.score, dir: 'high', unit: '개', help: s.help });
+  const top = fast ? was === null || s.score > was : STDG.best(s.score, 'high', '개'); hud();
+  STDG.overlay(top && s.score ? '새 최고 기록!' : '여기까지', '등불 ' + s.score + '개를 켰다\n' + (STDG.near.on ? (s.top ? s.top + '개까지 외웠다. 다음은 ' + (s.top + 1) + '개' : '다음은 등불 ' + s.len + '개') : '맞힌 차례 ' + (s.k - LO.LIVES) + '번') + (s.help ? ' · 다시 본 것 ' + s.help + '번' : ''), [{ label: '다시', primary: true, onClick: () => { fresh(); go(); } }, { label: '닫기' }]);
 }
 function go() {
   if (s.done) fresh();
   if (s.phase === 'over') { over(); return; }
-  if (s.phase === 'idle') { STDG.start(); STDG.live(0); }
+  if (s.phase === 'idle') { STDG.start(); STDG.live(s.score); if (fast && !calm) { const end = performance.now() + SEC * 1000; clock = setInterval(() => { s.left = Math.max(0, Math.ceil((end - performance.now()) / 1000)); $('life').textContent = s.left; STDG.progress(1 - s.left / SEC); if (!s.left) over(); }, 200); } }
   if (s.phase === 'idle' || s.phase === 'wait') ask();
 }
-$('goBtn').onclick = go; $('newBtn').onclick = fresh;
-$('hintBtn').onclick = () => { if (s.phase !== 'tap') return; s.help++; show(); };
+$('goBtn').onclick = go; $('newBtn').onclick = fresh; $('two').hidden = !STDG.near.on;
+for (const b of $('playSeg').children) b.onclick = () => { fast = b.dataset.p === '60'; fresh(); };
+$('hintBtn').onclick = () => { if (s.phase !== 'tap') return; s.help++; s.peek = true; show(); };
 addEventListener('keydown', e => { if (/^[1-9]$/.test(e.key) && !document.querySelector('.overlay.show')) { tap(e.key - 1); e.preventDefault(); } });
 fresh();
 </script>

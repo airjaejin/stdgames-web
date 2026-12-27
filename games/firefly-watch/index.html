@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"반딧불이 지켜보기","description":"표시된 반딧불이를 눈으로 따라간다. 모두 멈추면 그 반딧불이를 찾아 누른다.","url":"https://airjaejin.github.io/stdgames-web/games/firefly-watch/index.html","image":"https://airjaejin.github.io/stdgames-web/games/firefly-watch/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
+<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
 <style>
   .yard { position: relative; width: 100%; max-width: 420px; aspect-ratio: 320 / 300; margin: 0 auto; border-radius: 20px; background: linear-gradient(#141c3a, #1d3a35); overflow: hidden; touch-action: manipulation; }
   .yard button { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; will-change: transform; touch-action: manipulation; }
@@ -42,10 +42,11 @@
 </div>
 <div class="wrap">
   <p class="rule">표시된 반딧불이를 눈으로 따라간다. 모두 멈추면 그 반딧불이를 찾아 누른다.</p>
+  <div class="modes" id="two" hidden><div class="seg" id="playSeg"><button data-p="">세 번 틀릴 때까지</button><button data-p="60">60초 판</button></div></div>
   <div class="hud">
     <div class="stat"><b id="lv">1</b><span>단계</span></div>
     <div class="stat" id="scoreStat"><b id="score">0</b><span>찾은 마리</span></div>
-    <div class="stat"><b id="life">3</b><span>남은 기회</span></div>
+    <div class="stat"><b id="life">3</b><span id="lifeLbl">남은 기회</span></div>
     <div class="stat"><b id="best">-</b><span>최고</span></div>
   </div>
   <div class="board-area"><div class="yard" id="yard"></div></div>
@@ -84,19 +85,21 @@ const FW = (function () {
   }
   const near = g => { let m = 1e9; for (let i = 0; i < g.f.length; i++) for (let j = i + 1; j < g.f.length; j++) m = Math.min(m, Math.hypot(g.f[i].x - g.f[j].x, g.f[i].y - g.f[j].y)); return m; };
   const rest = g => g.t >= FLY && (near(g) >= APART - 4 || g.t >= FLY + 240);
-  return { W, H, LIVES, FLY, level, make, step, near, rest };
+  const skip = lv => { let n = 0; for (let i = 0; i < lv; i++) n += level(i).k; return n; };
+  return { W, H, skip, LIVES, FLY, level, make, step, near, rest };
 })();
 if (typeof module !== 'undefined') module.exports = FW;
 </script>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=7fbe90b4"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
 <script>
 'use strict';
 STDG.init('firefly-watch');
 const $ = id => document.getElementById(id), yard = $('yard');
 const BUG = '<svg viewBox="0 0 44 44" aria-hidden="true"><circle class="ring" cx="22" cy="22" r="19"/><path d="M22 16C14 6 6 12 10 19q4 4 12 1M22 16c8-10 16-4 12 3q-4 4-12 1" fill="#dfe8ff" opacity=".55"/><ellipse class="lamp" cx="22" cy="26" rx="6" ry="8.5"/><circle cx="22" cy="15" r="4.6" fill="#3a2f28" stroke="#8c7a63" stroke-width="1.4"/></svg>';
+const SEC = 60, MANY = 5; let fast = (STDG.challenge() || {}).mode === '60', calm = false, clock = 0;
 let s = null, bugs = [], raf = 0, scale = 1, wait = 0;
 function msg(t, c) { $('msg').textContent = t; $('msg').className = 'msg' + (c ? ' ' + c : ''); }
-function hud() { $('lv').textContent = s.lv + 1; $('score').textContent = s.score; $('life').textContent = s.life; const b = STDG.stats().best; $('best').textContent = b === null ? '-' : b; }
+function hud() { $('lv').textContent = s.lv + 1; $('score').textContent = s.score; $('life').textContent = fast ? (calm ? MANY - s.k + 1 : s.left) : s.life; const b = STDG.modeBest(); $('best').textContent = b === null ? '-' : b; }
 function fit() {
   yard.style.maxWidth = ''; const top = $('yard').getBoundingClientRect().top + scrollY, h = Math.max(200, STDG.tall() - top - (document.documentElement.classList.contains('stdg-lie') ? 12 : 116));
   yard.style.maxWidth = Math.min(420, Math.floor(h * FW.W / FW.H)) + 'px'; scale = yard.clientWidth / FW.W; place();
@@ -104,6 +107,7 @@ function fit() {
 function place() { if (s && s.g) s.g.f.forEach((p, i) => { bugs[i].style.transform = 'translate(' + (p.x * scale).toFixed(1) + 'px,' + (p.y * scale).toFixed(1) + 'px)'; }); }
 function tag(i, c, t) { bugs[i].className = c; const o = bugs[i].querySelector('b'); if (o) o.remove(); if (t) { const b = document.createElement('b'); b.textContent = t; bugs[i].appendChild(b); } }
 function deal() {
+  if (fast && calm && s.k >= MANY) { over(); return false; }
   s.k++; s.g = FW.make(s.lv, STDG.rng(s.seed + ':' + s.k)); s.got = 0; yard.innerHTML = '';
   bugs = s.g.f.map((p, i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = BUG; b.setAttribute('aria-label', '반딧불이 ' + (i + 1)); b.addEventListener('pointerdown', e => { e.preventDefault(); tap(i); }); b.addEventListener('click', e => { if (e.detail === 0) tap(i); }); yard.appendChild(b); return b; });
 
@@ -111,9 +115,11 @@ function deal() {
   for (let i = 0; i < s.g.L.k; i++) tag(i, 'mark', '★'); place(); hud();
 }
 function fresh() {
-  cancelAnimationFrame(raf); clearTimeout(wait); STDG.hideOverlay();
-  s = { seed: STDG.round(), k: 0, lv: 0, score: 0, life: FW.LIVES, phase: 'idle', g: null, got: 0 };
-  STDG.goal([10, 25, 45], { dir: 'high', unit: '마리' }); deal(); fit(); msg('별표가 붙은 ' + s.g.L.k + '마리를 따라간다'); $('goBtn').disabled = false; $('goBtn').textContent = '시작';
+  cancelAnimationFrame(raf); clearTimeout(wait); clearInterval(clock); STDG.hideOverlay(); calm = STDG.calm(fast); const seed = STDG.round(), lv = Math.max(0, STDG.near.from()); STDG.setMode(fast ? '60' : null);
+  for (const b of $('playSeg').children) { b.classList.toggle('on', (b.dataset.p === '60') === fast); b.setAttribute('aria-pressed', String((b.dataset.p === '60') === fast)); }
+  $('lifeLbl').textContent = !fast ? '남은 기회' : calm ? '남은 번' : '남은 초';
+  s = { seed, k: 0, lv, top: -1, bad: 0, left: SEC, score: fast ? 0 : FW.skip(lv), life: FW.LIVES, phase: 'idle', g: null, got: 0 };
+  STDG.goal(fast ? [4, 8, 12] : [10, 25, 45], { dir: 'high', unit: '마리' }); deal(); fit(); msg('별표가 붙은 ' + s.g.L.k + '마리를 따라간다' + (lv && !fast ? '. 앞의 것은 맞힌 것으로 센다' : '')); $('goBtn').disabled = false; $('goBtn').textContent = '시작';
 }
 function mark() { s.phase = 'mark'; $('goBtn').disabled = true; $('goBtn').textContent = '지켜보는 중'; msg('별표가 붙은 ' + s.g.L.k + '마리를 따라간다'); wait = setTimeout(fly, 1900); }
 function fly() {
@@ -126,19 +132,21 @@ function tap(i) {
   if (i < s.g.L.k) {
     s.got++; s.score++; tag(i, 'hit', '✓'); STDG.fx.combo(null, s.got); STDG.live(s.score); $('score').textContent = s.score; STDG.fx.float($('scoreStat'), '+1');
     if (s.got < s.g.L.k) { msg((s.g.L.k - s.got) + '마리 남았다'); return; }
-    s.phase = 'wait'; s.lv++; msg('✓ 모두 찾았다', 'good'); wait = setTimeout(() => { deal(); mark(); }, 1000); return;
+    s.phase = 'wait'; s.top = Math.max(s.top, s.lv); s.bad = 0; s.lv++; msg('✓ 모두 찾았다', 'good'); wait = setTimeout(() => { if (deal() !== false) mark(); }, 1000); return;
   }
-  s.life--; tag(i, 'miss', '✗'); STDG.fx.bad(bugs[i]); let left = 0; for (let j = 0; j < s.g.L.k; j++) if (bugs[j].className !== 'hit') { left++; tag(j, 'mark', '★'); }
-  msg('✗ 아니다. 남은 ' + left + '마리에 별표를 붙였다', 'bad'); $('life').textContent = s.life; s.lv = Math.max(0, s.lv - 1);
+  if (!fast) s.life--; s.bad++; tag(i, 'miss', '✗'); STDG.fx.bad(bugs[i]); let left = 0; for (let j = 0; j < s.g.L.k; j++) if (bugs[j].className !== 'hit') { left++; tag(j, 'mark', '★'); }
+  msg('✗ 아니다. 남은 ' + left + '마리에 별표를 붙였다', 'bad'); s.lv = Math.max(0, s.lv - (STDG.near.on && s.bad > 1 ? 2 : 1)); if (!fast) $('life').textContent = s.life;
+  if (fast) { s.phase = 'wait'; wait = setTimeout(() => { if (deal() !== false) mark(); }, 1600); return; }
   $('goBtn').disabled = false; if (s.life) { s.phase = 'wait'; $('goBtn').textContent = '다음'; } else { s.phase = 'over'; $('goBtn').textContent = '결과 보기'; wait = setTimeout(over, 1600); }
 }
 function over() {
-  clearTimeout(wait); if (s.done) return; s.done = true; $('goBtn').textContent = '다시 하기'; STDG.finish({ win: s.score >= 10, score: s.score, dir: 'high', unit: '마리' });
-  const top = STDG.best(s.score, 'high', '마리'); hud();
-  STDG.overlay(top && s.score ? '새 최고 기록!' : '여기까지', '반딧불이 ' + s.score + '마리를 찾았다\n' + s.k + '번 지켜보았다', [{ label: '다시', primary: true, onClick: () => { fresh(); go(); } }, { label: '닫기' }]);
+  clearTimeout(wait); clearInterval(clock); cancelAnimationFrame(raf); if (s.done) return; s.done = true; s.phase = 'over'; $('goBtn').disabled = false; $('goBtn').textContent = '다시 하기'; if (s.top >= 0) STDG.near.keep(s.top); const was = STDG.modeBest(), L = FW.level(Math.max(0, s.top)), M = FW.level(s.top + 1); STDG.finish({ win: s.score >= (fast ? 4 : 10), score: s.score, dir: 'high', unit: '마리' });
+  const top = fast ? was === null || s.score > was : STDG.best(s.score, 'high', '마리'); hud();
+  STDG.overlay(top && s.score ? '새 최고 기록!' : '여기까지', '반딧불이 ' + s.score + '마리를 찾았다\n' + (!STDG.near.on ? s.k + '번 지켜보았다' : (s.top < 0 ? '' : L.n + '마리 가운데 ' + L.k + '마리까지 따라갔다. ') + (L.n === M.n && L.k === M.k && s.top >= 0 ? '다음은 더 빠르다' : '다음은 ' + M.n + '마리 가운데 ' + M.k + '마리')), [{ label: '다시', primary: true, onClick: () => { fresh(); go(); } }, { label: '닫기' }]);
 }
-function go() { if (s.done) fresh(); if (s.phase === 'over') { over(); return; } if (s.phase === 'idle') { STDG.start(); STDG.live(0); mark(); } else if (s.phase === 'wait') { deal(); mark(); } }
-$('goBtn').onclick = go; $('newBtn').onclick = fresh; addEventListener('resize', fit); addEventListener('load', fit);
+function go() { if (s.done) fresh(); if (s.phase === 'over') { over(); return; } if (s.phase === 'idle') { STDG.start(); STDG.live(s.score); if (fast && !calm) { const end = performance.now() + SEC * 1000; clock = setInterval(() => { s.left = Math.max(0, Math.ceil((end - performance.now()) / 1000)); $('life').textContent = s.left; STDG.progress(1 - s.left / SEC); if (!s.left) over(); }, 200); } mark(); } else if (s.phase === 'wait') { deal(); mark(); } }
+$('goBtn').onclick = go; $('newBtn').onclick = fresh; $('two').hidden = !STDG.near.on; for (const b of $('playSeg').children) b.onclick = () => { fast = b.dataset.p === '60'; fresh(); };
+addEventListener('resize', fit); addEventListener('load', fit);
 fresh();
 </script>
 </body>

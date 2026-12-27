@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"숫자 차례 찾기","description":"흩어진 숫자를 1부터 차례대로 빨리 누른다.","url":"https://airjaejin.github.io/stdgames-web/games/number-hunt/index.html","image":"https://airjaejin.github.io/stdgames-web/games/number-hunt/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
+<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
 <style>
   .modes { display: flex; justify-content: center; margin: 0 0 8px; }
   .boardbox { position: relative; width: 100%; max-width: 420px; margin: 0 auto; }
@@ -56,6 +56,7 @@
       <button data-s="4">4×4</button>
       <button data-s="5" class="on">5×5</button>
       <button data-s="6">6×6</button>
+      <button data-s="5r" hidden>도는 5×5</button>
     </div>
   </div>
   <div class="hud">
@@ -72,11 +73,12 @@
       <li>차례가 아닌 숫자를 누르면 빨갛게 깜빡이고 잘못 누름이 하나 는다. 시간 벌칙은 없다.</li>
       <li>잘못 누르지 않고 이어 찾으면 다음 숫자 옆에 '연속'이 붙는다. 다섯 개마다 한 번 떠오른다.</li>
       <li>4×4는 1~16, 6×6은 1~36. 최고 기록은 크기마다 따로 적는다.</li>
+      <li><b>도는 5×5</b>는 다섯 개를 찾을 때마다 판이 오른쪽으로 90도 돈다.</li>
     </ul>
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>기억·반응·암산</b><a href="../reaction/index.html">반응 속도</a><a href="../quick-math/index.html">암산 1분</a><a href="../memory-cards/index.html">짝 맞추기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=7fbe90b4"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
 <script id="core">
 'use strict';
 const NH = (function () {
@@ -86,13 +88,15 @@ const NH = (function () {
     return a;
   }
 
+  const spin = (n, i) => (i % n) * n + (n - 1 - Math.floor(i / n));
+
   function tap(s, v) {
     if (s.next > s.total) return 'over';
     if (v === s.next) { s.next++; return s.next > s.total ? 'finish' : 'ok'; }
     if (v < s.next) return 'old';
     s.miss++; return 'wrong';
   }
-  return { layout, tap };
+  return { layout, spin, tap };
 })();
 if (typeof module !== 'undefined') module.exports = NH;
 </script>
@@ -103,22 +107,22 @@ const $ = id => document.getElementById(id);
 const ng = $('ng');
 const lsGet = k => { try { return localStorage.getItem('stdg:number-hunt:' + k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem('stdg:number-hunt:' + k, v); } catch (e) {} };
-let n = Number(lsGet('size')) || 5; if (![4, 5, 6].includes(n)) n = 5;
-{ const cm = Number((STDG.challenge() || {}).mode); if ([4, 5, 6].includes(cm)) n = cm; }
+let n = Number(lsGet('size')) || 5; if (![4, 5, 6].includes(n)) n = 5; let turn = lsGet('size') === '5r' && STDG.near.on;
+{ const cm = Number((STDG.challenge() || {}).mode); if ([4, 5, 6].includes(cm)) { n = cm; turn = false; } if ((STDG.challenge() || {}).mode === '5r') { n = 5; turn = true; } } const key = () => (turn ? '5r' : String(n));
 let s = null, els = {}, t0 = 0, raf = 0, shownSec = -1;
 
 
-const RIVAL = { 4: [22, 15, 10], 5: [45, 30, 20], 6: [90, 60, 40] };
+const RIVAL = { 4: [22, 15, 10], 5: [45, 30, 20], 6: [90, 60, 40], '5r': [65, 45, 32] };
 const nextHtml = () => '다음: <b>' + s.next + '</b><span class="of"> / ' + s.total + '</span>';
 { const b = STDG.stats().best; if (typeof b === 'number' && b > 300) STDG.best(Math.round(b / 10) / 100, 'low'); }
 
-function bestOf() { const v = lsGet('best:' + n); return v === null || isNaN(Number(v)) ? null : Number(v); }
+function bestOf() { const v = lsGet('best:' + key()); return v === null || isNaN(Number(v)) ? null : Number(v); }
 function showBest() { const b = bestOf(); $('best').textContent = b === null ? '-' : (b / 1000).toFixed(2); }
 function build(show) {
   cancelAnimationFrame(raf); STDG.hideOverlay();
 
-  const seed = STDG.round(); STDG.setMode(String(n));
-  STDG.goal(RIVAL[n], { dir: 'low', unit: '초' }); STDG.progress(0);
+  const seed = STDG.round(); STDG.setMode(key());
+  STDG.goal(RIVAL[key()], { dir: 'low', unit: '초' }); STDG.progress(0);
   const arr = NH.layout(n, STDG.rng(seed));
   s = { next: 1, total: n * n, miss: 0, running: false, used: false, streak: 0, maxStreak: 0 };
   ng.style.gridTemplateColumns = 'repeat(' + n + ', minmax(0, 1fr))';
@@ -132,6 +136,7 @@ function build(show) {
     b.addEventListener('click', e => { if (e.detail === 0) onTap(v); });
     ng.appendChild(b); els[v] = b;
   });
+  s.at = arr.slice();
   ng.classList.toggle('hide', !show);
   $('cover').hidden = show;
   $('time').textContent = '0.00'; $('miss').textContent = '0';
@@ -167,6 +172,7 @@ function onTap(v) {
 
     STDG.fx.combo(null, s.streak);
     STDG.progress((s.next - 1) / s.total);
+    if (turn && r === 'ok' && (s.next - 1) % 5 === 0) { const a = []; s.at.forEach((x, i) => { a[NH.spin(n, i)] = x; }); s.at = a; a.forEach(x => ng.appendChild(els[x])); STDG.fx.anim(ng, 'stdg-pop'); STDG.fx.sfx('tap'); }
     if (r === 'finish') finish();
     else {
       showNext();
@@ -188,18 +194,19 @@ function finish() {
   $('cover').hidden = false;
   const old = bestOf();
   const isBest = old === null || ms < old;
-  if (isBest) lsSet('best:' + n, String(ms));
-  if (n === 5) STDG.best(Math.round(ms / 10) / 100, 'low');
+  if (isBest) lsSet('best:' + key(), String(ms));
+  if (n === 5 && !turn) STDG.best(Math.round(ms / 10) / 100, 'low');
   STDG.finish({ win: true, score: Math.round(ms / 10) / 100, dir: 'low', unit: '초' });
   showBest();
+  const more = STDG.near.on && n === 5 && !turn && STDG.stats().finishes >= 5;
   STDG.overlay(isBest ? '새 최고 기록!' : '다 찾았다!',
-    n + '×' + n + ' · ' + (ms / 1000).toFixed(2) + '초\n잘못 누름 ' + s.miss + '번' + (s.miss ? ' · 가장 긴 연속 ' + s.maxStreak : '') + (old !== null && !isBest ? '\n최고 ' + (old / 1000).toFixed(2) + '초' : ''),
-    [{ label: '다시', primary: true, onClick: start }, { label: '닫기' }]);
+    (turn ? '도는 ' : '') + n + '×' + n + ' · ' + (ms / 1000).toFixed(2) + '초\n잘못 누름 ' + s.miss + '번' + (s.miss ? ' · 가장 긴 연속 ' + s.maxStreak : '') + (old !== null && !isBest ? '\n최고 ' + (old / 1000).toFixed(2) + '초' : '') + (more ? '\n다섯 개마다 판이 도는 어려운 판도 있다' : ''),
+    [{ label: '다시', primary: true, onClick: start }, more ? { label: '도는 판', onClick: () => { document.querySelector('#sizeSeg [data-s="5r"]').click(); start(); } } : { label: '닫기' }]);
 }
 document.querySelectorAll('#sizeSeg button').forEach(b => {
-  b.classList.toggle('on', Number(b.dataset.s) === n);
+  if (b.dataset.s === '5r') b.hidden = !STDG.near.on; b.classList.toggle('on', b.dataset.s === key());
   b.onclick = () => {
-    n = Number(b.dataset.s); lsSet('size', String(n));
+    turn = b.dataset.s === '5r'; n = parseInt(b.dataset.s, 10); lsSet('size', key());
     document.querySelectorAll('#sizeSeg button').forEach(x => x.classList.toggle('on', x === b));
     build(false);
   };

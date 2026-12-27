@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"도형 규칙 찾기","description":"3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다.","url":"https://airjaejin.github.io/stdgames-web/games/pattern-iq/index.html","image":"https://airjaejin.github.io/stdgames-web/games/pattern-iq/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
+<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
 <style>
 
   :root { --c: clamp(56px, calc((100vh - 262px) / 5.3), 92px); }
@@ -61,6 +61,7 @@
     .opts.locked button:not(.right):not(.wrong) { opacity: .4; }
   }
   .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+  html.stdg-big.stdg-big .mx .q { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 </style>
 </head>
 <body>
@@ -102,7 +103,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>추리·규칙 찾기</b><a href="../hidden-rule/index.html">숨은 규칙</a><a href="../block-count/index.html">쌓기나무 세기</a><a href="../paper-holes/index.html">접은 종이 구멍</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=7fbe90b4"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
 <script id="core">
 'use strict';
 const PQ = (function () {
@@ -367,6 +368,7 @@ if (typeof module !== 'undefined') module.exports = PQ;
 STDG.init('pattern-iq');
 const $ = id => document.getElementById(id);
 const QN = 10;
+let lv = 1, bad = 0, high = 0;
 let qi = 0, score = 0, puzzle = null, answered = false, rnd = Math.random, hintStep = 0, streak = 0, longest = 0, hints = 0, wrongQs = [];
 const stat = id => $(id).parentNode;
 const NAME_KO = { shape: '모양', count: '개수', size: '크기', fill: '무늬', rot: '방향', lines: '선' };
@@ -380,10 +382,9 @@ function newGame() {
   STDG.goal([4, 7, 10], { dir: 'high', unit: '개' });  
   STDG.start(); STDG.progress(0);
   rnd = STDG.rng(STDG.round());
-  qi = 0; score = 0; streak = 0; longest = 0; hints = 0; wrongQs = []; showBest(); load();
+  qi = 0; lv = PQ.LEVEL_OF_Q[0]; bad = 0; high = 0; score = 0; streak = 0; longest = 0; hints = 0; wrongQs = []; showBest(); load();
 }
 function load() {
-  const lv = PQ.LEVEL_OF_Q[qi];
   puzzle = PQ.make(lv, rnd) || PQ.make(Math.min(lv, 3), rnd);
   answered = false;
   $('qn').textContent = (qi + 1) + '/' + QN; $('score').textContent = score;
@@ -412,7 +413,7 @@ function choose(i) {
   if (answered) return;
   answered = true;
   const ok = i === puzzle.answerIndex;
-  if (ok) score++; else wrongQs.push(qi + 1);
+  if (ok) { score++; bad = 0; if (!hintStep) high = Math.max(high, lv); } else { bad++; wrongQs.push(qi + 1); }
   $('score').textContent = score; STDG.live(score); STDG.progress((qi + 1) / QN);
   const btns = $('opts').children;
   btns[puzzle.answerIndex].classList.add('right');
@@ -451,11 +452,12 @@ function hint() {
 function next() {
   qi++;
   if (qi >= QN) { finish(); return; }
+
+  const was = lv, plan = PQ.LEVEL_OF_Q[qi]; lv = !STDG.near.on ? plan : bad ? Math.max(1, lv - Math.min(2, bad)) : Math.min(lv + 1, plan);
   load();
   window.scrollTo(0, 0);
 
-  const lv = PQ.LEVEL_OF_Q[qi];
-  if (lv > PQ.LEVEL_OF_Q[qi - 1]) STDG.fx.pop(stat('lvnum'), '▲ ' + LV_NAME[lv]);
+  if (lv > was) STDG.fx.pop(stat('lvnum'), '▲ ' + LV_NAME[lv]);
   else if (qi + 1 === QN) STDG.fx.pop(stat('qn'), '마지막 문제');
 }
 function finish() {
@@ -464,7 +466,7 @@ function finish() {
   showBest();
   $('nextBtn').hidden = true;
   const word = score === 10 ? '모두 맞혔다!' : score >= 7 ? '규칙을 잘 찾았다.' : score >= 4 ? '감을 잡았다.' : '다음엔 가로줄 하나씩 천천히 보자.';
-  STDG.overlay(isBest ? '새 최고 기록!' : '10문제 끝', score + ' / ' + QN + ' 맞힘' + (longest >= 2 && score < QN ? ' · 가장 긴 연속 ' + longest : '') + '\n' + word + (wrongQs.length && wrongQs.length <= 4 ? '\n틀린 문제: ' + wrongQs.map(q => q + '번').join(', ') : ''),
+  STDG.overlay(isBest ? '새 최고 기록!' : '10문제 끝', score + ' / ' + QN + ' 맞힘' + (longest >= 2 && score < QN ? ' · 가장 긴 연속 ' + longest : '') + '\n' + word + (wrongQs.length && wrongQs.length <= 4 ? '\n틀린 문제: ' + wrongQs.map(q => q + '번').join(', ') : '') + (STDG.near.on ? '\n' + (high ? high + '단계(' + LV_NAME[high] + ')까지 풀었다. ' : '') + (high < 5 ? '다음은 ' + (high + 1) + '단계(' + LV_NAME[high + 1] + ')' : '가장 어려운 단계다') : ''),
     [{ label: '다시', primary: true, onClick: newGame }, { label: '닫기' }]);
 }
 document.addEventListener('keydown', e => {

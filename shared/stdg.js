@@ -94,7 +94,7 @@
 
 (function () {
 
-  const MAKER = '', CONTACT = '', BUILT = '2026-12-27 · 510f89a';
+  const MAKER = '', CONTACT = '', BUILT = '2026-12-28 · 21e7545';
 
 
 
@@ -131,6 +131,7 @@
     }
   } catch (e) {   }
   const PREFIX = 'stdg:';
+  const pub = s => PUBLIC + s + (UI2 ? '&ui=2' : '');
   const PUBLIC = 'https://airjaejin.github.io/stdgames-web/';
   const HAS_DOM = typeof document !== 'undefined';
   const REPLAY = HAS_DOM && typeof location !== 'undefined' && /[?&]rp=1(&|$)/.test(location.search);
@@ -287,22 +288,25 @@
   const ALPH = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
   const range = (n, f) => Array.from({ length: n }, (_, i) => f(i + 1));
   const ROOM_GAMES = [
-    [null],   ['quick-math'], ['number-hunt', ['4', '5', '6'], '5'], ['reaction'], ['memory-cards', ['4x4', '4x5', '6x6'], '4x4'], ['one-stroke'],
+    [null],   ['quick-math', ['s']], ['number-hunt', ['4', '5', '6', '5r'], '5'], ['reaction'], ['memory-cards', ['4x4', '4x5', '6x6'], '4x4'], ['one-stroke'],
     [null, ['new', 'old']],   [null], [null], [null], [null],   [null],
     [null],   ['liar-baseball', ['lie', 'plain']], ['mix-pour', range(200, i => 'new-' + i).concat(range(100, i => 'old-' + i))],
     [null], ['pattern-iq'], ['light-bend', ['5', '6'], '5'], ['mobile-balance', ['1', '2', '3', '4', 'm'], 'm'],
     ['peg-jump', ['s', 'm', 'l'], 's'], ['hidden-ships', ['6', '7'], '6'], ['disc-move', ['3', '4', '5', 't3', 't4', 't5', 't6', 't7'], '4'], ['planet-merge'], ['tower-stack'], ['gap-flyer'], ['ball-bricks'], ['match3-rush'], ['budget-merge', ['5', '6', '7'], '6'], ['spot-diff'],
-    ['light-order'], ['rule-switch'], ['firefly-watch'],
+    ['light-order', ['60']], ['rule-switch'], ['firefly-watch', ['60']],
   ];
+
+  const ROOM_MORE = [['block-count'], ['paper-holes'], ['n-back', ['1', '2', '3'], '1']];
+  const ROOM_0 = ROOM_MORE.reduce((a, g) => a.concat([[g[0], null]], (g[1] || []).map(m => [g[0], m])), []), roomGame = sl => ROOM_GAMES.concat(ROOM_MORE).find(g => g[0] === sl);
   const SEEDS = 2097152;
   const DAY0 = Date.UTC(2026, 0, 1);
   const dayNum = day => { const [y, m, d] = day.split('-').map(Number); return Math.round((Date.UTC(y, m - 1, d) - DAY0) / 864e5); };
   const dayStr = n => { const t = new Date(DAY0 + n * 864e5), p = x => String(x).padStart(2, '0'); return t.getUTCFullYear() + '-' + p(t.getUTCMonth() + 1) + '-' + p(t.getUTCDate()); };
   const check4 = (a, b, c, d) => hashStr(a + ':' + b + ':' + c + ':' + d) & 15;
   function encodeRoom(sl, mode, day, seed) {
-    const gi = ROOM_GAMES.findIndex(g => g[0] === sl); if (gi < 0) return null;
-    const modes = ROOM_GAMES[gi][1] || [], mi = mode === null || mode === undefined ? 0 : modes.indexOf(String(mode)) + 1;
-    if (mode !== null && mode !== undefined && mi === 0) return null;
+    let gi = ROOM_GAMES.findIndex(g => g[0] === sl), mi; const md = mode === null || mode === undefined ? null : String(mode);
+    if (gi < 0) { gi = 0; mi = ROOM_0.findIndex(x => x[0] === sl && x[1] === md) + 1; if (!mi) return null; }
+    else { mi = md === null ? 0 : (ROOM_GAMES[gi][1] || []).indexOf(md) + 1; if (md !== null && mi === 0) return null; }
     const isDay = day ? 1 : 0, pay = day ? dayNum(day) : seed;
     if (!Number.isInteger(pay) || pay < 0 || pay >= SEEDS) return null;
     let v = (((gi * 512 + mi) * 2 + isDay) * SEEDS + pay) * 16 + check4(gi, mi, isDay, pay), out = '';
@@ -315,9 +319,9 @@
     let v = 0; for (const ch of t) { const k = ALPH.indexOf(ch); if (k < 0) return null; v = v * 32 + k; }
     const ck = v % 16; v = Math.floor(v / 16); const pay = v % SEEDS; v = Math.floor(v / SEEDS);
     const isDay = v % 2; v = Math.floor(v / 2); const mi = v % 512, gi = Math.floor(v / 512);
-    if (!ROOM_GAMES[gi] || !ROOM_GAMES[gi][0] || check4(gi, mi, isDay, pay) !== ck) return null;
-    const modes = ROOM_GAMES[gi][1] || []; if (mi > modes.length) return null;
-    return { slug: ROOM_GAMES[gi][0], mode: mi ? modes[mi - 1] : null, day: isDay ? dayStr(pay) : null, seed: isDay ? null : pay, code: t.slice(0, 4) + '-' + t.slice(4) };
+    const G = ROOM_GAMES[gi], ms = (G && G[1]) || [], at = gi === 0 ? ROOM_0[mi - 1] : G && G[0] && mi <= ms.length ? [G[0], mi ? ms[mi - 1] : null] : null;
+    if (!at || check4(gi, mi, isDay, pay) !== ck) return null;
+    return { slug: at[0], mode: at[1], day: isDay ? dayStr(pay) : null, seed: isDay ? null : pay, code: t.slice(0, 4) + '-' + t.slice(4) };
   }
   const cleanName = n => String(n || '').replace(/[<>~*]/g, '').trim().slice(0, 12);
   function parseRows(str) {
@@ -455,7 +459,7 @@
   function roomPut(code, o) {
     const all = rooms(), x = all[code] = Object.assign({}, all[code] || {}, o, { t: Date.now() });
     if (x.nm) {
-      const to = n => hasOwn(x.nm, n) ? x.nm[n] : n, d = x.d === 'low' ? 'low' : 'high'; x.rows = mergeRows([], (x.rows || []).map(r => [to(r[0]), r[1]]), d); if (x.me) x.me = to(x.me);
+      const to = n => hasOwn(x.nm, n) ? x.nm[n] : n, d = x.d === 'low' ? 'low' : 'high'; x.rows = mergeRows([], (x.rows || []).map(r => [to(r[0]), r[1]]), d); if (x.me) x.me = to(x.me); if (x.to) x.to = to(x.to);
       if (x.gh) { const g = {}; for (const [k, v] of Object.entries(x.gh)) { const n = to(k); if (!hasOwn(g, n) || (Array.isArray(v) && better(v[0], g[n][0], d))) g[n] = v; } x.gh = g; }
     }
     const keys = Object.keys(all).sort((x, y) => all[y].t - all[x].t); for (const k of keys.slice(40)) delete all[k];
@@ -477,7 +481,7 @@
 
 
   const SET_KEY = 'stdg-set';
-  function setGet() { let s = store.get(SET_KEY); return Object.assign({ sound: 0, buzz: 1, rank: 1, ghost: 1 }, s || {}); }
+  function setGet() { let s = store.get(SET_KEY); return Object.assign({ sound: 0, buzz: 1, rank: 1, ghost: 1, calm: 0 }, s || {}); }
   function setPut(k, v) { const s = setGet(); s[k] = v; store.put(SET_KEY, s); if (HAS_DOM) try { window.dispatchEvent(new CustomEvent('stdg-settings', { detail: s })); } catch (e) {   } }
   const lessMotion = () => !HAS_DOM || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   let actx = null;
@@ -1014,11 +1018,14 @@
     b.rn = Object.assign({}, b.rn); if (one) for (const k of Object.keys(a.r || {}).concat(Object.keys(a.m || {}))) if (!rn[k]) rn[k] = [id, was];
     for (const f of ['r', 'm']) { b[f] = Object.assign({}, b[f]); a[f] = Object.assign({}, a[f]); for (const k of Object.keys(a[f])) if (his(k)) { b[f][k] = a[f][k]; delete a[f][k]; } }
     for (const k of Object.keys(rn)) if (his(k)) { b.rn[k] = rn[k]; delete rn[k]; }
-    a.rn = rn; a.id = ids.filter(x => x !== id); b.id = [...new Set([].concat(b.id || [], id))]; b.tp = Object.assign({}, b.tp, a.tp && a.tp[id] >= 0 ? { [id]: a.tp[id] } : {}); b.was = was; b.g = b.g || a.g; b.t = Date.now(); if (one) delete all[was];
+    a.rn = rn; a.id = ids.filter(x => x !== id); b.id = [...new Set([].concat(b.id || [], id))]; b.tp = Object.assign({}, b.tp, a.tp && a.tp[id] >= 0 ? { [id]: a.tp[id] } : {}); b.was = was; if (one && a.al && !b.al) b.al = a.al; b.g = b.g || a.g; b.t = Date.now(); if (one) delete all[was];
     all[name] = b; store.put(PREFIX + 'friends', all); return { was, one };
   }
 
   const friendAt = (key, name, all) => Object.keys(all).find(k => isPlain(all[k]) && all[k].rn && Array.isArray(all[k].rn[key]) && all[k].rn[key][1] === name) || '';
+  const aliasOf = n => { const o = hasOwn(friends(), n) && friends()[n]; return (o && o.al) || n; };
+
+  const roomFrom = code => { const all = friends(), L = Object.keys(all).filter(k => isPlain(all[k]) && all[k].rn && Array.isArray(all[k].rn[code])); return L.length === 1 ? L[0] : ''; };
 
   function friendSync(code, room) {
     const rows = (room && room.rows) || []; if (!rows.length || !room.s) return;
@@ -1038,7 +1045,7 @@
       const by = {}, add = (sl, res) => { if (!sl || !'wld'.includes(res)) return; const b = by[sl] = by[sl] || { w: 0, l: 0, d: 0 }; b[res]++; };
       for (const [code, res] of Object.entries(o.r || {})) add((decodeRoom(code) || {}).slug, res);
       for (const [key, res] of Object.entries(o.m || {})) add(String(key).split(':')[0], res);
-      return { name: k, p, rank: p === null ? null : levelOf(p), wp: o.wk === wk && typeof o.wp === 'number' && isFinite(o.wp) ? o.wp : null, w: rs.filter(x => x === 'w').length, l: rs.filter(x => x === 'l').length, d: rs.filter(x => x === 'd').length, by, res: { r: o.r || {}, m: o.m || {} }, was: o.was || '', as: code => ((o.rn || {})[code] || [])[1] || k, g: o.g || '', t: o.t || 0, pt: o.pt || 0 };
+      return { name: k, al: o.al || k, ids: [].concat(o.id || []), p, rank: p === null ? null : levelOf(p), wp: o.wk === wk && typeof o.wp === 'number' && isFinite(o.wp) ? o.wp : null, w: rs.filter(x => x === 'w').length, l: rs.filter(x => x === 'l').length, d: rs.filter(x => x === 'd').length, by, res: { r: o.r || {}, m: o.m || {} }, was: o.was || '', as: code => ((o.rn || {})[code] || [])[1] || k, g: o.g || '', t: o.t || 0, pt: o.pt || 0 };
     }).sort((a, b) => b.t - a.t);
   }
   const pfOf = n => { n = cleanName(n); if (!n) return null; const s = rankGet(), id = meId(); return n + '~' + s.p + '~' + s.wp + '~' + s.w + (id ? '~' + id + pfMore() : ''); };
@@ -1110,7 +1117,7 @@
   function wkLink(id, name, only) {
     const o = wkGet(), g = o.g[id]; if (!g) return ''; const n = cleanName(name) || nickNow() || anonName(), W = weekOf(), L = weekAdd(W, -1), out = [id + '~' + meId()], seen = new Set();
     for (const w of [W].concat(wkOpen(L) ? [L] : [])) { const T = wkTable(o, id, w).filter(x => (x.me && w === W) || (x.n > 0 && (x.me || !only))).slice(0, WKMAX); if (T.length) out.push(w + '*' + T.map(x => { const a = seen.has(x.tag); seen.add(x.tag); return [x.tag, a ? '' : x.me ? n : x.name, x.s, a ? '' : x.b, x.t.toString(36)].join('~'); }).join('*')); }
-    const u = PUBLIC + '?wk=' + b64(out.join('\n')); return u.length > 1500 && out.length > 2 ? PUBLIC + '?wk=' + b64(out.slice(0, 2).join('\n')) : u;
+    const u = pub('?wk=' + b64(out.join('\n'))); return u.length > 1500 && out.length > 2 ? pub('?wk=' + b64(out.slice(0, 2).join('\n'))) : u;
   }
 
   function wkTake(code) {
@@ -1146,7 +1153,7 @@
   const endSay = W => { const n = Math.round((new Date(dayAdd(W, 6) + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 864e5); return n < 1 ? '오늘 끝난다' : n === 1 ? '내일 끝난다' : n + '일 남았다'; };
   function wkNear() { const o = wkGet(), id = wkIds(o)[0], v = id && wkView(id, o); return v && (v.up || v.down) ? v : null; }
   function oppRow(r) {
-    if (!wkOn() || r.bare || r.guest) return null; const mk = (who, say, pct, sub) => { const e = document.createElement('div'), a = document.createElement('div'), b = document.createElement('b'), bar = document.createElement('div'); e.className = 'stdg-opp'; a.className = 'h'; b.textContent = say; a.append(who, b); bar.className = 'bar'; bar.setAttribute('aria-hidden', 'true'); bar.innerHTML = '<i></i>'; bar.firstChild.style.width = Math.max(4, Math.min(100, Math.round(pct * 100))) + '%'; e.append(a, bar); if (sub) { const s = document.createElement('small'); s.textContent = sub; e.append(s); } return e; };
+    if (!wkOn() || r.bare || r.calm || r.guest) return null; const mk = (who, say, pct, sub) => { const e = document.createElement('div'), a = document.createElement('div'), b = document.createElement('b'), bar = document.createElement('div'); e.className = 'stdg-opp'; a.className = 'h'; b.textContent = say; a.append(who, b); bar.className = 'bar'; bar.setAttribute('aria-hidden', 'true'); bar.innerHTML = '<i></i>'; bar.firstChild.style.width = Math.max(4, Math.min(100, Math.round(pct * 100))) + '%'; e.append(a, bar); if (sub) { const s = document.createElement('small'); s.textContent = sub; e.append(s); } return e; };
     const v = wkNear(); if (v) { const p = v.up || v.down, d = Math.abs(p.n - v.me.n); return mk(nameTag(p.name, p.b, { bare: 1 }), d ? '별 ' + d + '개 ' + (v.up ? '앞에 있다' : '뒤에 있다') : '별 수가 같다', v.up ? v.me.n / v.up.n : 1, '한 주 겨루기 ' + v.me.rank + '위 · ' + endSay(v.W)); }
     if (typeof r.score !== 'number' || (r.dir === 'low' && r.win === false)) return null; const low = r.dir === 'low', u = r.unit || '', gap = x => scoreTxt(Math.round(Math.abs(x - r.score) * 100) / 100, u), pct = x => low ? (r.score ? x / r.score : 1) : (x ? r.score / x : 1), who = (ic, t) => { const e = document.createElement('span'); e.className = 'who'; e.append(ic + ' ', t); dress(e); return e; };
     const rv = r.rival; if (rv && !rv.vs && rv.m && rv.dir === r.dir) { const n = rivalN(goalNow, r.score); if (n < 3 && rv.m[n] !== r.score) return mk(who(RIVALS[n][0], RIVALS[n][1]), RIVALS[n][1] + '까지 ' + gap(rv.m[n]), pct(rv.m[n])); }
@@ -1163,13 +1170,15 @@
 
 
 
+  const firstOf = g => (UI2 ? g.first2 : g.first) || 0;
   function starters(games, extra) {
     const x = new Set(extra || []);
-    return games.map((g, i) => [g, i]).filter(p => !x.has(p[0].slug) && (p[0].first || (p[0].duel && p[0].min <= 3))).sort((a, b) => (a[0].first || 99) - (b[0].first || 99) || a[0].min - b[0].min || a[1] - b[1]).slice(0, 3).map(p => p[0]);
+    return games.map((g, i) => [g, i]).filter(p => !x.has(p[0].slug) && (firstOf(p[0]) || (p[0].duel && p[0].min <= 3))).sort((a, b) => (firstOf(a[0]) || 99) - (firstOf(b[0]) || 99) || a[0].min - b[0].min || a[1] - b[1]).slice(0, 3).map(p => p[0]);
   }
   function openSlugs(games, extra) {
-    const o = openGet(), set = new Set(o.picked), j = jrGet(); let old = false;
-    for (const g of games) { const s = load(g.slug); if (o.all || (g.first && g.first <= 3) || (s && (s.starts > 0 || s.finishes > 0))) set.add(g.slug); if (s && s.finishes > 0 && s.days && s.days[0] <= '2026-12-25') old = true; }
+    const o = openGet(), set = new Set(o.picked), j = jrGet(); let old = false, was = false;
+    for (const g of games) { const s = load(g.slug); if (o.all || (firstOf(g) && firstOf(g) <= 3) || (s && (s.starts > 0 || s.finishes > 0))) set.add(g.slug); if (s && s.finishes > 0 && s.days && s.days[0] <= '2026-12-25') old = true; if (UI2 && s && s.finishes > 0 && s.days && s.days[0] < window.STDG_BRAIN0) was = true; }
+    if (was) games.forEach(g => { if (g.first && g.first <= 3) set.add(g.slug); });
     if (old) ['one-stroke', 'lights-off'].forEach(s => { if (games.some(g => g.slug === s)) set.add(s); });
     if (j && !j.done) j.asks.forEach(a => { if (games.some(g => g.slug === a.s)) set.add(a.s); });
     starters(games, extra).forEach(g => set.add(g.slug)); (extra || []).forEach(x => set.add(x));
@@ -1234,7 +1243,7 @@
       if (f) { sc += f.mine ? 6 : 15; why = f.mine ? f.who + '에게 뒤져 있다' : f.who + '의 방이 기다린다'; k = 'friend'; href = 'games/' + g.slug + '/index.html?room=' + f.code; }
       else if (half.includes(g.slug)) { sc += half[0] === g.slug ? 17 : 4; why = '하다 만 판'; k = 'resume'; }
       else if (!s.finishes && o.picked.includes(g.slug) && !s.starts) { sc += 6; why = '새로 연 게임'; k = 'new'; }
-      else if (!s.finishes) { sc += 3 + (g.first ? Math.max(0, 4 - g.first) * 2 : 0); why = o.all || !store.ok ? '아직 안 해 본 게임' : '끝내면 열쇠 하나'; k = 'key'; }
+      else if (!s.finishes) { sc += 3 + (firstOf(g) ? Math.max(0, 4 - firstOf(g)) * 2 : 0); why = o.all || !store.ok ? '아직 안 해 본 게임' : '끝내면 열쇠 하나'; k = 'key'; }
       else if (miss) { sc += 5; why = '최고까지 ' + miss; k = 'near'; }
       else if (like[g.slug] > 0) { sc += days !== null && days >= 2 ? 4 : 1; why = '재미있다고 한 게임'; k = 'like'; }
       else if (ms && ms.n < 5 && ms.pct >= 75 && days >= .25) { sc += 3.5; why = '숙련 ' + (ms.n + 1) + '칸이 눈앞이다'; k = 'ms'; }
@@ -1276,7 +1285,7 @@
   let gamesAsked = false;
   function needGames() {
     if (!HAS_DOM || window.STDG_GAMES || gamesAsked || !pathSlug) return; gamesAsked = true;
-    for (const src of ['../../games.js?v=1c0e8a4e', '../../shared/pics.js?v=8a288c7e', '../../shared/art.js?v=e6552c93']) { const s = document.createElement('script'); s.src = src; s.async = true; s.onerror = () => {}; s.onload = () => { nearLock(); vsDress(); dress(document.querySelector('.stdg-vs')); dress(overlayEl); skyTint(); }; document.head.appendChild(s); }
+    for (const src of ['../../games.js?v=7289d426', '../../shared/pics.js?v=8a288c7e', '../../shared/art.js?v=e6552c93']) { const s = document.createElement('script'); s.src = src; s.async = true; s.onerror = () => {}; s.onload = () => { nearLock(); vsDress(); dress(document.querySelector('.stdg-vs')); dress(overlayEl); skyTint(); }; document.head.appendChild(s); }
   }
 
   function nearLock() {
@@ -1299,11 +1308,11 @@
     'think-ladder': { old: 1 }, 'pattern-iq': { keep: '#opts', board: '.mx', low: '#opts' }, 'trick-quiz': { board: '.qcard', low: '#choices' }, 'quick-math': { board: '.problem', low: '#pad' },
     'bubble-pick': { pick: '#prevBtn, #nextBtn', low: '.controls' }, 'dot-chain': { pick: '#prevBtn, #nextBtn' }, 'lights-off': { lv: ['#lvName'] }, 'one-stroke': { lv: ['#lvName'] }, 'pipe-flip': { lv: ['#lvName'] },
     'arrow-escape': { pick: '#prevBtn, #lvBtn, #nextBtn', lv: ['#level', , '단계'] }, 'switch-escape': { pick: '#prevBtn, #lvBtn, #nextBtn', lv: ['#lv', , '단계'], low: '.dpad' }, 'crumble-push': { to: ['#hintBtn', '#dpad'], low: '#dpad', help: '#legend' },
-    'mix-pour': { pick: '.bar', lv: ['#stageNo', , '판'], board: '.board-box' }, 'mine-rules': { pick: '.bar', low: '.dock' }, 'mine-path': { pick: '#dayBtn', low: '.dock' }, 'shuffled-nonogram': { pick: '.bar', low: '.dock' }, 'rule-sudoku': { pick: 'section.pick', low: '.dock', say: '빈칸을 누르고 숫자를 누른다. 가로줄, 세로줄, 2×3 칸마다 1~6을 한 번씩 쓴다.' }, 'clue-rooms': { say: '아이를 고르고 숨은 칸을 누른다. 아무도 없는 방에 보물이 있다.' },
-    'omok-puzzle': { pick: '.list, .note', lv: ['#now', '.line'], say: '둘 자리를 누르고 「두기」를 누른다. 정해진 수 안에 흑 다섯 줄을 만든다.' }, 'spin-breaker': { pick: '.controls', low: '.rotpad' }, 'rule-dice': { board: '#table', low: '#playArea' }, 'fake-coin': { board: '#scale', low: '#btns', top: 1 },
-    'river-cross': { board: '.scene' }, 'disc-move': { board: '.stage' }, 'cross-math': { board: '.field', low: '#dock' }, 'house-clues': { pick: '.live', to: ['.clock', '.chead'], board: '#street', keep: '#opts', low: '#acts', top: 1 }, 'hex-sweeper': { pick: '#ngTog', board: '#area' },
-    'sudoku': { low: '#pad' }, 'picture-cards': { pick: '#albumBtn' }, 'fading-omok': { pick: '#againBtn' }, 'trap-fox': { pick: '#againBtn' }, 'sum-cross': { low: '#pad' }, 'make-number': { board: '#tiles', low: '#btns', top: 1 }, 'liar-baseball': { board: '#log', low: '#play', top: 1 }, 'hidden-rule': { board: '#play', low: '#choices', top: 1 },
-    'n-back': { low: '#sameBtn' }, 'rule-switch': { low: '#opts' }, 'block-count': { low: '#pad' }, 'tail-throw': { low: '.padrow' }, 'twin-snakes': { low: '#dpad' }, 'tower-stack': { low: '#hand' }, 'spot-diff': { low: '.sdfoot' }, 'reaction': { low: '#trials' }, 'nine-boards': { pick: '#preBtn' }, 'domino-zones': { pick: '#todayBtn' },
+    'mix-pour': { pick: '.bar', lv: ['#stageNo', , '판'], board: '.board-box' }, 'mine-rules': { pick: '.bar', low: '.dock' }, 'mine-path': { pick: '#dayBtn', low: '.dock' }, 'shuffled-nonogram': { pick: '.bar', low: '.dock', to: ['#hintBtn', '.under'] }, 'rule-sudoku': { pick: 'section.pick', low: '.dock', say: '빈칸을 누르고 숫자를 누른다. 가로줄, 세로줄, 2×3 칸마다 1~6을 한 번씩 쓴다.' }, 'clue-rooms': { say: '아이를 고르고 숨은 칸을 누른다. 아무도 없는 방에 보물이 있다.' },
+    'omok-puzzle': { pick: '.list, .note', lv: ['#now', '.line'], say: '둘 자리를 누르고 「두기」를 누른다. 정해진 수 안에 흑 다섯 줄을 만든다.' }, 'spin-breaker': { pick: '.controls', low: '.rotpad' }, 'rule-dice': { board: '#table', low: '#playArea' }, 'fake-coin': { board: '#scale', low: '#btns', top: '.task' },
+    'river-cross': { board: '.scene' }, 'disc-move': { board: '.stage' }, 'cross-math': { board: '.field', low: '#dock' }, 'house-clues': { pick: '.live', to: ['.clock', '.chead'], board: '#street', keep: '#opts', low: '#acts', top: '' }, 'hex-sweeper': { pick: '#ngTog', board: '#area' },
+    'sudoku': { low: '#pad' }, 'picture-cards': { pick: '#albumBtn' }, 'fading-omok': { pick: '#againBtn' }, 'trap-fox': { pick: '#againBtn' }, 'sum-cross': { low: '#pad' }, 'make-number': { board: '#tiles', low: '#btns', top: '.goal' }, 'liar-baseball': { board: '#log', low: '#play', top: '' }, 'hidden-rule': { board: '#play', low: '#choices', top: '' },
+    'n-back': { low: '#sameBtn' }, 'rule-switch': { low: '#opts', go: 1 }, 'number-hunt': { go: 1 }, 'block-count': { low: '#pad' }, 'tail-throw': { low: '.padrow' }, 'twin-snakes': { low: '#dpad' }, 'tower-stack': { low: '#hand' }, 'spot-diff': { low: '.sdfoot', go: 2 }, 'reaction': { low: '#trials' }, 'nine-boards': { pick: '#preBtn' }, 'domino-zones': { pick: '#todayBtn' },
   };
   const PICKS = '.opts, .modes, .modebar, .sizes, .sizebar, .lvbar, .lvgrid, .levels, .lvnote, .pick > .seg, .bar > .seg, .toprow > .seg, .hud > .seg, .bar > .btn, p.rec, label.opt', BOARDS = '.board-area, .play, #play, .stage, .scene, .board-box, .field, .scroller', LOWS = '.controls, .dock, .dpad, .padrow, .btnrow';
   const UI2 = HAS_DOM && !REPLAY && (() => { const q = Q.get('ui'); if (SEE) return q === '2';   try { if (q === '1' || q === '2') sessionStorage.setItem('stdg-ui', q); return sessionStorage.getItem('stdg-ui') === '2'; } catch (e) { return q === '2'; } })();
@@ -1351,7 +1360,9 @@
     const sp = c => { const i = document.createElement('i'); i.className = 'stdg-sp ' + c; i.setAttribute('aria-hidden', 'true'); return i; }, child = e => { while (e && e.parentNode !== wrap) e = e.parentNode; return e; };
     const B = child(board), low = child(q(F.low)) || (B && kids().slice(kids().indexOf(B) + 1).find(e => e.matches(LOWS)));
     if (B) B.classList.add('stdg-bd'); if (low && low !== B) low.classList.add('stdg-lo');
-    if (B && !F.top) B.before(sp('a')); if (low && low !== B) low.before(sp('b')); else if (B && !F.top) wrap.append(sp('b'));
+    { const a = F.top === undefined ? B : q(F.top); if (a) a.before(sp('a')); } if (low && low !== B) low.before(sp('b')); else if (B && !F.top) wrap.append(sp('b'));
+
+    if (F.go) { const c = q('#cover'), g = document.createElement('div'), up = () => wrap.classList.toggle('stdg-idle', !c.hidden); g.className = 'controls stdg-go'; g.append(q('#startBtn')); wrap.append(g); if (F.go === 2) wrap.classList.add('stdg-swap'); up(); new MutationObserver(up).observe(c, { attributes: true, attributeFilter: ['hidden'] }); }
 
     const R = document.documentElement; let q0 = 0, q1 = 0; const open = () => { cancelAnimationFrame(q0); clearTimeout(q1); R.classList.remove('stdg-fold'); }, fold = () => { R.classList.add('stdg-fold'); cancelAnimationFrame(q0); clearTimeout(q1); q0 = requestAnimationFrame(() => { q0 = requestAnimationFrame(open); }); q1 = setTimeout(open, 200); };
     R.classList.add('stdg-fold'); addEventListener('load', fold); addEventListener('resize', fold, true);
@@ -1372,7 +1383,7 @@
     let cur = null; const mine = () => !!(window.history.state && window.history.state.stdgWin), top = () => [...document.querySelectorAll('.overlay.show:not(.res2):not(.stdg-gate)')].pop() || null;
     const shut = o => { const x = o.querySelector('.mx') || [...o.querySelectorAll('button')].find(b => /닫기/.test(b.getAttribute('aria-label') || b.textContent) && b.offsetParent); if (x) x.click(); if (o.classList.contains('show')) o.classList.remove('show'); };
     new MutationObserver(() => { const o = top(); if (o && !cur && !mine() && !(navigator.userActivation && !navigator.userActivation.isActive)) window.history.pushState({ stdgWin: 1 }, ''); cur = o; }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'] });
-    addEventListener('popstate', () => { if (mine()) return; const o = top(); if (o) { shut(o); cur = top(); if (inner && inner.on()) innerStep(); } else if (inner && inner.on()) { inner.go(); if (inner.on()) innerStep(); } else window.history.back(); });
+    addEventListener('popstate', () => { if (mine() || /^#(all|vs|me)$/.test(location.hash) && !window.history.state) return;   const o = top(); if (o) { shut(o); cur = top(); if (inner && inner.on()) innerStep(); } else if (inner && inner.on()) { inner.go(); if (inner.on()) innerStep(); } else window.history.back(); });
     addEventListener('pagehide', () => menuShow(false));
   }
 
@@ -1421,9 +1432,9 @@
   function boardRef() { if (!cur) return ''; const c = roomCode(); if (c) return c; if (cur.kind === 'day' && CH && CH.day) return 'd' + CH.day + (curMode ? '~' + curMode : ''); return 's' + (cur.seed >>> 0).toString(36) + (curMode ? '~' + curMode : ''); }
   function logAdd(r, dayFirst, rep) {
     const o = logGet(), now = Date.now(), T = today(), room = cur && cur.kind !== 'free' && roomCode() ? roomGet(roomCode()) : null, me = room ? myName(room) : '';
-    const other = mailNow && mailNow.me ? mailNow.names[mailNow.me === 1 ? 1 : 0] || '친구' : room && (room.rows || []).some(x => x[0] !== me) ? leader(room, me)[0] : cur && cur.kind === 'challenge' && CH && CH.by ? CH.by : '';
-    const fl = (r.win ? 1 : 0) | (r.draw ? 2 : 0) | (r.best ? 4 : 0) | (r.wbest ? 8 : 0) | (r.clean ? 16 : 0) | (cur && cur.kind === 'day' && CH && CH.day === T ? 32 : 0) | (other && !(mailNow && mailNow.me) ? 64 : 0) | (mailNow && mailNow.me ? 128 : 0) | (r.rival ? Math.min(3, r.rival.n) * 512 : 0);
-    const e = [Math.floor(now / 1000), slugNow(), typeof r.score === 'number' ? r.score : null, r.secs || 0, fl, mbKey() === '_' ? '' : mbKey(), rep || boardRef(), other];
+    const other = r.calm ? '' : mailNow && mailNow.me ? mailNow.names[mailNow.me === 1 ? 1 : 0] || '친구' : room && (room.rows || []).some(x => x[0] !== me) ? leader(room, me)[0] : cur && cur.kind === 'challenge' && CH && CH.by ? CH.by : '';
+    const fl = (r.win ? 1 : 0) | (r.draw ? 2 : 0) | (r.best ? 4 : 0) | (r.wbest ? 8 : 0) | (r.clean ? 16 : 0) | (!r.calm && cur && cur.kind === 'day' && CH && CH.day === T ? 32 : 0) | (other && !(mailNow && mailNow.me) ? 64 : 0) | (mailNow && mailNow.me ? 128 : 0) | (r.rival ? Math.min(3, r.rival.n) * 512 : 0);
+    const e = [Math.floor(now / 1000), slugNow(), typeof r.score === 'number' ? r.score : null, r.secs || 0, fl, mbKey() === '_' ? '' : mbKey(), r.calm ? '' : rep || boardRef(), other];
     while (e.length > 5 && !e[e.length - 1]) e.pop();
     o.a.push(e); if (o.a.length > LOGMAX) o.a = o.a.slice(-LOGMAX);
     const day = o.d[T] = Array.isArray(o.d[T]) ? o.d[T] : [0, 0]; day[0]++; day[1] += Math.min(3600, r.secs || 0);
@@ -1584,7 +1595,7 @@
     const ppl = {}; v.rounds.forEach((r, i) => r.rows.forEach(x => { const n = x[2] ? me : x[0]; (ppl[n] = ppl[n] || ['', '', ''])[i] = x[1]; }));
     const names = Object.keys(ppl).slice(0, 6); if (names.length) { u.searchParams.set('sr', names.map(n => cleanName(n) + '~' + ppl[n].join('~')).join('*')); u.searchParams.set('sd', v.rounds.map(r => r.dir === 'low' ? 'l' : 'h').join('')); u.searchParams.set('su', v.rounds.map(r => r.unit || '').join('~')); }
     const gh = v.rounds.map(r => { const room = roomGet(r.code) || {}, x = room.gh && room.gh[room.me || me]; return Array.isArray(x) ? x[1] : ''; }); if (gh.some(Boolean)) u.searchParams.set('sg', gh.join('~'));
-    u.searchParams.set('by', me); u.searchParams.set('pf', pfOf(me)); return u.toString();
+    u.searchParams.set('by', me); u.searchParams.set('pf', pfOf(me)); if (UI2) u.searchParams.set('ui', '2'); return u.toString();
   }
 
   function serTake(q) {
@@ -1705,7 +1716,7 @@
     const n = new Date(), p = x => String(x).padStart(2, '0'); let code = ''; try { code = await seePack(seeMake()); } catch (e) {   } const part = seePart();
     const er = errList().filter(x => (x.slug || slugNow()) === slugNow() && n - x.t < 36e5).slice(0, 2).map(x => '오류: ' + x.text);
     const rep = repNow();
-    return ['[이 판 알리기] ' + gameName() + ' (' + slugNow() + ')', '이상한 점: ', '판 주소: ' + link({}) + (code ? '#see=' + code : ''), ...(part ? ['(판이 길어 주소에 다 담지 못했다)'] : []), ...(rep ? ['복기: ' + PUBLIC + rep] : []), '사이트: ' + (BUILT || '시험판'), '기기: ' + devText(), '때: ' + n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate()) + ' ' + p(n.getHours()) + ':' + p(n.getMinutes())].concat(er).join('\n');
+    return ['[이 판 알리기] ' + gameName() + ' (' + slugNow() + ')', '이상한 점: ', '판 주소: ' + PUBLIC + 'games/' + slugNow() + '/index.html' + (code ? '#see=' + code : ''), ...(part ? ['(판이 길어 주소에 다 담지 못했다)'] : []), ...(rep ? ['복기: ' + PUBLIC + rep] : []), '사이트: ' + (BUILT || '시험판'), '기기: ' + devText(), '때: ' + n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate()) + ' ' + p(n.getHours()) + ':' + p(n.getMinutes())].concat(er).join('\n');
   }
   const seePart = () => { try { return !!seeMake().c; } catch (e) { return true; } };
   async function tellOpen() {
@@ -1732,6 +1743,23 @@
 
   const RECSAY = /(첫|새)( 최고| 최단)? ?(기록|점수)/;
   function bareText(t) { return String(t || '').split('\n').map(l => { if (!RECSAY.test(l)) return l; const x = l.split(' · ').map(y => (y.match(/[^.!]+[.!]*/g) || []).map(z => z.trim()).filter(z => z && !RECSAY.test(z)).join(' ')).filter(Boolean).join(' · '); return x || null; }).filter(l => l !== null).join('\n'); }
+
+
+  const CALMKEY = 'stdg-calm', CALMSAY = '시간 없이 한 판은 맞수, 랭크, 친구 방에 올리지 않는다'; let calmOn = false;
+  const calmGet = () => { const o = store.get(CALMKEY), v = o && typeof o === 'object' ? o[slugNow()] : null; return Array.isArray(v) ? v : [0, null, 'high', '']; };
+  function calmFinish(r) {
+    resumeDrop(); playing = false; touched = false; wakeOff(); noteClear(); r = Object.assign({}, r || {}); const own = typeof r.secs === 'number' && r.secs > 0;
+    r.calm = true; r.stamps = []; r.dir = r.dir || 'high'; r.unit = r.unit || '점'; if (typeof r.score !== 'number' || !isFinite(r.score)) r.score = null; r.key = mbKey(); r.onDay = today();
+    r.secs = own ? Math.round(r.secs) : startAt && Date.now() - startAt < 3 * 3600e3 ? Math.max(1, Math.round((Date.now() - startAt) / 1000)) : null; startAt = 0;
+    try { if (localStorage.getItem(PREFIX + 'rank') === null) rankPut(rankGet()); if (localStorage.getItem(LOGKEY) === null) logPut(logGet()); } catch (e) {   }
+    const d = get(), c = calmGet(), hit = r.score !== null && !(r.score === 0 && r.dir !== 'low') && better(r.score, c[1] === null ? undefined : c[1], r.dir); r.cprev = c[1]; r.chit = hit;
+    const all = store.get(CALMKEY) || {}; all[slugNow()] = [c[0] + 1, hit ? r.score : c[1], r.dir, r.unit]; store.put(CALMKEY, all);
+    d.finishes++; if (r.win) d.wins++; d.last = Date.now(); const ok = d.finishes === 1 ? openGet() : null; save(d);
+    if (ok && !ok.all) { if (ok.keys < 3) { ok.keys++; openPut(ok); newKeyAt = Date.now(); } else keyFullAt = Date.now(); }
+    journeyTick(r); logAdd({ win: r.win, secs: r.secs, score: null, calm: true }, false, '');
+    lastFinish = Date.now(); lastResult = r; lastCur = cur; resAt = Date.now(); setTimeout(noteFlush, 3100); foeHide(); if (r.win) { wave(1); setTimeout(() => { sfx('win'); buzz('win'); }, 180); }
+    say('판이 끝났다.' + (r.score !== null ? ' 기록 ' + fmt(r.score) + r.unit + '.' : '') + ' ' + CALMSAY + '.'); liveNow = null; liveHold = 0; banner(); lateFrame();
+  }
   function passFinish(r) {
     playing = false; touched = false; wakeOff();
     r = Object.assign({}, r || {}); r.guest = true; r.dir = r.dir === 'low' ? 'low' : 'high'; r.unit = r.unit || '점';
@@ -1768,7 +1796,7 @@
   let sentBy = ''; const sentTop = () => { if (sentBy) friendPut(sentBy, () => {}); };
   if (HAS_DOM && Q.get('pf') !== null) {
     const v = String(Q.get('pf')).split('~'), n = cleanName(v[0]), p = Math.floor(+v[1]), wp = Math.floor(+v[2]), wk = /^\d{4}-\d\d-\d\d$/.test(v[3] || '') ? v[3] : '', id = isTag(v[4]) ? v[4] : '', real = n && n !== '나' && n !== '친구';
-    const rms = [Q.get('room')].concat(String(Q.get('s3') || '').split('.')).map(decodeRoom).filter(Boolean), ml = pathSlug && String(Q.get('m') || '').split('~')[0].toUpperCase();
+    const rms = [Q.get('room'), Q.get('pv')].concat(String(Q.get('s3') || '').split('.')).map(decodeRoom).filter(Boolean), ml = pathSlug && String(Q.get('m') || '').split('~')[0].toUpperCase();
     try { const u = new URL(location.href); u.searchParams.delete('pf'); window.history.replaceState(null, '', u.toString()); } catch (e) {   }
     const note = (ic, t, s, ms) => setTimeout(() => topNote(ic, t, s, false, ms), 900);
     if (real && id && id !== store.raw(PREFIX + 'me')) wkHeard(v, id, n);
@@ -1791,6 +1819,8 @@
       const lv = levelOf(stale ? friends()[to].p || 0 : p); if (!UI2 || (!ml && (!rms[0] || rms[0].slug !== pathSlug || Q.get('at') !== null || Q.get('s3') !== null))) note(lv.icon, '보낸 사람: ' + to, mv ? '전에 쓰던 이름은 ' + mv.was + '. ' + (mv.one ? '친구 칸의 이름도 바꿨다.' : '친구 칸에 따로 적었다.') : '랭크 ' + lv.label + '. 친구 칸에 적었다.', mv ? 4600 : 3200);
     }
   }
+
+  const PV = (() => { const rm = HAS_DOM && Q.get('pr') && decodeRoom(Q.get('pv')); if (!rm) return null; const x = roomGet(rm.code), d = Q.get('pd') === 'l' ? 'low' : 'high', u = (Q.get('pu') || '').replace(/[<>&"']/g, '').slice(0, 4); return roomPut(rm.code, Object.assign({ s: rm.slug, d, rows: mergeRows((x && x.rows) || [], parseRows(Q.get('pr')), d) }, u ? { u } : {})); })();
   const CH = (() => {
     const unit = (Q.get('unit') || Q.get('u') || '').replace(/[<>&"']/g, '').slice(0, 4) || null;
     const dir = Q.get('d') === 'l' ? 'low' : Q.get('d') === 'h' ? 'high' : null;
@@ -1906,18 +1936,32 @@
     d.addEventListener('toggle', e => { if (e.target !== d || !d.isConnected) return; foldOn.set(id, d.open); if (tapped && d.open) d.scrollIntoView({ block: 'nearest', behavior: lessMotion() ? 'auto' : 'smooth' }); tapped = false; });
     return d;
   }
+
+
+  function bigFit() {
+    const D = document.documentElement, pr = document.getElementById('stdgPr'), c = bigFit.c || (bigFit.c = document.createElement('canvas').getContext('2d')); c.font = '15px ' + getComputedStyle(pr).fontFamily; const k = pr.getBoundingClientRect().width / (c.measureText(pr.textContent).width || 1); bigFit.k = k > 1.15 ? k : 1; if (D.classList.contains('stdg-big') !== k > 1.15) { D.classList.toggle('stdg-big', k > 1.15); setTimeout(() => dispatchEvent(new Event('resize')), 0); }  
+    const h = document.querySelector('.topbar h1'), v = document.querySelector('.topbar .stdg-vs'); if (!h) return; const set = (e, s) => { if (e.style.fontSize !== s) e.style.fontSize = s; }, rows = () => { const g = document.createRange(); g.selectNodeContents(h); return new Set([...g.getClientRects()].filter(q => q.width > 1).map(q => Math.round(q.top))).size; };
+    const fit = (e, over, top, min) => { if (!over()) return; for (let f = top; f >= min; f--) { set(e, f + 'px'); if (!over()) return; } };
+    set(h, ''); if (v) set(v, ''); if (k <= 1.15) return;
+    fit(h, () => rows() > 2 || h.scrollWidth > h.clientWidth + 1, 17, 7); if (v && !v.hidden) { fit(v, () => v.scrollWidth > v.clientWidth + 1, 12, 6); }
+  }
+  if (UI2) addEventListener('DOMContentLoaded', () => {
+    const pr = document.createElement('span'); pr.id = 'stdgPr'; pr.setAttribute('aria-hidden', 'true'); pr.textContent = '가나다라마바사아자차'; pr.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;pointer-events:none;font-size:15px;letter-spacing:0'; const box = document.createElement('div'); box.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; box.append(pr); document.body.append(box); bigFit();
+    let w = 0; const go = () => { if (w) return; w = setTimeout(() => { w = 0; bigFit(); }, 16); }; if (window.ResizeObserver) new ResizeObserver(go).observe(pr); addEventListener('resize', go);
+    const tb = document.querySelector('.topbar'); if (tb) new MutationObserver(() => { if (document.documentElement.classList.contains('stdg-big')) go(); }).observe(tb, { subtree: true, childList: true, characterData: true });
+  });
   function gameName() { const h = HAS_DOM && document.querySelector('.topbar h1'); return (h && h.textContent.trim()) || (HAS_DOM ? document.title.split(' · ')[0] : ''); }
   async function copyText(t) {
     try { await navigator.clipboard.writeText(t); return true; } catch (e) {   }
     try { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (e) { return false; }
   }
   function link(params, here) {
-    const u = here ? new URL(location.href.split('?')[0].split('#')[0]) : new URL(PUBLIC + 'games/' + slugNow() + '/index.html');
+    const u = here ? new URL(location.href.split('?')[0].split('#')[0]) : new URL(PUBLIC + 'games/' + slugNow() + '/index.html'); if (UI2 && !here) u.searchParams.set('ui', '2');
     for (const [k, v] of Object.entries(params)) if (v !== null && v !== undefined && v !== '') u.searchParams.set(k, v);
     return u.toString();
   }
 
-  const jong = t => { const s = String(t), c = s.charCodeAt(s.length - 1) - 0xAC00; return c >= 0 && c <= 11171 ? c % 28 !== 0 : /[013678]$/.test(s); }, eul = t => t + (jong(t) ? '을' : '를');
+  const jong = t => { const s = String(t), c = s.charCodeAt(s.length - 1) - 0xAC00; return c >= 0 && c <= 11171 ? c % 28 !== 0 : /[013678]$/.test(s); }, eul = t => t + (jong(t) ? '을' : '를'), ro = t => { const s = String(t), c = s.charCodeAt(s.length - 1) - 0xAC00; return jong(s) && !(c >= 0 ? c % 28 === 8 : /[178]$/.test(s)) ? '으로' : '로'; };
   function jrGet() {
     let j = store.get(PREFIX + 'journey');
     if (!j || typeof j !== 'object' || !Array.isArray(j.asks) || typeof j.n !== 'number') return null;
@@ -2026,7 +2070,7 @@
   let goalNow = null, liveNow = null, livePassed = {}, liveHold = 0, tipUsed = false;
   if (HAS_DOM) document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#hintBtn')) tipUsed = true; }, true);
   function goalSet(marks, opt) {
-    opt = opt || {}; liveNow = null; livePassed = {}; liveHold = 0; goalNow = null; seeDrop();
+    opt = opt || {}; if (calmOn) marks = null;   liveNow = null; livePassed = {}; liveHold = 0; goalNow = null; seeDrop();
     if (Array.isArray(marks) && marks.length === 3 && marks.every(x => typeof x === 'number' && isFinite(x))) {
       const dir = opt.dir === 'low' || opt.dir === 'high' ? opt.dir : marks[0] > marks[2] ? 'low' : 'high';
       const ok = dir === 'low' ? marks[0] > marks[1] && marks[1] > marks[2] : marks[0] < marks[1] && marks[1] < marks[2];
@@ -2085,6 +2129,7 @@
     return { short: lab(nx) + ' · 남은 ' + gap(nx.v, v) + u, full: nx.name + ' ' + fmt(nx.v) + u + '까지 ' + gap(nx.v, v) + u + ' 남았다.' };
   }
   function liveSet(v) {
+    if (calmOn) return;
     if (typeof v !== 'number' || !isFinite(v)) { if (liveNow !== null) { liveNow = null; liveHold = 0; if (HAS_DOM) banner(); } return; }
     if (v === liveNow) return;
     const first = liveNow === null; liveNow = v; ghTick(); if (!HAS_DOM) return;
@@ -2183,6 +2228,7 @@
 
   function rematchUrl() { const c = encodeRoom(slugNow(), curMode || (CH && CH.mode) || null, null, Math.floor(luck() * SEEDS)); return c ? link({ room: c }, true) : ''; }
   function resultLine(r) {
+    if (r.calm) return '';
     if (SH && (!cur || cur.kind === 'free') && typeof r.score === 'number' && r.win !== false && shOn(r.key, r.dir)) { const u = r.unit || '', win = r.dir === 'low' ? r.score < SH.v : r.score > SH.v; return '\n친구 ' + fmt(SH.v) + u + ' → 나 ' + fmt(r.score) + u + ' · ' + (r.score === SH.v ? '비겼다!' : win ? '이겼다!' : '아직 친구가 앞선다'); }
     if (!cur || cur.kind === 'free' || r.score === undefined || r.score === null) return '';
     if (modeOff()) return '\n\n방에서 정한 크기와 달라서 기록표에는 안 넣었다.';
@@ -2214,7 +2260,7 @@
     const add = (label, fn, k) => { const b = document.createElement('button'); b.className = 'btn stdg-share'; b.dataset.k = k; b.textContent = label; b.onclick = fn; box.appendChild(b); };
     if (SEE) add('같은 판 다시', () => location.reload(), 'again');
     else if (cur && r && r.score !== undefined && r.score !== null) {
-      add(cur.kind === 'free' ? '친구 부르기' : roomCode() ? '기록표 보내기' : '도전장 보내기', () => STDG.sendChallenge(), 'send');
+      if (!r.calm) add(cur.kind === 'free' ? '친구 부르기' : roomCode() ? '기록표 보내기' : '도전장 보내기', () => STDG.sendChallenge(), 'send');
       add('같은 판 다시', () => { location.href = sameBoardUrl(); }, 'again');
     } else if (!(mailNow && mailNow.me)) {
       if (r && r.rep) add('복기', () => { location.href = '../../' + repUrl(r.rep); }, 'rep');
@@ -2335,7 +2381,7 @@
   function bestName(key) { const n = /^L\d/.test(key); if (key === '_') return ''; const lv = n || (goalNow && goalNow.vs) ? null : lvNow();   return lv ? lv.L[lv.at].name + ' ' : n ? '이 단계 ' : '이 판 '; }
 
   function recText(r, d) {
-    if (r.bare) return ['', NOSAVE];
+    if (r.bare) return ['', NOSAVE]; if (r.calm) return [r.chit ? (r.cprev === null ? '★ 첫 기록' : '★ 새 최고') : '', (r.cprev !== null ? (r.chit ? '지난 최고 ' : '시간 없이 최고 ') + scoreTxt(r.cprev, r.unit) + '. ' : '') + CALMSAY];
     if (typeof r.score !== 'number' || (r.rival && r.rival.vs) || (r.dir === 'low' && r.win === false)) return null;
     const u = r.unit || '', kb = r.kb || { prev: null, now: null, key: '_' }, own = kb.key !== '_', name = bestName(kb.key), hint = d.finishes <= 3 ? ' (' + (r.dir === 'low' ? '낮을수록' : '높을수록') + ' 좋다)' : '';
     const kbest = kb.prev !== null && better(r.score, kb.prev, r.dir);
@@ -2509,6 +2555,7 @@
   function say(t) { const e = sayLine(); if (!e) return; e.textContent = ''; setTimeout(() => { e.textContent = t; }, 50); }
 
   function setRow(opt) {
+    opt = opt || {};
     const box = document.createElement('div'); box.className = 'stdg-set';
     const mk = (k, on, off) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn';
@@ -2519,9 +2566,10 @@
     box.append(mk('sound', '🔊 소리 켬', '🔇 소리 끔'));
     if (HAS_DOM && navigator.vibrate) box.append(mk('buzz', '📳 진동 켬', '📴 진동 끔'));
     if ((slug || pathSlug) && goalNow && goalNow.m && !NOGHOST.includes(slugNow())) box.append(mk('ghost', '👻 그림자 켬', '👻 그림자 끔'));
-    if (opt && opt.rank) box.append(mk('rank', '🪁 랭크 보임', '🪁 랭크 숨김'));
+    if (UI2 && opt.calm) box.append(mk('calm', '🕰️ 시간 없이 하기 켬', '🕰️ 시간 없이 하기 끔'));
+    if (opt.rank) box.append(mk('rank', '🪁 랭크 보임', '🪁 랭크 숨김'));
     if (slug || pathSlug) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '📊 내 기록'; b.onclick = () => myStats(); box.append(b); }
-    if ((slug || pathSlug) && ROOM_GAMES.some(g => g[0] === (slug || pathSlug))) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '👥 친구 부르기'; b.onclick = () => invite(); box.append(b); }
+    if ((slug || pathSlug) && roomGame(slug || pathSlug)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '👥 친구 부르기'; b.onclick = () => invite(); box.append(b); }
     return box;
   }
 
@@ -2684,8 +2732,8 @@
 
 
   function inviteSheet(o) {
-    const back = o.back || (() => {}), more = o.more || [], w2 = two();
-    const btns = [{ k: 'send', label: '링크 보내기', primary: true, keep: true, onClick: () => send() }, { k: 'qr', label: 'QR 보이기', keep: true, onClick: () => qrShow() }]
+    const back = o.back || (() => {}), more = o.more || [], w2 = two(); let asked = !w2 || !!nickNow() || !!store.raw('stdg-nickask');
+    const btns = [{ k: 'send', label: w2 && o.to ? aliasOf(o.to) + '에게 보내기' : '링크 보내기', primary: true, keep: true, onClick: () => send() }, { k: 'qr', label: 'QR 보이기', keep: true, onClick: () => qrShow() }]
       .concat(more.map(b => ({ k: b.k, label: b.label, keep: true, onClick: () => b.onClick(nameNow()) })), [{ label: o.backLabel || '닫기', onClick: back }]);
     STDG.overlay(o.title, (w2 && o.short) || o.text, btns, { onEsc: back, keepResult: true });
     const el = overlayEl, ex = el.querySelector('.stdg-extra'), p = el.querySelector('p'); el.classList.add('stdg-inv');
@@ -2695,12 +2743,13 @@
     const inp = ex.querySelector('input'), box = ex.querySelector('.stdg-qrbox'), button = k => el.querySelector('.btn[data-k="' + k + '"]'), qb = button('qr');
     if (w2) {
       const line = (cls, t) => { const e = document.createElement('p'); e.className = cls; e.textContent = t; return e; }, foot = el.querySelector('.stdg-foot'), in2 = more.filter(b => !b.main);
-      inp.before(line('stdg-lb', '친구에게 보일 이름'));
+      const lb = line('stdg-lb', '친구에게 보일 이름'); inp.before(lb);
+      if (nickNow()) { const b = mk('button', 'stdg-nk', (o.keep || nickNow()) + ' 이름으로 보낸다 · 바꾸기'); b.type = 'button'; b.onclick = () => { b.remove(); lb.hidden = inp.hidden = false; inp.focus(); }; lb.hidden = inp.hidden = true; inp.after(b); }
       foot.append(fold('inv', '다른 방법', ['QR', o.code ? '방 코드' : ''].concat(in2.map(b => b.label.replace(/^[^가-힣]+/, ''))).filter(Boolean).join(', '), [box, qb, ...in2.map(b => button(b.k)), ex.querySelector('.stdg-code')].filter(Boolean)));
       if (o.note) foot.append(line('stdg-nt', o.note));
     }
-    inp.value = o.name || nickNow() || anonName(); if (w2 && inp.value === anonName()) { inp.placeholder = '비우면 「' + inp.value + '」'; inp.value = ''; }
-    const nameNow = () => { const n = cleanName(inp.value); try { if (n) localStorage.setItem(PREFIX + 'nick', n); } catch (e) {   } return n; };
+    inp.value = (w2 && !o.keep && nickNow()) || o.name || nickNow() || anonName(); if (w2 && inp.value === anonName()) { inp.placeholder = '비우면 「' + inp.value + '」'; inp.value = ''; }
+    const nameNow = () => { const n = cleanName(inp.value); try { if (n && n !== o.keep) localStorage.setItem(PREFIX + 'nick', n); } catch (e) {   } return n; };
     function qrShow(force) {
       const on = force !== undefined ? force : box.hidden;
       if (on) {
@@ -2714,20 +2763,31 @@
       qb.textContent = on ? 'QR 숨기기' : 'QR 보이기';
     }
     async function send() {
+      if (!asked && !nameNow()) { asked = true; store.putRaw('stdg-nickask', '1'); const q = mk('p', 'stdg-nt', '이름을 적으면 친구가 알아본다. 비운 채 한 번 더 누르면 그대로 보낸다.'); q.setAttribute('role', 'status'); inp.after(q); inp.focus(); return; }
       const m = o.make(nameNow());
       if (navigator.share) { try { await navigator.share({ title: o.game || gameName() || 'STDGames', text: m.text, url: m.url }); if (o.sent) o.sent(); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
       STDG.toast(await copyText(m.text + '\n' + m.url) ? '링크를 복사했다. 단톡방에 붙여 넣으면 된다.' : '복사가 안 된다.');
       if (o.sent) o.sent();
     }
     inp.onchange = () => { if (!box.hidden) qrShow(true); };
-    return { el, p, nameNow, refresh() { if (!box.hidden) qrShow(true); }, title(t) { el.querySelector('h2').textContent = t; }, button };
+    return { el, p, nameNow, send, refresh() { if (!box.hidden) qrShow(true); }, title(t) { el.querySelector('h2').textContent = t; }, button };
   }
+  const mk = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; if (t) e.textContent = t; return e; };
   const clockTxt = at => { const d = new Date(at * 1000); return d.getHours() + '시 ' + d.getMinutes() + '분' + (d.getSeconds() ? ' ' + d.getSeconds() + '초' : ''); };
-  const linkOf = (sl, params) => { const u = new URL(PUBLIC + 'games/' + sl + '/index.html'); for (const [k, v] of Object.entries(params)) if (v !== null && v !== undefined && v !== '') u.searchParams.set(k, v); return u.toString(); };
+  const linkOf = (sl, params) => { const u = new URL(PUBLIC + 'games/' + sl + '/index.html'); for (const [k, v] of Object.entries(params)) if (v !== null && v !== undefined && v !== '') u.searchParams.set(k, v); if (UI2) u.searchParams.set('ui', '2'); return u.toString(); };
+
+  function chatLine(me, game, room, at) {
+    const L = me + ': ' + game, rows = room.rows || [], u = room.u || '', m = rows.find(x => x[0] === me), o = rows.filter(x => x[0] !== me); if (at) return L + ' 같이 하자. ' + clockTxt(at) + '에 시작한다';
+    if (!m) return L + ' 한 판 붙자'; const s = L + ' ' + fmt(m[1]) + u; if (!o.length) return s + '. 이겨 봐';
+    if (o.length > 1) return s + '. ' + rows.length + '명 가운데 ' + (rows.filter(x => better(x[1], m[1], room.d)).length + 1) + '위다';
+    const d = fmt(Math.abs(m[1] - o[0][1])) + u + ' 차이로 '; return m[1] === o[0][1] ? s + '. 비겼다. 한 판 더' : better(m[1], o[0][1], room.d) ? s + '! ' + d + '이겼다' : s + '. ' + d + '졌다. 한 판 더';
+  }
+  const prev = room => { const p = room.pv && roomGet(room.pv); return p && (p.rows || []).length ? { pv: room.pv, pr: rowsStr(p.rows), pu: p.u || null, pd: p.d === 'low' ? 'l' : null } : {}; };
 
   function roomSheet(x) {
     const code = x.code, r = x.r, room0 = roomGet(code) || {};
     const u = r ? r.unit : room0.u || null, dir = r ? r.dir : room0.d || null;
+    const foe = (room0.rows || []).map(y => y[0]).filter(n => n !== meIn(room0)), to = !two() ? '' : x.to || room0.to || (foe.length === 1 ? friendAt(code, foe[0], friends()) || foe[0] : foe.length ? '' : roomFrom(code));
     let at = 0, iv = null, sh = null;
     const stop = () => { clearInterval(iv); iv = null; at = 0; };
     const back = () => { stop(); if (x.back) x.back(); };
@@ -2736,12 +2796,12 @@
       let rows = (room.rows || []).map(y => y[0] === old && old !== me ? [me, y[1]] : y);
       if (r) rows = mergeRows(rows, [[me, r.score]], r.dir);
       const g0 = room.gh && typeof room.gh === 'object' ? Object.fromEntries(Object.entries(room.gh).map(([k, v]) => [k === old && old !== me ? me : k, v])) : {}, gh = r && r.gh ? ghRoom({ gh: g0 }, me, r.score, r.gh, r.dir) : g0;
-      let sv = roomPut(code, Object.assign({ s: x.slug, me, rows, gh }, u ? { u } : {}, dir ? { d: dir } : {})); if (old && old !== '나') { roomAka(code, old, me); sv = roomGet(code) || sv; }
+      let sv = roomPut(code, Object.assign({ s: x.slug, me, rows, gh }, to ? { to } : {}, u ? { u } : {}, dir ? { d: dir } : {})); if (old && old !== '나') { roomAka(code, old, me); sv = roomGet(code) || sv; }
       const has = sv.rows.length > 0, atq = at ? at.toString(36) : null, mg = has && Array.isArray(gh[me]) ? me + '~' + gh[me][1] : null;
       return {
-        url: linkOf(x.slug, { room: code, r: has ? rowsStr(sv.rows) : null, u: has ? u : null, d: has && dir === 'low' ? 'l' : null, at: atq, gh: mg, pf: pfOf(me) }),
-        qr: PUBLIC + '?r=' + code.replace('-', '') + (atq ? '&at=' + atq : ''),
-        text: '[' + x.game + ' 대결방 ' + code + ']\n' + (at ? '⏱ ' + clockTxt(at) + '에 같이 시작한다. 그 전에 들어와야 한다.\n' : x.emo ? x.emo + '\n' : '')
+        url: linkOf(x.slug, Object.assign({ room: code, r: has ? rowsStr(sv.rows) : null, u: has ? u : null, d: has && dir === 'low' ? 'l' : null, at: atq, gh: mg, pf: pfOf(me) }, prev(sv))),
+        qr: pub('?r=' + code.replace('-', '') + (atq ? '&at=' + atq : '')),
+        text: two() ? chatLine(me, x.game, sv, at) : '[' + x.game + ' 대결방 ' + code + ']\n' + (at ? '⏱ ' + clockTxt(at) + '에 같이 시작한다. 그 전에 들어와야 한다.\n' : x.emo ? x.emo + '\n' : '')
           + (has ? tableText(sv, null, u || '', 3).replace(/ ← 나/g, '') + (sv.rows.length > 3 ? '\n외 ' + (sv.rows.length - 3) + '명' : '') + '\n' : '') + '같은 판으로 붙자. 링크를 누르거나 첫 화면에 방 코드를 넣으면 된다 👇',
       };
     };
@@ -2761,6 +2821,8 @@
       if (!r && !pathSlug) sh.button('in').hidden = true;
       say(); iv = setInterval(say, 250); sh.refresh();
     }
+
+    function onward(n) { make(n); const c = rematchUrl(), rm = c && decodeRoom(new URL(c).searchParams.get('room')); if (!rm) return; roomPut(rm.code, { s: rm.slug, me: (roomGet(code) || {}).me, rows: [], to, pv: code }); location.href = c; }
     async function image(n) {
       const m = make(n), c = cardImage(r, n, code, await cardArt(r));
       const blob = await new Promise(res => c.toBlob(res, 'image/png'));
@@ -2771,19 +2833,19 @@
       back();
     }
     sh = inviteSheet({
-      title: x.inRoom || (!r && two() && roomDue(room0)) ? '기록표 보내기' : '친구 부르기', game: x.game, code, emo: x.emo, name: room0.me && room0.me !== '나' ? room0.me : '',
+      title: to && (r || roomDue(room0)) ? '기록 보내기' : to ? aliasOf(to) + '에게 걸기' : x.inRoom || (!r && two() && roomDue(room0)) ? '기록표 보내기' : '친구 부르기', to, game: x.game, code, emo: x.emo, name: room0.me && room0.me !== '나' ? room0.me : '', keep: two() && foe.includes(nickNow()) ? myName(room0) : '',
       text: '링크를 누르거나, QR을 찍거나, 첫 화면에 방 코드를 넣으면 친구도 같은 판을 한다.' + (r ? ' 기록표는 링크를 주고받을 때마다 쌓인다.' : '') + ' 기록표에 쓸 이름을 적는다. ' + linkSay(),
       short: '링크를 누른 친구도 같은 판을 한다.' + (r ? ' 기록표는 링크를 주고받을 때마다 쌓인다.' : ''), note: linkSay(),
-      make, back, backLabel: x.backLabel, sent: () => { roomSent(code); if (!at && pathSlug) back(); },
+      make, back, backLabel: x.backLabel, sent: () => { roomSent(code); const p = roomGet(code); if (p && p.pv) { roomSent(p.pv); roomPut(code, { pv: '' }); } if (!at && pathSlug) back(); },
       qrSay: () => at ? '⏱ ' + clockTxt(at) + '에 같이 시작한다. 친구가 카메라로 찍는다.' : '',
-      more: [{ k: 'at', label: '⏱ 같이 시작', onClick: together }].concat(r ? [{ k: 'img', label: '그림으로 저장', onClick: image }] : !pathSlug ? [{ k: 'in', label: '방에 들어가기', main: true, onClick: enter }] : []),
+      more: [{ k: 'at', label: '⏱ 같이 시작', onClick: together }].concat(r && to && two() ? [{ k: 'on', label: '한 판 더 걸고 보내기', main: true, onClick: onward }] : [], r ? [{ k: 'img', label: '그림으로 저장', onClick: image }] : !pathSlug ? [{ k: 'in', label: '방에 들어가기', main: true, onClick: enter }] : []),
     });
     return sh;
   }
 
   function invite() {
     if (!cur) { STDG.toast('판을 시작해야 친구를 부를 수 있다.'); return; }
-    const r = lastResult && lastCur === cur && lastResult.score !== undefined && lastResult.score !== null ? lastResult : null;
+    const r = lastResult && lastCur === cur && lastResult.score !== undefined && lastResult.score !== null && !lastResult.calm ? lastResult : null;
     const code = roomCode(), saved = r ? resultSaved : null;
     const back = () => { if (saved) STDG.overlay(saved[0], saved[1], saved[2] || [{ label: '닫기', primary: true }], { result: true }); if (code) banner(); };
     const emo = r ? emojiText(r) : '';
@@ -2830,17 +2892,19 @@
 
   function duelGate() {
     if (!UI2 || !sentBy || !CH || !CH.room || Q.get('at') !== null || Q.get('s3') !== null) return;
-    const room = roomGet(CH.room), rows = (room && room.rows) || [], me = meIn(room), mine = rows.find(x => x[0] === me), his = rows.find(x => x[0] === sentBy), u = lastUnit(), low = CH.dir === 'low', ga = sentBy + (jong(sentBy) ? '이' : '가');
-    const mk = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; if (t) e.textContent = t; return e; }, el = mk('div', 'stdg-gate duel'), c = mk('div', 'card'), place = mine ? rows.filter(x => better(x[1], mine[1], CH.dir)).length + 1 : 0;
+    const room = roomGet(CH.room), rows = (room && room.rows) || [], me = meIn(room), mine = rows.find(x => x[0] === me), his = rows.find(x => x[0] === sentBy), u = lastUnit(), low = CH.dir === 'low', by = aliasOf(sentBy), ga = by + (jong(by) ? '이' : '가');
+    const el = mk('div', 'stdg-gate duel'), c = mk('div', 'card'), place = mine ? rows.filter(x => better(x[1], mine[1], CH.dir)).length + 1 : 0;
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'stdgGateT');
-    const h = mk('h2', '', !mine ? ga + ' 불렀다' : versus(room, u) || (rows.length > 1 ? (rows.length === 2 ? '비겼다' : rows.length + '명 가운데 ' + place + '위다') : ga + ' 다시 보냈다')); h.id = 'stdgGateT'; c.append(mk('p', 't', gameName()), h);
-    if (rows.length) { const L = mk('div', 'rows'); rows.forEach((x, i) => { if (i > 4 && x[0] !== me) return; const r = mk('p', 'stdg-rr' + (x[0] === me ? ' me' : '')), n = nameTag(x[0], badgeOf(x[0], me)); r.append(mk('i', '', rows.findIndex(y => y[1] === x[1]) + 1 + '위'), n, mk('b', '', fmt(x[1]) + u)); if (x[0] === me) r.append(mk('span', 'stdg-sr', ' (나)')); L.append(r); }); c.append(L); }
-    c.append(mk('p', 's', !mine ? (his ? '똑같은 판이다. ' + fmt(his[1]) + u + '보다 ' + (low ? '낮으면' : '높으면') + ' 이긴다.' : '똑같은 판을 각자 한다. 끝내고 기록을 보내면 누가 이겼는지 안다.') : '기록은 ' + (low ? '낮을수록' : '높을수록') + ' 좋다.'));
+    if (!mine) { const i = mk('img', 'og'); i.alt = ''; i.width = 1200; i.height = 630; i.onerror = () => i.remove(); i.src = 'og.jpg'; c.append(i); }
+    const h = mk('h2', '', !mine ? (his ? fmt(his[1]) + u + '보다 ' + (low ? '낮으면' : '높으면') + ' 이긴다' : '똑같은 판을 한다') : versus(room, u) || (rows.length > 1 ? (rows.length === 2 ? '비겼다' : rows.length + '명 가운데 ' + place + '위다') : ga + ' 다시 보냈다')); h.id = 'stdgGateT'; c.append(mk('p', 't', !mine ? ga + ' 불렀다 · ' + gameName() : gameName()), h);
+    if (rows.length > (mine ? 0 : 1)) { const L = mk('div', 'rows'); rows.forEach((x, i) => { if (i > 4 && x[0] !== me) return; const r = mk('p', 'stdg-rr' + (x[0] === me ? ' me' : '')), n = nameTag(x[0], badgeOf(x[0], me)); r.append(mk('i', '', rows.findIndex(y => y[1] === x[1]) + 1 + '위'), n, mk('b', '', fmt(x[1]) + u)); if (x[0] === me) r.append(mk('span', 'stdg-sr', ' (나)')); L.append(r); }); c.append(L); }
+    c.append(mk('p', 's', !mine ? ((document.querySelector('.rule:not(.stdg-vs)') || {}).textContent || '똑같은 판을 각자 한다.').trim() : '기록은 ' + (low ? '낮을수록' : '높을수록') + ' 좋다.'));
     const B = mk('div', 'controls'), add = (t, on, main) => { const b = mk('button', 'btn' + (main ? ' primary' : ''), t); b.type = 'button'; b.onclick = typeof on === 'string' ? () => { location.href = on; } : on; B.append(b); };
     const again = () => { const x = new URL(location.href); x.searchParams.set('go', '0'); location.replace(x.toString()); }, nu = mine ? rematchUrl() : '', win = !!mine && place === 1;
+    { const R = (PV && PV.rows) || [], t = R.length === 2 && R[0][1] === R[1][1] ? fmt(R[0][1]) + (PV.u || '') : '', v = t ? t + ro(t) + ' 비겼다' : PV && versus(PV, PV.u || ''); if (v) c.append(mk('p', 's', '앞 판은 ' + v)); }
     if (!mine) add(his ? '도전하기' : '시작', again, true);
     else { if (nu && win) add('새 판으로 다시 붙기', nu, true); add('이 판 다시 하기', again, !(nu && win)); if (nu && !win) add('새 판으로 다시 붙기', nu); }
-    add('첫 화면', '../../index.html'); c.append(B); el.append(c); document.body.appendChild(el);
+    add('첫 화면', '../../index.html'); c.append(B); if (!mine) c.append(mk('p', 's f', '설치도 가입도 없이 바로 한다')); el.append(c); document.body.appendChild(el);
     const F = [...B.children]; el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Tab') { e.preventDefault(); F[(F.indexOf(document.activeElement) + (e.shiftKey ? F.length - 1 : 1)) % F.length].focus(); } }, true);
     try { F[0].focus({ preventScroll: true }); } catch (e) {   }
   }
@@ -2869,12 +2933,12 @@
   }
   function mailSave() {
     const g = mailNow; if (!g || REPLAY) return;
-    mailPut(g.key, { me: g.me, mv: g.moves.join('.'), o: g.opts, turn: g.over ? 0 : g.turn, n: g.names.slice(0, 2), done: g.counted ? 1 : 0 });
+    mailPut(g.key, { me: g.me, mv: g.moves.join('.'), o: g.opts, turn: g.over ? 0 : g.turn, n: g.names.slice(0, 2), to: g.to || '', done: g.counted ? 1 : 0 });
     if (!SEE) try { window.history.replaceState(null, '', link(mailQuery(g), true)); } catch (e) {   }
     mailBanner();
   }
   const mailView = () => mailNow ? { id: mailNow.id, opts: mailNow.opts, moves: mailNow.moves.slice(), me: mailNow.me, turn: mailNow.turn, over: mailNow.over, names: mailNow.names.slice(), isNew: mailNow.isNew, fresh: mailNow.fresh } : null;
-  const mailOther = g => (g.me ? g.names[g.me === 1 ? 1 : 0] : '') || '친구';
+  const mailOther = g => (g.me && aliasOf(g.names[g.me === 1 ? 1 : 0] || g.to || '')) || '친구';
 
   function mailBanner() {
     if (!HAS_DOM) return;
@@ -2887,13 +2951,13 @@
   }
   function mailSheet(info) {
     const g = mailNow; if (!g) return;
-    info = g.info = info || g.info || {};
-    inviteSheet({
-      title: g.over ? '결과 보내기' : '수 보내기', name: g.me ? g.names[g.me - 1] : '', qrSay: '친구가 카메라로 찍으면 이 판이 열린다.',
+    info = g.info = info || g.info || {}; const w2 = two(), oth = g.me ? g.names[g.me === 1 ? 1 : 0] || g.to || '' : '';
+    return inviteSheet({ to: oth,
+      title: w2 && oth && !g.over ? '둔 수 보내기' : g.over ? '결과 보내기' : '수 보내기', name: g.me ? g.names[g.me - 1] : '', qrSay: '친구가 카메라로 찍으면 이 판이 열린다.',
       text: (info.text ? info.text + '\n' : '') + (g.over ? '끝난 판을 친구에게 보낸다.' : '이 링크를 친구에게 보낸다. 친구가 두고 다시 보내 준 링크를 누르면 이어서 둘 수 있다.'),
       make: n => {
         if (n && g.me && g.names[g.me - 1] !== n) { g.names[g.me - 1] = n; mailSave(); }
-        return { url: linkOf(slugNow(), Object.assign(mailQuery(g), g.me ? { pf: pfOf(n || g.names[g.me - 1]) } : {})), text: '[' + gameName() + ' · 한 수씩 두기]\n' + (info.text ? info.text + '\n' : '') + (g.over ? '판이 끝났다. 눌러서 결과 보기 👇' : (n || '친구') + '의 차례가 끝났다. 이제 네 차례 👇') };
+        return { url: linkOf(slugNow(), Object.assign(mailQuery(g), g.me ? { pf: pfOf(n || g.names[g.me - 1]) } : {})), text: w2 ? (n || '친구') + ': ' + gameName() + (g.over ? ' 끝났다. 결과 보기' : ' 뒀다. 네 차례') : '[' + gameName() + ' · 한 수씩 두기]\n' + (info.text ? info.text + '\n' : '') + (g.over ? '판이 끝났다. 눌러서 결과 보기 👇' : (n || '친구') + '의 차례가 끝났다. 이제 네 차례 👇') };
       },
       more: info.undo && !g.over ? [{ k: 'undo', label: '수 바꾸기', main: true, onClick: () => { STDG.hideOverlay(); info.undo(); } }] : [],
     });
@@ -2916,7 +2980,7 @@
         (Array.isArray(old.n) ? old.n : []).slice(0, 2).forEach((x, i) => { if (!names[i]) names[i] = cleanName(x); });
       }
       if (me) names[me - 1] = nickNow() || names[me - 1] || '';
-      mailNow = { key, id: g.id, opts: g.opts, moves, turn: turn || 1, over: turn === 0, me, names, isNew: !old, fresh, counted: !!(old && old.done) };
+      mailNow = { key, id: g.id, opts: g.opts, moves, turn: turn || 1, over: turn === 0, me, names, isNew: !old, fresh, to: (old && old.to) || '', counted: !!(old && old.done) };
       { const other = me ? names[me === 1 ? 1 : 0] : '', at = other && (friendAt(key, other, friends()) || other), known = other && friends()[at]; if (other && !(known && known.g === slugNow())) friendPut(at, o => { o.g = slugNow(); }); }
       if (UI2 && sentBy && me) { const w = sentBy + (jong(sentBy) ? '이' : '가'), mineT = turn === me, end = turn === 0; setTimeout(() => topNote('📮', end ? w + ' 끝난 판을 보냈다' : fresh ? w + (moves.length ? ' 두고 보냈다' : ' 불렀다') : '이미 받은 수다', end ? '판에서 결과를 본다.' : mineT ? '이제 내 차례다. 두면 보낼 링크가 나온다.' : '지금은 ' + sentBy + '의 차례다.', false, 3600), 900); }
       mailSave();
@@ -2925,7 +2989,7 @@
 
     create(opts) {
       let id = ''; for (let i = 0; i < 5; i++) id += ALPH[Math.floor(luck() * 32)];
-      mailNow = { key: slugNow() + ':' + id, id, opts: String(opts || '').replace(/[^0-9A-Za-z_-]/g, '').slice(0, 24), moves: [], turn: 1, over: false, me: 1, names: [nickNow() || '', ''], isNew: true, fresh: false, counted: false };
+      mailNow = { key: slugNow() + ':' + id, id, opts: String(opts || '').replace(/[^0-9A-Za-z_-]/g, '').slice(0, 24), moves: [], turn: 1, over: false, me: 1, names: [nickNow() || '', ''], isNew: true, fresh: false, to: cleanName(Q.get('to')), counted: false };
       mailSave();
       return mailView();
     },
@@ -2936,7 +3000,7 @@
       info = info || {};
       g.moves = (moves || []).map(mailTok).filter(Boolean); g.over = !!info.over; g.turn = info.turn === 2 ? 2 : 1; g.fresh = false; g.info = info;
       mailSave();
-      if (!info.quiet && g.me && (g.over || g.turn !== g.me)) mailSheet(info);
+      if (!info.quiet && g.me && (g.over || g.turn !== g.me)) { const sh = mailSheet(info), A = navigator.userActivation; if (UI2 && nickNow() && navigator.share && A && A.isActive && matchMedia('(pointer: coarse)').matches) sh.send(); }
     },
     open() { mailSheet(); },
     now: mailView,
@@ -2945,7 +3009,7 @@
 
     leave() {
       if (!mailNow) return; mailNow = null; mailBanner();
-      try { const u = new URL(location.href); u.searchParams.delete('m'); u.searchParams.delete('mn'); u.searchParams.delete('vs'); window.history.replaceState(null, '', u.toString()); } catch (e) {   }
+      try { const u = new URL(location.href); u.searchParams.delete('m'); u.searchParams.delete('mn'); u.searchParams.delete('vs'); u.searchParams.delete('to'); window.history.replaceState(null, '', u.toString()); } catch (e) {   }
     },
 
     list() {
@@ -2953,7 +3017,7 @@
       return Object.keys(all).filter(k => all[k] && typeof all[k] === 'object' && k.includes(':')).map(k => {
         const o = all[k], sl = k.split(':')[0], id = k.split(':')[1], n = Array.isArray(o.n) ? o.n.map(cleanName) : ['', ''], me = o.me === 1 || o.me === 2 ? o.me : 0, turn = o.turn === 1 || o.turn === 2 ? o.turn : 0;
         const mv = String(o.mv || '').split('.').map(mailTok).filter(Boolean);
-        return { slug: sl, id, me, turn, over: turn === 0, t: o.t || 0, count: mv.length, other: (me ? n[me === 1 ? 1 : 0] : '') || '친구', url: 'games/' + sl + '/index.html?m=' + encodeURIComponent(id + '~' + String(o.o || '').replace(/[^0-9A-Za-z_-]/g, '') + '~' + mv.join('.') + '~' + turn) + (n[0] || n[1] ? '&mn=' + encodeURIComponent((n[0] || '') + '~' + (n[1] || '')) : '') };
+        return { slug: sl, id, me, turn, over: turn === 0, t: o.t || 0, count: mv.length, other: (me && aliasOf(n[me === 1 ? 1 : 0] || o.to || '')) || '친구', who: (me && (n[me === 1 ? 1 : 0] || o.to)) || '', url: 'games/' + sl + '/index.html?m=' + encodeURIComponent(id + '~' + String(o.o || '').replace(/[^0-9A-Za-z_-]/g, '') + '~' + mv.join('.') + '~' + turn) + (n[0] || n[1] ? '&mn=' + encodeURIComponent((n[0] || '') + '~' + (n[1] || '')) : '') };
       }).filter(x => x.count > 0).sort((a, b) => b.t - a.t);
     },
   };
@@ -2962,7 +3026,7 @@
   if (HAS_DOM) frame();
   if (HAS_DOM && !REPLAY) setTimeout(() => { if (store.broken.length) topNote('🧺', '깨진 기록이 있어 새로 적는다', '원본은 이 기기에 따로 남겨 두었다', false, 6000); }, 1700);
   window.STDG = {
-    tall: () => innerHeight + tallMore, lie: () => document.documentElement.classList.contains('stdg-lie'),
+    big: () => bigFit.k || 1, tall: () => innerHeight + tallMore, lie: () => document.documentElement.classList.contains('stdg-lie'),
     inside: o => { inner = o; return innerStep; },
     ui2: UI2,
     kbGrid,
@@ -3021,7 +3085,7 @@
     nameTag, badgeOf, flagEl,
 
     get linkSay() { return linkSay(); },
-    series: { make: serMake, view: serView, list: () => Object.keys(sers()).map(serView).filter(Boolean).sort((a, b) => b.t - a.t), link: serLink, short: id => { const x = sers()[id]; return x ? PUBLIC + '?s3=' + x.c.map(c => c.replace('-', '')).join('.') : ''; }, take: serTake, of: serOf, settle: serSettle, who: () => { const n = nickNow(); return { name: n || anonName(), own: !!n }; }, drop(id) { const all = sers(); delete all[id]; store.put(PREFIX + 'series', all); } },
+    series: { make: serMake, view: serView, list: () => Object.keys(sers()).map(serView).filter(Boolean).sort((a, b) => b.t - a.t), link: serLink, short: id => { const x = sers()[id]; return x ? pub('?s3=' + x.c.map(c => c.replace('-', '')).join('.')) : ''; }, take: serTake, of: serOf, settle: serSettle, who: () => { const n = nickNow(); return { name: n || anonName(), own: !!n }; }, drop(id) { const all = sers(); delete all[id]; store.put(PREFIX + 'series', all); } },
     dress, fold, sheet: inviteSheet,
 
     pass: { get: passGet, stop: () => passPut(null), on: () => !!PASS,
@@ -3033,10 +3097,16 @@
       list: friendList,
       remove(n) { const all = friends(); if (!all[n]) return; all[n].x = 1; store.put(PREFIX + 'friends', all); },
       restore(n) { const all = friends(); if (!all[n]) return; delete all[n].x; store.put(PREFIX + 'friends', all); },
+      gone: n => !!(hasOwn(friends(), n) && friends()[n].x),
       me: () => nickNow() || anonPeek() || '나',
+      anon: anonName, same(id) { if (isTag(id)) store.putRaw(PREFIX + 'me', id); },
+      nick(n) { n = cleanName(n); if (n) store.putRaw(PREFIX + 'nick', n); return nickNow(); },
+      alias(n, v) { const all = friends(); if (!all[n]) return; v = cleanName(v); if (v && v !== n) all[n].al = v; else delete all[n].al; store.put(PREFIX + 'friends', all); },
+      card: n => pub('?card=' + encodeURIComponent(pfOf(n) || '')),
+      cardOf(t) { const v = String(t || '').split('~'), n = cleanName(v[0]); return n && isTag(v[4]) ? { name: n, id: v[4], me: v[4] === store.raw(PREFIX + 'me') } : null; },
     },
 
-    reco: { list: recommend, open: openSlugs, starters, shown: recoShown, pass: recoPass, resting: s => resting(s), next: recoNext, pick: recoPick },
+    reco: { list: recommend, open: openSlugs, starters, first: firstOf, shown: recoShown, pass: recoPass, resting: s => resting(s), next: recoNext, pick: recoPick },
     streak: () => streakInfo(), days: () => dailyCount(),
     funStats, yearStats,
 
@@ -3081,6 +3151,7 @@
       if (REPLAY) return;   seeEnd = true; seeBase = null;
       if (PASS) { passFinish(r); return; }  
       if (noSave()) { bareFinish(r); return; }  
+      if (calmOn) { calmFinish(r); return; }  
       resumeDrop();
       const ghFrom = ghPts.length;
       playing = false; touched = false; wakeOff();
@@ -3181,6 +3252,7 @@
     },
     best(value, dir, unit) {
       if (PASS || REPLAY || noSave()) return false;  
+      if (calmOn) return !!(lastResult && lastResult.calm && lastResult.chit);  
       const d = get();
       if (unit) d.bestUnit = unit;
       const b = d.best === null || (dir === 'low' ? value < d.best : value > d.best);
@@ -3189,9 +3261,17 @@
       save(d);
       return b;
     },
-    stats() { return get(); },
+    calm(want, rule) { calmOn = UI2 && !PASS && !REPLAY && want !== false && !!setGet().calm; const e = calmOn && rule && document.querySelector('.wrap > .rule'); if (e && e.textContent !== rule) e.textContent = rule; return calmOn; },
+    stats() { return calmOn ? Object.assign({}, get(), { best: calmGet()[1] }) : get(); },
     statsFor(s) { return Object.assign(blank(), load(s) || {}); },
 
+
+    near: {
+      on: UI2,
+      from() { const o = !UI2 || PASS || REPLAY || !cur || cur.kind !== 'free' ? null : store.get(PREFIX + slug + ':near'), a = o && o.a; if (!Array.isArray(a) || !a.length) return -1; const b = a.slice(-3).map(Number).sort((x, y) => x - y); return (b[(b.length - 1) >> 1] || 0) - 1; },
+      keep(v) { if (!UI2 || PASS || REPLAY || !isFinite(v)) return; const k = PREFIX + slug + ':near', o = store.get(k); store.put(k, { a: (o && Array.isArray(o.a) ? o.a : []).concat(v).slice(-3) }); },
+    },
+    modeBest() { const o = calmOn ? [calmGet()[1]] : topOf(get()); return o ? o[0] : null; },
     round(again) {
       let seed, kind = 'free';
       if (again !== undefined) seed = again; else if (firstRound && CH) { if (CH.seed !== null) { seed = CH.seed; kind = 'challenge'; } else { seed = daySeed(CH.day); kind = 'day'; } }
@@ -3218,24 +3298,25 @@
     room: {
       decode: decodeRoom,
       encode: encodeRoom,
-      has: sl => !!sl && ROOM_GAMES.some(g => g[0] === sl),
+      has: sl => !!(sl && roomGame(sl)),
 
-      make(sl) { const g = sl && ROOM_GAMES.find(x => x[0] === sl); return g ? encodeRoom(sl, g[2] || null, null, Math.floor(luck() * SEEDS)) : null; },
+      make(sl) { const g = sl && roomGame(sl); return g ? encodeRoom(sl, g[2] || null, null, Math.floor(luck() * SEEDS)) : null; },
+      aim(code, to) { const rm = decodeRoom(code); if (rm) roomPut(rm.code, { s: rm.slug, rows: [], to }); },
 
-      invite(code, name, back) {
+      invite(code, name, back, to) {
         const rm = decodeRoom(code); if (!rm) return null;
-        return roomSheet({ slug: rm.slug, game: name || rm.slug, code: rm.code, r: null, emo: '', back, backLabel: back ? '뒤로' : '닫기', enter: q => 'games/' + rm.slug + '/index.html?room=' + rm.code + (q ? '&at=' + q : '') });
+        return roomSheet({ slug: rm.slug, game: name || rm.slug, code: rm.code, r: null, emo: '', to, back, backLabel: back ? '뒤로' : '닫기', enter: q => 'games/' + rm.slug + '/index.html?room=' + rm.code + (q ? '&at=' + q : '') });
       },
 
       open() {
         const sr = STDG.series.list().reduce((a, v) => a.concat(v.rounds.map(r => r.code)), []), out = [];
         for (const x of STDG.room.list()) {
           const rm = decodeRoom(x.code), me = meIn(x), rows = x.rows || [], o = rows.find(r => r[0] !== me), m = rows.find(r => r[0] === me); if (!rm || rm.day || sr.includes(x.code) || Date.now() - x.t > 14 * 864e5) continue;
-          const k = o && !m ? 'mine' : m && (o || x.iv) && roomDue(x) ? 'send' : !o && x.iv ? 'wait' : ''; if (k) out.push({ code: x.code, slug: rm.slug, k, t: k === 'wait' ? x.iv : x.t, other: o ? o[0] : '', v: o ? o[1] : null, u: x.u || '' });
+          const k = o && !m ? 'mine' : m && (o || x.iv) && roomDue(x) ? 'send' : !o && x.iv ? 'wait' : ''; if (k) out.push({ code: x.code, slug: rm.slug, k, t: k === 'wait' ? x.iv : x.t, other: o ? o[0] : x.to || roomFrom(x.code), mine: m ? m[1] : null, v: o ? o[1] : null, u: x.u || '' });
         }
         return out;
       },
-      dayMode: s => (ROOM_GAMES.find(g => g[0] === s) || [])[2] || null,
+      dayMode: s => (roomGame(s) || [])[2] || null,
       list() { const all = rooms(); return Object.keys(all).map(k => Object.assign({ code: k }, all[k])).sort((a, b) => b.t - a.t); },
       url(code) { const rm = decodeRoom(code); if (!rm) return null; const room = roomGet(rm.code); return 'games/' + rm.slug + '/index.html?room=' + rm.code + (room && room.rows && room.rows.length ? '&r=' + encodeURIComponent(rowsStr(room.rows)) + (room.d === 'low' ? '&d=l' : '') + (room.u ? '&u=' + encodeURIComponent(room.u) : '') : ''); },
     },

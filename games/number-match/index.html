@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"숫자 짝 + 낙하","description":"같거나 합이 10인 두 수를 지운다. 지우면 위의 수가 떨어진다.","url":"https://airjaejin.github.io/stdgames-web/games/number-match/index.html","image":"https://airjaejin.github.io/stdgames-web/games/number-match/og.jpg","inLanguage":"ko","genre":"합치기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
+<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
 <style>
   .rule { word-break: keep-all; }
   .phase { text-align: center; font-size: 13px; color: var(--muted); margin: -4px 0 8px; min-height: 1.5em; word-break: keep-all; }
@@ -63,7 +63,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>합치기</b><a href="../planet-merge/index.html">행성 합치기</a><a href="../budget-merge/index.html">바위 사이 합치기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=7fbe90b4"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
 <script id="core">
 
 var NM = (function () {
@@ -153,13 +153,23 @@ function pairWhy(i, j) {
   return (a === c ? jo(a, '과', '와') + ' ' + jo(c, '은', '는') + ' 같은 수이고, ' : a + '+' + c + '=10이고, ') + link + '.';
 }
 
-function newGame() {
-  b = NM.make(STDG.rng(Math.floor(Math.random() * 4294967296)), START_ROWS);
+let base = 0, away = false;
+const KEEP = {
+  v: 1,
+  get: () => !b || over || !(hist.length || hints) ? null : { b: b.join(''), adds, h: hist.slice(-30).map(h => [h.b.join(''), h.adds]), time: Math.round(elapsed() / 100) / 10, hints, peak },
+  set: k => begin(k),
+};
+document.addEventListener('visibilitychange', () => { if (over) return; if (document.hidden) { if (t0) { base = elapsed(); t0 = 0; away = true; } } else if (away) { away = false; if (!t0) t0 = performance.now(); } });
+function newGame() { begin(null); }
+function begin(k) {
+  const un = t => [...t].map(Number); base = 0; away = false;
+  b = k ? un(k.b) : NM.make(STDG.rng(Math.floor(Math.random() * 4294967296)), START_ROWS);
   adds = NM.ADDS; sel = -1; over = false; t0 = 0; tStop = 0; hist = []; hint = null; anim = null; busy = false; hintWhy = ''; run = 0; hints = 0; why = ''; peak = 0;
+  if (k) { adds = k.adds; hist = k.h.map(h => ({ b: un(h[0]), adds: h[1] })); base = k.time * 1000; hints = k.hints; peak = k.peak; why = '하던 판을 이어서 한다.'; if (!NM.left(b) || (!adds && !NM.allPairs(b, 1).length)) setTimeout(afterAnim, 300); }
   STDG.hideOverlay(); STDG.goal(RIVALS, { dir: 'low', unit: '초' }); STDG.start(); resize(); hud();
 }
 function fmt(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
-function elapsed() { return !t0 ? 0 : (tStop || performance.now()) - t0; }
+function elapsed() { return base + (t0 ? (tStop || performance.now()) - t0 : 0); }
 function bestVal() { const v = STDG.stats().best; return v == null ? '-' : fmt(v * 1000); }
 function hud() {
   $('left').textContent = NM.left(b);
@@ -344,7 +354,7 @@ document.addEventListener('keydown', e => {
 readColors();
 if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); const f = () => { readColors(); draw(); }; mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); }
 window.addEventListener('resize', resize);
-newGame();
+if (!STDG.resume(KEEP)) newGame();
 </script>
 </body>
 </html>

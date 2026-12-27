@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>윷놀이 말판 · 한 대로 네 편까지 · STDGames</title>
+<meta name="description" content="휴대폰이나 태블릿 한 대를 가운데 놓고 두 편에서 네 편까지 윷놀이를 한다. 윷가락이 없으면 화면에서 던지고, 있으면 나온 것을 누른다. 설치도 가입도 광고도 없다. 무료.">
+<link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/pick-yut/family.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STDGames">
+<meta property="og:title" content="윷놀이 말판 · 한 대로 네 편까지">
+<meta property="og:description" content="휴대폰이나 태블릿 한 대를 가운데 놓고 두 편에서 네 편까지 윷놀이를 한다.">
+<meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/pick-yut/family.html">
+<meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/pick-yut/og.jpg">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<style>
+
+  html, body { margin: 0; height: 100%; overflow: hidden; } #dev * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; } #dev { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  :where(#dev) button, :where(#dev) input { font: inherit; color: inherit; } :where(#dev) button { cursor: pointer; touch-action: manipulation; } #dev [hidden] { display: none !important; }
+
+
+  #dev { --bg: #f6f5f2; --panel: #fff; --ink: #1f2328; --line: #cfccc4; --accent: #2f6fde; --accent-ink: #fff; --go: #1a7f45; --go-ink: #fff;
+    --mat: #ecd9ac; --mat2: #dcc48d; --edge: #a07c43; --path: #8a6532; --nd: #fffaf0; --nd2: #6f4f24; --star: #c98a12; --mid: #4a3718; --bark: #7a4a22; --bark2: #f3dcb4; --belly: #f4dfb6; --belly2: #b98c4b; --mark: #b3261a;
+    --c0: #df6f1f; --t0: #1b1d22; --i0: #ffe08a; --o0: #fffaf0; --c1: #3b4f9c; --t1: #fff; --i1: #ffe9a6; --o1: #fffaf0; --c2: #7b1240; --t2: #fff; --i2: #ffc6da; --o2: #fffaf0; --c3: #bfe0f5; --t3: #1b1d22; --i3: #fff; --o3: #2b5674;
+    position: fixed; inset: 0; container: dev / size; overflow: hidden; background: var(--bg); color: var(--ink); user-select: none; -webkit-user-select: none; }
+  @media (prefers-color-scheme: dark) { #dev { --bg: #15171a; --panel: #1e2125; --ink: #eceded; --line: #454a52; --accent: #7aa5f5; --accent-ink: #0d1526; --go: #5fd08d; --go-ink: #0b1f13;
+    --mat: #3a3125; --mat2: #4a3e2d; --edge: #83683d; --path: #b08d55; --nd: #221d17; --nd2: #cda768; --star: #e2b252; --mid: #f0e2c4; --bark: #8d5a2e; --belly: #e8cf9f; --belly2: #8a6532;
+    --c0: #f0954a; --i0: #5a2a06; --o0: #221d17; --c1: #7f97ea; --t1: #1b1d22; --i1: #1c2550; --o1: #221d17; --c2: #a82a58; --i2: #ffd6e4; --o2: #ffd6e4; --c3: #dff1fb; --i3: #fff; --o3: #221d17; } }
+  .w0 { --c: var(--c0); --ct: var(--t0); --ci: var(--i0); --co: var(--o0); } .w1 { --c: var(--c1); --ct: var(--t1); --ci: var(--i1); --co: var(--o1); } .w2 { --c: var(--c2); --ct: var(--t2); --ci: var(--i2); --co: var(--o2); } .w3 { --mix: 75%; --c: var(--c3); --ct: var(--t3); --ci: var(--i3); --co: var(--o3); }
+  .fc { display: block; width: 100%; height: 100%; overflow: visible; } .fc .bod { fill: var(--c); stroke: var(--co); stroke-width: 1.8; stroke-linejoin: round; } .fc .in { fill: var(--ci); }
+
+
+  #play { position: absolute; inset: 0; padding: 6px; display: grid; gap: 6px; background: color-mix(in srgb, var(--c) var(--mix, 32%), var(--bg)); transition: background .25s;
+    --side: max(178px, 20cqw); --B: min(100cqh - 12px, 100cqw - 2 * var(--side)); --u: calc(var(--B) / 100);
+    grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr) var(--B) minmax(0, 1fr); }
+  #board { position: relative; grid-area: 1 / 2 / 3 / 3; place-self: center; width: var(--B); height: var(--B); }
+  .n2 .s0 { grid-area: 1 / 3 / 3 / 4; } .n2 .s1 { grid-area: 1 / 1 / 3 / 2; }
+  .n3 .s0 { grid-area: 2 / 3; } .n3 .s1 { grid-area: 1 / 3; } .n3 .s2 { grid-area: 1 / 1 / 3 / 2; }
+  .n4 .s0 { grid-area: 2 / 3; } .n4 .s1 { grid-area: 1 / 3; } .n4 .s2 { grid-area: 1 / 1; } .n4 .s3 { grid-area: 2 / 1; }
+  @container dev (orientation: portrait) {
+    #play { --row: 100px; --B: min(100cqw - 12px, 100cqh - 24px - 2 * var(--row)); grid-template: minmax(0, 1fr) var(--B) minmax(0, 1fr) / repeat(10, minmax(0, 1fr)); } #play.real { --row: 126px; }
+    #board { grid-area: 2 / 1 / 3 / 11; }
+    .n2 .s0 { grid-area: 3 / 1 / 4 / 11; } .n2 .s1, .n3 .s1 { grid-area: 1 / 1 / 2 / 11; }
+    .n3 .s0, .n4 .s0 { grid-area: 3 / 6 / 4 / 11; } .n3 .s2, .n4 .s3 { grid-area: 3 / 1 / 4 / 6; } .n4 .s1 { grid-area: 1 / 6 / 2 / 11; } .n4 .s2 { grid-area: 1 / 1 / 2 / 6; }
+
+    .n3.t0 .s0, .n4.t0 .s0, .n4.t1 .s1 { grid-column: 5 / 11; } .n3.t0 .s2, .n4.t0 .s3, .n4.t1 .s2 { grid-column: 1 / 5; } .n3.t2 .s2, .n4.t3 .s3, .n4.t2 .s2 { grid-column: 1 / 7; } .n3.t2 .s0, .n4.t3 .s0, .n4.t2 .s1 { grid-column: 7 / 11; }
+  }
+
+  .seat { container: seat / size; min-width: 0; min-height: 0; border-radius: 16px; padding: 8px; border: 3px solid color-mix(in srgb, var(--c) 70%, var(--ink)); background: var(--panel); color: var(--ink); }
+  .round .s1, .round.n4 .s2 { rotate: 180deg; }
+  .seat.on { background: var(--c); color: var(--ct); border-color: var(--ink); } .seat.on.need { cursor: pointer; }
+  .in { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+  .hd { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; max-width: 100%; }
+  .hd .mk { width: clamp(34px, 34cqmin, 92px); aspect-ratio: 1; flex: none; } .hd .nm { --fit: calc(100cqw / var(--n, 3)); font-size: min(var(--fit), clamp(20px, 17cqmin, 36px)); line-height: 1.15; white-space: nowrap; }
+  .ctl .hd .mk { width: clamp(32px, 23cqmin, 66px); } .on .mk, .on .t:not(.go1) { padding: 3px; background: var(--panel); border-radius: 50%; }
+  .mal { display: inline-flex; gap: 4px; } .t { position: relative; width: clamp(24px, 17cqmin, 42px); aspect-ratio: 1; flex: none; } .t.go1 { border: 3px dotted currentColor; border-radius: 50%; opacity: .75; } .t.ok .fc { opacity: .45; } .t.ok::after { content: ''; position: absolute; left: 34%; top: 8%; width: 34%; height: 66%; border: solid currentColor; border-width: 0 4px 4px 0; rotate: 42deg; }
+  .rk { font-size: clamp(20px, 15cqmin, 34px); font-weight: 800; }
+  .go { flex: 0 1 auto; width: 100%; min-height: 52px; padding: 0 4px; border: 0; border-radius: 14px; background: var(--ct); color: var(--c); font-size: clamp(30px, min(27cqw, 32cqh), 62px); line-height: 1.35; font-weight: 800; white-space: nowrap; } .go.b { font-size: clamp(28px, min(23cqw, 30cqh), 54px); }
+  .w0 .go { color: #ffb27a; }
+  .hand { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 6px; width: 100%; }
+  .chip, .new { min-height: 52px; min-width: 54px; padding: 0 9px; border-radius: 13px; border: 0; background: color-mix(in srgb, var(--ct) 16%, transparent); color: inherit; font-size: clamp(26px, 19cqmin, 46px); font-weight: 800; line-height: 1.1; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; } button.chip { box-shadow: inset 0 0 0 2px var(--ct); } .chip.sel { background: var(--ct); color: var(--c); } .w0 .chip.sel { color: #ffb27a; }
+  .new { gap: 6px; background: var(--panel); color: var(--ink); font-size: clamp(21px, 15cqmin, 36px); } .new i { width: 1.35em; aspect-ratio: 1; }
+  .nums { --k: 4; display: grid; grid-template-columns: repeat(var(--k), minmax(0, 1fr)); gap: 5px; width: 100%; } .nums button { min-height: 44px; height: clamp(44px, 28cqh, 74px); padding: 0; border: 0; border-radius: 12px; background: var(--panel); color: var(--ink); font-size: min(calc((100cqw / var(--k) - 8px) / 1.95), clamp(20px, 14cqmin, 34px)); font-weight: 800; white-space: nowrap; }
+
+  @container seat (max-height: 118px) { .in { flex-direction: row; } .hd { flex-direction: column; flex-wrap: nowrap; } .on .hd .mal { display: none; } .go { flex: 1; } .hand { flex: 1; width: auto; } .pk3 .hand > * { min-height: 40px; } .nums button { height: 46cqh; } }
+  @container seat (max-height: 172px) { .pk3 .hd, .pd .hd { display: none; } }
+  @container seat (max-height: 158px) { .pk2 .hd { display: none; } }
+
+  .pd.lg .hd .mk { display: none; } @container seat (max-height: 200px) { .ctl.lg .hd .mk { display: none; } }
+  @container seat (max-height: 118px) { .lg.ctl .in { flex-direction: column; } .lg.ctl .go { flex: 0 1 auto; min-height: 46px; } .lg.ctl .hand { flex: 0 0 auto; width: 100%; } }
+  @container seat (max-height: 90px) { .lg.ctl:not(.need) .hd { display: none; } .lg.need .in { gap: 2px; } .hand > * { min-height: 40px; min-width: 44px; padding: 0 7px; } .new i { display: none; } }
+  @container seat (max-width: 200px) and (min-height: 150px) { .nums { --k: 3; } .nums button { height: 29cqh; } }
+  @container seat (max-width: 260px) and (min-height: 260px) { .nums { --k: 2; } .nums button { height: 15.5cqh; max-height: 78px; } }
+  @container seat (max-width: 110px) { .hd { flex-direction: column; } }
+
+  @container seat (max-width: 260px) and (min-height: 260px) { .in { gap: 12px; } .seat:not(.pd):not(.pk2) .hd { flex-direction: column; gap: 8px; } .hd .nm { font-size: min(var(--fit), 20cqw); } .hd .mk { width: 58cqw; } .ctl .hd .mk { width: 44cqw; } .pd .hd .mk, .pk2 .hd .mk { width: 26cqw; } .pd .hd .nm, .pk2 .hd .nm { font-size: min(var(--fit), 17cqw); } .t { width: min(18cqw, 44px); } .go { font-size: 29cqw; } .go.b { font-size: 25cqw; } }
+
+
+  #mat, #marks { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } #marks { overflow: visible; pointer-events: none; z-index: 2; }
+  .rd { fill: none; stroke: var(--path); stroke-width: 1.6; stroke-linecap: round; } .ar { fill: none; stroke: var(--path); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .nd { fill: var(--nd); stroke: var(--nd2); stroke-width: .9; } .nd.big { stroke-width: 1.3; } .st8 { fill: var(--star); } .hm { fill: var(--mid); font-size: 6.6px; font-weight: 800; text-anchor: middle; }
+  .ln { fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-dasharray: .1 3.2; stroke-linecap: round; opacity: .8; }
+  .tk { position: absolute; width: 12.6%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; z-index: 4; transition: opacity .15s, scale .15s; } .tk .fc { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); } .tk.off { opacity: 0; scale: .5; }
+  .tk .q { position: absolute; right: -22%; bottom: -16%; min-width: 1.35em; padding: 0 4px; border-radius: 99px; background: var(--ink); color: var(--panel); font-size: max(18px, calc(var(--u) * 4)); line-height: 1.35; font-weight: 800; text-align: center; } .tk .q:empty { display: none; }
+  .sp { position: absolute; width: max(50px, 14.6%); aspect-ratio: 1; transform: translate(-50%, -50%); padding: 0; border: 0; background: none; border-radius: 50%; z-index: 6; } .sp::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; }
+  .sp.src::after { border: 4px solid var(--ink); animation: ring 1s ease-in-out infinite; } .sp.dst::after { border: 3px dashed var(--ink); inset: 4%; } .sp.dst .gh { position: absolute; inset: 13%; opacity: .6; } .sp.cap::after { border: 4px solid var(--go); }
+  @keyframes ring { 50% { opacity: .35; } }
+
+  .lb { position: absolute; left: 50%; top: 50%; padding: 0 6px; border-radius: 99px; background: var(--go); color: var(--go-ink); font-size: max(18px, calc(var(--u) * 3.6)); line-height: 1.35; font-weight: 800; white-space: nowrap; pointer-events: none; z-index: 1; } .flip .lb { rotate: 180deg; }
+  .lU { translate: -50% calc(-100% - var(--u) * 3.4); } .lD { translate: -50% calc(var(--u) * 3.4); } .lu { translate: -50% calc(-100% - var(--u) * 5.4); } .ld { translate: -50% calc(var(--u) * 5.4); } .lL { translate: calc(-100% - var(--u) * 6.6) -50%; } .lR { translate: calc(var(--u) * 6.6) -50%; }
+  .say { position: absolute; left: 20%; right: 20%; top: 67.5%; display: flex; flex-direction: column; align-items: center; text-align: center; white-space: nowrap; color: var(--mid); pointer-events: none; z-index: 1; } .say b { display: inline-flex; align-items: center; gap: .16em; font-size: max(40px, calc(var(--u) * 8)); line-height: 1; font-weight: 800; } .say b i { width: 1em; height: 1em; } .say span { font-size: max(18px, calc(var(--u) * 3.5)); line-height: 1.15; font-weight: 700; min-height: 1.15em; }
+  .say.far { top: auto; bottom: 67.5%; rotate: 180deg; } #play:not(.round) .say.far { display: none; }
+  .side { position: absolute; top: 50%; width: 14.4%; height: 13%; min-width: 52px; min-height: 48px; transform: translate(-50%, -50%); padding: 0; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--nd) 72%, transparent); color: var(--mid); font-size: max(17px, calc(var(--u) * 3.6)); font-weight: 700; line-height: 1.1; white-space: nowrap; z-index: 3; } .side svg { display: block; width: 44%; margin: 0 auto 2%; } .side path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .side:disabled { opacity: .35; cursor: default; background: none; } #undo { left: 33.6%; } #menu { left: 66.4%; }
+
+
+  #cast { display: none; position: absolute; left: 50%; top: 50%; width: 72%; padding: 2.5% 4%; transform: translate(-50%, -50%); border-radius: 22px; background: color-mix(in srgb, var(--panel) 95%, transparent); box-shadow: 0 6px 26px rgba(0, 0, 0, .35); z-index: 9; pointer-events: none; } #cast.on { display: grid; justify-items: center; }
+  #cast svg { width: 78%; overflow: visible; } #cast b { font-size: max(44px, calc(var(--u) * 12)); line-height: 1.15; font-weight: 800; white-space: nowrap; } b.hot { color: var(--go); } .far1 { rotate: 180deg; } #play:not(.round) #cast .far1 { display: none; }
+  .fall { transform-box: fill-box; transform-origin: center; animation: fall .52s cubic-bezier(.3, .2, .5, 1) backwards; animation-delay: calc(var(--k) * 40ms); } .said { animation: said .16s ease-out .56s backwards; }
+  @keyframes fall { 0% { opacity: 0; transform: translateY(-34px) rotate(var(--r)) scaleX(.2); } 30% { opacity: 1; transform: translateY(-20px) rotate(calc(var(--r) * .6)) scaleX(1); } 55% { transform: translateY(0) rotate(calc(var(--r) * .15)) scaleX(.3); } 78% { transform: translateY(-4px) rotate(0) scaleX(1); } }
+  @keyframes said { from { opacity: 0; scale: .6; } }
+  .bark { fill: var(--bark); } .belly { fill: var(--belly); stroke: var(--belly2); stroke-width: .8; } .xx { stroke: var(--bark2); stroke-width: 1.1; stroke-linecap: round; } .gr { stroke: var(--belly2); stroke-width: .8; stroke-linecap: round; opacity: .8; } .bm { fill: var(--mark); }
+
+
+  #setup { position: absolute; inset: 0; overflow: auto; padding: 0 14px 10px; display: grid; gap: 9px; align-content: start; --f: clamp(18px, 2.9cqmin, 26px); --h: clamp(48px, 7.6cqmin, 66px); font-size: var(--f); }
+  .top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0 4px; background: var(--bg); } .top h1 { margin: 0; font-size: clamp(23px, 4.4cqmin, 40px); } .big { min-height: calc(var(--h, 56px) + 6px); padding: 0 1.4em; border: 0; border-radius: 15px; background: var(--accent); color: var(--accent-ink); font-size: 1.35em; font-weight: 800; white-space: nowrap; }
+  .names { display: grid; gap: 8px; grid-template-columns: repeat(4, minmax(0, 1fr)); } .names label { display: flex; align-items: center; gap: 6px; min-width: 0; } .names i { width: calc(var(--h) * .8); aspect-ratio: 1; flex: none; } .names input { min-width: 0; width: 100%; height: var(--h); padding: 0 10px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); font-weight: 700; user-select: text; -webkit-user-select: text; }
+  .rows { display: grid; grid-template: repeat(4, auto) / repeat(2, minmax(0, 1fr)); grid-auto-flow: column; gap: 8px 20px; } .row { display: grid; grid-template-columns: 4.4em minmax(0, 1fr); align-items: center; gap: 8px; } .row > b { line-height: 1.2; word-break: keep-all; } .row.wide { grid-template-columns: repeat(3, minmax(0, 1fr)); } .row.wide .btn { padding: 0 6px; }
+  .seg { display: flex; gap: 6px; } .seg button, .btn { flex: 1; min-width: 0; min-height: var(--h); padding: 2px 4px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); line-height: 1.15; word-break: keep-all; } .seg small { display: block; font-size: max(15px, .76em); font-weight: 400; } .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 800; } .seg button:disabled { opacity: .6; cursor: default; }
+  .fine { margin: 0; font-size: max(16px, .84em); line-height: 1.5; word-break: keep-all; }
+  @container dev (orientation: portrait) { .names { grid-template-columns: 1fr 1fr; } .rows { grid-template: none / minmax(0, 1fr); grid-auto-flow: row; } }
+
+
+  #sheet { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 10px; background: rgba(0, 0, 0, .5); } #sheet .card { width: min(100%, 640px); max-height: 100%; overflow: auto; padding: 16px 18px; border-radius: 20px; background: var(--panel); color: var(--ink); display: grid; gap: 11px; font-size: clamp(18px, 2.9cqmin, 25px); --h: clamp(50px, 7.6cqmin, 66px); } #sheet h2 { margin: 0; font-size: clamp(27px, 6.4cqmin, 52px); font-weight: 800; line-height: 1.2; text-align: center; word-break: keep-all; } #sheet p { margin: 0; text-align: center; word-break: keep-all; line-height: 1.45; } #sheet ul { margin: 0; padding-left: 1.1em; line-height: 1.5; word-break: keep-all; } #sheet .bs { display: flex; flex-wrap: wrap; gap: 8px; } #sheet .bs .btn { flex: 1 1 30%; font-weight: 700; padding: 4px 8px; } #sheet .bs .btn.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-size: 1.15em; }
+  #sheet.win { background: var(--c); } #sheet .cup { width: clamp(76px, 22cqmin, 170px); margin: 0 auto; } #sheet ol { margin: 0 auto; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-weight: 700; } #sheet ol i { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -.3em; margin: 0 3px; }
+
+  @media (prefers-color-scheme: dark) { #dev .seat .go, #dev .seat .chip.sel { color: var(--c); } #dev .w2 .go { background: #fff; color: #8a1e47; } #dev .w2 .chip.sel { color: #8a1e47; } }
+  #setup .seg { padding: 0; border: 0; background: none; box-shadow: none; overflow: visible; } :where(#dev) a.btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; color: inherit; } #dev :is(button, a, input):focus-visible { outline: 4px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .fall, .said, .sp.src::after { animation: none; } #play { transition: none; } }
+</style>
+</head>
+<body>
+<main id="dev">
+  <div id="setup"></div>
+  <div id="play" hidden>
+    <div id="board">
+      <svg id="mat" viewBox="0 0 100 100" aria-hidden="true"></svg><svg id="marks" viewBox="0 0 100 100" aria-hidden="true"></svg>
+      <div id="tks" aria-hidden="true"></div><div id="hits"></div>
+      <div class="say" aria-hidden="true"></div><div class="say far" aria-hidden="true"></div>
+      <button type="button" class="side" id="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9"/></svg>무르기</button>
+      <button type="button" class="side" id="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>메뉴</button>
+      <div id="cast" aria-hidden="true"></div>
+    </div>
+    <div id="seats"></div>
+  </div>
+  <div id="sheet" hidden></div>
+  <p id="live" class="stdg-sr" aria-live="polite"></p>
+</main>
+<script>addEventListener('load',function(){if(window.STDG)return;document.getElementById('setup').textContent='파일을 다 받지 못했다. 다시 연다.';});</script>
+<script src="../../shared/stdg.js?v=e40b158e"></script>
+<script id="core">
+'use strict';
+
+
+
+var FYut = (function () {
+  var OUT = 30, HOME = 20, MID = 23, CAP = 5, ROUTE = [], NX = [], i, k;
+  var VN = ['낙', '도', '개', '걸', '윷', '모', '빽도'];
+  function ring(a) { var r = []; for (; a <= HOME; a++) r.push(a); r.push(OUT); return r; }
+  for (i = 0; i <= HOME; i++) ROUTE[i] = ring(i + 1);
+  ROUTE[5] = [21, 22, 23, 24, 25].concat(ring(15)); ROUTE[10] = [26, 27, 23, 28, 29, 20, OUT];
+  ROUTE[21] = ROUTE[5].slice(1); ROUTE[22] = ROUTE[5].slice(2); ROUTE[23] = [28, 29, 20, OUT]; ROUTE[24] = ROUTE[5].slice(4); ROUTE[25] = ROUTE[5].slice(5);
+  ROUTE[26] = ROUTE[10].slice(1); ROUTE[27] = ROUTE[10].slice(2); ROUTE[28] = [29, 20, OUT]; ROUTE[29] = [20, OUT];
+  for (i = 0; i < OUT; i++) { NX[i] = [i]; for (k = 1; k <= 5; k++) NX[i][k] = k <= ROUTE[i].length ? ROUTE[i][k - 1] : OUT; }
+  function path(p, v) { return ROUTE[p].slice(0, v); }
+
+  function rng(seed) { var a = seed >>> 0; return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+   
+  function faces(seed, n, o) {
+    var r = rng((Math.imul(seed >>> 0, 2246822519) ^ Math.imul(n + 1, 3266489917)) >>> 0), f = { up: [], nak: false }, q; r(); r();
+    for (q = 0; q < 4; q++) f.up.push(r() < 0.5); f.nak = !!o.nak && r() < o.nak; return f;
+  }
+   
+  function read(f, o) { var k = f.up.filter(Boolean).length; return f.nak ? 0 : o.back && k === 1 && f.up[0] ? 6 : k || 5; }
+  function roll(seed, n, o) { return read(faces(seed, n, o), o); }
+
+   
+  function create(seed, first, o) {
+    var s = { o: o, seed: seed >>> 0, thr: 0, turn: first || 0, ps: [], tr: [], hand: [], need: 1, rank: [], over: false, count: 0 }, w, j;
+    for (w = 0; w < o.n; w++) { s.ps[w] = []; s.tr[w] = []; for (j = 0; j < o.m; j++) { s.ps[w].push(0); s.tr[w].push([]); } }
+    return s;
+  }
+  function clone(s) { return { o: s.o, seed: s.seed, thr: s.thr, turn: s.turn, ps: s.ps.map(function (a) { return a.slice(); }), tr: s.tr.map(function (a) { return a.map(function (t) { return t.slice(); }); }), hand: s.hand.slice(), need: s.need, rank: s.rank.slice(), over: s.over, count: s.count }; }
+  function onBoard(s, w) { return s.ps[w].some(function (p) { return p && p !== OUT; }); }
+   
+  function cast(s, v) {
+    if (v === undefined) v = roll(s.seed, s.thr, s.o); s.thr++; s.need--;
+    if (v) s.hand.push(v); else s.need = 0;
+    if ((v === 4 || v === 5) && s.hand.length < CAP) s.need++;
+    if (!s.need) settle(s); return v;
+  }
+   
+  function settle(s) { if (s.over || s.need) return; if (!legal(s).length) { s.hand = []; pass(s); } }
+  function pass(s) { var q = s.turn, n = s.o.n, t = 0; do { q = (q + 1) % n; t++; } while (s.rank.indexOf(q) >= 0 && t <= n); s.turn = q; s.need = 1; s.hand = []; }
+  function backTo(p, tr) { return tr.length > 1 ? tr[tr.length - 2] : p === 1 ? HOME : p === HOME ? 19 : p - 1; }
+  function dest(s, w, p, v) { if (v < 6) return NX[p][v]; var j = s.ps[w].indexOf(p); return backTo(p, s.tr[w][j]); }
+  function legal(s) {
+    var o = [], me = s.ps[s.turn], seen = {}; if (s.over || s.need) return o;
+    s.hand.forEach(function (v) { if (seen[v]) return; seen[v] = 1; me.forEach(function (p, j) { if (p !== OUT && me.indexOf(p) === j && !(v === 6 && !p)) o.push(v * 32 + p); }); });
+    return o;
+  }
+   
+  function play(s, m) {
+    var v = m >> 5, p = m & 31, w = s.turn, me = s.ps[w], T = s.tr[w], to = dest(s, w, p, v), js = [], cap = [], join = 0, j, q, tr;
+    for (j = 0; j < me.length; j++) if (me[j] === p) { js.push(j); if (!p) break; }
+    tr = T[js[0]].slice(); if (v === 6) { if (tr.length > 1) tr.pop(); else if (p === HOME) { tr = []; for (j = 1; j < 20; j++) tr.push(j); } else tr = [to]; } else tr = tr.concat(path(p, v).filter(function (x) { return x !== OUT; }));
+    if (to !== OUT) { for (j = 0; j < me.length; j++) if (me[j] === to && js.indexOf(j) < 0) { join++; T[j] = tr.slice(); }
+      for (q = 0; q < s.o.n; q++) if (q !== w) for (j = 0; j < s.ps[q].length; j++) if (s.ps[q][j] === to) { cap.push([q, j]); s.ps[q][j] = 0; s.tr[q][j] = []; } }
+    js.forEach(function (x) { me[x] = to; T[x] = to === OUT ? [] : tr.slice(); });
+    s.hand.splice(s.hand.indexOf(v), 1); s.count++;
+    var inf = { who: w, v: v, from: p, to: to, n: js.length, js: js, cap: cap, join: join, again: false, done: false };
+    if (me.every(function (x) { return x === OUT; })) {
+      inf.done = true; s.rank.push(w); s.hand = []; s.need = 0;
+      if (!s.o.ranks || s.rank.length >= s.o.n - 1) s.over = true; else pass(s);
+      return inf;
+    }
+    if (cap.length && (v < 4 || v === 6 || s.o.twice) && s.hand.length < CAP) { inf.again = true; s.need = 1; }
+    if (!s.need) { if (!s.hand.length) pass(s); else settle(s); }
+    return inf;
+  }
+   
+  function goOn(s) { if (!s.over || s.rank.length >= s.o.n - 1) return false; var o = {}, k; for (k in s.o) o[k] = s.o[k]; o.ranks = true; s.o = o; s.over = false; pass(s); return true; }
+  function peek(s, m) { var t = clone(s), inf = play(t, m); inf.after = t; return inf; }
+
+   
+  var PV = [0, 4 / 16, 6 / 16, 4 / 16, 1 / 16, 1 / 16], TC = [];
+  (function () { function c(p) { if (p === OUT) return 0; if (TC[p]) return TC[p]; for (var a = 0, v = 1; v <= 5; v++) a += PV[v] * ((v < 4 ? 1 : 0) + c(NX[p][v])); return TC[p] = a; } for (var p = 0; p < OUT; p++) c(p); TC[OUT] = 0; })();
+  function far(s, w) { var t = 0, a = s.ps[w]; a.forEach(function (p, j) { if (!p || a.indexOf(p) === j) t += TC[p]; }); return t; }
+
+  return { OUT: OUT, HOME: HOME, MID: MID, VN: VN, NX: NX, PV: PV, TC: TC, path: path, faces: faces, read: read, roll: roll, goOn: goOn, create: create, clone: clone, cast: cast, legal: legal, play: play, peek: peek, dest: dest, onBoard: onBoard, far: far };
+})();
+if (typeof module !== 'undefined') module.exports = FYut;
+</script>
+<script>
+'use strict';
+(function () {
+  var Y = FYut, OUT = Y.OUT, HOME = Y.HOME, $ = function (id) { return document.getElementById(id); }, P = $('play'), KEY = 'stdg:family:hold', kept = {}, held = null;
+  var CNT = ['', '하나', '둘', '셋', '넷'], NAME = ['해 편', '달 편', '별 편', '구름 편'], NAK = 0.05;
+  var LEN = { 2: ['', '', '짧다', '짧다', '보통'], 3: ['', '', '짧다', '보통', '길다'], 4: ['', '', '보통', '길다', '아주 길다'] };
+  var opt = { n: 4, m: 2, real: 0, back: 1, nak: 0, twice: 1, round: 1, names: NAME.slice() };
+  var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var s = null, seed = 1, first = -1, log = [], turns = 1, spent = 0, last = 0, started = false, sel = 0, keep = -1, busy = false, hold = -1, note = null, again = false, gen = 0, kb = false, ended = false;
+
+   
+  var XY = [];
+  (function () {
+    var i, a, b, t; for (i = 1; i <= 5; i++) { XY[i] = [91, 91 - 16.4 * i]; XY[i + 5] = [91 - 16.4 * i, 9]; XY[i + 10] = [9, 9 + 16.4 * i]; XY[i + 15] = [9 + 16.4 * i, 91]; }
+    [[21, 1], [22, 2], [23, 3], [24, 4], [25, 5]].forEach(function (x) { a = XY[5]; b = XY[15]; t = x[1] / 6; XY[x[0]] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; });
+    [[26, 1], [27, 2], [28, 4], [29, 5]].forEach(function (x) { a = XY[10]; b = XY[20]; t = x[1] / 6; XY[x[0]] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; });
+    XY[0] = XY[HOME]; XY[OUT] = [98, 98];
+  })();
+  function star(cx, cy, R, r, n) { var d = '', i, a; for (i = 0; i < n * 2; i++) { a = Math.PI * i / n - Math.PI / 2; d += (i ? 'L' : 'M') + (cx + Math.cos(a) * (i % 2 ? r : R)).toFixed(2) + ' ' + (cy + Math.sin(a) * (i % 2 ? r : R)).toFixed(2); } return d + 'z'; }
+  var SHAPE = [
+    '<path class="bod" d="' + star(20, 20, 19, 14.2, 12) + '"/><circle class="in" cx="20" cy="20" r="8.6"/>',
+    '<circle class="bod" cx="20" cy="20" r="17.6"/><path class="in" d="M24 8.6A12 12 0 1 0 31.4 24 A10 10 0 0 1 24 8.6z"/>',
+    '<path class="bod" d="' + star(20, 21.6, 20.4, 10, 5) + '"/><path class="in" d="' + star(20, 21.4, 8.6, 4, 5) + '"/>',
+    '<path class="bod" d="M10.6 33A8.6 8.6 0 0 1 7 16.6A12.4 12.4 0 0 1 29.6 13.4A10 10 0 0 1 30.4 33z"/><path class="in" d="M12.6 17.4a7.4 7.4 0 0 1 8-6.4 9.4 9.4 0 0 0-8 6.4z"/>'];
+  function face(w) { return '<svg class="fc w' + w + '" viewBox="0 0 40 40" aria-hidden="true">' + SHAPE[w] + '</svg>'; }
+   
+  function sticks(f, n, back) {
+    var h = '', k, q, x, up, out; for (k = 0; k < 4; k++) { q = (k + n * 3) % 4; x = 5 + k * 10; up = f.up[q]; out = f.nak && k === 3;
+      h += '<g class="fall" style="--k:' + [1, 0, 3, 2][k] + ';--r:' + [-200, 150, -120, 230][k] + 'deg"><g transform="' + (out ? 'translate(11 -5) rotate(58 35 15)' : 'rotate(' + [-4, 3, -2, 4][k] + ' ' + x + ' 15)') + '"><rect class="' + (up ? 'belly' : 'bark') + '" x="' + (x - 3.8) + '" y="1" width="7.6" height="28" rx="3.6"/>' + (up ? (back && q === 0 ? '<path class="bm" d="M' + x + ' 8.6l2.5 3.4-2.5 3.4-2.5-3.4zM' + x + ' 15.6l2.5 3.4-2.5 3.4-2.5-3.4z"/>' : '<path class="gr" d="M' + x + ' 7v16"/>') : [8, 15, 22].map(function (y) { return '<path class="xx" d="M' + (x - 1.7) + ' ' + (y - 1.7) + 'l3.4 3.4M' + (x + 1.7) + ' ' + (y - 1.7) + 'l-3.4 3.4"/>'; }).join('')) + '</g></g>'; }
+    return '<svg viewBox="0 0 40 30" aria-hidden="true">' + h + '</svg>';
+  }
+  function arrow(x, y, deg) { return '<path class="ar" transform="translate(' + x + ' ' + y + ') rotate(' + deg + ')" d="M-1.6 -2.1L1.4 0L-1.6 2.1"/>'; }
+  function drawMat() {
+    var h = '<defs><pattern id="wv" width="5" height="3.2" patternUnits="userSpaceOnUse"><path d="M.4 .8h3.2M2.9 2.4h3.2M-2.1 2.4h3.2" stroke="var(--mat2)" stroke-width=".7" stroke-linecap="round"/></pattern></defs>', i, p, R = '<rect x=".6" y=".6" width="98.8" height="98.8" rx="5" ';
+    h += R + 'fill="var(--mat)"/>' + R + 'fill="url(#wv)"/>' + R + 'fill="none" stroke="var(--edge)" stroke-width="1.2"/><path class="rd" d="M91 91V9H9V91zM91 9L9 91M9 9L91 91"/>';
+    h += arrow(91, 50, -90) + arrow(50, 9, 180) + arrow(9, 50, 90) + arrow(50, 91, 0) + arrow(70.5, 29.5, 135) + arrow(29.5, 70.5, 135) + arrow(29.5, 29.5, 45) + arrow(70.5, 70.5, 45) + arrow(91, 83, -90);
+    for (i = 1; i < OUT; i++) { p = XY[i]; h += i === HOME || i === Y.MID || i % 5 === 0 && i < 20 ? '<circle class="nd big" cx="' + p[0] + '" cy="' + p[1] + '" r="6.6"/>' + (i === HOME ? '<text class="hm" x="91" y="93.4">집</text>' : '<path class="st8" d="' + star(p[0], p[1], 4.6, 2, 8) + '"/>') : '<circle class="nd" cx="' + p[0].toFixed(2) + '" cy="' + p[1].toFixed(2) + '" r="3.8"/>'; }
+    $('mat').innerHTML = h;
+  }
+
+   
+  function esc(t) { return t.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function josa(t, a, b) { var c = t.charCodeAt(t.length - 1) - 0xAC00; return t + (c >= 0 && c < 11172 ? c % 28 ? a : b : a + '(' + b + ')'); }
+  var cx = document.createElement('canvas').getContext('2d'); function wide(t) { cx.font = '700 100px ' + getComputedStyle(document.body).fontFamily; return Math.max(cx.measureText(t).width / 97, 1); }
+  function later(fn, ms) { var g = gen; setTimeout(function () { if (g === gen) fn(); }, ms); }
+  function rnd() { return (Math.random() * 4294967296) >>> 0; }
+  function rules() { return { n: opt.n, m: opt.m, back: !!opt.back, nak: !opt.real && opt.nak ? NAK : 0, twice: !!opt.twice, ranks: false }; }
+  function who() { return hold >= 0 ? hold : s.turn; }
+  function at(p, dx, dy) { return 'left:' + (XY[p][0] + (dx || 0)).toFixed(2) + '%;top:' + (XY[p][1] + (dy || 0)).toFixed(2) + '%'; }
+  function show(id) { ['setup', 'play'].forEach(function (x) { $(x).hidden = x !== id; }); $('sheet').hidden = true; }
+
+   
+  function begin(next) {
+    first = next && first >= 0 ? (first + 1) % opt.n : Math.floor(Math.random() * opt.n); seed = rnd(); log = []; spent = 0; last = 0; started = false; keep = -1; held = null; open(); save(); tell(face(first) + '먼저', '', 1500); step();
+  }
+  function open() { gen++; hold = -1; busy = false; again = false; ended = log.indexOf('r') >= 0; note = null; s = Y.create(seed, first, rules()); turns = 1; if (!replay()) return false; P.className = ''; show('play'); drawMat(); pieces(); settle(); return true; }
+  function replay() { return log.every(function (x) { if (x === 'r' ? !s.over : typeof x === 'string' ? s.over || !s.need : Y.legal(s).indexOf(x) < 0) return false; var w = s.turn; if (x === 'r') Y.goOn(s); else if (typeof x === 'string') Y.cast(s, x.length > 1 ? +x.slice(1) : undefined); else Y.play(s, x); again = !!s.need && s.turn === w && x !== 'r'; if (s.turn !== w) turns++; return true; }); }
+   
+  function save() { if (s && !s.over && !$('play').hidden) { var o = rules(); held = { s: seed, f: first, l: log.join(), at: Date.now(), ms: spent, o: { n: o.n, m: o.m, real: opt.real, back: opt.back, nak: opt.nak, twice: opt.twice } }; } STDG.store.put(KEY, held ? { o: opt, g: held } : { o: opt }); }
+  function did(x) { var t = Date.now(); if (last) spent += Math.min(t - last, 90000); last = t; log.push(x); }
+  function goBack() {
+    var g = held, k; for (k in g.o) opt[k] = g.o[k]; seed = g.s >>> 0; first = g.f | 0; log = String(g.l || '').split(',').filter(Boolean).map(function (x) { return /^\d+$/.test(x) ? +x : x; }); spent = +g.ms || 0; last = 0; started = false; keep = -1;
+    try { if (!open() || s.over) throw 0; } catch (e) { s = null; return false; } if (log.length) tell('이어서', '하던 판이다', 1300); step(); return true;
+  }
+   
+  function step() {
+    busy = false; hold = -1; sel = 0; if (s.over) { end(); return; }
+    if (!s.need) { var L = Y.legal(s); sel = L[0] >> 5; if (L.length === 1) { busy = true; ui(); later(function () { move(L[0], false); }, 560); return; } }
+    ui();
+  }
+   
+  function toss(v) {
+    if (busy || !s || s.over || !s.need) return; var w = s.turn, n = s.thr, own = v !== undefined, f = own ? null : Y.faces(seed, n, s.o), r = own ? v : Y.read(f, s.o), more = r > 3 && r < 6;
+    busy = true; hold = w; note = null; if (!last) last = Date.now(); if (!started) { started = true; STDG.start(); } STDG.fx.tap(); keep = own ? log.length : -1; ui();
+    var c = $('cast'), word = '<b class="' + (more ? 'hot ' : '') + (own ? '' : 'said ') + 'X">' + Y.VN[r] + '</b>'; c.innerHTML = word.replace('X', 'far1') + (own ? '' : sticks(f, n, s.o.back)) + word; void c.offsetWidth; c.className = 'on';
+    later(function () {
+      c.className = ''; did('c' + (own ? v : '')); Y.cast(s, v); again = false; save();
+      if (s.turn !== w) { turns++; tell(Y.VN[r], r ? '판에 말이 없다' : '차례가 넘어간다', 1500); ui(); later(step, 1300); return; }
+      if (s.need) { again = true; tell(Y.VN[r], '한 번 더 던진다', 1500); } step();
+    }, own ? 650 : (calm ? 0 : 560) + (more || !r ? 900 : 620));
+  }
+  function move(m, mine) {
+    if (mine && !busy) keep = log.length; var w = s.turn, inf = Y.play(s, m); busy = true; hold = w; did(m); again = inf.again; if (s.over) held = null; save(); if (inf.cap.length) STDG.fx.tap(); if (s.turn !== w) turns++; ui();
+    walk(inf, function () {
+      settle(); var big = inf.done ? '다 났다' : inf.cap.length ? '잡았다' : inf.to === OUT ? (inf.n > 1 ? CNT[inf.n] + ' 났다' : '났다') : inf.join ? '업었다' : '';
+      if (big) tell(big, inf.again ? '한 번 더 던진다' : '', 1300); step();
+    });
+  }
+  function undo() { if (keep < 0 || busy) return; log = log.slice(0, keep); keep = -1; open(); save(); step(); }
+  function tell(b, t, ms) { var x = note = { b: b, t: t }; say(); later(function () { if (note === x) { note = null; say(); } }, ms); }
+
+   
+  var TK = [];
+  function pieces() { var h = '', w, j; for (w = 0; w < s.o.n; w++) for (j = 0; j < s.o.m; j++) h += '<div class="tk off" data-t="' + w + '-' + j + '" style="' + at(HOME) + '">' + face(w) + '<span class="q"></span></div>'; $('tks').innerHTML = h; TK = s.ps.map(function (a, w) { return a.map(function (_, j) { return $('tks').querySelector('[data-t="' + w + '-' + j + '"]'); }); }); }
+  function put(el, p, dx, dy) { el.style.left = (XY[p][0] + (dx || 0)).toFixed(2) + '%'; el.style.top = (XY[p][1] + (dy || 0)).toFixed(2) + '%'; }
+  function settle() {
+    s.ps.forEach(function (ps, w) { ps.forEach(function (p, j) {
+      var el = TK[w][j], n = 0, k = 0, x; el.style.transition = ''; el.classList.toggle('off', p === 0 || p === OUT); if (p === 0 || p === OUT) { put(el, HOME); el.lastChild.textContent = ''; return; }
+      for (x = 0; x < ps.length; x++) if (ps[x] === p) { n++; if (x > j) k++; } put(el, p, -k * 1.1, -k * 1.5); el.style.zIndex = 5 - k; el.lastChild.textContent = n > 1 && !k ? n : '';
+    }); });
+  }
+   
+  function walk(inf, done) {
+    var way = inf.v === 6 ? [inf.to] : Y.path(inf.from, inf.v), e = way.indexOf(OUT), els = inf.js.map(function (j) { return TK[inf.who][j]; }), hit = inf.cap.map(function (c) { return TK[c[0]][c[1]]; }), dt = 140, t = 20; if (e >= 0) way = way.slice(0, e + 1);
+    if (calm) { done(); return; }
+    els.forEach(function (el, k) { el.style.zIndex = 12 - k; el.style.transition = 'none'; if (!inf.from) put(el, HOME); el.classList.remove('off'); void el.offsetWidth; el.style.transition = 'left ' + dt + 'ms linear, top ' + dt + 'ms linear, opacity .2s, scale .2s'; });
+    way.forEach(function (p) { later(function () { els.forEach(function (el, q) { put(el, p, -q * 1.1, -q * 1.5); if (p === OUT) el.classList.add('off'); }); }, t); t += dt; });
+    if (hit.length) { later(function () { hit.forEach(function (el) { el.classList.add('off'); }); }, t); t += 160; } later(done, t + 40);
+  }
+
+   
+  function mal(w) {
+    var ps = s.ps[w], a = 0, b = 0, h = '', i; ps.forEach(function (p) { if (!p) a++; else if (p === OUT) b++; });
+    for (i = 0; i < a; i++) h += '<i class="t">' + face(w) + '</i>'; for (i = 0; i < ps.length - a - b; i++) h += '<i class="t go1"></i>'; for (i = 0; i < b; i++) h += '<i class="t ok">' + face(w) + '</i>';
+    return '<span class="mal" role="img" aria-label="안 나온 말 ' + a + ', 판 위의 말 ' + (ps.length - a - b) + ', 난 말 ' + b + '">' + h + '</span>';
+  }
+  function seat(w) {
+    var on = !s.over && w === who(), ask = on && hold < 0 && !busy, r = s.rank.indexOf(w), cl = ['seat', 's' + w, 'w' + w], h = '<div class="hd"><i class="mk">' + face(w) + '</i><b class="nm" style="--n:' + wide(opt.names[w]).toFixed(2) + '">' + esc(opt.names[w]) + '</b>' + (r >= 0 ? '<span class="rk">' + (r + 1) + '등</span>' : mal(w)) + '</div>', V = [], L;
+    if (on) cl.push('on'); if (wide(opt.names[w]) > 4) cl.push('lg');
+    if (ask && s.need && opt.real) { cl.push('pd', 'ctl'); h += '<div class="nums">' + [1, 2, 3, 4, 5].concat(s.o.back ? [6] : [], 0).map(function (v) { return '<button type="button" data-v="' + v + '">' + Y.VN[v] + '</button>'; }).join('') + '</div>'; }
+    else if (ask && s.need) { cl.push('need', 'ctl'); h += '<button type="button" class="go' + (again ? ' b' : '') + '" data-go="1">' + (again ? '한 번 더' : '던지기') + '</button>'; }
+    else if (on && s.hand.length && hold < 0) {
+      L = ask ? Y.legal(s) : []; s.hand.forEach(function (v) { V.push(v); });
+      cl.push('ctl'); if (V.length > 1) cl.push('pk2'); if (V.length > 2) cl.push('pk3');
+      h += '<div class="hand">' + V.map(function (v, i) { var can = ask && V.length > 1 && L.some(function (m) { return m >> 5 === v; }), me = i === V.indexOf(sel); return can ? '<button type="button" class="chip' + (me ? ' sel' : '') + '" data-c="' + v + '" aria-pressed="' + me + '">' + Y.VN[v] + '</button>' : '<span class="chip">' + Y.VN[v] + '</span>'; }).join('') + (L.indexOf(sel * 32) >= 0 ? '<button type="button" class="new" data-m="' + sel * 32 + '"><i>' + face(w) + '</i>새 말</button>' : '') + '</div>';
+    }
+    return '<section class="' + cl.join(' ') + '" data-w="' + w + '" aria-label="' + esc(opt.names[w]) + '"><div class="in">' + h + '</div></section>';
+  }
+  function lab(p, t) { return '<span class="lb l' + (p < 5 ? 'L' : p <= 10 ? 'U' : p < 15 ? 'R' : p <= 20 ? 'D' : { 21: 'd', 26: 'd', 22: 'R', 28: 'R', 24: 'L', 27: 'L' }[p] || 'u') + '">' + t + '</span>'; }
+  function ui() {
+    var w = who(), n = s.o.n, h = '', i; P.className = 'n' + n + ' t' + w + ' w' + w + (opt.round ? ' round' : '') + (opt.real ? ' real' : '');
+    for (i = 0; i < n; i++) h += seat(i); $('seats').outerHTML = '<div id="seats" style="display:contents">' + h + '</div>';
+    $('board').className = opt.round && (w === 1 || w === 2 && n === 4) ? 'flip' : ''; $('undo').disabled = keep < 0 || busy; marks(); say();
+    if (kb) { i = P.querySelector('.go, .nums button') || P.querySelector('.sp.src, .new'); if (i) i.focus({ preventScroll: true }); }
+  }
+   
+  function marks() {
+    var h = '', g = '', L = [], w = s.turn, own = {}, tos = {}; if (!busy && hold < 0 && !s.need && !s.over) L = Y.legal(s).filter(function (m) { return m >> 5 === sel; });
+    L.forEach(function (m) { var p = m & 31, x = Y.peek(s, m); x.m = m; if (p) own[p] = 1; if (x.to !== OUT) (tos[x.to] = tos[x.to] || []).push(x);
+      var way = [p || HOME].concat(sel === 6 ? [x.to] : Y.path(p, sel).filter(function (q) { return q !== OUT; })); g += '<path class="ln" d="M' + way.map(function (q) { return XY[q].map(function (c) { return c.toFixed(1); }).join(' '); }).join('L') + '"/>';
+      if (p) h += '<button type="button" class="sp src" data-m="' + m + '" style="' + at(p) + '" aria-label="' + '말 옮기기: ' + (x.to === OUT ? '난다' : x.cap.length ? '잡는다' : x.join ? '업는다' : '간다') + '">' + (x.to === OUT ? lab(p, '난다') : '') + '</button>'; });
+    Object.keys(tos).forEach(function (p) { var a = tos[p], x = a[0], t = x.cap.length ? '잡기' : x.join ? '업기' : ''; if (own[p]) { h += '<span class="sp" style="' + at(p) + ';pointer-events:none">' + (t ? lab(+p, t) : '') + '</span>'; return; }
+      h += '<button type="button" class="sp dst' + (x.cap.length ? ' cap' : '') + '" data-m="' + (a.length > 1 ? 'x' : x.m) + '" style="' + at(p) + '" aria-label="' + (t || '여기로') + '">' + (x.cap.length ? '' : '<span class="gh">' + face(w) + '</span>') + (t ? lab(+p, t) : '') + '</button>'; });
+    $('hits').innerHTML = h; $('marks').innerHTML = g;
+  }
+  function say() {
+    if (!s) return; var w = who(), b, t = ''; if (note) { b = note.b; t = note.t; } else if (s.over) b = '다 났다'; else if (s.need) { b = s.hand.length ? s.hand.map(function (v) { return Y.VN[v]; }).join(' ') : '<i>' + face(w) + '</i>차례'; t = again ? '한 번 더 던진다' : opt.real ? '나온 것을 누른다' : '윷을 던진다'; } else { b = Y.VN[sel || s.hand[0]] || ''; t = busy ? '' : '말을 누른다'; }
+    if (b.indexOf('<svg') === 0) b = b.replace(/^(<svg.*?<\/svg>)/, '<i>$1</i>'); [].forEach.call(P.querySelectorAll('.say'), function (el) { el.innerHTML = '<b>' + b + '</b><span>' + t + '</span>'; });
+    $('live').textContent = opt.names[w] + '. ' + b.replace(/<[^>]+>/g, '') + '. ' + t;
+  }
+
+   
+  function sheet(h, cl) { var el = $('sheet'); el.className = cl || ''; el.innerHTML = '<div class="card" role="dialog" aria-modal="true">' + h + '</div>'; el.hidden = false; var b = el.querySelector('.pri, .btn'); if (b) b.focus({ preventScroll: true }); }
+  function btn(a, t, pri) { return '<button type="button" class="btn' + (pri ? ' pri' : '') + '" data-a="' + a + '">' + t + '</button>'; }
+  function ruleList() {
+    var o = opt; return '<ul><li>도 한 칸, 개 두 칸, 걸 세 칸, 윷 네 칸, 모 다섯 칸이다. ' + (o.back ? '붉은 표가 있는 가락만 젖혀지면 빽도이고, 한 칸 물러난다. 판에 말이 없으면 차례를 넘긴다.' : '빽도는 없다.') + '</li><li>윷이나 모가 나오거나 상대 말을 잡으면 한 번 더 던진다. ' + (o.twice ? '윷이나 모로 잡아도 한 번 더 던진다.' : '윷이나 모로 잡은 것에는 덤이 없다.') + '</li><li>같은 편 말이 만나면 저절로 업는다. 잡힐 때도 함께 잡힌다.</li><li>모서리와 가운데에 딱 서면 다음부터 지름길로 간다. 집을 지나야 난다.</li>' + (o.real || o.nak ? '<li>낙이면 거기서 멈춘다. 앞서 나온 윷과 모는 쓴다.' + (o.real ? '' : ' 스무 번에 한 번쯤 나온다.') + '</li>' : '') + '<li>말 ' + CNT[o.m] + '이 먼저 다 나면 이긴다.</li></ul>';
+  }
+  function go(u, t) { return '<a class="btn" href="' + u + '">' + t + '</a>'; }
+  function over() { $('menu').focus({ preventScroll: true }); }
+  function menu() { sheet('<div class="bs">' + (s.over ? btn('next', '한 판 더', 1) : btn('close', '이어서 한다', 1)) + btn('round', opt.round ? '글자를 한쪽으로' : '글자를 양쪽으로') + (document.documentElement.requestFullscreen ? btn('full', '화면 꽉 채우기') : '') + btn('again', '처음부터') + btn('setup', '편 바꾸기') + go('../../index.html', '다른 게임') + '</div><b>이 판의 규칙</b>' + ruleList()); }
+  function end() {
+    if (!ended) STDG.finish({}); ended = true; ui(); var w = s.rank[0], min = Math.max(1, Math.round(spent / 60000)), left = s.o.n > 2 && s.rank.length < s.o.n - 1, all = s.rank.slice(), h; for (var i = 0; i < s.o.n; i++) if (all.indexOf(i) < 0 && !left) all.push(i);
+    h = '<div class="cup">' + face(w) + '</div><h2>' + esc(josa(opt.names[w], '이', '가')) + ' 이겼다</h2>' + (all.length > 1 ? '<ol>' + all.map(function (x, k) { return '<li>' + (k + 1) + '등<i>' + face(x) + '</i>' + esc(opt.names[x]) + '</li>'; }).join('') + '</ol>' : '') + '<p>' + turns + '차례 · ' + min + '분</p><div class="bs">' + btn('next', '한 판 더', 1) + (left ? btn('rank', '나머지 순위 가리기') : '') + btn('close', '판 보기') + btn('setup', '편 바꾸기') + '</div>';
+    later(function () { sheet(h, 'win w' + w); }, 900);
+  }
+
+   
+  function seg(k, list, off) { return '<div class="seg" role="group">' + list.map(function (x) { return '<button type="button" data-k="' + k + '" data-v="' + x[0] + '" aria-pressed="' + (opt[k] === x[0]) + '"' + (off ? ' disabled' : '') + '>' + x[1] + (x[2] ? '<small>' + x[2] + '</small>' : '') + '</button>'; }).join('') + '</div>'; }
+  function row(t, h) { return '<div class="row"><b>' + t + '</b>' + h + '</div>'; }
+  function setup() {
+    gen++; busy = false; hold = -1; var i, h = '<div class="top"><h1>온 가족 윷판</h1>' + (held ? '<button type="button" class="btn held" data-a="back">하던 판</button>' : '') + '<button type="button" class="big" data-a="begin">시작</button></div><div class="names">';
+    for (i = 0; i < 4; i++) h += '<label' + (i < opt.n ? '' : ' style="visibility:hidden"') + '><i>' + face(i) + '</i><input maxlength="6" data-n="' + i + '" value="' + esc(opt.names[i]) + '" aria-label="' + NAME[i] + '의 이름" autocomplete="off"></label>';
+    h += '</div><div class="rows">' + row('편', seg('n', [[2, '두 편'], [3, '세 편'], [4, '네 편']])) + row('말', seg('m', [2, 3, 4].map(function (m) { return [m, CNT[m], LEN[opt.n][m]]; }))) + row('윷', seg('real', [[0, '화면에서 던진다'], [1, '진짜 윷을 던진다']])) + row('글자', seg('round', [[1, '둘러앉아 본다'], [0, '한쪽에서 본다']]));
+    h += row('빽도', seg('back', [[1, '있다'], [0, '없다']])) + row('낙', opt.real ? '<p class="fine">멍석을 벗어나면 「낙」을 누른다.</p>' : seg('nak', [[0, '없다'], [1, '있다']])) + row('윷·모로 잡으면', seg('twice', [[1, '한 번 더'], [0, '덤 없다']])) + '<div class="row wide">' + btn('rules', '이 판의 규칙') + go('throw.html', '윷만 던지기') + go('../../index.html', '다른 게임') + '</div></div>';
+    $('setup').innerHTML = h; show('setup');
+  }
+
+   
+  document.addEventListener('keydown', function () { kb = true; }, true); document.addEventListener('pointerdown', function () { kb = false; }, true);
+  P.addEventListener('click', function (e) {
+    var b = e.target.closest('button'), st = e.target.closest('.seat.need'); if (!b && st) { toss(); return; } if (!b || b.disabled) return;
+    if (b.id === 'undo') { undo(); return; } if (b.id === 'menu') { menu(); return; } if (busy) return;
+    if (b.dataset.go) toss(); else if (b.dataset.v) toss(+b.dataset.v); else if (b.dataset.c) { sel = +b.dataset.c; ui(); } else if (b.dataset.m === 'x') tell('어느 말', '말을 누른다', 1300); else if (b.dataset.m) move(+b.dataset.m, true);
+  });
+  $('setup').addEventListener('click', function (e) {
+    var b = e.target.closest('button'), k, v; if (!b) return; if (b.dataset.a) { act(b.dataset.a); return; } k = b.dataset.k; v = +b.dataset.v; if (k === 'n' && v !== opt.n) opt.m = 6 - v; opt[k] = v; STDG.store.put(KEY, held ? { o: opt, g: held } : { o: opt }); setup(); b = $('setup').querySelector('[data-k="' + k + '"][data-v="' + v + '"]'); if (b) b.focus({ preventScroll: true });
+  });
+  $('setup').addEventListener('input', function (e) { var i = e.target.dataset.n; if (i !== undefined) { opt.names[i] = e.target.value.trim() || NAME[i]; STDG.store.put(KEY, held ? { o: opt, g: held } : { o: opt }); } });
+  $('sheet').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) act(b.dataset.a); });
+  addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sheet').hidden) act('close'); });
+  function act(a) {
+    if (a === 'begin') begin(false); else if (a === 'next') begin(true); else if (a === 'again') begin(false); else if (a === 'setup') setup(); else if (a === 'back') { if (!goBack()) { held = null; setup(); } } else if (a === 'rules') sheet('<h2>이 판의 규칙</h2>' + ruleList() + '<div class="bs">' + btn('close', '닫기', 1) + '</div>');
+    else if (a === 'round') { opt.round = opt.round ? 0 : 1; $('sheet').hidden = true; ui(); save(); } else if (a === 'full') { $('sheet').hidden = true; document.documentElement.requestFullscreen().catch(function () {}); } else if (a === 'rank') { $('sheet').hidden = true; did('r'); Y.goOn(s); turns++; keep = -1; ended = true; save(); step(); } else { $('sheet').hidden = true; if (s && s.over) over(); else $('menu').focus({ preventScroll: true }); }
+  }
+
+
+  STDG.init('pick-yut'); kept = STDG.store.get(KEY) || {};
+  if (kept.o) { ['n', 'm', 'real', 'back', 'nak', 'twice', 'round'].forEach(function (k) { if (typeof kept.o[k] === 'number') opt[k] = kept.o[k]; }); if (Array.isArray(kept.o.names)) NAME.forEach(function (x, i) { var t = kept.o.names[i]; opt.names[i] = typeof t === 'string' && t.trim() ? t.trim().slice(0, 6) : x; }); if (!(opt.n >= 2 && opt.n <= 4)) opt.n = 4; if (!(opt.m >= 2 && opt.m <= 4)) opt.m = 6 - opt.n; }
+  held = kept.g && Date.now() - kept.g.at < 3 * 864e5 ? kept.g : null; if (!held || !goBack()) { held = null; setup(); }
+})();
+</script>
+</body>
+</html>

@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"N칸 전 기억","alternateName":"엔백 연습","description":"지금 칸이 N번 전 칸과 같으면 누른다.","url":"https://airjaejin.github.io/stdgames-web/games/n-back/index.html","image":"https://airjaejin.github.io/stdgames-web/games/n-back/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=73c71631">
+<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
 <style>
   .modes { display: flex; justify-content: center; margin: 0 0 8px; }
   .nb { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 300px; margin: 0 auto; }
@@ -32,6 +32,7 @@
   .nb div.was::after { content: attr(data-t); font-size: 14px; color: var(--bad); }
   @media (prefers-color-scheme: dark) { .nb div.was::after { color: #ff8a7a; } }
 
+  html[data-ui="2"] .nb { max-width: min(420px, calc(100dvh - 285px)); } html[data-ui="2"] .same { max-width: 420px; }
   @media (min-width: 300px) and (max-width: 360px) { .hud { flex-wrap: nowrap; gap: 5px; } .hud .stat { min-width: 0; padding: 4px 6px; flex: 1 1 auto; } }
   .nb div.lit { background: var(--accent); border-color: var(--accent); }
   .nb div.center { background: var(--bg); box-shadow: none; }
@@ -79,7 +80,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>기억·반응·암산</b><a href="../light-order/index.html">등불 차례</a><a href="../firefly-watch/index.html">반딧불이 지켜보기</a><a href="../rule-switch/index.html">바뀌는 규칙</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=7fbe90b4"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
 <script id="core">
 'use strict';
 const NB = (function () {
@@ -122,6 +123,8 @@ const STEP = 2500, LIT = 900;
 const lsGet = k => { try { return localStorage.getItem('stdg:n-back:' + k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem('stdg:n-back:' + k, v); } catch (e) {} };
 let N = Number(lsGet('n')) || 1; if (![1, 2, 3].includes(N)) N = 1;
+{ const cm = Number((STDG.challenge() || {}).mode); if ([1, 2, 3].includes(cm)) N = cm; }
+let seed = null;  
 let seq = null, pressed = [], cur = -1, running = false, timer = 0, offTimer = 0, hitCount = 0;
 let run = 0;  
 let errCount = 0;  
@@ -136,27 +139,46 @@ const clearMarks = () => cells.forEach(c => { c.classList.remove('ok', 'was'); c
 function bestOf(n) { const v = Number(lsGet('best:' + n)); return lsGet('best:' + n) === null || isNaN(v) ? null : v; }
 function showBest() { const b = bestOf(N); $('best').textContent = b === null ? '-' : b + '%'; }
 function setMsg(t, cls) { msg.textContent = t; msg.className = 'msg' + (cls ? ' ' + cls : ''); }
+const WHAT = () => (N === 1 ? '바로 앞' : N + '번 전'), free = () => { const c = STDG.roundInfo(); return STDG.near.on && !!c && c.kind === 'free'; };
 function reset() {
   clearTimeout(timer); clearTimeout(offTimer); STDG.hideOverlay();
-  running = false; seq = null; cur = -1; hitCount = 0; run = 0; errCount = 0;
+  running = false; prac = null; seq = null; cur = -1; hitCount = 0; run = 0; errCount = 0;
   cells.forEach(c => c.classList.remove('lit')); clearMarks();
   btn.textContent = '시작'; btn.className = 'btn primary same'; btn.disabled = false;
   $('step').textContent = '0/' + (NB.SCORED + N); $('hits').textContent = '0'; $('errs').textContent = '0';
   setMsg('N = ' + N + ': ' + (N === 1 ? '바로 앞' : N + '번 전') + '과 같은 칸이면 누른다');
+  if (STDG.near.on) { const r = document.querySelector('.wrap > .rule'); if (r && !r.classList.contains('stdg-vs')) r.textContent = WHAT() + '과 같으면 누른다.'; setMsg('칸이 하나씩 켜진다. ' + WHAT() + '과 같은 칸인지 본다'); }
   showBest();
+  if (seed === null) seed = STDG.round(); STDG.setMode(String(N));
   STDG.goal(RIVAL[N], { dir: 'high', unit: '%', key: 'N' + N }); STDG.progress(0);
 }
 
 function liveNow() { if (seq) STDG.live(NB.score(seq, pressed).acc); }
 function addErr() { errCount++; $('errs').textContent = errCount; }
+let up = 0;
 function start() {
-  reset(); STDG.fx.tap();
+  if (up) { setN(up, true); return; }
+  reset(); STDG.fx.tap(); if (N === 1 && free() && !STDG.stats().finishes && !lsGet('prac')) { practice(); return; }
   STDG.start();
-  seq = NB.genSeq(N, Math.random); pressed = new Array(seq.pos.length).fill(false);
+  seq = NB.genSeq(N, STDG.rng(seed)); seed = null; pressed = new Array(seq.pos.length).fill(false);
   running = true; btn.textContent = '같다'; btn.className = 'btn same';
   setMsg('잘 본다…');
   timer = setTimeout(stepNext, 700);
 }
+
+function practice() {
+  const P = [0, 4, 4, 7, 7]; let i = -1; running = false; lsSet('prac', '1'); btn.textContent = '같다'; btn.className = 'btn same';
+  const go = () => {
+    clearMarks(); cells.forEach(c => c.classList.remove('lit')); i++;
+    if (i >= P.length) { prac = null; setMsg('연습 끝. 이제 ' + (NB.SCORED + N) + '번이다', 'good'); btn.disabled = true; timer = setTimeout(start, 1400); return; }
+    const same = i > 0 && P[i] === P[i - 1], c = cells[P[i]]; $('step').textContent = '연습 ' + (i + 1) + '/5'; c.classList.add('lit'); btn.disabled = !same;
+    if (i && !same) { const w = cells[P[i - 1]]; w.dataset.t = '바로 앞'; w.classList.add('was'); }
+    setMsg(same ? '↓ 바로 앞과 같은 칸이다. 「같다」를 누른다' : i ? '바로 앞과 다른 칸이다. 그대로 둔다' : '첫 칸이다. 자리를 기억한다');
+    if (!same) timer = setTimeout(go, 1900);
+  };
+  prac = () => { btn.disabled = true; STDG.fx.good(btn); cells[P[i]].classList.add('ok'); setMsg('✓ 맞음!', 'good'); timer = setTimeout(go, 900); }; go();
+}
+let prac = null;
 function stepNext() {
 
   if (cur >= N && seq.isMatch[cur] && !pressed[cur]) { setMsg('✗ 놓쳤다! 방금은 ' + N + '번 전과 같은 자리였다', 'bad'); run = 0; addErr(); STDG.fx.bad(msg); }
@@ -174,6 +196,7 @@ function stepNext() {
   timer = setTimeout(stepNext, STEP);
 }
 function pressSame() {
+  if (prac) { prac(); return; }
   if (!running) { start(); return; }
   if (cur < N || pressed[cur]) return;
   pressed[cur] = true;
@@ -196,13 +219,17 @@ function end() {
   showBest();
   btn.textContent = '다시 시작'; btn.className = 'btn primary same';
   setMsg('정확도 ' + r.acc + '% · 놓침 ' + r.misses + ' · 잘못 누름 ' + r.fa);
+  if (r.acc >= 90 && N < 3 && free()) {
+    const was = N; STDG.overlay(isBest ? '새 최고 기록!' : WHAT() + ' 끝', '정확도 ' + r.acc + '%\n맞게 누름 ' + r.hits + ' · 놓침 ' + r.misses + ' · 잘못 누름 ' + r.fa + '\n다음은 ' + (N + 1) + '번 전과 견준다', [{ label: '다음 판 · ' + (N + 1) + '번 전', primary: true, onClick: () => setN(was + 1, true) }, { label: '한 번 더', onClick: () => setN(was, true) }]);
+    lsSet('n', String(N + 1)); up = N + 1; return;
+  }
   STDG.overlay(isBest ? '새 최고 기록!' : 'N = ' + N + ' 끝',
     '정확도 ' + r.acc + '%\n맞게 누름 ' + r.hits + ' · 놓침 ' + r.misses + ' · 잘못 누름 ' + r.fa + '\n맞게 참음 ' + r.cr + ' (판정 ' + r.total + '차례)' +
-    (r.acc >= 90 && N < 3 ? '\nN = ' + (N + 1) + '에 도전해 볼 만하다.' : ''),
+    (STDG.near.on ? (r.acc < 90 ? '\n다음은 90%. 넘기면 한 단계 오른다' : '') : r.acc >= 90 && N < 3 ? '\nN = ' + (N + 1) + '에 도전해 볼 만하다.' : ''),
     [{ label: '다시', primary: true, onClick: start }].concat(r.acc >= 90 && N < 3 ? [{ label: 'N = ' + (N + 1), onClick: () => setN(N + 1, true) }] : [{ label: '닫기' }]));
 }
 function setN(n, go) {
-  N = n; lsSet('n', String(N));
+  N = n; up = 0; lsSet('n', String(N));
   document.querySelectorAll('#nSeg button').forEach(x => x.classList.toggle('on', Number(x.dataset.n) === N));
   if (go) start(); else reset();
 }
