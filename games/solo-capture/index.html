@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"혼자 잡기 장기","description":"움직일 때마다 다른 말을 잡아야 한다. 등불을 든 말만 남기면 성공.","url":"https://airjaejin.github.io/stdgames-web/games/solo-capture/index.html","image":"https://airjaejin.github.io/stdgames-web/games/solo-capture/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   .topbar a, .topbar .icon-btn { height: 44px; }
   :root { --bw: #ecd9ae; --bl: #7a5a33; --last: #e8b93c; --risk: #b3301c; --go: #1a7a43; --pw: #fff8e6; --pe: #6b4a26; --pj: #234b8f; --lp: #ffd873; --le: #a4460f; }
@@ -86,7 +86,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule"><span>움직일 때마다 다른 말을 잡아야 한다.</span> <span>등불을 든 말만 남기면 성공.</span></p>
+  <p class="rule" data-goal="등불 든 말만 남긴다" data-hand="말로 다른 말을 잡는다"><span>움직일 때마다 다른 말을 잡아야 한다.</span> <span>등불을 든 말만 남기면 성공.</span></p>
   <div class="opts"><div class="seg" id="seg"><button data-v="e">쉬움</button><button data-v="m">보통</button><button data-v="h">어려움</button><button data-v="d">오늘</button></div></div>
   <div class="line">
     <span class="l">남은 말 <b id="left">0</b></span>
@@ -122,7 +122,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>판 놀이와 묘수</b><a href="../mixed-chess/index.html">섞인 군대 체스</a><a href="../pop-four/index.html">빼는 사목</a><a href="../nine-boards/index.html">아홉 판 삼목</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 'use strict';
 
@@ -246,6 +246,7 @@ if (typeof module !== 'undefined') module.exports = Solo;
 'use strict';
 (function () {
   STDG.init('solo-capture');
+  STDG.first(() => { const m = S.hint(b, S.solver()).move, e = $('bd'), c = i => [e, (i % b.w + .5) * e.clientWidth / b.w, (Math.floor(i / b.w) + .5) * e.clientHeight / b.h]; return { at: c(m[0]), then: c(m[1]) }; });
   var S = Solo, $ = function (id) { return document.getElementById(id); };
 
   var LV = {

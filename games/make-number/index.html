@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"목표 수 만들기","description":"숫자 네 개를 한 번씩 모두 써서 더하고 빼고 곱하고 나눠 목표 수를 만든다.","url":"https://airjaejin.github.io/stdgames-web/games/make-number/index.html","image":"https://airjaejin.github.io/stdgames-web/games/make-number/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   .modes { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; } .modes .seg button { font-size: 14px; padding: 6px 11px; min-height: 44px; }
   .goal { text-align: center; margin: 4px 0 12px; } .goal span { display: block; font-size: 13px; color: var(--muted); } .goal b { font-size: 54px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -55,7 +55,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">숫자 네 개를 한 번씩 모두 써서 더하고 빼고 곱하고 나눠 목표 수를 만든다.</p>
+  <p class="rule" data-goal="네 수로 목표 수를 만든다" data-hand="수, 셈, 수를 누른다">숫자 네 개를 한 번씩 모두 써서 더하고 빼고 곱하고 나눠 목표 수를 만든다.</p>
   <div class="modes"><div class="seg" id="lvSeg"><button data-l="0">쉬움</button><button data-l="1">보통</button><button data-l="2">어려움</button><button data-l="3">오늘</button></div></div>
   <div class="hud">
     <div class="stat"><b id="no">1/5</b><span>문제</span></div>
@@ -84,7 +84,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>셈·숫자 칸 퍼즐</b><a href="../mobile-balance/index.html">모빌 달기</a><a href="../matchsticks/index.html">성냥개비 셈</a><a href="../cross-math/index.html">식 가로세로</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 'use strict';
 
@@ -283,6 +283,7 @@ if (typeof module !== 'undefined') module.exports = MN;
 
   try { const o = JSON.parse(localStorage.getItem('stdg:make-number')); if (o && o.unit === '문제') { ['fbest', 'fdir', 'top', 'tdir', 'wb'].forEach(k => delete o[k]); if (Array.isArray(o.recent)) o.recent = o.recent.map(x => ({ t: x && x.t })); o.unit = '초'; o.dir = 'low'; localStorage.setItem('stdg:make-number', JSON.stringify(o)); } } catch (e) {   }
   STDG.init('make-number'); newGame(); window.MNUI = { g: () => G, tile, opClick };
+  STDG.first(() => ({ at: tileEl(0), then: $('ops').children[0] }));
 })();
 </script>
 </body>

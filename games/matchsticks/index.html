@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"성냥개비 셈","alternateName":"성냥개비 퍼즐","description":"성냥개비 하나를 옮겨 틀린 식을 맞게 고친다.","url":"https://airjaejin.github.io/stdgames-web/games/matchsticks/index.html","image":"https://airjaejin.github.io/stdgames-web/games/matchsticks/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   .lvbar { display: flex; justify-content: center; gap: 8px; margin: 0 0 4px; flex-wrap: wrap; }
   .lvbar .btn { min-height: 44px; font-size: 14px; padding: 0 12px; }
@@ -45,7 +45,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">성냥개비 하나를 옮겨 틀린 식을 맞게 고친다.</p>
+  <p class="rule" data-goal="하나만 옮겨 식을 맞춘다" data-hand="성냥을 끌어 옮긴다">성냥개비 하나를 옮겨 틀린 식을 맞게 고친다.</p>
   <div class="lvbar">
     <button class="btn" id="prevBtn" aria-label="앞 단계">◀</button>
     <button class="btn" id="lvBtn">단계 고르기 ▾</button>
@@ -78,7 +78,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>셈·숫자 칸 퍼즐</b><a href="../cross-math/index.html">식 가로세로</a><a href="../sum-cross/index.html">합 가로세로</a><a href="../sudoku/index.html">숫자 채우기 9×9</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 
 var MS = (function () {
@@ -190,6 +190,7 @@ var LEVELS = ["2+0=8","7+9=7","4=5+1","6=7+2","4=5-6","3+8=3","5-5=7","8=2+1","2
 <script>
 'use strict';
 STDG.init('matchsticks');
+STDG.first(() => { const m = q => { const a = segPos(q[0], q[1]); return [cv, (a[0] + a[2]) / 2, (a[1] + a[3]) / 2]; }; return { at: m(sol.from), to: m(sol.to) }; });
 const PROG_KEY = 'stdg:matchsticks:progress';
 const $ = id => document.getElementById(id);
 const cv = $('cv'), area = $('area'), ctx = cv.getContext('2d');

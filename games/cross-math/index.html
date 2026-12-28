@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"식 가로세로","description":"남은 숫자를 빈칸에 놓아 가로 식과 세로 식을 모두 맞춘다.","url":"https://airjaejin.github.io/stdgames-web/games/cross-math/index.html","image":"https://airjaejin.github.io/stdgames-web/games/cross-math/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   :root { color-scheme: light dark; --okbg: #dcf2e3; --nobg: #fbe0dd; --slot: #eef4fe; --tile: #dbe8fd; --mark: #ffe9a8; --face: #f1efe9; }
   @media (prefers-color-scheme: dark) { :root { --okbg: #1c3d2b; --nobg: #4c2422; --slot: #1c2636; --tile: #2b4067; --mark: #5b4c14; --face: #2b2e33; } }
@@ -82,7 +82,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap" id="wrap">
-  <p class="rule">남은 숫자를 빈칸에 놓아 가로 식과 세로 식을 모두 맞춘다.</p>
+  <p class="rule" data-goal="가로 식과 세로 식을 맞춘다" data-hand="숫자를 빈칸에 끈다">남은 숫자를 빈칸에 놓아 가로 식과 세로 식을 모두 맞춘다.</p>
   <div class="bar">
     <div class="seg" id="lvSeg"><button data-l="daily">오늘</button><button data-l="easy">쉬움</button><button data-l="normal">보통</button><button data-l="hard">어려움</button><button data-l="run">끝없이</button></div>
     <div class="clock"><b id="time">0:00</b><span id="best"></span></div>
@@ -108,7 +108,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>셈·숫자 칸 퍼즐</b><a href="../sum-cross/index.html">합 가로세로</a><a href="../sudoku/index.html">숫자 채우기 9×9</a><a href="../rule-sudoku/index.html">규칙 더한 숫자 채우기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 
 const CM = (function () {
@@ -281,6 +281,7 @@ if (typeof module !== 'undefined') module.exports = CM;
 'use strict';
 const SLUG = 'cross-math';
 STDG.init(SLUG);
+STDG.first(() => { const h = CM.hint(P, vals()); return { at: tileEl[P.tray.findIndex((x, k) => x === h.x && !on.includes(k))], to: cellEl[h.cell] }; });
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('stdg:' + SLUG + ':' + k)); return v === null ? d : v; } catch (e) { return d; } },

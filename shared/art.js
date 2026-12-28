@@ -104,6 +104,7 @@
     else if (nightly) s += moon(mx, my, 10, moonAge(d), '#fdf0c4');
     else { const c = tod === 'day' ? '#ffd35a' : '#ffa45c', y = tod === 'day' ? my : h * .5; s += '<circle cx="' + mx + '" cy="' + n1(y) + '" r="15" fill="' + c + '" fill-opacity=".28"/><circle cx="' + mx + '" cy="' + n1(y) + '" r="10" fill="' + c + '"/>'; }
     if (!nightly && F1 !== 'ny') s += '<g class="cl" fill="#fff" fill-opacity=".75"><path d="M' + n1(w * .3) + ' ' + n1(h * .5) + 'h30a6 6 0 0 0-5-9 9 9 0 0 0-17-2 7 7 0 0 0-8 11z"/><path d="M' + n1(w * .74) + ' ' + n1(h * .56) + 'h24a5 5 0 0 0-4-7 7 7 0 0 0-13-2 6 6 0 0 0-7 9z"/></g>';
+    const sun = F1 === 'ny' ? [mx, b - 26, 25] : big ? [mx, my + 6, 17] : [mx, nightly || tod === 'day' ? my : h * .5, 10]; if (o.bare) s = s.slice(0, s.indexOf('</defs>') + 7);
 
     let g = hill(w, b - 17, 8, 46, r() * 6, L[0], h) + hill(w, b - 7, 5, 30, r() * 6, L[1], h), wins = ''; const step = w / 8;
     const trees = F1 === 'xmas' ? [] : [step * 2, step * 4, step * 6.98]; for (const x of [step * 1.02, step * 3.02, step * 5.02].concat(trees)) g += tree(x, b + 1, .5 + r() * .16, se);
@@ -132,7 +133,7 @@
 
     if (o.air !== false) for (let i = 0; i < 9; i++) { const x = n1(r() * w), y = n1(r() * h * .7), dl = n1(-r() * 9); s += se === 'winter' ? '<circle class="air" style="animation-delay:' + dl + 's" cx="' + x + '" cy="' + y + '" r="' + n1(1 + r() * 1.2) + '" fill="#fff"/>' : se === 'summer' ? (nightly ? '<circle class="tw" style="animation-delay:' + dl + 's" cx="' + x + '" cy="' + n1(h * .55 + r() * h * .35) + '" r="1.4" fill="#e9ff8a"/>' : '') : '<ellipse class="air" style="animation-delay:' + dl + 's" cx="' + x + '" cy="' + y + '" rx="2.6" ry="1.5" fill="' + (se === 'spring' ? '#f7a8bf' : '#d9762f') + '"/>'; }
     const n = lit.filter(x => ORDER.includes(x)).length, wn = week.filter(Boolean).length;
-    return { svg: '<svg class="stdg-sky" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' + s + '</svg>', ink: S[2], top: S[0], tod, season: se, fest: ft,
+    return { svg: '<svg class="stdg-sky" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' + s + '</svg>', ink: S[2], top: S[0], sun, tod, season: se, fest: ft,
       label: '별빛 마을, ' + ({ spring: '봄', summer: '여름', fall: '가을', winter: '겨울' })[se] + ' ' + ({ dawn: '아침', day: '낮', dusk: '저녁', night: '밤' })[tod] + '.' + (ft ? ' ' + ft.say : '') + ' 여덟 집 중 ' + n + '집에 불이 켜졌다. 이번 주 등불 ' + wn + '개.' + (o.flags ? ' 깃발 ' + o.flags + '개.' : '') };
   }
 

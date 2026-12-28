@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"숫자 짝 + 낙하","description":"같거나 합이 10인 두 수를 지운다. 지우면 위의 수가 떨어진다.","url":"https://airjaejin.github.io/stdgames-web/games/number-match/index.html","image":"https://airjaejin.github.io/stdgames-web/games/number-match/og.jpg","inLanguage":"ko","genre":"합치기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   .rule { word-break: keep-all; }
   .phase { text-align: center; font-size: 13px; color: var(--muted); margin: -4px 0 8px; min-height: 1.5em; word-break: keep-all; }
@@ -36,7 +36,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">같거나 합이 10인 두 수를 지운다. 지우면 위의 수가 떨어진다.</p>
+  <p class="rule" data-goal="같거나 합이 10이면 지운다" data-hand="두 수를 누른다">같거나 합이 10인 두 수를 지운다. 지우면 위의 수가 떨어진다.</p>
   <div class="hud">
     <div class="stat"><b id="left">0</b><span>남은 수</span></div>
     <div class="stat"><b id="adds">3</b><span>더하기</span></div>
@@ -63,7 +63,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>합치기</b><a href="../planet-merge/index.html">행성 합치기</a><a href="../budget-merge/index.html">바위 사이 합치기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 
 var NM = (function () {
@@ -126,6 +126,7 @@ if (typeof module !== 'undefined') module.exports = NM;
 <script>
 'use strict';
 STDG.init('number-match');
+STDG.first(() => { const m = NM.allPairs(b, 1)[0], c = i => [cv, (i % W + .5) * cell, (Math.floor(i / W) + .5) * cell]; return { at: c(m[0]), then: c(m[1]) }; });
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
 const W = NM.W, START_ROWS = 4;

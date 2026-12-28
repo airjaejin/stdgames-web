@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"네모 나누기","description":"판을 네모로 나눈다. 네모마다 숫자 하나, 넓이는 그 숫자.","url":"https://airjaejin.github.io/stdgames-web/games/rect-split/index.html","image":"https://airjaejin.github.io/stdgames-web/games/rect-split/og.jpg","inLanguage":"ko","genre":"선·그림 논리 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   .rule { margin-bottom: 6px; }
 
@@ -45,7 +45,7 @@
   <button class="icon-btn" id="newBtn" data-ask="own">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">판을 네모로 나눈다. 네모마다 숫자 하나, 넓이는 그 숫자.</p>
+  <p class="rule" data-goal="판을 네모로 나눈다" data-hand="칸에서 칸으로 끈다">판을 네모로 나눈다. 네모마다 숫자 하나, 넓이는 그 숫자.</p>
   <div class="bar">
     <div class="seg" id="sizeSeg" aria-label="판 크기">
       <button data-n="5">5×5</button>
@@ -78,7 +78,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>선·그림 논리 퍼즐</b><a href="../island-bridge/index.html">섬 다리 잇기</a><a href="../color-link/index.html">색줄 잇기</a><a href="../one-stroke/index.html">한붓그리기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 var CORE = (function () {
 
@@ -224,6 +224,7 @@ if (typeof module !== 'undefined') module.exports = CORE;
 <script>
 'use strict';
 STDG.init('rect-split');
+STDG.first(() => { const R = G.sol.reduce((a, b) => Math.min(b.w, b.h) < Math.min(a.w, a.h) || (Math.min(b.w, b.h) === Math.min(a.w, a.h) && b.w * b.h > a.w * a.h) ? b : a), k = size / G.N; return { at: [cv, (R.c + .5) * k, (R.r + .5) * k], to: [cv, (R.c + R.w - .5) * k, (R.r + R.h - .5) * k] }; });
 const BEST_KEY = 'stdg:rect-split:bestTime', SIZE_KEY = 'stdg:rect-split:size';
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), area = document.getElementById('area');
 let G = null, hist = [], drag = null, colors = {}, size = 0, timerId = 0, lastTick = 0;

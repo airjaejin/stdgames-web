@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"무너지는 창고","description":"상자를 밀어 자리에 놓는다. 지나간 바닥은 무너진다.","url":"https://airjaejin.github.io/stdgames-web/games/crumble-push/index.html","image":"https://airjaejin.github.io/stdgames-web/games/crumble-push/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   .lvbar { display: flex; justify-content: center; gap: 8px; margin: 0 0 4px; }
   .lvbar .btn { min-height: 44px; min-width: 44px; font-size: 14px; padding: 0 12px; }
@@ -55,7 +55,7 @@
   <button class="icon-btn" id="newBtn">다시</button>
 </div>
 <div class="wrap">
-  <p class="rule">상자를 밀어 자리에 놓는다. 지나간 바닥은 무너진다.</p>
+  <p class="rule" data-goal="상자를 ◇ 자리로 민다" data-hand="방향 단추를 누른다">상자를 밀어 자리에 놓는다. 지나간 바닥은 무너진다.</p>
   <div class="lvbar">
     <button class="btn" id="prevBtn" aria-label="앞 단계">◀</button>
     <button class="btn" id="lvBtn">단계 고르기 ▾</button>
@@ -96,7 +96,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>밀기·빠져나가기</b><a href="../switch-escape/index.html">스위치 벽 탈출</a><a href="../arrow-escape/index.html">새 떼 날리기</a><a href="../river-cross/index.html">강 건너기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 
 var CP = (function () {
@@ -195,6 +195,7 @@ if (typeof module !== 'undefined') module.exports = { CP: CP, LEVELS: LEVELS };
 <script>
 'use strict';
 STDG.init('crumble-push');
+STDG.first(() => { const Q = [[S, -1]], seen = new Set([CP.key(S)]); for (let i = 0; i < Q.length && i < 20000; i++) { const [s, f] = Q[i]; if (CP.won(L, s)) return document.querySelector('.dpad [data-d="' + f + '"]'); for (let d = 0; d < 4; d++) { const r = CP.step(L, s, d), k = r && r.s && CP.key(r.s); if (k && !seen.has(k)) { seen.add(k); Q.push([r.s, f < 0 ? d : f]); } } } return null; });
 const PROG_KEY = 'stdg:crumble-push:progress';
 const $ = id => document.getElementById(id);
 const cv = $('cv'), area = $('area');

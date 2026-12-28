@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"다른 그림 찾기","alternateName":"틀린그림찾기","description":"두 그림에서 다른 곳 다섯을 찾아 누른다. 빨리 찾을수록 좋다.","url":"https://airjaejin.github.io/stdgames-web/games/spot-diff/index.html","image":"https://airjaejin.github.io/stdgames-web/games/spot-diff/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   .rule { margin-bottom: 4px; }
   .sdbar { display: flex; align-items: center; gap: 8px; height: 40px; margin: 0 0 4px; font-size: 14px; }
@@ -82,7 +82,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">두 그림에서 다른 곳 다섯을 찾아 누른다. 빨리 찾을수록 좋다.</p>
+  <p class="rule" data-goal="다른 곳 다섯을 찾는다" data-hand="다른 곳을 누른다">두 그림에서 다른 곳 다섯을 찾아 누른다. 빨리 찾을수록 좋다.</p>
   <div class="sdbar">
     <span class="where" id="where"></span>
     <span class="pips" id="pips" role="img" aria-label="찾은 곳 0 / 5"></span>
@@ -108,7 +108,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>기억·반응·암산</b><a href="../n-back/index.html">N칸 전 기억</a><a href="../light-order/index.html">등불 차례</a><a href="../firefly-watch/index.html">반딧불이 지켜보기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 'use strict';
 
@@ -855,6 +855,7 @@ if (typeof module !== 'undefined') module.exports = SD;
 <script>
 'use strict';
 STDG.init('spot-diff');
+STDG.first(() => { if (g.phase === 'ready') return { at: $('startBtn'), more: true }; if (g.phase !== 'play') return null; const d = g.pics[g.i].diffs[0], r = pics[0].getBoundingClientRect(); return [pics[0], d.x / W * r.width, d.y / H * r.height]; });
 const $ = id => document.getElementById(id), W = SD.W, H = SD.H;
 const area = $('area'), pics = [$('picA'), $('picB')], arts = pics.map(p => p.querySelector('.art')), marks = pics.map(p => p.querySelector('.mk'));
 
@@ -867,7 +868,7 @@ const ICON = { pause: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2
 let g = null, raf = 0;
 
 
-const now = () => performance.now();
+const now = () => STDG.clock();
 const spent = () => (g.acc + (g.phase === 'play' ? now() - g.t0 : 0)) / 1000 + g.miss * PEN;
 function paint() {
   const p = g.pics[g.i], hide = g.phase === 'ready' || g.phase === 'pause';

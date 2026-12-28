@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"숨바꼭질 방 찾기","description":"단서로 아이들이 숨은 칸을 찾는다. 아무도 없는 방에 보물이 있다.","url":"https://airjaejin.github.io/stdgames-web/games/clue-rooms/index.html","image":"https://airjaejin.github.io/stdgames-web/games/clue-rooms/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
 
   .rule { margin: 0 -8px 6px; word-break: keep-all; font-size: 13px; letter-spacing: -.6px; }
@@ -68,7 +68,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">단서로 아이들이 숨은 칸을 찾는다. 아무도 없는 방에 보물이 있다.</p>
+  <p class="rule" data-goal="아이들이 숨은 칸을 찾는다" data-hand="아이를 고르고 칸을 누른다">단서로 아이들이 숨은 칸을 찾는다. 아무도 없는 방에 보물이 있다.</p>
   <div class="pick">
     <div class="seg" id="sizeSeg">
       <button data-n="5">작은 집<small>5명</small></button>
@@ -107,7 +107,7 @@
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>추리·규칙 찾기</b><a href="../liar-baseball/index.html">거짓말 숫자야구</a><a href="../fake-coin/index.html">가짜 동전 찾기</a><a href="../trick-quiz/index.html">함정 퀴즈</a></nav>
 </div>
 <div class="ghost" id="ghost" aria-hidden="true"></div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 'use strict';
 
@@ -465,6 +465,7 @@ if (typeof module !== 'undefined') module.exports = HS;
 <script>
 'use strict';
 STDG.init('clue-rooms');
+STDG.first(() => { const q = HS.hint(p, pos).say.find(x => x.put); return q && { at: document.querySelectorAll('.kid')[q.put[0]], then: [cv, XY(q.put[1])[0] + cell / 2, XY(q.put[1])[1] + cell / 2] }; });
 const $ = id => document.getElementById(id), { KIDS, ROOMS, FURN } = HS, SEEDS = { 5: [1,3,4,7,12,14,22,32,33,40,46,49,53,61,62,69,70,73,75,77,85,89,93,94,95,97,99,100,104,106,112,118,123,125,127,130,131,132,133,136,138,140,143,145,146,148,149,150,152,159,161,163,165,167,168,170,172,173,174,182,195,197,198,199,203,206,209,213,214,215,216,217,219,223,228,236,237,245,246,249,250,256,260,261,263,264,271,272,287,290,294,297,306,309,310,312,314,317,318,320,321,322,324,326,332,333,335,337,339,341,342,345,349,352,353,361,362,364,368,373,376,380,383,384,387,388,389,395,397,401,405,407,409,412,414,419,428,437,439,442,444,445,446,447,453,454,458,459,461,462,464,466,467,470,472,474,477,490,494,497,498,499,504,505,508,514,516,520,523,524,530,532,533,535,537,538,545,549,572,577,579,583,588,589,592,598,599,600,601,602,610,623,626,627,633,636,637,640,645,652], 6: [10066,10105,10123,10137,10252,10294,10331,10336,10407,10419,10448,10482,10489,10513,10517,10523,10586,10636,10652,10696,10698,10721,10741,10775,10776,10829,10879,10901,10916,12015,12034,12036,12075,12099,12106,12165,12212,12315,12365,12396,12406,12416,12424,12429,12465,12523,12527,12528,12530,12549,12560,12586,12592,12602,12616,12636,12644,12646,12656,12707,12780,12796,12800,12873,12922,12931,12946,12962,12990,12998,13041,13044,13049,13123,13247,13248,13259,13318,13333,13413,13430,13461,14072,14177,14199,14213,14256,14269,14281,14299,14373,14395,14410,14411,14447,14450,14458,14468,14474,14519,14524,14536,14558,14563,14609,14648,14679,14689,14724,14736,14744,14767,14772,14777,14784,14806,14830,14875,14964,2015,2022,2045,2117,2167,2171,2196,2261,2299,2315,2334,2340,2342,2374,2411,2433,2458,2469,2486,2504,2567,2616,2620,2623,2634,2749,4047,4131,4145,4179,4186,4239,4251,4262,4412,4420,4430,4478,4492,4509,4511,4583,4586,4643,4686,4696,4708,4747,4794,4833,4940,4994,5011,5039,5062,5078,5121,5133,5170,5188,5191,5210,6013,6031,6099,6178,6190,6208,6248,6264,6298,6331,6343,6353,6406,6452,6459,6483,6547,6592,6605] };
  
 const RIVAL = { 5: [380, 190, 95], 6: [520, 260, 130] };

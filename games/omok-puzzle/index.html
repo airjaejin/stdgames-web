@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"오목 묘수","alternateName":"오목 문제","description":"흑을 두어 정해진 수 안에 다섯 줄을 만든다. 백은 가장 오래 버티는 수로 막는다.","url":"https://airjaejin.github.io/stdgames-web/games/omok-puzzle/index.html","image":"https://airjaejin.github.io/stdgames-web/games/omok-puzzle/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   :root { --wood: #e4c78e; --wline: #6b5532; --hl: #2f6fde; --ok: #1f8a4c; --ng: #c8412f; }
   @media (prefers-color-scheme: dark) { :root { --wood: #6f5a37; --wline: #d8c49a; --hl: #7fb0ff; --ok: #5fd08d; --ng: #ff8a73; } }
@@ -58,7 +58,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">흑을 두어 정해진 수 안에 다섯 줄을 만든다. 백은 가장 오래 버티는 수로 막는다.</p>
+  <p class="rule" data-goal="흑 다섯을 한 줄로 만든다" data-hand="둘 자리를 누른다">흑을 두어 정해진 수 안에 다섯 줄을 만든다. 백은 가장 오래 버티는 수로 막는다.</p>
   <div class="opts">
     <select id="lvSel" aria-label="단계"></select>
     <div class="stepper"><button id="prev" aria-label="앞 문제">‹</button><b id="now">1 / 20</b><button id="next" aria-label="다음 문제">›</button></div>
@@ -88,7 +88,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>판 놀이와 묘수</b><a href="../janggi-mate/index.html">장기 외통 묘수</a><a href="../solo-capture/index.html">혼자 잡기 장기</a><a href="../mixed-chess/index.html">섞인 군대 체스</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 'use strict';
 
@@ -366,6 +366,7 @@ if (typeof module !== 'undefined') module.exports = OP;
 'use strict';
 (function () {
   STDG.init('omok-puzzle');
+  STDG.first(() => [cv, ...xy(pz.pv[2 * node])]);
   var $ = function (id) { return document.getElementById(id); };
   var N = OP.N, cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
   var LS = 'stdg:omok-puzzle:';

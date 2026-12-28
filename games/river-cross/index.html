@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"강 건너기","description":"배에 태울 수 있는 만큼 태워, 탈 없이 모두 강을 건넌다.","url":"https://airjaejin.github.io/stdgames-web/games/river-cross/index.html","image":"https://airjaejin.github.io/stdgames-web/games/river-cross/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   .lvbar { display: flex; justify-content: center; gap: 8px; margin: 0 0 4px; }
   .lvbar .btn { min-height: 44px; font-size: 14px; padding: 0 12px; }
@@ -70,7 +70,7 @@
   <button class="icon-btn" id="newBtn">처음부터</button>
 </div>
 <div class="wrap">
-  <p class="rule">배에 태울 수 있는 만큼 태워, 탈 없이 모두 강을 건넌다.</p>
+  <p class="rule" data-goal="모두 탈 없이 강을 건넌다" data-hand="누를 때마다 배에 탄다" data-more="배에는 농부와 하나만 탄다. 농부가 없으면 늑대는 양을, 양은 배추를 먹는다.">배에 태울 수 있는 만큼 태워, 탈 없이 모두 강을 건넌다.</p>
   <div class="lvbar">
     <button class="btn" id="prevBtn" aria-label="앞 문제">◀</button>
     <button class="btn" id="lvBtn">문제 고르기 ▾</button>
@@ -109,7 +109,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>밀기·빠져나가기</b><a href="../trap-fox/index.html">여우 가두기</a><a href="../slide-blocked/index.html">막힌 칸 숫자 밀기</a><a href="../slide-out/index.html">나룻배 물길 내기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 
 var RC = (function () {
@@ -261,6 +261,7 @@ if (typeof module !== 'undefined') module.exports = RC;
 <script>
 'use strict';
 STDG.init('river-cross');
+STDG.first(() => { const go = RC.solve(P, { side: S.side, at: S.at.slice(), time: S.time }).path[0], on = P.chars.map((_, i) => i).filter(i => S.at[i] === S.side && !aboard.includes(i)), el = i => $('bank' + S.side).querySelectorAll('.chip')[on.indexOf(i)]; return go[1] === undefined ? el(go[0]) : { at: el(go[0]), then: el(go[1]) }; });
 const PROG_KEY = 'stdg:river-cross:progress';
 const $ = id => document.getElementById(id);
 let pi = 0, P = null, S = null, aboard = [], hist = [], done = false, sol = null, hintSet = null;

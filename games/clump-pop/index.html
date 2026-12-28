@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"덩어리 터뜨리기","description":"붙어 있는 같은 색 덩어리를 눌러 터뜨린다. 클수록 점수가 크다.","url":"https://airjaejin.github.io/stdgames-web/games/clump-pop/index.html","image":"https://airjaejin.github.io/stdgames-web/games/clump-pop/og.jpg","inLanguage":"ko","genre":"타일·카드 맞추기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   .rule { word-break: keep-all; }
   .modes { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; }
@@ -38,7 +38,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">붙어 있는 같은 색 덩어리를 눌러 터뜨린다. 클수록 점수가 크다.</p>
+  <p class="rule" data-goal="같은 색 덩어리를 터뜨린다" data-hand="덩어리를 누른다">붙어 있는 같은 색 덩어리를 눌러 터뜨린다. 클수록 점수가 크다.</p>
   <div class="modes">
     <div class="seg" id="modeSeg"><button data-v="daily" class="on">오늘의 판</button><button data-v="random">무작위</button></div>
     <div class="seg" id="colSeg"><button data-v="4" class="on">4색</button><button data-v="5">5색</button></div>
@@ -67,7 +67,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>타일·카드 맞추기</b><a href="../dot-chain/index.html">번갈아 잇기</a><a href="../match3-rush/index.html">손님 빵 맞추기</a><a href="../picture-cards/index.html">조각 그림 카드</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 
 var CPOP = (function () {
@@ -117,6 +117,7 @@ if (typeof module !== 'undefined') module.exports = CPOP;
 <script>
 'use strict';
 STDG.init('clump-pop');
+STDG.first(() => { let b = []; cols.forEach((c, x) => c.forEach((_, y) => { const g = CPOP.group(cols, x, y); if (g.length > b.length) b = g; })); const q = b[b.length >> 1]; return [cv, (q[0] + .5) * cell, (H - q[1] - .5) * cell]; });
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');
 const W = CPOP.W, H = CPOP.H;

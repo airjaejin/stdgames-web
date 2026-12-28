@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"숫자 차례 찾기","description":"흩어진 숫자를 1부터 차례대로 빨리 누른다.","url":"https://airjaejin.github.io/stdgames-web/games/number-hunt/index.html","image":"https://airjaejin.github.io/stdgames-web/games/number-hunt/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   .modes { display: flex; justify-content: center; margin: 0 0 8px; }
   .boardbox { position: relative; width: 100%; max-width: 420px; margin: 0 auto; }
@@ -50,7 +50,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">흩어진 숫자를 1부터 차례대로 빨리 누른다.</p>
+  <p class="rule" data-goal="1부터 차례대로 찾는다" data-hand="숫자를 누른다">흩어진 숫자를 1부터 차례대로 빨리 누른다.</p>
   <div class="modes">
     <div class="seg" id="sizeSeg">
       <button data-s="4">4×4</button>
@@ -78,7 +78,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>기억·반응·암산</b><a href="../reaction/index.html">반응 속도</a><a href="../quick-math/index.html">암산 1분</a><a href="../memory-cards/index.html">짝 맞추기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 'use strict';
 const NH = (function () {
@@ -103,6 +103,7 @@ if (typeof module !== 'undefined') module.exports = NH;
 <script>
 'use strict';
 STDG.init('number-hunt');
+STDG.first(() => s.running ? els[s.next] : { at: $('startBtn'), more: true });
 const $ = id => document.getElementById(id);
 const ng = $('ng');
 const lsGet = k => { try { return localStorage.getItem('stdg:number-hunt:' + k); } catch (e) { return null; } };
@@ -149,11 +150,11 @@ function start() {
   else { STDG.hideOverlay(); ng.classList.remove('hide'); $('cover').hidden = true; $('next').innerHTML = nextHtml(); }
   s.used = true;
   STDG.start();
-  s.running = true; t0 = performance.now(); shownSec = -1; tick();
+  s.running = true; t0 = STDG.clock(); shownSec = -1; tick();
 }
 function tick() {
   if (!s.running) return;
-  const el = (performance.now() - t0) / 1000, sec = Math.floor(el);
+  const el = (STDG.clock() - t0) / 1000, sec = Math.floor(el);
   $('time').textContent = el.toFixed(2);
   if (sec !== shownSec) { shownSec = sec; STDG.live(sec); }
   raf = requestAnimationFrame(tick);
@@ -188,7 +189,7 @@ function onTap(v) {
 }
 function finish() {
   s.running = false;
-  const ms = Math.round(performance.now() - t0);
+  const ms = Math.round(STDG.clock() - t0);
   $('time').textContent = (ms / 1000).toFixed(2);
   $('next').textContent = '끝 · ' + (ms / 1000).toFixed(2) + '초 · 잘못 누름 ' + s.miss + '번';
   $('cover').hidden = false;

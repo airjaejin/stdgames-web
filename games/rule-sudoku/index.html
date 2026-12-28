@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"규칙 더한 숫자 채우기","description":"가로줄, 세로줄, 2×3 칸마다 1~6을 한 번씩 쓴다. 판마다 합 묶음, 부등호, 온도계 같은 규칙이 더해진다.","url":"https://airjaejin.github.io/stdgames-web/games/rule-sudoku/index.html","image":"https://airjaejin.github.io/stdgames-web/games/rule-sudoku/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
 
   .topbar { padding: 6px 12px; }
@@ -101,7 +101,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">가로줄, 세로줄, 2×3 칸마다 1~6을 한 번씩 쓴다. 판마다 합 묶음, 부등호, 온도계 같은 규칙이 더해진다.</p>
+  <p class="rule" data-goal="줄마다 1부터 6까지 쓴다" data-hand="칸을 고르고 수를 누른다">가로줄, 세로줄, 2×3 칸마다 1~6을 한 번씩 쓴다. 판마다 합 묶음, 부등호, 온도계 같은 규칙이 더해진다.</p>
   <div class="bar">
     <div class="seg" id="tabs">
       <button data-k="daily">오늘의 판</button><button data-k="easy">쉬움</button><button data-k="normal">보통</button><button data-k="hard">어려움</button>
@@ -139,7 +139,7 @@
     <div class="chips" id="pick"></div>
   </section>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 'use strict';
 
@@ -771,6 +771,7 @@ if (typeof module !== 'undefined') module.exports = RS;
 'use strict';
 const SLUG = 'rule-sudoku', LS = 'stdg:' + SLUG + ':';
 STDG.init(SLUG);
+STDG.first(() => { const c = RS.hintCards(G.p, G.val, G.known).find(x => x.put), k = bd.getBoundingClientRect().width / 364; return c && { at: [bd, (c.put[0] % 6 * 60 + 32) * k, (Math.floor(c.put[0] / 6) * 60 + 32) * k], then: $('pad').children[c.put[1] - 1] }; });
 const $ = id => document.getElementById(id);
 function lsGet(k, d) { try { const v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {   } }

@@ -92,9 +92,12 @@
 
 
 
+
+
+
 (function () {
 
-  const MAKER = '', CONTACT = '', BUILT = '2026-12-28 · 21e7545';
+  const MAKER = '', CONTACT = '', BUILT = '2026-12-28 · 74d8e45';
 
 
 
@@ -475,7 +478,32 @@
   }
   function nickNow() { try { return localStorage.getItem(PREFIX + 'nick') || ''; } catch (e) { return ''; } }
 
-  function anonName() { try { let a = localStorage.getItem(PREFIX + 'anon'); if (!a) { a = '친구 ' + (100 + Math.floor(luck() * 900)); localStorage.setItem(PREFIX + 'anon', a); } return a; } catch (e) { return '친구 ' + (100 + Math.floor(luck() * 900)); } }
+  const FACES = [['🦊', '여우'], ['🐇', '토끼'], ['🐱', '고양이'], ['🐢', '거북'], ['🐻', '곰'], ['🦆', '오리']];
+  const SWEAR = /[시씨]발|씨팔|병신|개새|새끼|지랄|좆|엠창|느금|니미|창녀|섹스|자지|보지$|fuck|shit|bitch|cunt|nigg|fagg|dick$|porn|sex$/i;
+  function nickBad(n) { const s = cleanName(n), L = [...s].length; return !s ? '' : L < 2 || L > 8 ? '이름은 2~8자로 적는다.' : !/^[가-힣A-Za-z0-9 ]+$/.test(s) ? '한글, 영문, 숫자로만 적는다.' : SWEAR.test(s.replace(/ /g, '')) ? '그 이름은 쓸 수 없다. 다른 이름을 적는다.' : ''; }
+  function nickPut(n) {
+    n = cleanName(n); if (!n || n === nickNow()) return nickNow(); if (!UI2) { store.putRaw(PREFIX + 'nick', n); return nickNow(); }
+    const bad = nickBad(n); if (bad) { STDG.toast(bad); return nickNow(); }
+    const all = rooms(), old = {}; for (const c of Object.keys(all)) old[c] = meIn(all[c]);
+    { const k = faceAt(nickNow() || anonPeek(), myBadge()), w = wkGet(); if (k >= 0 && !Number.isInteger(w.fc)) { w.fc = k; wkPut(w); } } store.putRaw(PREFIX + 'nick', n);
+    for (const [c, was] of Object.entries(old)) {
+      const x = all[c], L = x.rows || [], to = L.some(r => r[0] === n) && was !== n ? was : n, on = k => k === was ? to : k; if (!was || (!x.me && !L.some(r => r[0] === was))) continue; x.me = to; if (to === was) continue;
+      x.rows = L.map(r => [on(r[0]), r[1]]); if (isPlain(x.gh)) x.gh = Object.fromEntries(Object.entries(x.gh).map(([k, v]) => [on(k), v])); const nm = Object.fromEntries(Object.entries(x.nm || {}).map(([k, v]) => [k, on(v)])); delete nm[to]; nm[was] = to; x.nm = nm;
+    }
+    store.put(PREFIX + 'rooms', all); return nickNow();
+  }
+
+  const faceAt = (name, b) => { const c = b ? badge(b).c : -1; return c >= 0 ? c : FACES.findIndex(x => String(name).startsWith(x[1] + ' ')); };
+  function faceEl(name, b) { const k = faceAt(name, b), e = mk('span', 'stdg-face ' + (k < 0 ? 'c' + [...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 5 : 'pic'), k < 0 ? [...name][0] : FACES[k][0]); e.setAttribute('aria-hidden', 'true'); if (k >= 0) dress(e); return e; }
+  const myName0 = () => nickNow() || anonName();
+
+  function nameForm(done) {
+    const d = mk('form', 'stdg-nf'), i = mk('input', 'stdg-nick'), b = mk('button', 'btn', '정하기'), p = mk('p', 'stdg-nt', '진짜 이름, 학교, 전화번호는 적지 않는다.'); p.setAttribute('role', 'status');
+    i.maxLength = 8; i.value = nickNow(); i.placeholder = '2~8자'; i.autocomplete = 'off'; i.setAttribute('aria-label', '새 이름. 2~8자'); d.append(i, b, p);
+    d.onsubmit = e => { e.preventDefault(); const n = cleanName(i.value), bad = n ? nickBad(n) : '이름은 2~8자로 적는다.'; if (bad && (!n || n !== nickNow())) { p.textContent = bad; p.classList.add('on'); i.focus(); return; } done(nickPut(n)); }; return d;
+  }
+
+  function anonName() { try { let a = localStorage.getItem(PREFIX + 'anon'); if (!a) { a = (UI2 ? FACES[Math.floor(luck() * 6)][1] : '친구') + ' ' + (100 + Math.floor(luck() * 900)); localStorage.setItem(PREFIX + 'anon', a); } return a; } catch (e) { return '친구 ' + (100 + Math.floor(luck() * 900)); } }
 
   
 
@@ -1050,7 +1078,7 @@
   }
   const pfOf = n => { n = cleanName(n); if (!n) return null; const s = rankGet(), id = meId(); return n + '~' + s.p + '~' + s.wp + '~' + s.w + (id ? '~' + id + pfMore() : ''); };
   const LINKBASE = '링크에는 이름, 기록, 랭크 점수, 그리고 이름이 바뀌어도 알아보게 하는 네 글자만 들어간다.';
-  const linkSay = () => { const o = wkOn() ? wkGet() : null, L = !o ? [] : [Object.keys(o.g).length ? '한 주 겨루기의 내 별' : '', o.pn || flagsOf(o) || Number.isInteger(o.tg) || Object.keys(o.g).length ? '이름표' : ''].filter(Boolean); return L.length ? LINKBASE.replace('랭크 점수,', '랭크 점수, ' + L.join(', ') + ',') : LINKBASE; };
+  const linkSay = () => { const o = wkOn() ? wkGet() : null, L = !o ? [] : [Object.keys(o.g).length ? '한 주 겨루기의 내 별' : '', o.pn || flagsOf(o) || Number.isInteger(o.fc) || Number.isInteger(o.tg) || Object.keys(o.g).length ? '이름표' : ''].filter(Boolean); return L.length ? LINKBASE.replace('랭크 점수,', '랭크 점수, ' + L.join(', ') + ',') : LINKBASE; };
 
 
 
@@ -1067,8 +1095,8 @@
   }
   const wkSum = s => [...s].reduce((a, c) => a + +c, 0), nowMin = () => Math.floor(Date.now() / 6e4);
 
-  function badge(t) { const x = String(t || '').split('.'); return { t: /^[0-7]$/.test(x[0]) ? +x[0] : -1, p: STAMPS.some(s => s[0] === x[1]) ? x[1] : '', f: Math.min(999, Math.max(0, Math.floor(+x[2] || 0))) }; }
-  const badgeTxt = b => (b.t < 0 ? '' : b.t) + '.' + b.p + '.' + (b.f || '');
+  function badge(t) { const x = String(t || '').split('.'); return { t: /^[0-7]$/.test(x[0]) ? +x[0] : -1, p: STAMPS.some(s => s[0] === x[1]) ? x[1] : '', f: Math.min(999, Math.max(0, Math.floor(+x[2] || 0))), c: /^[0-5]$/.test(x[3]) ? +x[3] : -1 }; }
+  const badgeTxt = b => (b.t < 0 ? '' : b.t) + '.' + b.p + '.' + (b.f || '') + (b.c >= 0 ? '.' + b.c : '');
   const wkRow = x => { if (!Array.isArray(x)) return null; const n = cleanName(x[0]); return n && /^\d{7}$/.test(x[1]) ? [n, x[1], badgeTxt(badge(x[2])), Math.min(nowMin() + 1440, Math.max(0, Math.floor(+x[3] || 0)))] : null; };
   const wkBest = (a, b) => { if (!a || !b) return a || b; const k = x => x[0] + '~' + x[2], n = b[3] !== a[3] ? (b[3] > a[3] ? b : a) : k(b) > k(a) ? b : a; return [n[0], [...a[1]].map((c, i) => c > b[1][i] ? c : b[1][i]).join(''), n[2], n[3]]; };
   const wkOpen = w => { const W = weekOf(); return w === W || (w === weekAdd(W, -1) && today() === W); };
@@ -1101,7 +1129,7 @@
   }
   const flagsOf = o => Object.keys(o.f).length;
 
-  function myBadge(o) { o = o || wkGet(); const now = levelOf(rankGet().p).tier, p = o.pn && stampGet().got[o.pn] ? o.pn : ''; return badgeTxt({ t: Number.isInteger(o.tg) && o.tg >= 0 && o.tg <= now ? o.tg : now, p, f: flagsOf(o) }); }
+  function myBadge(o) { o = o || wkGet(); const now = levelOf(rankGet().p).tier, p = o.pn && stampGet().got[o.pn] ? o.pn : ''; return badgeTxt({ t: Number.isInteger(o.tg) && o.tg >= 0 && o.tg <= now ? o.tg : now, p, f: flagsOf(o), c: Number.isInteger(o.fc) ? o.fc : -1 }); }
   const wkIds = o => Object.keys(o.g).sort((a, b) => (o.g[b].t || 0) - (o.g[a].t || 0) || (a < b ? -1 : 1));
 
   function wkView(id, o) {
@@ -1135,7 +1163,7 @@
   }
 
   function pfMore() {
-    if (!wkOn()) return ''; const o = wkGet(), b = badge(myBadge(o)), own = b.p || b.f || Number.isInteger(o.tg) ? badgeTxt(b) : '', gs = wkIds(o), W = weekOf(), L = weekAdd(W, -1);
+    if (!wkOn()) return ''; const o = wkGet(), b = badge(myBadge(o)), own = b.p || b.f || b.c >= 0 || Number.isInteger(o.tg) ? badgeTxt(b) : '', gs = wkIds(o), W = weekOf(), L = weekAdd(W, -1);
     return gs.length ? '~' + [own, gs.join('.'), myStars(W), wkOpen(L) ? myStars(L) : '', nowMin().toString(36)].join('~') : own ? '~' + own : '';
   }
 
@@ -1285,7 +1313,7 @@
   let gamesAsked = false;
   function needGames() {
     if (!HAS_DOM || window.STDG_GAMES || gamesAsked || !pathSlug) return; gamesAsked = true;
-    for (const src of ['../../games.js?v=7289d426', '../../shared/pics.js?v=8a288c7e', '../../shared/art.js?v=e6552c93']) { const s = document.createElement('script'); s.src = src; s.async = true; s.onerror = () => {}; s.onload = () => { nearLock(); vsDress(); dress(document.querySelector('.stdg-vs')); dress(overlayEl); skyTint(); }; document.head.appendChild(s); }
+    for (const src of ['../../games.js?v=7289d426', '../../shared/pics.js?v=8a288c7e', '../../shared/art.js?v=9afd5ab5']) { const s = document.createElement('script'); s.src = src; s.async = true; s.onerror = () => {}; s.onload = () => { nearLock(); vsDress(); dress(document.querySelector('.stdg-vs')); dress(overlayEl); skyTint(); }; document.head.appendChild(s); }
   }
 
   function nearLock() {
@@ -1319,6 +1347,9 @@
   let menuEl = null, menuFocus = null;
   function frame() {
     const bar = document.querySelector('.topbar'), wrap = document.querySelector('.wrap'), F = FRAME[pathSlug] || {};
+
+    const goalRow = (rule, put) => { if (!rule || !rule.dataset.goal || !firstDays() || kept(pathSlug)) return;   const g = document.createElement('p'); g.className = 'stdg-goal'; for (const [t, k] of [['b', 'goal'], ['span', 'hand'], ['small', 'more']]) if (rule.dataset[k]) { const e = document.createElement(t); e.textContent = rule.dataset[k]; g.append(e, ' '); } put(g); wrap.classList.add('stdg-new', 'stdg-hush'); };
+    if (UI2 && pathSlug && wrap && F.old) { const r = wrap.querySelector('.rule'); goalRow(r, g => r.before(g)); }
     if (!UI2 || !pathSlug || !bar || !wrap || F.old) return;
     document.documentElement.dataset.ui = '2';
     const kids = () => [...wrap.children], keep = F.keep ? [...wrap.querySelectorAll(F.keep)] : [], q = s => s ? wrap.querySelector(s) : null;
@@ -1343,12 +1374,13 @@
     if (nb) { nb.replaceWith(mb); nb.classList.remove('icon-btn'); nb.classList.add('btn'); if (nb.textContent.trim() === '다시') nb.textContent = '처음부터'; if (again && ctl && ![...wrap.querySelectorAll('button')].some(x => /^(처음부터|다시)$/.test(x.textContent.trim()))) ctl.appendChild(nb); else row.appendChild(nb); } else bar.appendChild(mb);
     if (help) { help.classList.add('mhelp'); if (rule) { const t = document.createElement('p'); t.className = 'mrule'; t.textContent = rule.textContent; help.querySelector('summary').after(t); if (F.say) rule.textContent = F.say; if (window.MutationObserver) new MutationObserver(() => { if (!rule.classList.contains('stdg-vs')) t.textContent = rule.textContent; }).observe(rule, { childList: true, characterData: true, subtree: true }); } menuEl.querySelector('.mset').after(help); }
     { const near = wrap.querySelector(':scope > .stdg-near'); if (near) menuEl.firstChild.append(near); }
+    goalRow(rule, g => wrap.prepend(g));
 
     if (rule) { const s = load(pathSlug); if (s && s.finishes >= 3) wrap.classList.add('stdg-norule'); }
 
     { const o = menuEl.querySelector('[data-orig]'), s = load(pathSlug); if (o && rule && !(s && s.finishes) && !/[?&](day|seed|m|see|room)=/.test(location.search)) { const sel = o.closest('select'), c = document.createElement('button'), show = () => { c.hidden = sel ? sel.value === o.value : o.getAttribute('aria-pressed') === 'true' || o.classList.contains('on'); }, later = () => setTimeout(show, 80); c.type = 'button'; c.className = 'stdg-orig'; c.textContent = o.dataset.orig; c.onclick = () => { if (sel) { sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); } else o.click(); }; rule.after(c); later(); for (const t of ['click', 'change']) document.addEventListener(t, later, true); } }
 
-    const hud = wrap.querySelector(':scope > .hud'), thin = () => { for (const s of wrap.querySelectorAll('.hud .stat, .bar > .stat')) { const b = s.querySelector('b'), l = s.querySelector('span'), clock = !!b && b.id === 'time', nil = !!(b && l && !clock && !(s.id && b.id !== 'best') && (/^[-–?…]?$/.test(b.textContent.trim()) || /최고|최단|기록$|^(푼 판|깬 단계)$/.test(l.textContent))); if (clock && l && /최고|최단/.test(l.textContent) && !l.classList.contains('nil')) l.classList.add('nil'); if (s.classList.contains('nil') !== nil) s.classList.toggle('nil', nil); } };
+    const hud = wrap.querySelector(':scope > .hud'), thin = () => { for (const s of wrap.querySelectorAll('.hud .stat, .bar > .stat')) { const b = s.querySelector('b'), l = s.querySelector('span'), clock = !!b && b.id === 'time', nil = !!(b && l && (!clock || wrap.classList.contains('stdg-new') && /^0([:.]0+)?$/.test(b.textContent.trim())) && !(s.id && b.id !== 'best') && (/^[-–?…]?$/.test(b.textContent.trim()) || /최고|최단|기록$|^(푼 판|깬 단계)$/.test(l.textContent) || (wrap.classList.contains('stdg-new') && /^[-–]?0([:.]0+)?초?$/.test(b.textContent.trim())))); if (clock && l && /최고|최단/.test(l.textContent) && !l.classList.contains('nil')) l.classList.add('nil'); if (s.classList.contains('nil') !== nil) s.classList.toggle('nil', nil); } };
     if (lvFrom) {
       let to = F.lv[1] ? q(F.lv[1]) : hud; if (!to) { to = document.createElement('div'); to.className = 'hud'; if (board) { let e = board; while (e.parentNode !== wrap) e = e.parentNode; e.before(to); } }
       const m = document.createElement('span'); m.className = 'stdg-lv'; const copy = () => { const t = lvFrom.textContent.trim() + (F.lv[2] || ''); if (m.textContent !== t) m.textContent = t; }; copy(); to.prepend(m); if (window.MutationObserver) new MutationObserver(copy).observe(lvFrom, { childList: true, characterData: true, subtree: true });
@@ -1407,6 +1439,27 @@
     const later = ms => { clearTimeout(t9); t9 = setTimeout(lay, ms); };
     D.classList.toggle('stdg-lie', lie.matches); addEventListener('load', () => later(60)); addEventListener('resize', () => { if (busy) return; D.classList.toggle('stdg-lie', lie.matches); later(260); }, true);
     document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.overlay, #newBtn')) later(420); }, true);
+  }
+
+
+  let handAt = null, handOn = false, handMore = false, handTwo = 0, handGone = 0, handBad = -1, handT = 0;
+  const firstDays = () => { const s = load(pathSlug); return !SEE && !(s && s.finishes >= 3); };
+  const handGet = () => { try { const v = handAt && handAt(); return !v ? null : Array.isArray(v) || v.nodeType ? { at: v } : v; } catch (e) { handGet.err = e; return null; } };
+  const needHand = () => window.STDG_FIRST ? Promise.resolve() : needHand.p || (needHand.p = new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../../shared/first.js?v=7bc37d28'; s.onload = ok; s.onerror = () => { needHand.p = null; no(); }; document.head.append(s); }));
+
+  function handShow(wait, left) {
+    clearTimeout(handT); handOn = true; handT = setTimeout(() => needHand().then(() => {
+      if (!handOn) return; const v = document.querySelector('.overlay.show, .stdg-gate, .stdg-scene.show') || document.hidden ? null : handGet();
+      if (!v || !window.STDG_FIRST.show(v)) { if (left > 0) handShow(120, left - 1); else { handOn = false; twoEnd(); } } else handMore = !!v.more;
+    }).catch(() => { handOn = false; twoEnd(); }), wait);
+  }
+  const twoEnd = () => { if (handTwo) handGone += performance.now() - handTwo; handTwo = 0; };
+  function handOff() { if (!handOn) return; const more = handMore; handOn = handMore = false; twoEnd(); clearTimeout(handT); if (window.STDG_FIRST) window.STDG_FIRST.hide(); if (handBad < 0) return; if (more) { handTwo = performance.now(); handShow(200, 200); return; } if (!PASS && !REPLAY && !SEE) { const d = get(); if (!d.hand) { d.hand = 1; save(d); } } }
+  function firstHand(fn) {
+    handAt = fn; if (!UI2 || REPLAY || SEE) return; const h = document.querySelector('details.help');
+    if (h && !h.querySelector('.stdg-show')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn stdg-show'; b.textContent = '👆 첫 수 보여 줘'; b.onclick = () => { menuShow(false); if (handGet()) handShow(60, 20); else STDG.toast('지금은 짚어 줄 수가 없다. 새 판에서 다시 누르면 된다.'); }; h.append(b); }
+    const d = load(pathSlug); if (PASS || kept(pathSlug) || (d && (d.finishes || d.hand))) return; handBad = 0; needHand().catch(() => {   }); const go = () => handShow(400, 80); document.readyState === 'complete' ? go() : addEventListener('load', go);
+    addEventListener('resize', () => { if (handOn && window.STDG_FIRST) handShow(200, 20); });
   }
 
   function menuShow(on) {
@@ -2420,6 +2473,10 @@
     if (vs && fr) ex.append(fr.el);
     const opp = early || vs || room ? null : oppRow(r); if (opp) ex.append(opp);
 
+    if (UI2 && store.ok && !room && (r.named || (fin <= EARLY && !nickNow() && !store.raw('stdg-named')))) {
+      r.named = true; store.putRaw('stdg-named', '1'); const e = mk('div', 'stdg-nm'), draw = () => { const n = myName0(), t = mk('span', 't', n), b = mk('button', 'btn', '바꾸기'); b.type = 'button'; t.append(mk('small', '', '이 기록의 이름')); b.setAttribute('aria-label', '이름 바꾸기. 지금은 ' + n); e.replaceChildren(faceEl(n, myBadge()), t, b); b.onclick = () => { const f = nameForm(draw); e.replaceChildren(f); f.firstChild.focus(); }; }; draw(); ex.append(e);
+    }
+
     const jr = old && old.querySelector('.stdg-jr'), like = foot.querySelector('.stdg-like'), keyNew = Date.now() - newKeyAt < 10000, ownAll = [...box.querySelectorAll('.btn:not(.stdg-share)')]; let n = null;
     if (r.step && ownAll.some(b => b.textContent.includes(r.step.to))) r.step = null;
     const soft = !early && !r.best;
@@ -2637,11 +2694,12 @@
     const reading = t => t && t.closest && t.closest('.rule, .lead');
     document.addEventListener('pointercancel', e => { if (begunBy === e.pointerId) { begun = false; begunBy = null; } }, true);
     document.addEventListener('pointerup', () => { begunBy = null; }, true);
-    const mark = e => { if (!outside(e.target) && !reading(e.target) && !begun) { begun = true; begunBy = e.pointerId; } if (!outside(e.target)) { boardAt = Date.now(); lastPt = [e.clientX, e.clientY]; if (playing) { touched = true; if (!startAt) startAt = boardAt; } } };
-    document.addEventListener('pointerdown', mark, true);
+    const touchOn = () => { handOff(); const w = document.querySelector('.stdg-hush'); if (w) w.classList.remove('stdg-hush'); };
+    const mark = e => { if (!outside(e.target) && !reading(e.target) && !begun) { begun = true; begunBy = e.pointerId; } if (!outside(e.target)) { touchOn(); boardAt = Date.now(); lastPt = [e.clientX, e.clientY]; if (playing) { touched = true; if (!startAt) startAt = boardAt; } } };
+    document.addEventListener('pointerdown', mark, true); document.addEventListener('click', e => { if (!e.detail && !outside(e.target)) touchOn(); }, true);
     document.addEventListener('pointerdown', () => { downAt = performance.now(); if (playing) wakeOn(); }, true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) wakeOff(); else if (playing) wakeOn(); });
-    document.addEventListener('keydown', e => { if (e.key !== 'Tab' && e.key !== 'Escape' && !e.altKey && !e.ctrlKey && !e.metaKey && !(e.target && e.target.closest && (e.target.closest('.overlay') || ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.topbar, details')))))  { boardAt = Date.now(); lastPt = null; begun = true; if (playing) { touched = true; if (!startAt) startAt = boardAt; } } }, true);
+    document.addEventListener('keydown', e => { if (e.key !== 'Tab' && e.key !== 'Escape' && !e.altKey && !e.ctrlKey && !e.metaKey && !(e.target && e.target.closest && (e.target.closest('.overlay') || ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.topbar, details')))))  { touchOn(); boardAt = Date.now(); lastPt = null; begun = true; if (playing) { touched = true; if (!startAt) startAt = boardAt; } } }, true);
     document.addEventListener('click', e => {
       const b = e.target && e.target.closest && e.target.closest('#newBtn');
       if (!b || askBypass || b.dataset.ask === 'own' || !playing || !touched || !/^(새 판|다시|처음부터)$/.test(b.textContent.trim())) return;
@@ -2740,7 +2798,7 @@
     ex.innerHTML = '<div class="stdg-qrbox" hidden><p class="stdg-qrsay"></p></div>' + (o.code ? '<button type="button" class="stdg-code"></button>' : '') + '<input class="stdg-nick" maxlength="12" placeholder="내 이름 (별명)" aria-label="내 이름">';
     if (o.code) { const cb = ex.querySelector('.stdg-code'); cb.textContent = '방 코드 ' + o.code; cb.setAttribute('aria-label', '방 코드 ' + o.code + ' 복사'); cb.onclick = async () => STDG.toast(await copyText(o.code) ? '방 코드를 복사했다.' : '복사가 안 된다.'); }
     if (o.emo) { const pre = document.createElement('pre'); pre.className = 'stdg-emo'; pre.setAttribute('aria-label', '함께 보낼 결과: ' + o.emo.replace(/\n/g, ', ')); pre.textContent = o.emo; ex.prepend(pre); }
-    const inp = ex.querySelector('input'), box = ex.querySelector('.stdg-qrbox'), button = k => el.querySelector('.btn[data-k="' + k + '"]'), qb = button('qr');
+    const inp = ex.querySelector('input'); if (w2) inp.maxLength = 8; const box = ex.querySelector('.stdg-qrbox'), button = k => el.querySelector('.btn[data-k="' + k + '"]'), qb = button('qr');
     if (w2) {
       const line = (cls, t) => { const e = document.createElement('p'); e.className = cls; e.textContent = t; return e; }, foot = el.querySelector('.stdg-foot'), in2 = more.filter(b => !b.main);
       const lb = line('stdg-lb', '친구에게 보일 이름'); inp.before(lb);
@@ -2749,7 +2807,7 @@
       if (o.note) foot.append(line('stdg-nt', o.note));
     }
     inp.value = (w2 && !o.keep && nickNow()) || o.name || nickNow() || anonName(); if (w2 && inp.value === anonName()) { inp.placeholder = '비우면 「' + inp.value + '」'; inp.value = ''; }
-    const nameNow = () => { const n = cleanName(inp.value); try { if (n && n !== o.keep) localStorage.setItem(PREFIX + 'nick', n); } catch (e) {   } return n; };
+    const nameNow = () => { const n = cleanName(inp.value); if (n && n !== o.keep) nickPut(n); return w2 && n && n !== o.keep ? nickNow() : n; }, badNow = () => { const n = cleanName(inp.value); return w2 && n && n !== o.keep && n !== nickNow() ? nickBad(n) : ''; };
     function qrShow(force) {
       const on = force !== undefined ? force : box.hidden;
       if (on) {
@@ -2763,6 +2821,7 @@
       qb.textContent = on ? 'QR 숨기기' : 'QR 보이기';
     }
     async function send() {
+      if (badNow()) { STDG.toast(badNow()); inp.focus(); return; }
       if (!asked && !nameNow()) { asked = true; store.putRaw('stdg-nickask', '1'); const q = mk('p', 'stdg-nt', '이름을 적으면 친구가 알아본다. 비운 채 한 번 더 누르면 그대로 보낸다.'); q.setAttribute('role', 'status'); inp.after(q); inp.focus(); return; }
       const m = o.make(nameNow());
       if (navigator.share) { try { await navigator.share({ title: o.game || gameName() || 'STDGames', text: m.text, url: m.url }); if (o.sent) o.sent(); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
@@ -3045,7 +3104,7 @@
     fx: {
 
       good(el, text, o) { o = o || {}; sfx('ok'); if (o.buzz !== false) buzz('ok'); anim(el, 'stdg-bump'); if (text) floatText(o.at || el, text, { small: o.small }); },
-      bad(el, text, o) { o = o || {}; sfx('bad'); if (o.buzz !== false) buzz('bad'); anim(el, 'stdg-shake'); if (text) floatText(o.at || el, text, { bad: true, small: o.small }); },
+      bad(el, text, o) { o = o || {}; if (handBad >= 0 && ++handBad === 3) handShow(900, 20); sfx('bad'); if (o.buzz !== false) buzz('bad'); anim(el, 'stdg-shake'); if (text) floatText(o.at || el, text, { bad: true, small: o.small }); },
       pop(el, text, o) { o = o || {}; sfx('pop'); if (o.buzz !== false) buzz('pop'); anim(el, 'stdg-bump'); if (text) floatText(o.at || el, text, { small: o.small }); },
       tap() { sfx('tap'); },
       back() { sfx('back'); },
@@ -3081,7 +3140,7 @@
       drop(id) { const o = wkGet(); delete o.g[id]; wkPut(o); },
       flags() { const o = wkGet(); return Object.keys(o.f).map(k => ({ key: k, w: k.split('|')[1], s: o.f[k][0], n: o.f[k][1], day: o.f[k][2] || '' })).sort((a, b) => a.w < b.w ? 1 : a.w > b.w ? -1 : 0); },
       flagSeen(k) { const o = wkGet(); if (o.f[k] && !o.f[k][2]) { o.f[k][2] = today(); wkPut(o); } },
-      look() { const o = wkGet(); return { tg: o.tg, pn: o.pn || '', b: myBadge(o) }; }, setLook(x) { const o = wkGet(); if ('tg' in x) o.tg = x.tg; if ('pn' in x) o.pn = x.pn; wkPut(o); } },
+      look() { const o = wkGet(); return { tg: o.tg, pn: o.pn || '', b: myBadge(o) }; }, setLook(x) { const o = wkGet(); if ('tg' in x) o.tg = x.tg; if ('pn' in x) o.pn = x.pn; if ('fc' in x) o.fc = x.fc; wkPut(o); } },
     nameTag, badgeOf, flagEl,
 
     get linkSay() { return linkSay(); },
@@ -3100,7 +3159,8 @@
       gone: n => !!(hasOwn(friends(), n) && friends()[n].x),
       me: () => nickNow() || anonPeek() || '나',
       anon: anonName, same(id) { if (isTag(id)) store.putRaw(PREFIX + 'me', id); },
-      nick(n) { n = cleanName(n); if (n) store.putRaw(PREFIX + 'nick', n); return nickNow(); },
+      nick(n) { return nickPut(n); },
+      face: faceEl, faceAt, FACES, form: nameForm, mine: myName0,
       alias(n, v) { const all = friends(); if (!all[n]) return; v = cleanName(v); if (v && v !== n) all[n].al = v; else delete all[n].al; store.put(PREFIX + 'friends', all); },
       card: n => pub('?card=' + encodeURIComponent(pfOf(n) || '')),
       cardOf(t) { const v = String(t || '').split('~'), n = cleanName(v[0]); return n && isTag(v[4]) ? { name: n, id: v[4], me: v[4] === store.raw(PREFIX + 'me') } : null; },
@@ -3146,7 +3206,7 @@
       save(d);
     },
     start() { seeDrop(); if (!resuming) luckNote(); opened = true; dayAt = today(); liveNow = null; livePassed = {}; liveHold = 0; tipUsed = false; peekOff(); ghReset(); if (HAS_DOM) { const pg = document.querySelector('.topbar .stdg-prog'); if (pg) pg.style.width = '0%'; }
-      resumeDrop(); if (!PASS && !REPLAY) { const d = get(); if (!resuming) d.starts++; d.on = Date.now(); save(d); } begun = false;   begunBy = null; touched = Date.now() - boardAt < 400; startAt = touched ? boardAt : 0; playing = true; wakeOn(); if (HAS_DOM) { deal(); foeHi(); } },
+      resumeDrop(); if (!PASS && !REPLAY) { const d = get(); if (!resuming) d.starts++; d.on = Date.now(); save(d); } begun = false; if (handBad >= 0 && (load(slug) || {}).hand) handBad = -1;   { const w = HAS_DOM && document.querySelector('.stdg-new'); if (w) { if (!firstDays() || resuming) w.classList.remove('stdg-new', 'stdg-hush'); else if (Date.now() - boardAt > 400) w.classList.add('stdg-hush'); } }   begunBy = null; touched = Date.now() - boardAt < 400; startAt = touched ? boardAt : 0; playing = true; wakeOn(); if (HAS_DOM) { deal(); foeHi(); } },
     finish(r) {
       if (REPLAY) return;   seeEnd = true; seeBase = null;
       if (PASS) { passFinish(r); return; }  
@@ -3322,6 +3382,7 @@
     },
 
     overlay(title, text, buttons, opt) {
+      if (window.STDG_FIRST) window.STDG_FIRST.hide();
       if (REPLAY) return;
       menuShow(false);
       const el = ensureOverlay(); holdDrop(); if (lastResult && lastResult.bare && ((opt && opt.result) || Date.now() - lastFinish < 5000)) { if (RECSAY.test(title)) title = '끝났다'; text = bareText(text); }
@@ -3362,6 +3423,7 @@
     },
 
 
+    clock() { return (handTwo || performance.now()) - handGone; },
     held() { return HAS_DOM && !begun && !PASS && !(cur && cur.kind !== 'free' && CH && (CH.room || CH.target !== null || cur.kind === 'challenge')); },
     async share(text) {
       const url = slug ? link(shareRec()) : location.href.split('#')[0], body = gameName() + ' · STDGames\n' + text;
@@ -3372,7 +3434,7 @@
       try { Object.keys(localStorage).filter(k => k.startsWith('stdg')).forEach(k => localStorage.removeItem(k)); } catch (e) {   }
     },
     exportCode() {
-      if (store.ok) devId(); const o = {}; try { allKeys().filter(k => !/^stdg:(ghost|rep|err|shown|pass|wkseen|sw)$|:hold$|:thumb:|^stdg-(hi|today|days)$/.test(k)).forEach(k => { o[k] = localStorage.getItem(k); });   } catch (e) {   }
+      if (store.ok) devId(); const o = {}; try { allKeys().filter(k => !/^stdg:(ghost|rep|err|shown|pass|wkseen|sw|intro)$|:hold$|:thumb:|^stdg-(hi|today|days)$/.test(k)).forEach(k => { o[k] = localStorage.getItem(k); });   } catch (e) {   }
       return 'STDG1:' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
     },
 
@@ -3402,6 +3464,7 @@
     errs: errList,
     built: BUILT, maker: MAKER, contact: CONTACT, device: devText,
 
+    first: Object.assign(firstHand, { get: () => ({ v: handGet(), err: handGet.err && String(handGet.err.stack || handGet.err).slice(0, 300) }) }),
     seat(o) { if (!HAS_DOM || REPLAY) return; seatOf = o; if (SEE && SEE.k !== undefined) { luckNow = SEE.r | 0; seeUsed = true; o.set(SEE.k); } },
     fresh() { luckNote(true); },
     tell: { open: tellOpen, text: tellText, make: seeMake, pack: seePack, on: SEE },

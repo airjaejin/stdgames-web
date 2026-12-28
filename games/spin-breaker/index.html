@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"판 돌리는 벽돌깨기","description":"받침 대신 판 전체를 돌려 공을 받아 벽돌을 깬다.","url":"https://airjaejin.github.io/stdgames-web/games/spin-breaker/index.html","image":"https://airjaejin.github.io/stdgames-web/games/spin-breaker/og.jpg","inLanguage":"ko","genre":"손 빠르기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   .wrap { padding-bottom: 12px; }
   .hud { margin: 4px 0 8px; }
@@ -37,7 +37,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule"><span id="rule1">받침 대신 판 전체를 돌려</span> 공을 받아 벽돌을 깬다.</p>
+  <p class="rule" data-goal="공으로 벽돌을 깬다" data-hand="끌면 판이 돌아간다"><span id="rule1">받침 대신 판 전체를 돌려</span> 공을 받아 벽돌을 깬다.</p>
   <div class="hud">
     <div class="stat"><b id="score">0</b><span>점수</span></div>
     <div class="stat"><b id="stage">1</b><span>판</span></div>
@@ -67,7 +67,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>손 빠르기</b><a href="../tail-throw/index.html">꼬리 던지는 뱀</a><a href="../twin-snakes/index.html">거울 뱀 둘</a><a href="../tower-stack/index.html">돌탑 쌓기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 'use strict';
 
@@ -235,6 +235,7 @@ if (typeof module !== 'undefined') module.exports = SpinCore;
 <script>
 'use strict';
 STDG.init('spin-breaker');
+STDG.first(() => [cv, Wp / 2, Hp / 2]);
 const S = SpinCore;
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area');

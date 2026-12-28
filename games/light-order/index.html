@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"등불 차례","description":"등불이 켜진 차례를 외워 그대로 누른다. 달이 뜨면 거꾸로 누른다.","url":"https://airjaejin.github.io/stdgames-web/games/light-order/index.html","image":"https://airjaejin.github.io/stdgames-web/games/light-order/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   .lan { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: min(320px, calc(100dvh - 350px)); margin: 0 auto; padding: 12px; border-radius: 20px; background: #1c2447; }
   .lan button { position: relative; aspect-ratio: 1 / 1; min-width: 0; padding: 0; border: 2px solid #3b4675; border-radius: 12px; background: #263159; color: #fff; cursor: pointer; touch-action: manipulation; }
@@ -45,7 +45,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">등불이 켜진 차례를 외워 그대로 누른다. 달이 뜨면 거꾸로 누른다.</p>
+  <p class="rule" data-goal="켜진 차례를 외운다" data-hand="그 차례로 누른다">등불이 켜진 차례를 외워 그대로 누른다. 달이 뜨면 거꾸로 누른다.</p>
   <div class="modes" id="two" hidden><div class="seg" id="playSeg"><button data-p="">세 번 틀릴 때까지</button><button data-p="60">60초 판</button></div></div>
   <div class="hud">
     <div class="stat"><b id="len">3</b><span>차례 길이</span></div>
@@ -93,10 +93,11 @@ const LO = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = LO;
 </script>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script>
 'use strict';
 STDG.init('light-order');
+STDG.first(() => s.phase === 'idle' ? { at: $('goBtn'), more: true } : s.phase === 'tap' ? lamps[s.want[s.at]] : null);
 const $ = id => document.getElementById(id), sleep = ms => new Promise(f => setTimeout(f, ms));
 const NAME = ['왼쪽 위', '가운데 위', '오른쪽 위', '왼쪽', '한가운데', '오른쪽', '왼쪽 아래', '가운데 아래', '오른쪽 아래'];
 const LAMP = '<svg viewBox="0 0 40 40" aria-hidden="true"><path class="cap" d="M18 2h4v5h7v4H11V7h7zM12 33h16v4H12z"/><path class="glass" d="M11 13h18l3 9-3 9H11l-3-9z"/></svg>';
@@ -160,7 +161,7 @@ function over() {
 function go() {
   if (s.done) fresh();
   if (s.phase === 'over') { over(); return; }
-  if (s.phase === 'idle') { STDG.start(); STDG.live(s.score); if (fast && !calm) { const end = performance.now() + SEC * 1000; clock = setInterval(() => { s.left = Math.max(0, Math.ceil((end - performance.now()) / 1000)); $('life').textContent = s.left; STDG.progress(1 - s.left / SEC); if (!s.left) over(); }, 200); } }
+  if (s.phase === 'idle') { STDG.start(); STDG.live(s.score); if (fast && !calm) { const end = STDG.clock() + SEC * 1000; clock = setInterval(() => { s.left = Math.max(0, Math.ceil((end - STDG.clock()) / 1000)); $('life').textContent = s.left; STDG.progress(1 - s.left / SEC); if (!s.left) over(); }, 200); } }
   if (s.phase === 'idle' || s.phase === 'wait') ask();
 }
 $('goBtn').onclick = go; $('newBtn').onclick = fresh; $('two').hidden = !STDG.near.on;

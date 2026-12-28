@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"가짜 동전 찾기","description":"무게가 다른 동전 하나를 정해진 횟수만 저울에 달아 찾는다.","url":"https://airjaejin.github.io/stdgames-web/games/fake-coin/index.html","image":"https://airjaejin.github.io/stdgames-web/games/fake-coin/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   .modes { display: flex; justify-content: center; margin: 0 0 8px; } .modes .seg button { font-size: 14px; padding: 6px 14px; min-height: 44px; }
   .task { display: flex; align-items: center; gap: 6px; max-width: 420px; margin: 0 auto 6px; min-height: 66px; } .task > button { width: 44px; height: 52px; flex: none; border: 0; background: none; font-size: 26px; color: var(--accent-text); cursor: pointer; padding: 0; } .task > button:disabled { visibility: hidden; }
@@ -60,7 +60,7 @@
   <button class="icon-btn" id="newBtn">처음부터</button>
 </div>
 <div class="wrap">
-  <p class="rule">무게가 다른 동전 하나를 정해진 횟수만 저울에 달아 찾는다.</p>
+  <p class="rule" data-goal="무게가 다른 동전을 찾는다" data-hand="동전을 눌러 저울에 단다">무게가 다른 동전 하나를 정해진 횟수만 저울에 달아 찾는다.</p>
   <div class="modes"><div class="seg" id="modeSeg"><button data-m="stage">단계</button><button data-m="day">오늘</button><button data-m="free">새 문제</button></div></div>
   <div class="task"><button id="prev" aria-label="앞 단계">‹</button><div><b id="title"></b><span id="desc"></span></div><button id="next" aria-label="다음 단계">›</button></div>
   <div class="scale" id="scale">
@@ -87,7 +87,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>추리·규칙 찾기</b><a href="../trick-quiz/index.html">함정 퀴즈</a><a href="../think-ladder/index.html">생각 사다리</a><a href="../pattern-iq/index.html">도형 규칙 찾기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 'use strict';
 
@@ -307,6 +307,7 @@ if (typeof module !== 'undefined') module.exports = FC;
 
   try { const o = JSON.parse(localStorage.getItem('stdg:fake-coin')); if (o && o.unit === '번') { ['fbest', 'fdir', 'top', 'tdir', 'wb'].forEach(k => delete o[k]); if (Array.isArray(o.recent)) o.recent = o.recent.map(x => ({ t: x && x.t })); o.unit = '개'; localStorage.setItem('stdg:fake-coin', JSON.stringify(o)); } } catch (e) {   }
   STDG.init('fake-coin'); begin(); window.FCUI = { g: () => G, d: () => D, STAGES, go: (m, s) => { D.mode = m; if (s !== undefined) D.stage = s; begin(); }, acts, tapCoin };
+  STDG.first(() => document.querySelector('.coin[data-c="0"]'));
 })();
 </script>
 </body>

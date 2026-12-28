@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"바뀌는 규칙","description":"위에 적힌 규칙대로 아래 셋에서 하나를 고른다. 규칙은 도중에 바뀐다. 60초.","url":"https://airjaejin.github.io/stdgames-web/games/rule-switch/index.html","image":"https://airjaejin.github.io/stdgames-web/games/rule-switch/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   .rs { width: 100%; max-width: 420px; margin: 0 auto; }
   .timebar { height: 8px; border-radius: 8px; background: var(--line); overflow: hidden; margin: 0 0 8px; } .timebar i { display: block; height: 100%; background: var(--accent); transform-origin: left; } .timebar.low i { background: var(--bad); }
@@ -42,7 +42,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">위에 적힌 규칙대로 아래 셋에서 하나를 고른다. 규칙은 도중에 바뀐다. 60초.</p>
+  <p class="rule" data-goal="규칙에 맞는 것을 고른다" data-hand="셋 가운데 하나를 누른다">위에 적힌 규칙대로 아래 셋에서 하나를 고른다. 규칙은 도중에 바뀐다. 60초.</p>
   <div class="hud">
     <div class="stat"><b id="time">60</b><span id="timeLbl">남은 초</span></div>
     <div class="stat" id="scoreStat"><b id="score">0</b><span>점수</span></div>
@@ -94,10 +94,11 @@ const RS = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = RS;
 </script>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script>
 'use strict';
 STDG.init('rule-switch');
+STDG.first(() => s.on ? !s.lock && btns[s.q.a] : { at: $('startBtn'), more: true });
 const $ = id => document.getElementById(id), DUR = 60000, MANY = 30; let calm = false;
 const FILL = ['#d5383d', 'url(#pB)', 'url(#pY)'], EDGE = ['#8f1f23', '#1d4fae', '#8a6400'];
 const DEFS = '<defs><pattern id="pB" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><rect width="3" height="5" fill="#2f6fde"/></pattern><pattern id="pY" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#ffd23f"/><circle cx="3" cy="3" r="1.3" fill="#8a6400"/></pattern></defs>';
@@ -117,7 +118,7 @@ function fresh() {
   btns.forEach((b, i) => { b.className = 'pc'; b.disabled = true; put(b, { c: i, s: i, n: i }); });
   $('time').textContent = calm ? MANY : '60'; $('timeLbl').textContent = calm ? '남은 문제' : '남은 초'; $('fill').style.transform = ''; $('bar').classList.remove('low'); hud(); msg(calm ? '시계 없이 ' + MANY + '문제를 고른다' : '시작을 누르면 규칙이 나온다');
 }
-function start() { if (!s || s.on || s.over) fresh(); STDG.start(); s.on = true; s.end = performance.now() + DUR; $('cover').hidden = true; btns.forEach(b => { b.disabled = false; }); msg(''); STDG.live(0); deal(); if (!calm) tick(); }
+function start() { if (!s || s.on || s.over) fresh(); STDG.start(); s.on = true; s.end = STDG.clock() + DUR; $('cover').hidden = true; btns.forEach(b => { b.disabled = false; }); msg(''); STDG.live(0); deal(); if (!calm) tick(); }
 function deal() {
   if (calm) { const n = MANY - s.right - s.wrong; $('time').textContent = n; $('fill').style.transform = 'scaleX(' + n / MANY + ')'; STDG.progress(1 - n / MANY); if (n <= 0) { over(); return; } }
   const turn = !s.rule || s.rule.left <= 0; if (turn) s.rule = RS.nextRule(s.rule, s.right, s.r);
@@ -132,7 +133,7 @@ function choose(i) {
   hud(); STDG.live(s.score); const me = s; setTimeout(() => { if (me === s && s.on) deal(); }, ok ? 130 : 700);
 }
 function tick() {
-  if (!s.on) return; const left = Math.max(0, s.end - performance.now()), sec = Math.ceil(left / 1000);
+  if (!s.on) return; const left = Math.max(0, s.end - STDG.clock()), sec = Math.ceil(left / 1000);
   $('fill').style.transform = 'scaleX(' + left / DUR + ')';
   if (sec !== s.sec) { s.sec = sec; $('time').textContent = sec; STDG.progress(1 - sec / 60); $('bar').classList.toggle('low', sec <= 10); }
   if (left > 0) raf = requestAnimationFrame(tick); else over();

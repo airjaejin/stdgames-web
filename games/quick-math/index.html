@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"암산 1분","alternateName":"암산 게임","description":"1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다.","url":"https://airjaejin.github.io/stdgames-web/games/quick-math/index.html","image":"https://airjaejin.github.io/stdgames-web/games/quick-math/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   .timebar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; max-width: 420px; margin: 0 auto 12px; }
   .timebar i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; }
@@ -72,7 +72,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다.</p>
+  <p class="rule" data-goal="1분 동안 셈을 푼다" data-hand="답을 숫자로 누른다">1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다.</p>
   <div class="hud">
     <div class="stat" id="timeStat"><b id="time">60.0</b><span id="timeLbl">남은 초</span></div>
     <div class="stat" id="scoreStat"><b id="score">0</b><span>점수</span></div>
@@ -105,7 +105,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>기억·반응·암산</b><a href="../memory-cards/index.html">짝 맞추기</a><a href="../spot-diff/index.html">다른 그림 찾기</a><a href="../n-back/index.html">N칸 전 기억</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 'use strict';
 const QM = (function () {
@@ -139,6 +139,7 @@ if (typeof module !== 'undefined') module.exports = QM;
 <script>
 'use strict';
 STDG.init('quick-math');
+STDG.first(() => !st ? { at: $('startBtn'), more: true } : !st.lock && padEl.querySelector('[data-k="' + String(st.cur.ans)[st.input.length] + '"]'));
 const DUR = 60000, MANY = 20;
 let calm = STDG.calm();
 const $ = id => document.getElementById(id);
@@ -189,7 +190,7 @@ function start() {
   STDG.start();
   seed = pending !== null ? pending : newSeed(); pending = null; rngs = [];
   ansEl.style.visibility = '';
-  st = { t0: performance.now(), score: 0, streak: 0, pos: base * 3, top: -1, bad: 0, maxStreak: 0, correct: 0, wrong: 0, cur: null, input: '', lock: false, end: false, key: '' };
+  st = { t0: STDG.clock(), score: 0, streak: 0, pos: base * 3, top: -1, bad: 0, maxStreak: 0, correct: 0, wrong: 0, cur: null, input: '', lock: false, end: false, key: '' };
   setLow(false, DUR);
   $('startbox').hidden = true; padEl.classList.remove('off');
   fbEl.textContent = ''; fbEl.className = 'fb';
@@ -250,7 +251,7 @@ let shownTime = '';
 let lastPg = -1;
 function tick() {
   if (!st) return;
-  const left = Math.max(0, DUR - (performance.now() - st.t0));
+  const left = Math.max(0, DUR - (STDG.clock() - st.t0));
   const tt = (left / 1000).toFixed(1); if (tt !== shownTime) { shownTime = tt; $('time').textContent = tt; }
   $('timefill').style.transform = 'scaleX(' + (left / DUR) + ')';
   setLow(left < 10000, left);

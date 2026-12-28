@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"도형 규칙 찾기","description":"3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다.","url":"https://airjaejin.github.io/stdgames-web/games/pattern-iq/index.html","image":"https://airjaejin.github.io/stdgames-web/games/pattern-iq/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
 
   :root { --c: clamp(56px, calc((100vh - 262px) / 5.3), 92px); }
@@ -76,7 +76,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다.</p>
+  <p class="rule" data-goal="빈칸에 맞는 도형을 찾는다" data-hand="맞는 보기를 누른다">3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다.</p>
   <div class="hud">
     <div class="stat"><b id="qn">1/10</b><span id="qnLbl">문제</span></div>
     <div class="stat"><b id="score">0</b><span>맞힘</span></div>
@@ -103,7 +103,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>추리·규칙 찾기</b><a href="../hidden-rule/index.html">숨은 규칙</a><a href="../block-count/index.html">쌓기나무 세기</a><a href="../paper-holes/index.html">접은 종이 구멍</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 'use strict';
 const PQ = (function () {
@@ -366,6 +366,7 @@ if (typeof module !== 'undefined') module.exports = PQ;
 <script>
 'use strict';
 STDG.init('pattern-iq');
+STDG.first(() => !answered && $('opts').children[puzzle.answerIndex]);
 const $ = id => document.getElementById(id);
 const QN = 10;
 let lv = 1, bad = 0, high = 0;

@@ -4,7 +4,7 @@
 const CACHE = 'stdg-1';
 
 const GONE = ['/games/drop-blocks/'];
-const CORE = ['./', 'index.html', 'games.js', 'journey.js', 'diary.js', 'friends.js', 'replay.html', 'shared/base.css', 'shared/stdg.js', 'shared/merge.js', 'shared/pics.js', 'shared/icons.js', 'shared/art.js', 'manifest.webmanifest', 'icon-192.png', '404.html'];
+const CORE = ['./', 'index.html', 'games.js', 'journey.js', 'diary.js', 'friends.js', 'replay.html', 'shared/base.css', 'shared/stdg.js', 'shared/merge.js', 'shared/first.js', 'shared/pics.js', 'shared/icons.js', 'shared/art.js', 'manifest.webmanifest', 'icon-192.png', '404.html'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));

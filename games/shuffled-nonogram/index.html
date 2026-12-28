@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"순서 없는 노노그램","alternateName":"노노그램 퍼즐","description":"줄 끝의 수만큼 이어 칠해 그림을 찾는다. 다만 수의 순서는 알려 주지 않는다.","url":"https://airjaejin.github.io/stdgames-web/games/shuffled-nonogram/index.html","image":"https://airjaejin.github.io/stdgames-web/games/shuffled-nonogram/og.jpg","inLanguage":"ko","genre":"선·그림 논리 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
 
   .topbar { padding: 6px 12px; }
@@ -139,7 +139,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">줄 끝의 수만큼 이어 칠해 그림을 찾는다. <span id="rule1">다만 수의 순서는 알려 주지 않는다.</span></p>
+  <p class="rule" data-goal="수만큼 칠해 그림을 찾는다" data-hand="칸을 끌어 칠한다">줄 끝의 수만큼 이어 칠해 그림을 찾는다. <span id="rule1">다만 수의 순서는 알려 주지 않는다.</span></p>
   <div class="bar">
     <div class="seg" id="mode" role="group" aria-label="규칙 고르기"><button data-k="s">새 규칙</button><button data-k="o" data-orig="원래 노노그램으로 하기">원래 규칙</button></div>
     <button class="btn book" id="bookBtn">그림책 <b id="bookN">0/0</b></button>
@@ -186,7 +186,7 @@
 </div>
 <div class="hintcard top" id="hint" hidden></div>
 <div class="bookpage" id="book" hidden></div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 
 var SN_PICS = [
@@ -437,6 +437,7 @@ if (typeof module !== 'undefined') module.exports = SN;
 'use strict';
 const SLUG = 'shuffled-nonogram', LS = 'stdg:' + SLUG + ':';
 STDG.init(SLUG);
+STDG.first(() => { const b = bitsOf(G.m), n = G.p.n, r = bd.getBoundingClientRect().width / V.W, F = [], at = (row, k, j) => [bd, (V.lw + ((row ? j : k) + .5) * V.c) * r, (V.th + ((row ? k : j) + .5) * V.c) * r]; let h = SN.hint(G.p, b.F, b.D), a = 0, z = 0; for (let i = 0; h && i < 20 && !h.fill; i++) { for (let j = 0; j < n; j++) if ((h.empty >> j) & 1) b.D[h.row ? h.k : j] |= 1 << (h.row ? j : h.k); h = SN.hint(G.p, b.F, b.D); } while (!((h.fill >> a) & 1)) a++; z = a; while ((h.fill >> (z + 1)) & 1) z++; return z > a ? { at: at(h.row, h.k, a), to: at(h.row, h.k, z) } : at(h.row, h.k, a); });
 const $ = id => document.getElementById(id);
 function lsGet(k, d) { try { const v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {   } }

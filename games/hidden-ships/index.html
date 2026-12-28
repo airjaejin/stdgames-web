@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"숨은 배 찾기","description":"줄 끝의 수는 그 줄에 있는 배 칸의 수다. 배끼리는 닿지 않는다. 숨은 배를 모두 찾는다.","url":"https://airjaejin.github.io/stdgames-web/games/hidden-ships/index.html","image":"https://airjaejin.github.io/stdgames-web/games/hidden-ships/og.jpg","inLanguage":"ko","genre":"선·그림 논리 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   :root {
     --hs-cell: #ffffff; --hs-line: #c5ced9; --hs-sea: #d3e8f8; --hs-wave: #3f7fbf; --hs-ship: #26354a; --hs-fix: #8a94a3;
@@ -61,7 +61,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">줄 끝의 수는 그 줄에 있는 배 칸의 수다. 배끼리는 닿지 않는다. 숨은 배를 모두 찾는다.</p>
+  <p class="rule" data-goal="숨은 배를 모두 찾는다" data-hand="칸을 눌러 배를 놓는다" data-more="줄 끝의 수는 그 줄에 있는 배 칸의 수다.">줄 끝의 수는 그 줄에 있는 배 칸의 수다. 배끼리는 닿지 않는다. 숨은 배를 모두 찾는다.</p>
   <div class="modes">
     <div class="seg" id="sizeSeg">
       <button data-v="6">6×6</button>
@@ -95,7 +95,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>선·그림 논리 퍼즐</b><a href="../shuffled-nonogram/index.html">순서 없는 노노그램</a><a href="../room-loop/index.html">방 고리</a><a href="../rect-split/index.html">네모 나누기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 'use strict';
 
@@ -358,6 +358,7 @@ if (typeof module !== 'undefined') module.exports = Ships;
 <script>
 'use strict';
 STDG.init('hidden-ships');
+STDG.first(() => { const h = Ships.hint(P, st).cells.find(x => x[1] === S), i = h ? h[0] : P.sol.findIndex((v, k) => v === 1 && !P.given[k]); return [cv, 1 + (i % P.N + .5) * cell, 1 + (Math.floor(i / P.N) + .5) * cell]; });
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), area = $('area'), tipEl = $('tip');
 const KEY = 'stdg:hidden-ships:';

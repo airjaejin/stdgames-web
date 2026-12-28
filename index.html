@@ -17,7 +17,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="shared/base.css?v=37c7c3b6">
 <style>
   header, main, footer { max-width: 760px; margin-left: auto; margin-right: auto; }
   @media (min-width: 1000px) { header, main, footer { max-width: 1100px; } }
@@ -137,6 +137,8 @@
   .overlay .pls { margin: 0 0 10px; font-size: 13px; line-height: 1.5; color: var(--ink); word-break: keep-all; }
   .overlay .keep { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; text-align: left; }
   .overlay .keep p { margin: 0 0 6px; font-size: 13px; line-height: 1.5; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
+  .metop { text-align: left; margin-bottom: var(--s3); } .metop .stdg-nm { margin: 0; border: 0; padding: 0; min-height: 52px; } .metop .fcs:not([hidden]) { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: var(--s1) 0 var(--s2); } .metop .fcs button { min-height: 44px; padding: 0; border: 1px solid var(--line); border-radius: var(--r2); background: var(--panel); font-size: 24px; display: flex; align-items: center; justify-content: center; cursor: pointer; } .metop .fcs svg { width: 30px; height: 30px; } .metop .fcs [aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+  .setx .keep2 { padding: var(--s2) var(--s3) var(--s3); border: 1px solid var(--line); border-radius: var(--r2); } .setx .keep2 b { font-size: var(--f2); } .overlay .setx .keep2 p { margin: 0 0 var(--s2); font-size: var(--f1); line-height: 1.45; color: var(--muted); word-break: keep-all; } .setx .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); } .overlay .setx .two .btn { min-height: 44px; margin: 0; padding: 0 var(--s1); font-size: var(--f2); }
   .overlay .keep .btn { width: 100%; min-height: 44px; margin-top: 4px; }
   @media (max-width: 300px) { .overlay .stg, .overlay .mst { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   main { padding: 0 16px 24px; }
@@ -396,6 +398,107 @@
 </style>
 </head>
 <body>
+<style>
+
+  #intro { position: fixed; inset: 0; z-index: 9000; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; } #intro * { position: absolute; margin: 0; pointer-events: none; } #intro svg, #intro .sc { left: 0; width: 100%; } #intro svg { display: block; height: 100%; top: 0; } #intro svg * { position: static; }
+  #intro .sc { top: 0; height: 100%; } #intro .hl { left: 0; bottom: 0; width: 100%; height: min(250px, 34%); } #intro .vl { left: 0; bottom: 0; width: 100%; } #intro .mn { border-radius: 50%; }
+  #intro .tl { perspective: 700px; } #intro .in { inset: 0; transform-style: preserve-3d; } #intro .in svg { border-radius: 25%; box-shadow: 0 6px 9px rgba(6, 12, 32, .28); backface-visibility: hidden; -webkit-backface-visibility: hidden; } #intro .in svg + svg, #intro .on .in { transform: rotateY(180deg); }
+  #intro .sy { left: 0; right: 0; text-align: center; font-weight: 800; font-size: var(--f4); line-height: 1.3; }
+  header h1.tiles { display: flex; gap: 2px; } header h1.tiles svg { display: block; width: 24px; height: 24px; }
+</style>
+<script id="introCore">
+(function () {
+
+var BRAND = window.BRAND = { name: '두뇌오락실', rows: ['두뇌', '오락실'], say: '심심할 때, 한 판' };
+
+var LET = {
+  '두': ['M85 13H17V46H85', 'M5 66H95', 'M50 66V95'],
+    '뇌': ['M11 11V45H57', 'M34 58V80', 'M4 82H64', 'M87 5V96'],
+    '오': [[50, 32, 23], 'M50 64V84', 'M5 86H95'],
+    '락': ['M8 8H59V28H8V48H61', 'M78 4V60', 'M78 31H97', 'M20 70H84V96'],
+    '실': ['M33 8Q30 32 6 46', 'M33 20Q40 38 60 46', 'M84 4V52', 'M22 63H84V79H22V95H86'] }, THIN = { '락': 11.4, '실': 10.6 };
+
+var TILE = [
+  ['#6a5acd', '#4a3da3', '{15" cy="15" r="7"~/>}27" y="8"@14$14" rx="2"~/><path d="M15 26l8 14H7z"~/>}27" y="26"@14$14" rx="3"` stroke="#ffcf45"_2.6"^/><text x="34" y="38.4" font-size="15" font-weight="800" text-anchor="middle" font-family="system-ui,sans-serif" fill="#ffcf45">?</text>'],
+    ['#0f8b8d', '#0a6466', '<path d="M11 39V20h26v19zM11 20L24 8l13 12M11 20l26 19M37 20L11 39"`|_2.8"^/>{11" cy="39" r="4.4" fill="#ffcf45"/>{37" cy="39" r="3"~/>{24" cy="8" r="3"~/>'],
+    ['#c2407a', '#8e2b58', '}9" y="9"@13$13" rx="3" fill="#ffcf45"/>}9" y="23.4"@13$13" rx="3" fill="#ffcf45"/>}23.4" y="23.4"@13$13" rx="3" fill="#ffcf45"/><path d="M29 17l4-4M27.4 12V7M34 19.6h6M39 29h3M30 40v3M15 40v3M5 15H3.6"`|_2.8"^/>'],
+    ['#23875a', '#17613f', '<g transform="rotate(-8 16 25)">}6" y="10"@18$27" rx="3.4" fill="#0f4a30"|_2.4"^/><path d="M11 17l8 13M19 17l-8 13"`|_2"^/></g><g transform="rotate(8 33 25)">}25" y="10"@18$27" rx="3.4"~/><path d="M34.0 16.2L36.0 20.8L41.0 21.3L37.2 24.7L38.3 29.6L34.0 27.0L29.7 29.6L30.8 24.7L27.0 21.3L32.0 20.8z" fill="#f0604d"/></g>'],
+    ['#d9652a', '#a2461a', '}9" y="34"@30$7" rx="3.4"~/>}13" y="26"@25$7" rx="3.4" fill="#b7c1cf"/>}12" y="18"@21$7" rx="3.4"~/><g transform="rotate(-9 26 12)">}17" y="8"@19$7" rx="3.4" fill="#ffcf45"/></g>'] ];
+var SAY = { '^': ' stroke-linecap="round" stroke-linejoin="round"', '~': ' fill="#fff8ec"', '`': ' fill="none"', '|': ' stroke="#fff8ec"', '_': ' stroke-width="', '{': '<circle cx="', '}': '<rect x="', '@': ' width="', '$': '" height="' };
+
+var SKY = [{ dawn: ['#cfdff4', '#ffe1cc', '#1c2430'], day: ['#b9dcfa', '#edf7ff', '#16222e'], dusk: ['#e6c3dc', '#ffd9b0', '#2c1f33'], night: ['#15223f', '#3a5689'] }, { dawn: ['#2b3653', '#6d5564'], day: ['#1d3a56', '#3f6883'], dusk: ['#33294c', '#7c4e58'], night: ['#0a1122', '#203358'] }];
+function tod(d) { var h = d.getHours() + d.getMinutes() / 60, k = Math.cos((d.getMonth() - 5.7) / 12 * 2 * Math.PI), up = 6.5 - k * 1.25, dn = 18.5 + k * 1.25; return h < up - .7 || h >= dn + .8 ? 'night' : h < up + 1.3 ? 'dawn' : h >= dn - 1.2 ? 'dusk' : 'day'; }
+function tile(i, g) { var c = TILE[i % TILE.length]; return '<svg viewBox="0 0 48 48"><rect x="1" y="1" width="46" height="46" rx="12" fill="' + c[1] + '"/><rect x="1" y="1" width="46" height="43.4" rx="12" fill="' + c[0] + '"/>' + g + '</svg>'; }
+function pic(i) { return tile(i, '<g transform="translate(0 -1.4)">' + TILE[i % TILE.length][2].replace(/[\^~`|_{}@$]/g, function (c) { return SAY[c]; }) + '</g>'); }
+function word(ch, i) {
+  var w = THIN[ch] || 12; return tile(i, '<g transform="translate(7.2 5.9) scale(.336)" fill="none" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' + LET[ch].map(function (s) { return typeof s === 'string' ? '<path d="' + s + '" stroke="#fff8ec"/>' : '<circle class="dot" cx="' + s[0] + '" cy="' + s[1] + '" r="' + s[2] + '" stroke="#ffd23f"/>'; }).join('') + '</g>');
+}
+function box(x, y, n) { return 'left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;width:' + n + 'px;height:' + n + 'px;'; }
+var q = new URLSearchParams(location.search), root = document.documentElement; if (q.get('intro') !== '1' || q.get('ui') !== '2') return;
+BRAND.mark = BRAND.name.split('').map(word).join('');
+
+
+var now = new Date(), day = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2), was = null, nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+var odd = false; q.forEach(function (v, k) { if (!/^(ui|intro|fbclid|gclid|utm_.*)$/.test(k)) odd = true; });
+if (odd || location.hash || nav.type === 'back_forward' || document.referrer.indexOf(location.href.split(/[?#]/)[0].replace(/[^/]*$/, '')) === 0 || !Element.prototype.animate) return;
+try { was = localStorage.getItem('stdg:intro'); localStorage.setItem('stdg:intro', day); } catch (e) { if (/ stdg-intro/.test(window.name)) return; window.name += ' stdg-intro'; was = '-'; }
+if (was === day) return;
+
+var still = matchMedia('(prefers-reduced-motion: reduce)').matches, dark = matchMedia('(prefers-color-scheme: dark)').matches, first = !was, W = root.clientWidth, H = window.innerHeight, wide = W >= 760, flat = W > H && H < 480;
+var t = tod(now), S = SKY[+dark][t], ink = S[2] || '#fff', moon = t === 'night' || (dark && t !== 'day'), dim = !S[2], rows = flat ? [BRAND.name] : BRAND.rows, m = Math.max.apply(0, rows.map(function (r) { return r.length; })), g = m > 3 ? 7 : 9;
+var s = Math.floor(Math.min(m > 3 ? 92 : m > 2 ? 92 : 112, (W - 40 - (m - 1) * g) / m, H * (flat ? .24 : .165))), hh = rows.length * (s + g) - g, cy = Math.round(H * .4), md = Math.round(Math.min(278, W * .72, H * .42)), k = 0, tiles = [], X = function (n) { return n.toFixed(1); }, el = document.createElement('div'), h = '';
+
+if (moon) { h += '<svg>'; for (var i = 0; i < 56; i++) h += '<circle cx="' + X(Math.random() * W) + '" cy="' + X(Math.pow(Math.random(), 1.2) * H * .66) + '" r="' + X(.6 + Math.random() * 1.3) + '" fill="#fff" fill-opacity="' + X(.35 + Math.random() * .6) + '"/>'; h += '</svg>'; }
+h += '<div class="hl"><svg viewBox="0 0 390 250" preserveAspectRatio="none" fill="' + (dim ? '#0b1530' : '#fff') + '" fill-opacity=".3"><path d="M0 250V96Q70 40 150 82T300 70T390 96V250z"/><path d="M0 250V142Q90 92 190 130T390 112V250z"/><path d="M0 250V176Q110 146 210 172T390 160V250z"/></svg></div><div class="vl"></div>';
+h = '<div class="sc" style="background:linear-gradient(' + S[0] + ',' + S[1] + ')">' + h + '</div>';
+var ring = dim ? ['253,240,196,.1', '253,240,196,.05'] : ['255,248,214,.38', '255,248,214,.2'], low = !moon && t !== 'day';
+h += '<div class="mn" style="' + box((W - md) / 2, cy - md / 2, md) + 'background:' + (moon ? '#fdf0c4' : low ? '#ffc48a' : '#ffe9a0') + ';box-shadow:0 0 0 26px rgba(' + ring[0] + '),0 0 0 58px rgba(' + ring[1] + ')"></div>';
+rows.forEach(function (r, y) { r.split('').forEach(function (ch, x) { var o = { x: (W - r.length * (s + g) + g) / 2 + x * (s + g), y: cy - hh / 2 + y * (s + g) }; h += '<div class="tl' + (first && !still ? '' : ' on') + '" style="' + box(o.x, o.y, s) + '"><div class="in">' + pic(k) + word(ch, k) + '</div></div>'; tiles.push(o); k++; }); });
+h += '<p class="sy" style="top:' + Math.round(cy + Math.max(hh / 2 + (flat ? 30 : 44), md / 2 + 22)) + 'px;color:' + ink + '">' + BRAND.say + '</p>';
+el.id = 'intro'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = h; document.body.appendChild(el);
+
+var $ = function (c) { return el.querySelector(c); }, sc = $('.sc'), mn = $('.mn'), sy = $('.sy'), T = [].slice.call(el.querySelectorAll('.tl')), live = [], seat = null, phase = 'in', due = false, T0 = performance.now(), eat = false, hop = 0;
+function an(e, kf, ms, ease, wait) { live.push(e.animate(kf, { duration: ms, easing: ease || 'linear', delay: wait || 0, fill: 'both' })); }
+function end() { if (phase === 'end') return; phase = 'end'; clearInterval(hop); if (el.parentNode) el.remove(); window.STDG_INTRO = null; }
+function go() { if (phase === 'in') leave(true); }
+function key(e) { if (phase !== 'in' || /^(Shift|Control|Alt|Meta)$/.test(e.key)) return; if (e.key === 'Enter' || e.key === ' ') e.preventDefault(); go(); }
+
+addEventListener('pointerdown', function (e) { eat = phase !== 'end'; if (eat) go(); }, true);
+addEventListener('click', function (e) { if (eat) { eat = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+addEventListener('keydown', key, true); addEventListener('wheel', go, { capture: true, passive: true }); addEventListener('resize', function () { if (root.clientWidth !== W) end(); });
+
+function ripe() { due = true; if (seat) return leave(); if (!still) hop = setInterval(function () { [].forEach.call(el.querySelectorAll('.dot'), function (d) { d.animate({ transform: ['none', 'translateY(-7px)', 'none'] }, { duration: 360, easing: 'ease-out' }); }); }, 700); }
+function leave(quick) {
+  if (phase !== 'in' || (quick && !seat && document.readyState === 'loading' && performance.now() - T0 < 4000 && (due = true))) return; if (!seat || still) return end();
+  phase = 'out'; clearInterval(hop); live.forEach(function (a) { a.finish(); });
+  var d = quick ? 240 : 450, E = 'cubic-bezier(.66,0,.2,1)', r = seat.hd.getBoundingClientRect(), c = seat.sun, h1 = [].slice.call(seat.hd.querySelectorAll('h1 svg')), f = function (e, ms) { an(e, { opacity: [1, 0] }, ms); };
+  f(sy, 130); if (wide) { f(sc, 300); f(mn, 200); } else {
+    an(sc, { transform: ['none', 'translateY(' + (r.bottom - H) + 'px)'] }, d, E);
+    an(mn, { transform: ['none', 'translate(' + (r.left + c[0] - W / 2) + 'px,' + (r.top + c[1] - cy) + 'px) scale(' + 2 * c[2] / md + ')'] }, d, E);
+  }
+  T.forEach(function (e, i) { var o = tiles[i], b = h1[i] && h1[i].getBoundingClientRect(); e.style.transformOrigin = '0 0'; if (b) an(e, { transform: ['none', 'translate(' + (b.left - o.x) + 'px,' + (b.top - o.y) + 'px) scale(' + b.width / s + ')'] }, d, E, quick ? 0 : i * 10); });
+  setTimeout(function () { el.style.pointerEvents = 'none'; el.dataset.at = 'seat'; if (!wide) { f(sc, 140); f(mn, 140); } setTimeout(end, 150); }, d + (quick ? 10 : 50));
+}
+
+window.STDG_INTRO = function (hd, draw) {
+  if (seat || phase !== 'in') return; var r = hd.getBoundingClientRect(), v = $('.vl'), o = draw(wide ? W : r.width); seat = { hd: hd, sun: o.sun }; v.style.height = r.height + 'px'; v.innerHTML = o.svg;
+  if (!still) an(v, { opacity: [0, 1] }, 160); if (due) leave();
+};
+if (still) { setTimeout(ripe, 900); setTimeout(end, 4000); return; }
+var O = 'cubic-bezier(.2,.9,.3,1)'; if (first) {
+  an(mn, { transform: ['scale(.72)', 'none'], opacity: [0, 1] }, 620, O);
+  T.forEach(function (e, i) {
+    an(e, { transform: ['translateY(' + -(tiles[i].y + s + 30) + 'px) rotate(' + (i % 2 ? 9 : -9) + 'deg)', 'none', 'translateY(-13px) rotate(' + (i % 2 ? -2 : 2) + 'deg)', 'none'], offset: [0, .62, .8, 1], easing: ['cubic-bezier(.45,0,.8,.6)', 'ease-out', 'ease-in'] }, 520, '', 70 + i * 60);
+    an(e.firstChild, { transform: ['rotateY(0) scale(1)', 'rotateY(90deg) scale(1.1)', 'rotateY(180deg) scale(1)'] }, 400, 'cubic-bezier(.35,0,.25,1)', 760 + i * 60);
+  });
+  an(sy, { opacity: [0, 1], transform: ['translateY(14px)', 'none'] }, 300, O, 1120);
+} else {
+  T.forEach(function (e, i) { an(e, { transform: ['scale(.5)', 'scale(1.07)', 'none'], opacity: [0, 1, 1], offset: [0, .7, 1] }, 300, 'ease-out', i * 35); });
+  an(sy, { opacity: [0, 1] }, 200, '', 170);
+}
+setTimeout(ripe, Math.max(0, (first ? 1640 : 530) - Math.min(T0, 150))); setTimeout(function () { go(); if (phase === 'in') end(); }, 4000);
+})();
+</script>
 <header>
   <div id="sky" role="img"></div>
   <h1>STDGames</h1>
@@ -416,16 +519,16 @@
   <div class="row"><button class="btn" id="moveBtn">기록 옮기기</button><button class="btn" id="wipeBtn">이 기기의 기록 모두 지우기</button><button class="btn" id="allBtn">모든 게임 한꺼번에 열기</button></div>
 </footer>
 <script>addEventListener('load',function(){if(document.querySelector('.duel'))return;var e=document.querySelector('.stdg-err');if(e)e.parentNode.removeChild(e);document.querySelector('footer').style.display='none';var m=document.getElementById('meBtn');if(m)m.style.display='none';document.querySelector('main').innerHTML='<section class="stdg-lost" role="alert"><h2>첫 화면을 펴지 못했다</h2><p>파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 이 기기의 기록은 지워지지 않았다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="list.html">게임 모두 보기</a></div></section>'})</script>
-<script src="shared/stdg.js?v=e40b158e"></script>
+<script src="shared/stdg.js?v=8d5e5dd6"></script>
 <script src="shared/pics.js?v=8a288c7e"></script>
 <script src="shared/icons.js?v=6364a126"></script>
-<script src="shared/art.js?v=e6552c93"></script>
+<script src="shared/art.js?v=9afd5ab5"></script>
 <script src="games.js?v=7289d426"></script>
 <script src="journey.js?v=073c8055"></script>
 <script src="diary.js?v=67fbab50"></script>
-<script src="friends.js?v=88c251bd"></script>
+<script src="friends.js?v=008e237e"></script>
 <script>
-  const U2 = !!STDG.ui2, GK = U2 ? 'area' : 'group'; if (U2) document.title = 'STDGames · 하루 세 판 두뇌 게임'; if (U2) { document.documentElement.dataset.ui = '2'; for (const i of ['meBtn', 'vsBtn']) document.getElementById(i).remove(); }
+  const U2 = !!STDG.ui2, GK = U2 ? 'area' : 'group'; if (U2) document.title = 'STDGames · 하루 세 판 두뇌 게임'; if (U2) { document.documentElement.dataset.ui = '2'; if (BRAND.mark) { const h = document.querySelector('header h1'); h.className = 'tiles'; h.innerHTML = BRAND.mark; h.setAttribute('aria-label', BRAND.name); } for (const i of ['meBtn', 'vsBtn']) document.getElementById(i).remove(); }
   if (!STDG.store.ok) { const e = document.createElement('p'); e.className = 'nosave'; e.id = 'noSave'; e.setAttribute('role', 'status'); e.textContent = STDG.noSave; document.querySelector('main').prepend(e); }
 
   { const q = new URLSearchParams(location.search), u = q.get('r') && STDG.room.url(q.get('r')), at = q.get('at'); if (u) location.replace(u + (at && /^[0-9a-z]{1,8}$/.test(at) ? '&at=' + at : '')); }
@@ -936,10 +1039,11 @@ bar.innerHTML = '';
   function drawSky() {
     const A = window.STDG_ART, hd = document.querySelector('header'), el = document.getElementById('sky'); if (!A || !hd) return;
     const dark = matchMedia('(prefers-color-scheme: dark)').matches, r = hd.getBoundingClientRect(), k = r.width >= 700 && r.height > 116 ? 1.45 : 1, j = STDG.journey.get(), days = STDG.days(), m = new Date(); m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
-    const week = Array.from({ length: 7 }, (x, i) => { const d = new Date(m); d.setDate(d.getDate() + i); return !!days[dayOf(d)]; }), o = A.sky({ w: r.width / k, h: r.height / k, now: new Date(), dark, lit: j ? j.cards : [], week, flags: U2 && STDG.week.on() ? STDG.week.flags().length : 0, id: 'home' });
+    const week = Array.from({ length: 7 }, (x, i) => { const d = new Date(m); d.setDate(d.getDate() + i); return !!days[dayOf(d)]; }), at = { w: r.width / k, h: r.height / k, now: new Date(), dark, lit: j ? j.cards : [], week, flags: U2 && STDG.week.on() ? STDG.week.flags().length : 0, id: 'home' }, o = A.sky(at);
     el.innerHTML = o.svg; el.setAttribute('aria-label', o.label); el.title = o.label; hd.style.setProperty('--skyInk', o.ink);
     let c = hd.querySelector('.fest'); if (o.fest) { if (!c) { c = document.createElement('span'); c.className = 'fest'; hd.appendChild(c); } c.textContent = o.fest.icon + ' ' + o.fest.name; } else if (c) c.remove();
     const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = o.top;
+    if (window.STDG_INTRO) window.STDG_INTRO(hd, w => { const v = A.sky(Object.assign({}, at, { w: w / k, bare: true, air: false, id: 'intro' })); return { svg: v.svg, sun: o.sun.map(x => x * k) }; });
   }
   { let q = 0, w0 = 0; addEventListener('resize', () => { if (innerWidth === w0) return; w0 = innerWidth; clearTimeout(q); q = setTimeout(drawSky, 150); }); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawSky);
     if (window.IntersectionObserver) new IntersectionObserver(es => document.getElementById('sky').classList.toggle('still', !es[0].isIntersecting)).observe(document.getElementById('sky')); }
@@ -1163,21 +1267,24 @@ bar.innerHTML = '';
   addEventListener('pageshow', () => { const b = document.getElementById('randBtn'); delete b.dataset.rolling; b.removeAttribute('aria-busy'); b.textContent = '🎲 아무거나 한 판'; });
 
   const needMerge = () => window.STDG_MERGE ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'shared/merge.js?v=81b39dbc'; s.onload = ok; s.onerror = no; document.head.append(s); });
+  const undo = () => { STDG.toast(STDG.undo.go() ? '합치기 전으로 되돌렸다.' : STDG.undo.at() ? '자리가 모자라 다 되돌리지 못했다. 되돌릴 기록은 남아 있다. 다시 누르면 된다.' : '되돌릴 기록이 없다.'); render(); };
+
+  let merging = false;
+  async function mergeIn(v, what) {
+    if (merging) return; merging = true; try { await needMerge(); } catch (e) { STDG.toast('합치는 데 필요한 파일을 받지 못했다. 인터넷을 확인하고 다시 누르면 된다.'); return; } finally { merging = false; }
+    const r = STDG.mergeCode(v), f = what === '파일';
+    if (r.err) { STDG.toast(r.err === -2 ? '이 화면보다 새 화면에서 만든 ' + (f ? '파일이다' : '코드다') + '. 새로 고친 뒤 다시 하면 된다.' : r.err === -3 ? '이 브라우저에 자리가 모자라 합치지 못했다. 있던 기록은 그대로다.' : f ? '기록 파일이 아니거나 뒤가 잘린 파일이다. 있던 기록은 그대로다.' : '코드가 잘렸거나 틀렸다. STDG1: 부터 끝까지 다 넣어야 한다.'); return; }
+    if (r.same) { STDG.toast(f ? '이 기기에서 만든 파일이다. 새 휴대폰에서 이 파일을 고르면 된다.' : '이 기기에서 만든 코드다. 다른 기기에서 복사한 코드를 넣는다.'); return; } if (r.none) { STDG.toast('이미 합친 ' + (f ? '파일이다. ' : '코드다. ') + r.now + '판 그대로다.'); return; }
+    render(); STDG.overlay('기록을 합쳤다', '끝낸 판이 모두 ' + r.now + '판이 됐다.\n이 기기의 ' + r.was + '판에 ' + (r.now - r.was) + '판을 더했다.', [{ label: '되돌리기', onClick: undo }, { label: '그대로 쓰기', primary: true }]);
+  }
   document.getElementById('moveBtn').onclick = () => {
-    const code = STDG.exportCode(); needMerge().catch(() => {}); let busy = false;
-    const back = STDG.undo.at(), undo = () => { STDG.toast(STDG.undo.go() ? '합치기 전으로 되돌렸다.' : STDG.undo.at() ? '자리가 모자라 다 되돌리지 못했다. 되돌릴 기록은 남아 있다. 다시 누르면 된다.' : '되돌릴 기록이 없다.'); render(); };
+    const code = STDG.exportCode(); needMerge().catch(() => {}); const back = STDG.undo.at();
 
     const undoAsk = () => { const n = STDG.undo.after(); if (!n) { STDG.hideOverlay(); undo(); return; } STDG.overlay('합치기 전으로 되돌릴까?', '합친 뒤에 끝낸 ' + n + '판의 기록도 함께 사라진다.', [{ label: '되돌리기', onClick: undo }, { label: '그대로 두기', primary: true }]); };
     STDG.overlay('기록 옮기기', '아래 코드에 이 기기의 기록이 다 들어 있다. 다른 기기의 이 화면에 붙여 넣고 합치면 두 기기의 기록이 하나가 된다. 어느 쪽도 지워지지 않는다.', [
       { label: '닫기' },
       { label: '코드 복사', keep: true, onClick: async () => { try { await navigator.clipboard.writeText(code); STDG.toast('기록 코드를 복사했다.'); } catch (e) { STDG.toast('복사가 안 된다. 칸을 길게 눌러 직접 복사하면 된다.'); } } },
-      { label: '넣은 코드 합치기', primary: true, keep: true, onClick: async () => {
-        const v = document.getElementById('codeIn').value.trim(); if (!v || v === code) { STDG.toast('아직 붙여 넣은 코드가 없다.'); return; } if (busy) return; busy = true;
-        try { await needMerge(); } catch (e) { busy = false; STDG.toast('합치는 데 필요한 파일을 받지 못했다. 인터넷을 확인하고 다시 누르면 된다.'); return; } busy = false; const r = STDG.mergeCode(v);
-        if (r.err) { STDG.toast(r.err === -2 ? '이 화면보다 새 화면에서 만든 코드다. 새로 고친 뒤 다시 하면 된다.' : r.err === -3 ? '이 브라우저에 자리가 모자라 합치지 못했다. 있던 기록은 그대로다.' : '코드가 잘렸거나 틀렸다. STDG1: 부터 끝까지 다 넣어야 한다.'); return; }
-        if (r.same) { STDG.toast('이 기기에서 만든 코드다. 다른 기기에서 복사한 코드를 넣는다.'); return; } if (r.none) { STDG.toast('이미 합친 코드다. ' + r.now + '판 그대로다.'); return; }
-        render(); STDG.overlay('기록을 합쳤다', '끝낸 판이 모두 ' + r.now + '판이 됐다.\n이 기기의 ' + r.was + '판에 ' + (r.now - r.was) + '판을 더했다.', [{ label: '되돌리기', onClick: undo }, { label: '그대로 쓰기', primary: true }]);
-      } },
+      { label: '넣은 코드 합치기', primary: true, keep: true, onClick: () => { const v = document.getElementById('codeIn').value.trim(); if (!v || v === code) { STDG.toast('아직 붙여 넣은 코드가 없다.'); return; } mergeIn(v, '코드'); } },
     ]);
     const ex = document.querySelector('.overlay .stdg-extra');
     ex.innerHTML = '<textarea class="codebox" id="codeIn" aria-label="기록 코드" spellcheck="false"></textarea>';
@@ -1185,6 +1292,42 @@ bar.innerHTML = '';
     ex.querySelector('textarea').onfocus = e => e.target.select();
     if (back) { const b = document.createElement('button'), d = new Date(back); b.type = 'button'; b.className = 'btn'; b.id = 'undoBtn'; b.style.marginTop = '8px'; b.textContent = (d.getMonth() + 1) + '월 ' + d.getDate() + '일에 합치기 전으로 되돌리기'; b.onclick = undoAsk; ex.append(b); }
   };
+
+
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), atHome = () => !!navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const note1 = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { return ''; } };
+  async function fileOut() {
+    const t = 'STDGames 기록 파일 (' + TODAY + '). 새 휴대폰의 「나」에서 「받은 파일 고르기」를 누르고 이 파일을 고른다.\n' + STDG.exportCode() + '\n', nm = 'stdgames-' + TODAY + '.txt', f = new File([t], nm, { type: 'text/plain' });
+    const done = s => { note1('stdg-saved', TODAY); if (at === 'me' && !subWin) meOpen(); STDG.toast(s); };
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'STDGames 기록' }); done('기록 파일을 보냈다.'); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = nm; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); done('기록 파일을 내려받았다. 카톡 「나와의 채팅」이나 메일로 보내 두면 된다.');
+  }
+  function fileIn() {
+    needMerge().catch(() => {}); const i = document.createElement('input'); i.type = 'file'; i.accept = '.txt,text/plain'; i.id = 'fileIn'; i.hidden = true; const old = document.getElementById('fileIn'); if (old) old.remove(); document.body.append(i);
+    i.onchange = async () => { const f = i.files && i.files[0]; i.remove(); if (!f) return; let t = ''; try { t = f.size < 2e7 ? await f.text() : ''; } catch (e) {   } mergeIn((t.match(/STDG1:[A-Za-z0-9+\/=]+/) || [''])[0], '파일'); }; i.click();
+  }
+
+  async function homeAdd() {
+    if (installEv) { const e = installEv; installEv = null; try { e.prompt(); const c = await e.userChoice; if (c && c.outcome === 'accepted') STDG.toast('홈 화면에 추가했다.'); } catch (x) {   } return; }
+    STDG.overlay('홈 화면에 두기', IOS ? '1. 먼저 기록을 파일로 보내 둔다.\n2. 사파리의 공유 단추에서 \'홈 화면에 추가\'를 누른다.\n3. 홈 화면에서 열고 「나」의 「받은 파일 고르기」로 그 파일을 고른다.\n홈 화면에서 연 것과 사파리는 기록을 따로 둔다. 그래서 파일이 먼저다.' : '브라우저의 메뉴에서 \'홈 화면에 추가\'나 \'앱 설치\'를 누른다. 기록은 그대로 이어진다.', (IOS ? [{ label: '파일로 보내 두기', primary: true, keep: true, onClick: fileOut }] : []).concat([{ label: '닫기', primary: !IOS }]));
+  }
+
+  function keepNews() {
+    if (atHome() || note1('stdg-saved') || note1('stdg-keepask') > TODAY) return null; const D = new Set(); for (const g of STDG_GAMES) for (const d of STDG.statsFor(g.slug).days || []) D.add(d); const n = STDG.funStats().fin; if (!n || (n < 10 && D.size < 3)) return null;
+    note1('stdg-keepask', addDay(TODAY, 30)); return ['🎒 끝낸 ' + n + '판의 기록이 이 휴대폰에만 있다', '지키기', () => STDG.overlay('기록 지키기', '브라우저를 지우거나 휴대폰을 바꾸면 기록이 사라진다. 둘 가운데 하나만 해 두면 된다.', [{ label: '파일로 보내 두기', primary: IOS, keep: true, onClick: fileOut }, { label: '홈 화면에 두기', primary: !IOS, onClick: homeAdd }, { label: '나중에' }])];
+  }
+
+  function meTop(ex) {
+    const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; if (t === 'button') e.type = 'button'; return e; }, F = STDG.friends, box = el('div', 'metop'), row = el('div', 'stdg-nm'), six = el('div', 'fcs'), keep = el('div', 'keep2');
+    const draw = go => {
+      const n = F.mine(), b = STDG.week.look().b, t = el('span', 't', n), e = el('button', 'btn', '바꾸기'), k = F.faceAt(n, b); t.append(el('small', '', '친구에게 이렇게 보인다')); row.replaceChildren(F.face(n, b), t, e); e.setAttribute('aria-label', '이름과 그림 바꾸기'); six.hidden = go === undefined;
+      e.onclick = () => { const f = F.form(() => { render(); meOpen(); }); row.replaceChildren(f); six.hidden = false; f.firstChild.focus(); };
+      six.replaceChildren(...F.FACES.map((x, i) => { const s = el('button', '', x[0]); s.setAttribute('aria-label', x[1] + ' 그림'); s.setAttribute('aria-pressed', String(i === k)); s.onclick = () => { STDG.week.setLook({ fc: i }); draw(i); }; return s; })); STDG.dress(six); if (go !== undefined) { six.children[go].focus(); const v = document.querySelector('.gotv span + span'); if (v) v.replaceChildren(STDG.nameTag(n, STDG.week.look().b)); }
+    }; six.setAttribute('role', 'group'); six.setAttribute('aria-label', '내 그림'); draw();
+    const home = atHome(), sd = note1('stdg-saved'), p = el('p', '', home ? '기록은 홈 화면에 둔 이 게임 안에 있다. 지워질 걱정이 적다.' : '기록은 이 휴대폰 안에만 있다.' + (IOS ? ' 아이폰은 오래 안 오면 지워질 수 있다.' : '')), r = el('div', 'two'); if (sd) p.textContent += ' ' + mdOf(sd) + '에 파일로 보내 두었다.';
+    const B = (x, on, c) => { const b = el('button', 'btn' + (c ? ' primary' : ''), x); b.onclick = on; return b; }; r.append(...(home ? [B('파일로 보내 두기', fileOut), B('받은 파일 고르기', fileIn)] : IOS ? [B('파일로 보내 두기', fileOut, !sd), B('홈 화면에 두기', homeAdd)] : [B('홈 화면에 두기', homeAdd, !sd), B('파일로 보내 두기', fileOut)])); keep.append(p, r); box.append(row, six); ex.prepend(box);
+    const fd = document.querySelector('#pane-rank .setx'); if (fd) fd.prepend(keep);
+  }
   let aboutLink = null; if (STDG.maker && STDG.contact) { const a = aboutLink = document.createElement('a'); a.className = 'btn'; a.id = 'aboutLink'; a.href = 'about.html'; a.textContent = '안내'; document.querySelector('footer .row').append(a); }
   function openAll() {
     STDG.overlay('모든 게임을 열까?', '잠긴 게임이 한꺼번에 열린다. 다시 잠글 수는 없고, 하나씩 여는 재미도 없어진다.', [
@@ -1246,7 +1389,7 @@ bar.innerHTML = '';
     if (near.length) h += '<div class="nxt">' + near.slice(0, 2).map(([s, v, n, u]) => '<div><span aria-hidden="true">' + s.icon + '</span><span>' + s.name + '</span><span class="bar" aria-hidden="true"><i style="width:' + Math.round(v / n * 100) + '%"></i></span><small>' + v + '/' + n + u + '</small></div>').join('') + '</div>';
     const hs = '<p class="pls">도장 ' + got + '/' + st.length + '개. 숨은 도장도 있다.</p><div class="stg" role="group" aria-label="도장">' + st.map((x, i) => '<button type="button" class="stc ' + (x.got ? 'got' : 'no') + '" data-i="' + i + '"><span class="ic" aria-hidden="true">' + (x.got || !x.hidden ? x.icon : '❔') + '</span><span class="nm">' + (x.got || !x.hidden ? x.name : '숨은 도장') + '</span></button>').join('') + '</div><p class="stInfo" aria-live="polite">도장을 누르면 얻는 법이 나온다. 오늘의 게임은 한 주에 하루쯤 빠져도 연속이 끊기지 않는다.</p>';
     ex.innerHTML = '<div class="tabs" role="tablist">' + [['rank', '📈 기록'], ['log', '📖 일지'], ['stamp', G2 ? '🎁 받은 것' : '🏅 도장 ' + got]].map(([k, t]) => '<button type="button" class="btn" role="tab" id="tab-' + k + '" data-tab="' + k + '" aria-controls="pane-' + k + '">' + t + '</button>').join('') + '</div><div id="pane-rank" role="tabpanel" aria-labelledby="tab-rank">' + h + '</div><div id="pane-log" role="tabpanel" aria-labelledby="tab-log"></div><div id="pane-stamp" role="tabpanel" aria-labelledby="tab-stamp">' + hs + '</div>';
-    const show = k => { meTab = k; ex.querySelectorAll('.tabs .btn').forEach(b => { const on = b.dataset.tab === k; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }); for (const x of ['rank', 'log', 'stamp']) document.getElementById('pane-' + x).hidden = x !== k; if (k === 'log') MORE.diary(document.getElementById('pane-log')); const c = ex.closest('.card'); if (c) c.scrollTop = 0; };
+    const show = k => { meTab = k; ex.querySelectorAll('.tabs .btn').forEach(b => { const on = b.dataset.tab === k; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }); for (const x of ['rank', 'log', 'stamp']) document.getElementById('pane-' + x).hidden = x !== k; const mt = ex.querySelector('.metop'); if (mt) mt.hidden = k === 'stamp';   if (k === 'log') MORE.diary(document.getElementById('pane-log')); const c = ex.closest('.card'); if (c) c.scrollTop = 0; };
     ex.querySelectorAll('.tabs .btn').forEach((b, i, all) => { b.onclick = () => show(b.dataset.tab); b.onkeydown = e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); const n = all[(i + d + all.length) % all.length]; show(n.dataset.tab); n.focus(); } }; });
     ex.querySelectorAll('.stc').forEach(b => { b.onclick = () => {
       const x = st[+b.dataset.i]; ex.querySelectorAll('.stc').forEach(c => c.setAttribute('aria-pressed', String(c === b)));
@@ -1254,17 +1397,17 @@ bar.innerHTML = '';
     }; });
     const pr = document.getElementById('pane-rank'), sr = STDG.setRow({ rank: true, calm: true }); pr.appendChild(sr);
     { const rb = [...sr.querySelectorAll('button')].find(x => x.textContent.includes('랭크')); if (rb) rb.addEventListener('click', () => { if (U2) render(); meOpen(); meBtn(); }); }
-    keepRow(pr); errRow(pr); if (U2) meFold(pr, rk, f, qDone, qList); if (G2) gotBox(rk, st, got); show(meTab); STDG.dress(ex);
+    keepRow(pr); errRow(pr); if (U2) meFold(pr, rk, f, qDone, qList); if (G2) gotBox(rk, st, got); if (U2) meTop(ex); show(meTab); STDG.dress(ex);
   }
 
   function meFold(pr, rk, f, qDone, qList) {
     const L = STDG.log.list().filter(x => x.day >= rk.week), best = new Set(L.filter(x => x.best).map(x => x.slug)).size, pick = s => [...pr.querySelectorAll(':scope > ' + s)], F = STDG.fold, el = (cls, h) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = h; return e; };
     const rkc = pick('.rkc'), nxt = pick('.nxt'), old = pick('.mst').concat(pick('.pls')), rest = [...pr.children].filter(e => ![...rkc, ...nxt, ...old].includes(e)), lb = document.createElement('p'); lb.className = 'lb'; lb.textContent = '곧 얻을 도장';
-    pr.append(el('top3', [[fmt(L.length) + '판', '이번 주 끝낸 판'], [best + '개', '이번 주 최고를 깬 게임'], rk.on ? [rk.to ? fmt(rk.left) + '점' : '맨 위', rk.to ? '다음 단계까지' : '랭크 단계'] : [f.streak + '일', '지금 연속']].map(x => '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join('')), ...(nxt.length ? [lb, ...nxt] : []));
-    if (rk.on) pr.append(F('me:q', '📋 이번 주 과제 ' + qDone, '', [el('rkc', qList)]), F('me:rk', rk.icon + ' 랭크 ' + rk.label, '모은 점수 ' + fmt(rk.p) + ' · 이번 주 ' + fmt(rk.wp), rkc));
-    const sx = document.createElement('div'); sx.className = 'setx'; sx.append(FOOT.moveBtn, FOOT.wipeBtn, ...(aboutLink ? [aboutLink] : []));
+    pr.append(el('top3', [[fmt(L.length) + '판', '이번 주 끝낸 판'], [best + '개', '최고를 깬 게임'], rk.on ? [rk.to ? fmt(rk.left) + '점' : '맨 위', rk.to ? '다음 단계까지' : '랭크 단계'] : [f.streak + '일', '지금 연속']].map(x => '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join('')), ...(nxt.length ? [lb, ...nxt] : []));
+    if (rk.on) pr.append(F('me:rk', rk.icon + ' 랭크 ' + rk.label, '이번 주 과제 ' + qDone + ' · 모은 점수 ' + fmt(rk.p), [el('rkc', qList), ...rkc]));
+    const sx = document.createElement('div'); sx.className = 'setx'; { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.id = 'fileBtn'; b.textContent = '받은 파일 고르기'; b.onclick = fileIn; sx.append(b); } sx.append(FOOT.moveBtn, FOOT.wipeBtn, ...(aboutLink ? [aboutLink] : []));
     const yb = document.createElement('button'); yb.type = 'button'; yb.className = 'btn yrb'; yb.textContent = yearOf() < +TODAY.slice(0, 4) ? '지난해 돌아보기' : '올해 돌아보기'; yb.onclick = yearOpen;
-    pr.append(F('me:all', '📊 지금까지', '끝낸 판 ' + fmt(f.fin) + ' · 해 본 게임 ' + f.games, [...old, yb]), F('me:easy', '🔊 보기 편하게', '시간 없이 하기, 소리, 떨림', [...rest.filter(e => e.matches('.stdg-set')), el('easyT', '시간 없이 하기를 켜면 시계가 판을 끝내는 게임 넷(암산 1분, 바뀌는 규칙, 손님 빵 맞추기, 생각 사다리의 시험)이 시계 없이 정한 수만큼 한다. 그 판은 따로 적고 맞수, 랭크, 친구 방에 올리지 않는다.')]), F('me:set', '🎒 기록 지키기', '기록 옮기기와 지우기', [...rest.filter(e => !e.matches('.stdg-set')), sx]));
+    pr.append(F('me:all', '📊 지금까지', '끝낸 판 ' + fmt(f.fin) + ' · 해 본 게임 ' + f.games, [...old, yb]), F('me:easy', '🔊 보기 편하게', '시간 없이 하기, 소리, 떨림', [...rest.filter(e => e.matches('.stdg-set')), el('easyT', '시간 없이 하기를 켜면 시계가 판을 끝내는 게임 넷(암산 1분, 바뀌는 규칙, 손님 빵 맞추기, 생각 사다리의 시험)이 시계 없이 정한 수만큼 한다. 그 판은 따로 적고 맞수, 랭크, 친구 방에 올리지 않는다.')]), F('me:set', '🎒 기록 지키기', '파일로 보내기, 새 휴대폰으로 옮기기, 지우기', [...rest.filter(e => !e.matches('.stdg-set')), sx]));
     const sp = document.getElementById('pane-stamp'), g = sp.querySelector('.stg'), info = sp.querySelector('.stInfo'), no = [...g.querySelectorAll('.stc.no')], g2 = g.cloneNode(false); g2.append(...no); sp.querySelector('.pls').after(info); info.textContent = g.children.length ? '도장을 누르면 언제 얻었는지 나온다.' : '한 판 끝내면 첫 도장을 얻는다.';
     if (no.length) g.after(F('me:no', '아직 못 얻은 도장 ' + no.length + '개', '', [g2])); if (!g.children.length) g.remove();
   }
@@ -1312,7 +1455,7 @@ bar.innerHTML = '';
       box.innerHTML = '';
       const p = document.createElement('p'); box.appendChild(p);
       p.textContent = v ? '🔒 기록이 지워지지 않게 해 두었다. 폰을 바꿀 때는 ' + (U2 ? '아래' : '첫 화면 맨 아래') + ' \'기록 옮기기\'를 쓰면 된다.' : '🔓 기록은 이 브라우저에만 있다. 오래 안 들어오면 브라우저가 지우기도 한다.';
-      if (ios && !home) { const q = document.createElement('p'); q.textContent = '아이폰·아이패드: 사파리 공유 단추에서 \'홈 화면에 추가\'를 하면 기록이 지워지지 않는다.'; box.appendChild(q); }
+      if (ios && !home) { const q = document.createElement('p'); q.textContent = '아이폰·아이패드: 홈 화면에서 연 것과 사파리는 기록을 따로 둔다. 홈 화면에 추가했으면 여기의 \'기록 옮기기\'에서 코드를 복사해 거기서 합친다.'; box.appendChild(q); }
       if (!v && navigator.storage && navigator.storage.persist) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '기록 지키기'; box.appendChild(b);
         b.onclick = async () => { const ok = await STDG.keep.ask(); draw(ok); STDG.toast(ok ? '이제 기록이 저절로 지워지지 않는다.' : '브라우저가 허락하지 않았다. 홈 화면에 추가한 뒤에 하면 대개 된다.'); };
@@ -1345,7 +1488,7 @@ bar.innerHTML = '';
   addEventListener('load', () => setTimeout(keepDays, 2500)); addEventListener('pagehide', () => keepDays(true));
 
 
-  { const fresh = STDG.stampCheck({}), hi = STDG.hello(fresh.length ? 4300 : 700); if (U2) { homeNews = homeTake(fresh); newsRow(); meBtn(); } else if (fresh.length && hi !== 'scene') setTimeout(() => { STDG.stampNote(fresh); meBtn(); }, 600); else meBtn(); }
+  { const fresh = STDG.stampCheck({}), hi = STDG.hello(fresh.length ? 4300 : 700); if (U2) { homeNews = homeTake(fresh) || keepNews(); newsRow(); meBtn(); } else if (fresh.length && hi !== 'scene') setTimeout(() => { STDG.stampNote(fresh); meBtn(); }, 600); else meBtn(); }
 
   { const rk = STDG.rank.info(), MD = STDG.rank.medals; let seen = ''; try { seen = localStorage.getItem('stdg:wkseen') || ''; } catch (e) {   }
     if (seen !== rk.week) { try { localStorage.setItem('stdg:wkseen', rk.week); } catch (e) {   }

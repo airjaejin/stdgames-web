@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"장기 외통 묘수","alternateName":"장기 묘수풀이","description":"장군을 이어 불러 정해진 수 안에 궁이 달아날 곳을 없앤다.","url":"https://airjaejin.github.io/stdgames-web/games/janggi-mate/index.html","image":"https://airjaejin.github.io/stdgames-web/games/janggi-mate/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=b47fbbc2">
+<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
 <style>
   .topbar a, .topbar .icon-btn { height: 44px; }
   :root { --bw: #ecd9ae; --bl: #7a5a33; --bp: #e2c78d; --last: #e8b93c; --risk: #b3301c; --go: #1a7a43; --pw: #fff8e6; --pe: #6b4a26; --pj: #234b8f; --ew: #7d2a1d; --ee: #3d120b; --ej: #ffeccf; }
@@ -86,7 +86,7 @@
   <button class="icon-btn" id="newBtn">새 판</button>
 </div>
 <div class="wrap">
-  <p class="rule">장군을 이어 불러 정해진 수 안에 궁이 달아날 곳을 없앤다.</p>
+  <p class="rule" data-goal="장군을 불러 궁을 가둔다" data-hand="말과 갈 곳을 누른다">장군을 이어 불러 정해진 수 안에 궁이 달아날 곳을 없앤다.</p>
   <div class="opts"><div class="seg" id="seg"><button data-v="1">한 수</button><button data-v="2">세 수</button><button data-v="3">다섯 수</button><button data-v="4">일곱 수</button><button data-v="d">오늘</button></div></div>
   <div class="line">
     <span class="l">남은 장군 <b id="left">1</b></span>
@@ -134,7 +134,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>판 놀이와 묘수</b><a href="../solo-capture/index.html">혼자 잡기 장기</a><a href="../mixed-chess/index.html">섞인 군대 체스</a><a href="../pop-four/index.html">빼는 사목</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=e40b158e"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
 <script id="core">
 'use strict';
 
@@ -255,6 +255,7 @@ if (typeof module !== 'undefined') module.exports = JM;
 'use strict';
 (() => {
   STDG.init('janggi-mate'); const J = JM, $ = id => document.getElementById(id);
+  STDG.first(() => { const m = J.wins(b, left, memo)[0], c = i => [bd, (i % 9 + .5) * bd.clientWidth / 9, (Math.floor(i / 9) + .5) * bd.clientHeight / 7]; return { at: c(m[0]), then: c(m[1]) }; });
    
   const LV = {
     1: '3a8k6R3s1c2M 13a7aks8P 5r6ca7ka16M 14k17M13Cm 13a6P1ka2S 2Ca8rk8a27R 3a8ka6P3R 13m8ka6Rc8M 3mk7P16R26C 3akc16P27S 4a8km8a6R1M 1P1ka9R 10R10ka6M9c 12ka18S15S8R 11R9ka14r8S12R 11R9ka13SP1r 7R2C2k4M2s1a 21Pak1M5S 3ckaR16R 6R5ak2M4a10P 3R10k11M5s 10M1ka34S 22ak6MR 4k7P1a6R'.split(' '),

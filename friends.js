@@ -3,8 +3,7 @@
 'use strict';
 (function () {
   const CSS = `
-  .overlay .fp { text-align: left; } .overlay .fp .fc { flex: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; font-weight: 700; }
-  .overlay .fp .c0 { background: #2f6fde; } .overlay .fp .c1 { background: #1c7f52; } .overlay .fp .c2 { background: #b8431f; } .overlay .fp .c3 { background: #7a4fc0; } .overlay .fp .c4 { background: #8a5a00; }
+  .overlay .fp { text-align: left; }
   .overlay .fp .fr { display: flex; align-items: center; gap: var(--s2); min-height: 56px; border-top: 1px solid var(--line); } .overlay .fp .lb + .fr, .overlay .fp .lh + .fr { border-top: 0; }
   .overlay .fp .fr .t { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--f2); font-weight: 700; line-height: 1.3; text-align: left; word-break: keep-all; overflow-wrap: anywhere; display: flex; flex-direction: column; justify-content: center; } .overlay .fp .fr button.t { cursor: pointer; }
   .overlay .fp .fr small { font-weight: 400; font-size: var(--f1); color: var(--muted); } .overlay .fp .fr .btn { flex: none; min-height: 44px; min-width: 72px; padding: 0 var(--s3); font-size: var(--f2); display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
@@ -22,7 +21,7 @@
     const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; if (t === 'button') e.type = 'button'; return e; };
     const win = (title, text, btns, cls) => { S.overlay(title, text, btns); const b = el('div', 'fp vs ' + (cls || '')); document.querySelector('.overlay .stdg-extra').append(b); return b; }, back = { label: '돌아가기', onClick: () => H.vs() };
     const btn = (label, on, cls, say) => { const b = el(typeof on === 'string' ? 'a' : 'button', cls === undefined ? 'btn' : cls, label); if (typeof on === 'string') b.href = on; else b.onclick = on; if (say) b.setAttribute('aria-label', say); return b; };
-    const face = n => { const e = el('span', 'fc c' + [...n].reduce((a, c) => a + c.charCodeAt(0), 0) % 5, [...n][0]); e.setAttribute('aria-hidden', 'true'); return e; };
+    const face = n => S.friends.face(n, S.badgeOf((list().find(f => f.al === n) || { name: n }).name, S.friends.me()));
     const pic = g => { const t = document.createElement('template'); t.innerHTML = H.icon(g); return t.content; };
     const row = (head, name, sub, b, on) => { const r = el('div', 'fr'), t = el(on ? 'button' : 'span', 't', name); if (on) t.onclick = on; t.append(el('small', '', sub)); if (head) r.append(head); r.append(t); if (b) r.append(b); return r; };
     const list = () => S.friends.list(), al = n => (list().find(f => f.name === n) || { al: n }).al, turns = () => Object.values(by).filter(g => g.vs === 'turn' && (H.open().has(g.slug) || g.vsFirst));
@@ -56,7 +55,7 @@
     }
 
 
-    function nameBox() { const d = el('div', 'nm1'), l = el('label', '', '친구에게 보일 내 이름'), i = el('input', 'stdg-nick'), me = S.friends.me(); i.maxLength = 12; i.value = S.friends.nick(); i.placeholder = me === '나' ? '예: 가람' : me; i.onchange = () => { S.friends.nick(i.value); d.firstChild.replaceWith(face(S.friends.me())); }; l.append(i); d.append(face(me), l); d.input = i; return d; }
+    function nameBox() { const d = el('div', 'nm1'), l = el('label', '', '친구에게 보일 내 이름'), i = el('input', 'stdg-nick'), me = S.friends.me(); i.maxLength = 8; i.value = S.friends.nick(); i.placeholder = me === '나' ? '예: 가람' : me; i.onchange = () => { S.friends.nick(i.value); d.firstChild.replaceWith(face(S.friends.me())); }; l.append(i); d.append(face(me), l); d.input = i; return d; }
     let asked = false; const ready = (box, p) => { const n = S.friends.nick(box.input.value); if (n || asked) return true; asked = true; p.textContent = '이름을 적으면 친구가 알아본다. 비운 채 한 번 더 누르면 그대로 간다.'; p.className = 'nt on'; box.input.focus(); return false; };
     function card() {
       const n = nameBox(), p = el('p', 'nt', '받은 사람이 「친구 되기」를 한 번 누르면 된다. 설치도 가입도 없다.'); p.setAttribute('role', 'status');
