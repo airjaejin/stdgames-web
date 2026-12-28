@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="3">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>암산 1분 · 암산 게임 · STDGames</title>
+<title>암산 1분 · 암산 게임 · 두뇌오락실</title>
 <meta name="claude:search" content="암산 1분: 손 빠르기 게임. 규칙: 1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/quick-math/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="암산 1분 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="암산 1분 · 두뇌오락실">
 <meta property="og:description" content="1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/quick-math/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/quick-math/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"암산 1분","alternateName":"암산 게임","description":"1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다.","url":"https://airjaejin.github.io/stdgames-web/games/quick-math/index.html","image":"https://airjaejin.github.io/stdgames-web/games/quick-math/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"암산 1분","alternateName":"암산 게임","description":"1분 동안 나오는 셈을 빨리 푼다. 맞힐수록 어려워진다.","url":"https://airjaejin.github.io/stdgames-web/games/quick-math/index.html","image":"https://airjaejin.github.io/stdgames-web/games/quick-math/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   .timebar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; max-width: 420px; margin: 0 auto 12px; }
   .timebar i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; }
@@ -63,6 +64,10 @@
 
   html.stdg-lie .wrap > .hud { grid-column: 1; grid-row: 1 / -1; align-self: end; } html.stdg-lie .pad { gap: 6px; margin: 4px 0 0; } html.stdg-lie .pad button { min-height: 0; height: min(56px, calc((100dvh - 128px) / 4)); }
   html.stdg-big.stdg-big div:has(> #startbox:not([hidden])) > #expr { visibility: hidden; }
+
+  .problem { background: linear-gradient(90deg, transparent 24px, #e79a8c 24px 25.5px, transparent 25.5px), repeating-linear-gradient(transparent 0 27px, color-mix(in srgb, var(--paper-l) 60%, transparent) 27px 28px), var(--paper); border-color: var(--paper-l); color: var(--paper-i); }
+  .startbox { background: var(--paper); left: 30px; right: 6px; } .foe1 { display: none; }
+  html[data-ui="2"] .startbox { top: 8px; height: 127px; flex-direction: column; gap: 6px; } html[data-ui="2"] .foe1 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; } .foe1::before { content: ''; width: 48px; height: 48px; background: var(--pfoe) center / contain no-repeat; }
 </style>
 </head>
 <body>
@@ -85,7 +90,7 @@
     <div class="expr" id="expr">준비</div>
     <div class="answer" id="answer">&nbsp;</div>
     <div class="fb" id="fb"></div>
-    <div class="startbox" id="startbox"><button class="btn primary" id="startBtn">시작</button></div>
+    <div class="startbox" id="startbox"><span class="foe1">1분 동안 몇 문제나 풀까?</span><button class="btn primary" id="startBtn" data-ic="go">시작</button></div>
   </div>
   <div class="pad off" id="pad">
     <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
@@ -105,7 +110,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>기억·반응·암산</b><a href="../memory-cards/index.html">짝 맞추기</a><a href="../spot-diff/index.html">다른 그림 찾기</a><a href="../n-back/index.html">N칸 전 기억</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script id="core">
 'use strict';
 const QM = (function () {
@@ -267,7 +272,7 @@ function finish() {
   const top = st.score > 0 && STDG.best(st.score, 'high'), isBest = one ? st.score > 0 && (was === null || st.score > was) : top;
   showBest();
   const total = st.correct + st.wrong;
-  STDG.overlay(isBest ? '새 최고 기록!' : calm ? MANY + '문제 끝' : '시간 끝',
+  STDG.overlay(isBest && !STDG.firstEnd() ? '새 최고 기록!' : calm ? MANY + '문제 끝' : '시간 끝',
     '점수 ' + st.score + '점\n맞힘 ' + st.correct + ' / ' + total + '문제' + (total ? ' (' + Math.round(st.correct / total * 100) + '%)' : '') + (st.maxStreak >= 2 ? ' · 가장 긴 연속 ' + st.maxStreak : '') + (one ? '\n' + (st.top < 0 ? '' : st.top + 1 + '단계까지 풀었다. ') + (st.top < QM.MAXLV ? '다음은 ' + (st.top + 2) + '단계' : '가장 어려운 단계다') : ''),
     [{ label: '다시', primary: true, onClick: start }, { label: '닫기', onClick: () => { $('startbox').hidden = false; } }]);
 }

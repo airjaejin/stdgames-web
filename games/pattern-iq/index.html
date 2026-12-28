@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="5">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>도형 규칙 찾기 · STDGames</title>
+<title>도형 규칙 찾기 · 두뇌오락실</title>
 <meta name="claude:search" content="도형 규칙 찾기: 생각하는 퍼즐. 규칙: 3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/pattern-iq/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="도형 규칙 찾기 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="도형 규칙 찾기 · 두뇌오락실">
 <meta property="og:description" content="3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/pattern-iq/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/pattern-iq/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"도형 규칙 찾기","description":"3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다.","url":"https://airjaejin.github.io/stdgames-web/games/pattern-iq/index.html","image":"https://airjaejin.github.io/stdgames-web/games/pattern-iq/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"도형 규칙 찾기","description":"3×3 도형 표의 규칙을 찾아 빈칸에 맞는 도형을 고른다.","url":"https://airjaejin.github.io/stdgames-web/games/pattern-iq/index.html","image":"https://airjaejin.github.io/stdgames-web/games/pattern-iq/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
 
   :root { --c: clamp(56px, calc((100vh - 262px) / 5.3), 92px); }
@@ -62,6 +63,12 @@
   }
   .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
   html.stdg-big.stdg-big .mx .q { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+  :root { --c: clamp(56px, calc((100vh - 268px) / 4.4), 104px); } @supports (height: 100svh) { :root { --c: clamp(56px, calc((100svh - 268px) / 4.4), 104px); } }
+  html[data-ui="2"] { --c: clamp(56px, calc((100vh - 254px) / 4.4), 104px); } @supports (height: 100svh) { html[data-ui="2"] { --c: clamp(56px, calc((100svh - 254px) / 4.4), 104px); } }
+  html.stdg-lie .opts { width: max(calc(var(--c) * 2.04 + 12px), 148px); }
+  .mx { background: #fffcf3; border: 2px solid #8a7f63; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); } .mx > div { border-color: #cbbf9f; } .mx .q { background: #f1ead6; } .mx .q.filled { background: #fffcf3; }
+  .opts { width: calc(var(--c) * 2.04 + 12px); } .opts button { background: #fffcf3; border-color: #cbbf9f; padding: 2px; }
 </style>
 </head>
 <body>
@@ -86,7 +93,7 @@
   <div class="mx" id="mx"></div>
   <div class="opts" id="opts"></div>
   <div class="explain">
-    <div class="row"><span id="verdict"></span><button class="btn" id="hintBtn">힌트</button><button class="btn primary" id="nextBtn" hidden>다음 문제</button></div>
+    <div class="row"><span id="verdict"></span><button class="btn" id="hintBtn" data-ic="hint">힌트</button><button class="btn primary" id="nextBtn" hidden data-ic="next">다음 문제</button></div>
     <div id="why"></div>
   </div>
   <details class="help">
@@ -103,7 +110,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>추리·규칙 찾기</b><a href="../hidden-rule/index.html">숨은 규칙</a><a href="../block-count/index.html">쌓기나무 세기</a><a href="../paper-holes/index.html">접은 종이 구멍</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script id="core">
 'use strict';
 const PQ = (function () {
@@ -467,7 +474,7 @@ function finish() {
   showBest();
   $('nextBtn').hidden = true;
   const word = score === 10 ? '모두 맞혔다!' : score >= 7 ? '규칙을 잘 찾았다.' : score >= 4 ? '감을 잡았다.' : '다음엔 가로줄 하나씩 천천히 보자.';
-  STDG.overlay(isBest ? '새 최고 기록!' : '10문제 끝', score + ' / ' + QN + ' 맞힘' + (longest >= 2 && score < QN ? ' · 가장 긴 연속 ' + longest : '') + '\n' + word + (wrongQs.length && wrongQs.length <= 4 ? '\n틀린 문제: ' + wrongQs.map(q => q + '번').join(', ') : '') + (STDG.near.on ? '\n' + (high ? high + '단계(' + LV_NAME[high] + ')까지 풀었다. ' : '') + (high < 5 ? '다음은 ' + (high + 1) + '단계(' + LV_NAME[high + 1] + ')' : '가장 어려운 단계다') : ''),
+  STDG.overlay(isBest && !STDG.firstEnd() ? '새 최고 기록!' : '10문제 끝', score + ' / ' + QN + ' 맞힘' + (longest >= 2 && score < QN ? ' · 가장 긴 연속 ' + longest : '') + '\n' + word + (wrongQs.length && wrongQs.length <= 4 ? '\n틀린 문제: ' + wrongQs.map(q => q + '번').join(', ') : '') + (STDG.near.on ? '\n' + (high ? high + '단계(' + LV_NAME[high] + ')까지 풀었다. ' : '') + (high < 5 ? '다음은 ' + (high + 1) + '단계(' + LV_NAME[high + 1] + ')' : '가장 어려운 단계다') : ''),
     [{ label: '다시', primary: true, onClick: newGame }, { label: '닫기' }]);
 }
 document.addEventListener('keydown', e => {

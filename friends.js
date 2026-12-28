@@ -55,7 +55,7 @@
     }
 
 
-    function nameBox() { const d = el('div', 'nm1'), l = el('label', '', '친구에게 보일 내 이름'), i = el('input', 'stdg-nick'), me = S.friends.me(); i.maxLength = 8; i.value = S.friends.nick(); i.placeholder = me === '나' ? '예: 가람' : me; i.onchange = () => { S.friends.nick(i.value); d.firstChild.replaceWith(face(S.friends.me())); }; l.append(i); d.append(face(me), l); d.input = i; return d; }
+    function nameBox() { const d = el('div', 'nm1'), l = el('label', '', '친구에게 보일 내 이름'), i = el('input', 'stdg-nick'), me = S.friends.me(); i.maxLength = 8; i.value = S.friends.nick(); i.placeholder = me === '나' ? '예: 가람' : me; i.onchange = () => { S.friends.nick(i.value); d.firstChild.replaceWith(face(S.friends.me())); }; l.append(i); d.append(face(me), l); if (S.ui2 && !(navigator.connection || {}).saveData) { const r = new Image(); r.className = 'nmp'; r.alt = ''; r.src = 'shared/cast/h_rabbit.webp'; d.append(r); } d.input = i; return d; }
     let asked = false; const ready = (box, p) => { const n = S.friends.nick(box.input.value); if (n || asked) return true; asked = true; p.textContent = '이름을 적으면 친구가 알아본다. 비운 채 한 번 더 누르면 그대로 간다.'; p.className = 'nt on'; box.input.focus(); return false; };
     function card() {
       const n = nameBox(), p = el('p', 'nt', '받은 사람이 「친구 되기」를 한 번 누르면 된다. 설치도 가입도 없다.'); p.setAttribute('role', 'status');
@@ -63,7 +63,7 @@
     }
     const myName = () => { const n = S.friends.me(); return n === '나' ? S.friends.anon() : n; };
     async function send() {
-      const n = myName(), m = { title: 'STDGames', text: n + ': 두뇌 게임 같이 하자. 누르면 친구가 된다', url: S.friends.card(n) };
+      const n = myName(), m = { title: '두뇌오락실', text: n + ': 두뇌 게임 같이 하자. 누르면 친구가 된다', url: S.friends.card(n) };
       if (navigator.share) try { await navigator.share(m); return; } catch (e) { if (e && e.name === 'AbortError') return; }
       try { await navigator.clipboard.writeText(m.text + '\n' + m.url); S.toast('내 카드를 복사했다. 카톡에 붙여 넣으면 된다.'); } catch (e) { S.toast('복사가 안 된다. QR로 보여 주면 된다.'); }
     }

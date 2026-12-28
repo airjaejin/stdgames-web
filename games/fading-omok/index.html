@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="7">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>사라지는 돌 오목 · STDGames</title>
+<title>사라지는 돌 오목 · 두뇌오락실</title>
 <meta name="claude:search" content="사라지는 돌 오목: 컴퓨터와 두는 판 놀이. 규칙: 각자 돌은 일곱 개까지(6·8 선택). 넘치게 두면 가장 오래된 돌이 사라진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="각자 돌은 일곱 개까지(6·8 선택). 넘치게 두면 가장 오래된 돌이 사라진다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/fading-omok/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="사라지는 돌 오목 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="사라지는 돌 오목 · 두뇌오락실">
 <meta property="og:description" content="각자 돌은 일곱 개까지(6·8 선택). 넘치게 두면 가장 오래된 돌이 사라진다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/fading-omok/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/fading-omok/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"사라지는 돌 오목","description":"각자 돌은 일곱 개까지(6·8 선택). 넘치게 두면 가장 오래된 돌이 사라진다.","url":"https://airjaejin.github.io/stdgames-web/games/fading-omok/index.html","image":"https://airjaejin.github.io/stdgames-web/games/fading-omok/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":["SinglePlayer","MultiPlayer"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"사라지는 돌 오목","description":"각자 돌은 일곱 개까지(6·8 선택). 넘치게 두면 가장 오래된 돌이 사라진다.","url":"https://airjaejin.github.io/stdgames-web/games/fading-omok/index.html","image":"https://airjaejin.github.io/stdgames-web/games/fading-omok/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":["SinglePlayer","MultiPlayer"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   .rule { margin-bottom: 6px; }
   .opts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 0 0 6px; }
@@ -57,7 +58,7 @@
   <p class="rule" data-goal="다섯을 한 줄로 잇는다" data-hand="빈 자리를 누른다">각자 돌은 일곱 개까지(6·8 선택). 넘치게 두면 가장 오래된 돌이 사라진다.</p>
   <div class="opts">
     <select id="whoSel" aria-label="상대와 내 돌"><option value="cpu1">내가 흑</option><option value="cpu2">내가 백</option><option value="pvp">둘이서 · 한 기기</option><option value="mail">둘이서 · 링크로 한 수씩</option></select>
-    <select id="lvSel" aria-label="컴퓨터 수준"><option value="1">쉬움</option><option value="2">보통</option><option value="3">어려움</option></select>
+    <select id="lvSel" data-foe aria-label="컴퓨터 수준"><option value="1">쉬움</option><option value="2">보통</option><option value="3">어려움</option></select>
     <select id="nSel" aria-label="판 크기"><option value="9">9×9</option><option value="11">11×11</option><option value="13">13×13</option></select>
     <select id="kSel" aria-label="한 사람 돌 수"><option value="6">돌 6</option><option value="7">돌 7</option><option value="8">돌 8</option></select>
   </div>
@@ -69,10 +70,10 @@
   <div class="board-area" id="area"><canvas id="cv"></canvas></div>
   <p class="status" id="status"></p>
   <div class="controls">
-    <button class="btn" id="undoBtn">되돌리기</button>
-    <button class="btn" id="hintBtn">힌트</button>
-    <button class="btn" id="sendBtn" hidden>수 보내기</button>
-    <button class="btn primary" id="againBtn">새 판</button>
+    <button class="btn" id="undoBtn" data-ic="undo">되돌리기</button>
+    <button class="btn" id="hintBtn" data-ic="hint">힌트</button>
+    <button class="btn" id="sendBtn" hidden data-ic="share">수 보내기</button>
+    <button class="btn primary" id="againBtn" data-ic="fresh">새 판</button>
   </div>
   <p class="rec" id="rec"></p>
   <details class="help">
@@ -91,7 +92,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>판 놀이와 묘수</b><a href="../rule-dice/index.html">규칙 카드 주사위</a><a href="../omok-puzzle/index.html">오목 묘수</a><a href="../janggi-mate/index.html">장기 외통 묘수</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script id="core">
 'use strict';
  
@@ -435,6 +436,7 @@ if (typeof module !== 'undefined') module.exports = Fade;
   function canTakeBack() { return !!M && !!M.me && !st.over && st.turn !== M.me && hist.length > 0 && hist[hist.length - 1].turn === M.me; }
   function name(p) { return p === 1 ? '흑' : '백'; }
   function updateUI() {
+    STDG.thinking(busy && !st.over);
     [1, 2].forEach(function (p) {
       var k = p === 1 ? 'B' : 'W';
       $('t' + k).textContent = st.q[p].length + '/' + st.K;
@@ -443,10 +445,10 @@ if (typeof module !== 'undefined') module.exports = Fade;
     $('hMoves').textContent = st.ply;
     var s, mail = opt.mode === 'mail';
     if (st.over) s = st.winner === 3 ? '비김 (200수)' : name(st.winner) + ' 승 · ' + st.ply + '수 만에 다섯을 이었다';
-    else if (busy) s = '컴퓨터가 생각 중…';
+    else if (busy) s = STDG.cpuGa(opt.level) + ' 생각 중…';
     else if (mail && !myTurn()) s = !M || !M.me ? name(st.turn) + ' 차례 (구경)' : '친구 차례 (' + name(st.turn) + ') · 답 링크를 기다린다';
     else {
-      s = opt.mode === 'pvp' ? name(st.turn) + ' 차례' : mail || st.turn === opt.side ? '내 차례 (' + name(st.turn) + ')' : '컴퓨터 차례';
+      s = opt.mode === 'pvp' ? name(st.turn) + ' 차례' : mail || st.turn === opt.side ? '내 차례 (' + name(st.turn) + ')' : STDG.cpu(opt.level) + ' 차례';
       if (Fade.nextVanish(st, st.turn) >= 0) s += ' · 두면 고리 친 돌이 사라짐';
       else if (st.ply < 2 && myTurn() && !mail) s += ' · 빈 자리를 눌러 돌을 놓는다';  
     }

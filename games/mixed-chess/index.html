@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="7">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>섞인 군대 체스 · STDGames</title>
+<title>섞인 군대 체스 · 두뇌오락실</title>
 <meta name="claude:search" content="섞인 군대 체스: 컴퓨터와 두는 판 놀이. 규칙: 체스와 같지만, 왕 말고 어떤 말을 받을지는 판마다 다르다. 상대 왕을 꼼짝 못 하게 하면 이긴다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="체스와 같지만, 왕 말고 어떤 말을 받을지는 판마다 다르다. 상대 왕을 꼼짝 못 하게 하면 이긴다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/mixed-chess/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="섞인 군대 체스 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="섞인 군대 체스 · 두뇌오락실">
 <meta property="og:description" content="체스와 같지만, 왕 말고 어떤 말을 받을지는 판마다 다르다. 상대 왕을 꼼짝 못 하게 하면 이긴다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/mixed-chess/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/mixed-chess/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"섞인 군대 체스","description":"체스와 같지만, 왕 말고 어떤 말을 받을지는 판마다 다르다. 상대 왕을 꼼짝 못 하게 하면 이긴다.","url":"https://airjaejin.github.io/stdgames-web/games/mixed-chess/index.html","image":"https://airjaejin.github.io/stdgames-web/games/mixed-chess/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":["SinglePlayer","MultiPlayer"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"섞인 군대 체스","description":"체스와 같지만, 왕 말고 어떤 말을 받을지는 판마다 다르다. 상대 왕을 꼼짝 못 하게 하면 이긴다.","url":"https://airjaejin.github.io/stdgames-web/games/mixed-chess/index.html","image":"https://airjaejin.github.io/stdgames-web/games/mixed-chess/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":["SinglePlayer","MultiPlayer"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   .topbar a, .topbar .icon-btn { height: 44px; }
   :root {
@@ -163,10 +164,10 @@
   </div>
   <p class="tip" id="tip" aria-live="polite"></p>
   <div class="controls">
-    <button class="btn" id="undoBtn">되돌리기</button>
-    <button class="btn" id="hintBtn">힌트</button>
-    <button class="btn tog" id="helpBtn" aria-pressed="true">도움 켬</button>
-    <button class="btn" id="sendBtn" hidden>수 보내기</button>
+    <button class="btn" id="undoBtn" data-ic="undo">되돌리기</button>
+    <button class="btn" id="hintBtn" data-ic="hint">힌트</button>
+    <button class="btn tog" id="helpBtn" aria-pressed="true" data-ic="dots">도움 켬</button>
+    <button class="btn" id="sendBtn" hidden data-ic="share">수 보내기</button>
   </div>
   <p class="rec" id="rec"></p>
   <details class="help">
@@ -187,7 +188,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>판 놀이와 묘수</b><a href="../pop-four/index.html">빼는 사목</a><a href="../nine-boards/index.html">아홉 판 삼목</a><a href="../shrink-omok/index.html">좁아지는 오목</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script id="core">
 'use strict';
 
@@ -990,6 +991,7 @@ if (typeof module !== 'undefined') module.exports = Chess;
 
   function tip(html) { $('tip').innerHTML = html; }
   function ui() {
+    STDG.thinking(busy && !hinting);
     var risky = paint(), mine = myTurn(), two = opt.vs === 'two', mail = opt.vs === 'mail', h = home(), top = flip ? 0 : 8, bot = top ^ 8;
 
     var now = (two || mail) && !st.over ? '<i class="now">차례</i>' : '';
@@ -1005,7 +1007,7 @@ if (typeof module !== 'undefined') module.exports = Chess;
     $('undoBtn').disabled = !hist.length || (mail && (st.over || h < 0 || mine));
     $('hintBtn').disabled = st.over || busy || hinting; $('hintBtn').hidden = mail;
     $('hintBtn').textContent = hinting ? '찾는 중' : '힌트';
-    $('helpBtn').textContent = opt.help ? '도움 켬' : '도움 끔'; $('helpBtn').setAttribute('aria-pressed', opt.help);
+    STDG.tog($('helpBtn'), opt.help, '도움', opt.help ? '도움 켬' : '도움 끔'); $('helpBtn').setAttribute('aria-pressed', opt.help);
     $('sendBtn').hidden = !(mail && h >= 0 && seq.length && (st.over || !mine)); $('sendBtn').textContent = st.over ? '결과 보내기' : '수 보내기';
     var rc = lsGet('rec', {}), x = rc[opt.rule] || { w: 0, l: 0, d: 0, top: 0 };
     $('rec').textContent = opt.vs !== 'cpu' ? '' : (opt.rule === 'new' ? '새 규칙' : '원래 규칙') + ' 기록: ' + x.w + '승 ' + x.l + '패' + (x.d ? ' ' + x.d + '무' : '') + (x.top ? ' · 이긴 가장 높은 단계 ' + x.top : '');

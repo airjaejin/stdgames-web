@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="2">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>바뀌는 규칙 · STDGames</title>
+<title>바뀌는 규칙 · 두뇌오락실</title>
 <meta name="claude:search" content="바뀌는 규칙: 재빨리 고르는 놀이. 규칙: 위에 적힌 규칙대로 아래 셋에서 하나를 고른다. 규칙은 도중에 바뀐다. 60초. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="위에 적힌 규칙대로 아래 셋에서 하나를 고른다. 규칙은 도중에 바뀐다. 60초. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/rule-switch/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="바뀌는 규칙 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="바뀌는 규칙 · 두뇌오락실">
 <meta property="og:description" content="위에 적힌 규칙대로 아래 셋에서 하나를 고른다. 규칙은 도중에 바뀐다. 60초. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/rule-switch/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/rule-switch/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"바뀌는 규칙","description":"위에 적힌 규칙대로 아래 셋에서 하나를 고른다. 규칙은 도중에 바뀐다. 60초.","url":"https://airjaejin.github.io/stdgames-web/games/rule-switch/index.html","image":"https://airjaejin.github.io/stdgames-web/games/rule-switch/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"바뀌는 규칙","description":"위에 적힌 규칙대로 아래 셋에서 하나를 고른다. 규칙은 도중에 바뀐다. 60초.","url":"https://airjaejin.github.io/stdgames-web/games/rule-switch/index.html","image":"https://airjaejin.github.io/stdgames-web/games/rule-switch/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   .rs { width: 100%; max-width: 420px; margin: 0 auto; }
   .timebar { height: 8px; border-radius: 8px; background: var(--line); overflow: hidden; margin: 0 0 8px; } .timebar i { display: block; height: 100%; background: var(--accent); transform-origin: left; } .timebar.low i { background: var(--bad); }
@@ -33,6 +34,9 @@
   .msg { word-break: keep-all; text-align: center; min-height: 46px; margin: 8px 0 0; font-size: 15px; font-weight: 600; } .msg.good { color: var(--good); } .msg.bad { color: var(--bad); }
   @media (prefers-color-scheme: dark) { .msg.bad { color: #ff8a7a; } }
   .cover { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); } .cover[hidden] { display: none; }
+
+  .law, .law.not { border: 6px solid var(--wood); border-radius: 8px; padding: 6px 8px; background: radial-gradient(circle at 9px 9px, #c0392b 0 3px, transparent 3.5px), radial-gradient(circle at calc(100% - 9px) 9px, #c0392b 0 3px, transparent 3.5px), var(--paper); color: var(--paper-i); box-shadow: 0 0 0 1px var(--wood-l); } .law.not { outline: 2px dashed var(--bad); outline-offset: -9px; }
+  .cover { background: repeating-linear-gradient(0deg, transparent 0 34px, color-mix(in srgb, var(--wood-l) 22%, transparent) 34px 36px), var(--wood); border-color: var(--wood-l); }
 </style>
 </head>
 <body>
@@ -52,7 +56,7 @@
   <div class="board-area"><div class="rs">
     <div class="timebar" id="bar"><i id="fill"></i></div>
     <p class="law" id="law">규칙이 여기 나온다</p>
-    <div class="card1 pc"><div id="card"></div><div class="cover" id="cover"><button class="btn primary" id="startBtn">시작</button></div></div>
+    <div class="card1 pc"><div id="card"></div><div class="cover" id="cover"><button class="btn primary" id="startBtn" data-ic="go">시작</button></div></div>
   </div></div>
   <div class="opts3" id="opts"></div>
   <p class="msg" id="msg"></p>
@@ -94,7 +98,7 @@ const RS = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = RS;
 </script>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script>
 'use strict';
 STDG.init('rule-switch');
@@ -141,7 +145,7 @@ function tick() {
 function over() {
   s.on = false; s.over = true; btns.forEach(b => { b.disabled = true; }); STDG.finish({ win: s.score >= 20, score: s.score, dir: 'high', unit: '점' });
   const top = STDG.best(s.score, 'high', '점'); hud(); $('cover').hidden = false; msg('끝 · ' + s.score + '점');
-  STDG.overlay(top && s.score ? '새 최고 기록!' : calm ? MANY + '문제 끝' : '60초 끝', s.score + '점\n맞힘 ' + s.right + ' · 틀림 ' + s.wrong, [{ label: '다시', primary: true, onClick: start }, { label: '닫기' }]);
+  STDG.overlay(top && s.score && !STDG.firstEnd() ? '새 최고 기록!' : calm ? MANY + '문제 끝' : '60초 끝', s.score + '점\n맞힘 ' + s.right + ' · 틀림 ' + s.wrong, [{ label: '다시', primary: true, onClick: start }, { label: '닫기' }]);
 }
 $('startBtn').onclick = start; $('newBtn').onclick = fresh;
 addEventListener('keydown', e => { const i = { 1: 0, 2: 1, 3: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 }[e.key]; if (i !== undefined && s.on && !document.querySelector('.overlay.show')) { choose(i); e.preventDefault(); } });

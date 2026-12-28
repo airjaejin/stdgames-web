@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="6">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>원판 옮기기 · 하노이의 탑 · STDGames</title>
+<title>원판 옮기기 · 하노이의 탑 · 두뇌오락실</title>
 <meta name="claude:search" content="원판 옮기기: 생각하는 퍼즐. 규칙: 원판을 한 번에 하나씩 옮겨 목표 모양을 만든다. 큰 원판은 작은 원판 위에 놓을 수 없다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="하노이의 탑이다. 원판 3개부터 7개까지 탑을 통째로 옮긴다. 판마다 목표 모양이 다른 새 규칙도 있다. 원판을 한 번에 하나씩 옮겨 목표 모양을 만든다. 큰 원판은 작은 원판 위에 놓을 수 없다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/disc-move/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="원판 옮기기 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="원판 옮기기 · 두뇌오락실">
 <meta property="og:description" content="원판을 한 번에 하나씩 옮겨 목표 모양을 만든다. 큰 원판은 작은 원판 위에 놓을 수 없다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/disc-move/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/disc-move/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"원판 옮기기","alternateName":"하노이의 탑","description":"원판을 한 번에 하나씩 옮겨 목표 모양을 만든다. 큰 원판은 작은 원판 위에 놓을 수 없다.","url":"https://airjaejin.github.io/stdgames-web/games/disc-move/index.html","image":"https://airjaejin.github.io/stdgames-web/games/disc-move/og.jpg","inLanguage":"ko","genre":"오래된 놀이","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"원판 옮기기","alternateName":"하노이의 탑","description":"원판을 한 번에 하나씩 옮겨 목표 모양을 만든다. 큰 원판은 작은 원판 위에 놓을 수 없다.","url":"https://airjaejin.github.io/stdgames-web/games/disc-move/index.html","image":"https://airjaejin.github.io/stdgames-web/games/disc-move/og.jpg","inLanguage":"ko","genre":"오래된 놀이","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   :root { --d1: #f6c945; --d2: #58c7d2; --d3: #f29ac7; --d4: #8fb2f6; --d5: #7dd49a; --d6: #f2a56d; --d7: #c4a8f0; --rod: #c9c5bb; --dm-bad: #b3261e; --dm-good: #1b7a43; --dm-go: #1f8a4c; }
   @media (prefers-color-scheme: dark) { :root { --rod: #4a5059; --dm-bad: #ff8a7a; --dm-good: #6fd49a; --dm-go: #5fd08d; } }
@@ -71,6 +72,10 @@
   @media (max-width: 300px) { .info { flex-direction: column; } .nums { flex: none; flex-direction: row; } .controls .btn { min-width: 0; } .disc b { font-size: 13px; } }
   html.stdg-big.stdg-big .disc b { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   html.stdg-big.stdg-big .mini i { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+  :root { --d1: #f6e0ae; --d2: #ecca8b; --d3: #dfb671; --d4: #d3a35d; --d5: #c9954e; --d6: #be8a45; --d7: #b5813f; --rod: #8a6532; } @media (prefers-color-scheme: dark) { :root { --rod: #a98554; } }
+  .stage { background: linear-gradient(transparent calc(100% - 26px), var(--yard-l) 0 calc(100% - 24px), var(--yard) 0), var(--paper); border-color: var(--paper-l); }
+  .disc b { background: linear-gradient(rgba(255, 255, 255, .28), transparent 35%, transparent 70%, rgba(90, 50, 10, .18)), var(--col); border-color: #6b4a1e; } .mini i { border-color: #6b4a1e; }
 </style>
 </head>
 <body>
@@ -100,10 +105,10 @@
   </div>
   <p class="tip" id="tip" aria-live="polite"></p>
   <div class="controls">
-    <button class="btn" id="undoBtn">되돌리기</button>
-    <button class="btn" id="resetBtn">처음부터</button>
-    <button class="btn" id="hintBtn">힌트</button>
-    <button class="btn primary" id="nextBtn" hidden>다음 판</button>
+    <button class="btn" id="undoBtn" data-ic="undo">되돌리기</button>
+    <button class="btn" id="resetBtn" data-ic="again">처음부터</button>
+    <button class="btn" id="hintBtn" data-ic="hint">힌트</button>
+    <button class="btn primary" id="nextBtn" hidden data-ic="next">다음 판</button>
   </div>
   <details class="help">
     <summary>하는 법</summary>
@@ -120,7 +125,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>오래된 놀이</b><a href="../pick-yut/index.html">골라 두는 윷</a><a href="../gonu/index.html">고누</a><a href="../cham-gonu/index.html">참고누</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script id="core">
 'use strict';
 
@@ -236,6 +241,7 @@ const W = ['38%', '52%', '66%', '80%', '94%'], W7 = ['30%', '41%', '52%', '62%',
 const stage = $('stage'), layer = $('layer'), tipEl = $('tip'), pegs = [...document.querySelectorAll('.peg')];
 const START_TIP = '기둥을 눌러 맨 위 원판을 들고, 옮길 기둥을 누른다.';
 
+let wiped = null;
 let n = 4, tower = false, P = null, pos = null, hist = [], moves = 0, hints = 0, held = -1, done = false, mark = null, els = [], gen = 0;
 
 const modeOk = v => /^([345]|t[3-7])$/.test(v || ''), modeSet = v => { tower = v[0] === 't'; n = +v.slice(-1); }, modeName = () => (tower ? 't' : '') + n;
@@ -247,7 +253,7 @@ function newGame(k) {
   gen++;
   const seed = STDG.round(); STDG.setMode(modeName());
   P = tower ? Disc.tower(n) : Disc.make(n, STDG.rng(seed));
-  pos = P.start.slice(); hist = []; moves = 0; hints = 0; held = -1; done = false; mark = null;
+  pos = P.start.slice(); hist = []; moves = 0; hints = 0; held = -1; done = false; mark = null; wiped = null;
   STDG.hideOverlay();
   STDG.goal(Disc.rivals(P.min), { dir: 'low', unit: '수' });  
   STDG.start(); STDG.progress(0);
@@ -283,7 +289,7 @@ function place() {
 }
 function sync() {
   $('moves').textContent = moves; $('min').textContent = P.min + '수';
-  $('undoBtn').disabled = done || (!hist.length && held < 0); $('resetBtn').disabled = done || !hist.length; $('hintBtn').hidden = done; $('nextBtn').hidden = !done;
+  $('undoBtn').disabled = done || (!hist.length && !wiped && held < 0); $('resetBtn').disabled = done || !hist.length; $('hintBtn').hidden = done; $('nextBtn').hidden = !done;
   const info = STDG.roundInfo(), day = info && info.kind === 'day';
   document.querySelectorAll('#sizeSeg button').forEach(b => { const on = b.dataset.v === (day ? 'day' : tower ? 'tower' : String(n)); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   place();
@@ -312,13 +318,13 @@ function tapPeg(p) {
 function undo() {
   if (!P || done) return;
   if (held >= 0) { held = -1; STDG.fx.back(); sync(); return; }
-  if (!hist.length) return;
+  if (!hist.length) { if (!wiped) return; hist = wiped.hist; hist.push(wiped); wiped = null; }
   const h = hist.pop(); pos = h.pos; moves = h.moves; mark = null; STDG.fx.back();
   say(moves ? '한 수 되돌렸다. 되돌리기는 수를 세지 않는다.' : START_TIP); after();
 }
 function restart() {
   if (!P || done || !hist.length) return;
-  pos = P.start.slice(); hist = []; moves = 0; held = -1; mark = null; STDG.fx.back(); say(START_TIP); after();
+  wiped = { pos, moves, hist }; pos = P.start.slice(); hist = []; moves = 0; held = -1; mark = null; STDG.fx.back(); say(START_TIP); after();
 }
 function hint() {
   if (!P || done) return;

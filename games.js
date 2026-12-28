@@ -16,9 +16,11 @@
 window.STDG_PLAYS = { solo: ['🧩', '풀기', '혼자 생각해서 푼다'], rec: ['⏱', '기록 겨루기', '같은 판을 각자 하고 기록을 겨룬다'], turn: ['♟️', '번갈아 두기', '한 판을 놓고 번갈아 둔다'] };
  
 window.STDG_TAGS = [['brain', '두뇌 게임', '두뇌 머리', g => STDG_BRAIN.includes(g.area)], ['two', '둘이서', '둘이서 2인 두명 커플', g => g.vs === 'turn'], ['quick', '짧은 판', '짧은 1분', g => (g.min || 3) <= 2]];
+window.STDG_FACE12 = ['spot-diff', 'slide-out', 'match3-rush', 'picture-cards', 'clue-rooms', 'trap-fox', 'memory-cards', 'reaction', 'budget-merge', 'block-count', 'pick-yut', 'firefly-watch'];
+window.STDG_OPEN9 = ['memory-cards', 'spot-diff', 'reaction', 'budget-merge', 'picture-cards', 'clue-rooms', 'mix-pour', 'pick-yut', 'match3-rush'];
 window.STDG_GROUPS = [["추리·규칙 찾기", "단서를 보고 숨은 규칙과 답을 맞힌다"], ["셈·숫자 칸 퍼즐", "셈을 맞춰 푼다. 숫자 칸도 있고 저울도 있다"], ["선·그림 논리 퍼즐", "숫자 단서를 읽고 선을 긋거나 칸을 칠한다"], ["지뢰 찾기", "숫자를 보고 지뢰를 찾는다. 찍을 일은 없다"], ["밀기·빠져나가기", "막힌 것을 밀고 옮겨 길을 낸다"], ["타일·카드 맞추기", "놓고 옮기고 짝을 지어 판을 비운다"], ["합치기", "같은 것끼리 합쳐 더 큰 것을 만든다"], ["기억·반응·암산", "외우고, 셈하고, 재빨리 누른다"], ["손 빠르기", "때맞춰 누르고 피하고 쏜다"], ["판 놀이와 묘수", "컴퓨터와 두거나, 혼자 묘수를 푼다"], ["오래된 놀이", "고누, 윷처럼 옛날부터 하던 놀이"]];
  
-window.STDG_AREAS = [['기억력', '본 것을 외웠다가 떠올린다'], ['집중력', '눈을 떼지 않고 찾는다'], ['순발력', '보자마자 고르고 누른다'], ['셈', '세고 더하고 무게를 맞춘다'], ['공간', '돌리고 접고 이어 본다'], ['추리', '단서로 답을 좁힌다'], ['수읽기', '몇 수 앞을 그려 본다'], ['둘이 두기', '컴퓨터나 친구와 번갈아 둔다'], ['쉬어 가기', '손과 운으로 가볍게 한다']];
+window.STDG_AREAS = [   ['기억력', '본 것을 외웠다가 떠올린다', 'memory'], ['집중력', '눈을 떼지 않고 찾는다', 'focus'], ['순발력', '보자마자 고르고 누른다', 'quick'], ['셈', '세고 더하고 무게를 맞춘다', 'count'], ['공간', '돌리고 접고 이어 본다', 'space'], ['추리', '단서로 답을 좁힌다', 'logic'], ['수읽기', '몇 수 앞을 그려 본다', 'reading'], ['둘이 두기', '컴퓨터나 친구와 번갈아 둔다', 'two'], ['쉬어 가기', '손과 운으로 가볍게 한다', 'rest']];
 window.STDG_BRAIN = window.STDG_AREAS.slice(0, 7).map(a => a[0]);
 window.STDG_GAMES = [
   { slug: 'think-ladder', title: '생각 사다리',      kind: 'think', group: '추리·규칙 찾기', area: '추리', min: 5, rule: '씨앗에서 숲까지, 다섯 문제 승급 시험에서 넷을 맞히면 한 단계 오른다. 답마다 풀이를 보여 준다.', alias: '문제 풀기 퀴즈', first: 4, mix: '도형·수·논리·공간 문제 묶음 + 승급 시험', daily: 1 },

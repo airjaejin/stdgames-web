@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-on>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>복기 · STDGames</title>
+<title>복기 · 두뇌오락실</title>
 <meta name="robots" content="noindex">
-<link rel="icon" href="icon-192.png" type="image/png">
-<link rel="stylesheet" href="shared/base.css?v=37c7c3b6">
+<link rel="icon" href="icon-48.png" type="image/png">
+<link rel="stylesheet" href="shared/base.css?v=adaa90ea">
 <style>
   body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
   .bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; max-width: 620px; width: 100%; box-sizing: border-box; margin: 0 auto; }
@@ -29,7 +29,7 @@
 <div class="stage" id="stage"><iframe title="복기 판" tabindex="-1"></iframe><iframe title="다음 수의 판" tabindex="-1" aria-hidden="true"></iframe></div>
 <div class="ctl"><p id="say" aria-live="polite"></p><input type="range" id="rng" min="0" max="0" value="0" aria-label="볼 수 고르기">
   <div class="row"><button class="btn" id="b0" type="button" aria-label="처음으로">⏮</button><button class="btn" id="b1" type="button" aria-label="한 수 앞으로">◀</button><button class="btn primary" id="bp" type="button" aria-label="이어서 보기">▶︎▶︎</button><button class="btn" id="b2" type="button" aria-label="한 수 뒤로">▶</button><button class="btn" id="b3" type="button" aria-label="끝으로">⏭</button></div></div>
-<script src="games.js?v=7289d426"></script>
+<script src="games.js?v=d8f8aefd"></script>
 <script>
 
   const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), g = STDG_GAMES.find(x => x.slug === Q.get('g') && x.vs === 'turn');
@@ -53,7 +53,7 @@
   function play(on) { clearInterval(timer); timer = 0; if (on) { if (at === N) show(0); timer = setInterval(() => { if (at >= N) return play(false); show(at + 1); }, 1100); } $('bp').textContent = on ? '⏸' : '▶︎▶︎'; $('bp').setAttribute('aria-label', on ? '멈추기' : '이어서 보기'); }
   if (!g || !N) { $('ttl').textContent = '다시 볼 판이 없다'; $('say').textContent = '주소가 잘렸거나 지워진 판이다. 일지에서 다시 열면 된다.'; document.querySelectorAll('.ctl .btn, .ctl input').forEach(b => { b.disabled = true; }); }
   else {
-    document.title = g.title + ' 복기 · STDGames'; $('ttl').textContent = g.title; { const s = document.createElement('small'); s.textContent = '복기' + (Q.get('v') ? ' · 상대 ' + Q.get('v').slice(0, 14) : ''); $('ttl').appendChild(s); }
+    document.title = g.title + ' 복기 · 두뇌오락실'; $('ttl').textContent = g.title; { const s = document.createElement('small'); s.textContent = '복기' + (Q.get('v') ? ' · 상대 ' + Q.get('v').slice(0, 14) : ''); $('ttl').appendChild(s); }
     $('rng').max = N; $('rng').oninput = () => { play(false); show(+$('rng').value); };
     $('b0').onclick = () => { play(false); show(0); }; $('b1').onclick = () => { play(false); show(at - 1); }; $('b2').onclick = () => { play(false); show(at + 1); }; $('b3').onclick = () => { play(false); show(N); }; $('bp').onclick = () => play(!timer);
     addEventListener('keydown', e => { if (e.target === $('rng')) return; const k = { ArrowLeft: 'b1', ArrowRight: 'b2', Home: 'b0', End: 'b3' }[e.key]; if (k) { e.preventDefault(); $(k).click(); } });

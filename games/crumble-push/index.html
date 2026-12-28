@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="6">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>무너지는 창고 · STDGames</title>
+<title>무너지는 창고 · 두뇌오락실</title>
 <meta name="claude:search" content="무너지는 창고: 생각하는 퍼즐. 규칙: 상자를 밀어 자리에 놓는다. 지나간 바닥은 무너진다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="상자를 밀어 자리에 놓는다. 지나간 바닥은 무너진다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/crumble-push/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="무너지는 창고 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="무너지는 창고 · 두뇌오락실">
 <meta property="og:description" content="상자를 밀어 자리에 놓는다. 지나간 바닥은 무너진다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/crumble-push/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/crumble-push/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"무너지는 창고","description":"상자를 밀어 자리에 놓는다. 지나간 바닥은 무너진다.","url":"https://airjaejin.github.io/stdgames-web/games/crumble-push/index.html","image":"https://airjaejin.github.io/stdgames-web/games/crumble-push/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"무너지는 창고","description":"상자를 밀어 자리에 놓는다. 지나간 바닥은 무너진다.","url":"https://airjaejin.github.io/stdgames-web/games/crumble-push/index.html","image":"https://airjaejin.github.io/stdgames-web/games/crumble-push/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   .lvbar { display: flex; justify-content: center; gap: 8px; margin: 0 0 4px; }
   .lvbar .btn { min-height: 44px; min-width: 44px; font-size: 14px; padding: 0 12px; }
@@ -60,7 +61,7 @@
     <button class="btn" id="prevBtn" aria-label="앞 단계">◀</button>
     <button class="btn" id="lvBtn">단계 고르기 ▾</button>
     <button class="btn" id="nextBtn" aria-label="다음 단계">▶</button>
-    <button class="btn" id="hintBtn">힌트</button>
+    <button class="btn" id="hintBtn" data-ic="hint">힌트</button>
   </div>
   <div class="lvgrid" id="lvGrid"></div>
   <div class="hud">
@@ -76,8 +77,8 @@
     <button class="l" data-d="3" aria-label="왼쪽">◀</button>
     <button class="d" data-d="2" aria-label="아래">▼</button>
     <button class="r" data-d="1" aria-label="오른쪽">▶</button>
-    <button class="side ul" id="undoBtn">되돌리기</button>
-    <button class="side ur" id="restartBtn">처음부터</button>
+    <button class="side ul" id="undoBtn" data-ic="undo">되돌리기</button>
+    <button class="side ur" id="restartBtn" data-ic="again">처음부터</button>
   </div>
   <div class="legend" id="legend"></div>
   <details class="help">
@@ -96,7 +97,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>밀기·빠져나가기</b><a href="../switch-escape/index.html">스위치 벽 탈출</a><a href="../arrow-escape/index.html">새 떼 날리기</a><a href="../river-cross/index.html">강 건너기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script id="core">
 
 var CP = (function () {
@@ -200,6 +201,7 @@ const PROG_KEY = 'stdg:crumble-push:progress';
 const $ = id => document.getElementById(id);
 const cv = $('cv'), area = $('area');
 let ctx = cv.getContext('2d');
+let wiped = null;
 let li = 0, L = null, S = null, hist = [], moves = 0, done = false, colors = {}, size = 0, tile = 0;
 let anim = {};
 let pAnim = null;
@@ -214,7 +216,7 @@ function readColors() {
 function loadLevel(i) {
   li = Math.max(0, Math.min(LEVELS.length - 1, i));
   L = CP.parse(LEVELS[li].map);
-  S = L.start; hist = []; moves = 0; done = false; anim = {}; pAnim = null; stopHint(); hintPath = new Map(); hints = 0; why = '';
+  S = L.start; hist = []; wiped = null; moves = 0; done = false; anim = {}; pAnim = null; stopHint(); hintPath = new Map(); hints = 0; why = '';
   try { localStorage.setItem('stdg:crumble-push:last', li); } catch (e) { }
   $('lvGrid').classList.remove('show');
   STDG.start();
@@ -231,7 +233,7 @@ function hud() {
   $('moves').textContent = moves;
   $('opt').textContent = LEVELS[li].opt;
   $('cleared').textContent = Object.keys(p).length;
-  $('undoBtn').disabled = !hist.length; $('hintBtn').disabled = done;
+  $('undoBtn').disabled = !hist.length && !wiped; $('hintBtn').disabled = done;
   $('prevBtn').disabled = li === 0; $('nextBtn').disabled = li === LEVELS.length - 1;
   renderGrid();
 }
@@ -280,12 +282,12 @@ function move(d) {
   if (!done && !wasStuck && CP.stuck(L, S)) STDG.fx.bad($('undoBtn'));
 }
 function undo() {
-  if (!hist.length) return;
+  if (!hist.length) { if (!wiped) return; hist = wiped.hist; hist.push(wiped.S); moves = wiped.moves + 1; hints = wiped.hints; if (hints) STDG.hinted(); wiped = null; }
   S = hist.pop(); moves--; done = false; pAnim = null; anim = {}; stopHint(); lastBump = ''; why = ''; STDG.fx.back();
   STDG.live(moves); STDG.progress(onTarget());
   hud(); message(); draw();
 }
-function restart() { STDG.fx.back(); loadLevel(li); }
+function restart() { const w = done || !hist.length ? null : { S, hist, moves, hints }; STDG.fx.back(); loadLevel(li); if (w) { wiped = w; hud(); } }
 function win() {
   done = true;
   const p = prog(), first = !p[li];

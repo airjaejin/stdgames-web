@@ -148,5 +148,5 @@
     return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + s + '</svg>';
   }
   const tone = (d, dark) => SKY[dark ? 'dark' : 'light'][todOf(d || new Date())][0];
-  window.STDG_ART = { face, foe, moodFace, tone, dress, sky, fest, stars, names: NAMES, order: ORDER };
+  window.STDG_ART = { face, foe, moods: MOODS, moodFace, tone, dress, sky, fest, stars, names: NAMES, order: ORDER };
 })();

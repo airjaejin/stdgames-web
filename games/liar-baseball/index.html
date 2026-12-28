@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="5">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>거짓말 숫자야구 · 숫자야구 · STDGames</title>
+<title>거짓말 숫자야구 · 숫자야구 · 두뇌오락실</title>
 <meta name="claude:search" content="거짓말 숫자야구: 생각 퀴즈. 규칙: 숨은 세 자리 수를 맞힌다. 대답 중 하나는 거짓말이다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="숫자야구다. 모두 참말인 원래 규칙으로도 한다. 숨은 세 자리 수를 맞힌다. 대답 중 하나는 거짓말이다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/liar-baseball/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="거짓말 숫자야구 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="거짓말 숫자야구 · 두뇌오락실">
 <meta property="og:description" content="숨은 세 자리 수를 맞힌다. 대답 중 하나는 거짓말이다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/liar-baseball/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/liar-baseball/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"거짓말 숫자야구","alternateName":"숫자야구","description":"숨은 세 자리 수를 맞힌다. 대답 중 하나는 거짓말이다.","url":"https://airjaejin.github.io/stdgames-web/games/liar-baseball/index.html","image":"https://airjaejin.github.io/stdgames-web/games/liar-baseball/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"거짓말 숫자야구","alternateName":"숫자야구","description":"숨은 세 자리 수를 맞힌다. 대답 중 하나는 거짓말이다.","url":"https://airjaejin.github.io/stdgames-web/games/liar-baseball/index.html","image":"https://airjaejin.github.io/stdgames-web/games/liar-baseball/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   .modes { display: flex; justify-content: center; margin: 0 0 8px; } .modes .seg button { font-size: 14px; padding: 6px 14px; min-height: 44px; }
   .fox { display: flex; align-items: center; gap: 12px; max-width: 420px; margin: 0 auto 10px; }
@@ -58,6 +59,10 @@
   @media (max-width: 300px) { .modes .seg button { padding: 6px 8px; word-break: keep-all; } .btnrow { flex-wrap: wrap; } .btnrow .btn { flex: 1 1 auto; padding: 0 10px; } .fox { gap: 8px; } .fox svg { width: 40px; height: 40px; } .bubble { min-width: 0; overflow-wrap: anywhere; } .entry { flex-wrap: wrap; } .entry .btn { max-width: none; } }
 
   html.stdg-lie .wrap > .fox { grid-column: 1; grid-row: 1 / -1; align-self: end; margin: 0 0 22px; } html.stdg-lie .wrap > .legend { grid-column: 1; grid-row: 1 / -1; align-self: end; margin: 0; } html.stdg-lie #play > * { margin-top: 0; margin-bottom: 4px; }
+
+  .log { border-radius: 8px; background: var(--paper); box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px var(--paper-l), 0 3px 8px 3px rgba(0, 0, 0, .12); color: var(--paper-i); }
+  .row { background: transparent; border-color: transparent transparent var(--paper-l); border-radius: 0; } .row.empty { border-style: solid; }
+  .row.sus { border-color: var(--bad); border-radius: 8px; } .row.lie { border-color: var(--bad); border-radius: 8px; background: color-mix(in srgb, var(--bad) 12%, var(--paper)); } .row.win { border-color: var(--good); border-radius: 8px; background: color-mix(in srgb, var(--good) 14%, var(--paper)); }
 </style>
 </head>
 <body>
@@ -73,11 +78,11 @@
   <div class="log" id="log"></div>
   <div class="legend" id="legend"></div>
   <div id="play">
-    <div class="entry"><button class="slot" data-s="0"></button><button class="slot" data-s="1"></button><button class="slot" data-s="2"></button><button class="btn primary" id="ok">부르기</button></div>
+    <div class="entry"><button class="slot" data-s="0"></button><button class="slot" data-s="1"></button><button class="slot" data-s="2"></button><button class="btn primary" id="ok" data-ic="ok">부르기</button></div>
     <div class="pad" id="pad"></div>
-    <div class="btnrow"><button class="btn" id="thinkBtn">따져 보기</button><button class="btn" id="pickBtn">하나 골라 줘</button></div>
+    <div class="btnrow"><button class="btn" id="thinkBtn" data-ic="eye">따져 보기</button><button class="btn" id="pickBtn" data-ic="mix">하나 골라 줘</button></div>
   </div>
-  <div class="btnrow" id="after" hidden><button class="btn primary" id="again">한 판 더</button><button class="btn" id="sendBtn" hidden>친구 부르기</button><button class="btn" id="sameBtn" hidden>같은 판 다시</button></div>
+  <div class="btnrow" id="after" hidden><button class="btn primary" id="again">한 판 더</button><button class="btn" id="sendBtn" hidden data-ic="share">친구 부르기</button><button class="btn" id="sameBtn" hidden>같은 판 다시</button></div>
   <div id="stdgRes"></div>
   <div class="think" id="think" hidden></div>
   <details class="help">
@@ -107,7 +112,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>추리·규칙 찾기</b><a href="../fake-coin/index.html">가짜 동전 찾기</a><a href="../trick-quiz/index.html">함정 퀴즈</a><a href="../think-ladder/index.html">생각 사다리</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script id="core">
 'use strict';
  
@@ -187,7 +192,7 @@ if (typeof module !== 'undefined') module.exports = LB;
     const n = G.log.length, lt = G.max - n === 1 ? '마지막 기회' : '남은 기회 ' + (G.max - n) + '번'; $('legend').textContent = G.over ? '' : !n ? '스트라이크: 자리까지 맞음 · 볼: 숫자만 맞음' : !G.lies ? lt : n < LB.LIE_IN ? lt + ' · 의심스러운 대답을 눌러 표시' : lt + ' · 이제부터는 모두 참말';
     document.querySelectorAll('.slot').forEach((s, i) => { s.textContent = G.cur[i] || ''; s.classList.toggle('cur', i === G.at && !G.memo); s.setAttribute('aria-label', (i + 1) + '번째 자리 ' + (G.cur[i] || '비어 있음')); });
     $('ok').disabled = G.cur.includes(null);
-    $('pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => '<button data-d="' + d + '" class="' + (G.cur.includes(d) ? 'used ' : '') + (G.no[d] ? 'no' : '') + '"' + (G.no[d] ? ' aria-label="' + d + ', 아닌 숫자로 표시됨"' : '') + '>' + d + '</button>').join('') + '<button class="act' + (G.memo ? ' on' : '') + '" data-d="memo" aria-pressed="' + G.memo + '">메모</button>';
+    $('pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => '<button data-d="' + d + '" class="' + (G.cur.includes(d) ? 'used ' : '') + (G.no[d] ? 'no' : '') + '"' + (G.no[d] ? ' aria-label="' + d + ', 아닌 숫자로 표시됨"' : '') + '>' + d + '</button>').join('') + '<button class="act' + (G.memo ? ' on' : '') + '" data-d="memo" data-ic="memo" aria-pressed="' + G.memo + '">메모</button>';
     $('play').hidden = G.over; $('after').hidden = !G.over; $('sendBtn').hidden = $('sameBtn').hidden = !(G.over && G.chal); $('thinkBtn').textContent = G.show ? '접기' : '따져 보기'; think();
     const k = G.lies ? 'lie' : 'plain', b = D.best[k]; $('rec').textContent = b ? (k === 'lie' ? '거짓말 하나' : '모두 참말') + ' 규칙에서 가장 빨리 맞힌 것은 ' + b + '번 만, 이어서 맞힌 판은 ' + (D.streak[k] || 0) + '판이다.' : '';
   }

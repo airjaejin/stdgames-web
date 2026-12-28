@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="5">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>지뢰밭 건너기 · STDGames</title>
+<title>지뢰밭 건너기 · 두뇌오락실</title>
 <meta name="claude:search" content="지뢰밭 건너기: 생각하는 퍼즐. 규칙: 숫자를 보고 지뢰를 피해 출구까지 간다. 지나온 칸은 무너져 돌아갈 수 없다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="숫자를 보고 지뢰를 피해 출구까지 간다. 지나온 칸은 무너져 돌아갈 수 없다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/mine-path/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="지뢰밭 건너기 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="지뢰밭 건너기 · 두뇌오락실">
 <meta property="og:description" content="숫자를 보고 지뢰를 피해 출구까지 간다. 지나온 칸은 무너져 돌아갈 수 없다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/mine-path/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/mine-path/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"지뢰밭 건너기","description":"숫자를 보고 지뢰를 피해 출구까지 간다. 지나온 칸은 무너져 돌아갈 수 없다.","url":"https://airjaejin.github.io/stdgames-web/games/mine-path/index.html","image":"https://airjaejin.github.io/stdgames-web/games/mine-path/og.jpg","inLanguage":"ko","genre":"지뢰 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"지뢰밭 건너기","description":"숫자를 보고 지뢰를 피해 출구까지 간다. 지나온 칸은 무너져 돌아갈 수 없다.","url":"https://airjaejin.github.io/stdgames-web/games/mine-path/index.html","image":"https://airjaejin.github.io/stdgames-web/games/mine-path/og.jpg","inLanguage":"ko","genre":"지뢰 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
 
   .topbar { padding: 6px 12px; }
@@ -164,9 +165,9 @@
   <p class="tip" id="tip"></p>
   <div class="dock">
     <div class="tools" id="tools">
-      <div class="seg" id="tool" role="group" aria-label="누를 때 하는 일"><button data-k="walk">걷기</button><button data-k="flag">깃발</button></div>
-      <button class="btn" id="hintBtn">힌트</button>
-      <button class="btn" id="againBtn">처음부터</button>
+      <div class="seg" id="tool" role="group" aria-label="누를 때 하는 일"><button data-k="walk" data-ic="next">걷기</button><button data-k="flag" data-ic="flag">깃발</button></div>
+      <button class="btn" id="hintBtn" data-ic="hint">힌트</button>
+      <button class="btn" id="againBtn" data-ic="again">처음부터</button>
     </div>
     <div class="donecard" id="doneCard" hidden></div>
   </div>
@@ -185,7 +186,7 @@
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>지뢰 찾기</b><a href="../mine-trap/index.html">지뢰 가두기</a><a href="../hex-sweeper/index.html">육각 지뢰찾기</a><a href="../mine-rules/index.html">규칙 바뀌는 지뢰찾기</a></nav>
 </div>
 <div class="hintcard float" id="hint" hidden></div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script id="core">
 
 var MP_DATA = [
@@ -775,7 +776,7 @@ addEventListener('keydown', e => {
   if ((k === 'Enter' || k === ' ') && !(e.target.closest && e.target.closest('button,summary,a'))) { e.preventDefault(); if (G.done === 1) next(); else if (G.done === 2) again(); else if (!hintEl.hidden) hintEl.querySelector('.btn.primary,.btn').click(); }
 });
 setInterval(() => { if (G && G.t0) clock(); }, 250); document.addEventListener('visibilitychange', () => { if (!G) return; if (document.hidden) { late = !!G.t0; run(false); saveNow(); } else if (late) { late = 0; run(true); } }); addEventListener('pagehide', () => { if (G) saveNow(); });
-let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (G) { draw(); if (!hintEl.hidden) placeCard(); } }, 60); });
+STDG.sized(() => { if (G) { draw(); if (!hintEl.hidden) placeCard(); } });
 backToRound();
  
 STDG.seat({ get: () => !G ? null : T.t === 'daily' ? ['d'] : G.done === 1 ? { ids: T.ids, i: T.i, st: T.st.slice(0, T.i), tm: T.tm.slice(0, T.i), hn: T.hn.slice(0, T.i), cur: { id: G.id, path: G.path.slice(0, -1), hit: G.hit.join(''), mem: G.mem.join(''), flag: G.flag.join(''), hp: G.hp, fails: G.fails, hints: G.hints, t: Math.round(G.t), lost: '' } } : null,

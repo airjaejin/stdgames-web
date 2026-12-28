@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="6">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>장기 외통 묘수 · 장기 묘수풀이 · STDGames</title>
+<title>장기 외통 묘수 · 장기 묘수풀이 · 두뇌오락실</title>
 <meta name="claude:search" content="장기 외통 묘수: 생각하는 퍼즐. 규칙: 장군을 이어 불러 정해진 수 안에 궁이 달아날 곳을 없앤다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="장기 묘수풀이 120문제다. 한 수부터 일곱 수까지 있고, 날마다 새 문제가 하나 나온다. 장군을 이어 불러 정해진 수 안에 궁이 달아날 곳을 없앤다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/janggi-mate/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="장기 외통 묘수 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="장기 외통 묘수 · 두뇌오락실">
 <meta property="og:description" content="장군을 이어 불러 정해진 수 안에 궁이 달아날 곳을 없앤다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/janggi-mate/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/janggi-mate/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"장기 외통 묘수","alternateName":"장기 묘수풀이","description":"장군을 이어 불러 정해진 수 안에 궁이 달아날 곳을 없앤다.","url":"https://airjaejin.github.io/stdgames-web/games/janggi-mate/index.html","image":"https://airjaejin.github.io/stdgames-web/games/janggi-mate/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"장기 외통 묘수","alternateName":"장기 묘수풀이","description":"장군을 이어 불러 정해진 수 안에 궁이 달아날 곳을 없앤다.","url":"https://airjaejin.github.io/stdgames-web/games/janggi-mate/index.html","image":"https://airjaejin.github.io/stdgames-web/games/janggi-mate/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   .topbar a, .topbar .icon-btn { height: 44px; }
   :root { --bw: #ecd9ae; --bl: #7a5a33; --bp: #e2c78d; --last: #e8b93c; --risk: #b3301c; --go: #1a7a43; --pw: #fff8e6; --pe: #6b4a26; --pj: #234b8f; --ew: #7d2a1d; --ee: #3d120b; --ej: #ffeccf; }
@@ -103,9 +104,9 @@
   </div>
   <p class="tip" id="tip" aria-live="polite"></p>
   <div class="controls">
-    <button class="btn" id="undoBtn">되돌리기</button>
-    <button class="btn" id="resetBtn">처음부터</button>
-    <button class="btn" id="hintBtn">힌트</button>
+    <button class="btn" id="undoBtn" data-ic="undo">되돌리기</button>
+    <button class="btn" id="resetBtn" data-ic="again">처음부터</button>
+    <button class="btn" id="hintBtn" data-ic="hint">힌트</button>
   </div>
   <div class="levels" id="levels"></div>
   <p class="lvnote" id="lvnote"></p>
@@ -134,7 +135,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>판 놀이와 묘수</b><a href="../solo-capture/index.html">혼자 잡기 장기</a><a href="../mixed-chess/index.html">섞인 군대 체스</a><a href="../pop-four/index.html">빼는 사목</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script id="core">
 'use strict';
 
@@ -312,7 +313,7 @@ if (typeof module !== 'undefined') module.exports = JM;
     const d = opt.d; $('left').textContent = left; for (const x of $('seg').children) x.classList.toggle('on', x.dataset.v === d);
     $('now').textContent = d === 'd' ? '오늘의 문제' : opt.i[d] + 1 + ' / ' + LV[d].length; $('prev').style.visibility = $('next').style.visibility = d === 'd' ? 'hidden' : '';
     $('prev').disabled = d !== 'd' && opt.i[d] === 0; $('next').disabled = d !== 'd' && opt.i[d] === LV[d].length - 1;
-    $('undoBtn').disabled = !hist.length; $('resetBtn').disabled = !hist.length; $('hintBtn').disabled = won || !!lost; $('undoBtn').classList.toggle('call', !!lost);
+    $('undoBtn').disabled = !hist.length && !wiped; $('resetBtn').disabled = !hist.length; $('hintBtn').disabled = won || !!lost; $('undoBtn').classList.toggle('call', !!lost);
     let t; const sub = x => `<br><span class="sub">${x}</span>`;
     if (won) t = `<span class="good">외통</span> ${J.mateWhy(b)}`;
     else if (hint) t = `<span class="good">힌트</span> ${hint.text}`;
@@ -333,7 +334,8 @@ if (typeof module !== 'undefined') module.exports = JM;
    
   const rival = () => STDG.goal([5, 40, 120], { dir: 'high', unit: '문제' });
   function load() { const d = opt.d; start = current(); n0 = d === 'd' ? 3 : +d; memo = new Map(); undos = hints = 0; counted = false; lsSet('opt', opt); rival(); reset(); STDG.hideOverlay(); STDG.start(); }
-  function reset() { gen++; clearTimeout(wait); wait = 0; b = J.parse(start); left = n0; hist = []; sel = esel = -1; ways = []; last = hint = null; won = false; lost = note = ''; drawAll(); ui(); const s = b.findIndex(v => v > 0); kb.set(J.row(s), J.col(s)); }
+  let wiped = null;
+  function reset() { gen++; clearTimeout(wait); wait = 0; b = J.parse(start); left = n0; hist = []; wiped = null; sel = esel = -1; ways = []; last = hint = null; won = false; lost = note = ''; drawAll(); ui(); const s = b.findIndex(v => v > 0); kb.set(J.row(s), J.col(s)); }
   const clear = () => { sel = esel = -1; ways = []; hint = null; };
   function choose(s) { clear(); if (b[s] > 0) { sel = s; ways = J.reach(b, s).filter(x => b[x] !== -J.K); STDG.fx.tap(); } else if (b[s] < 0) esel = s; ui(); }
 
@@ -362,7 +364,7 @@ if (typeof module !== 'undefined') module.exports = JM;
     else { const nx = d === '4' ? 'd' : String(+d + 1); txt += `\n${DN[d]} 마지막 문제다.`; btn.push({ label: nx === 'd' ? '오늘의 문제' : DN[nx] + ' 문제로', primary: true, onClick: () => { opt.d = nx; load(); } }); }
     const g = gen; setTimeout(() => { if (g === gen && won) STDG.overlay(first ? '외통' : '또 외통', txt, btn); }, 700);
   }
-  function undo() { if (!hist.length) return; clearTimeout(wait); pend = null; gen++; STDG.fx.back(); const h = hist.pop(); b = h.b; left = h.left; last = h.last; note = h.note; clear(); won = false; lost = ''; undos++; STDG.hideOverlay(); drawAll(); ui(); }
+  function undo() { if (!hist.length) { if (!wiped) return; const w = wiped; wiped = null; clearTimeout(wait); pend = null; gen++; STDG.fx.back(); hist = w.hist; b = w.b; left = w.left; last = w.last; note = w.note; clear(); lost = w.lost; undos++; drawAll(); ui(); return; } clearTimeout(wait); pend = null; gen++; STDG.fx.back(); const h = hist.pop(); b = h.b; left = h.left; last = h.last; note = h.note; clear(); won = false; lost = ''; undos++; STDG.hideOverlay(); drawAll(); ui(); }
   function askHint() {
     flush(); if (won || lost) return; sel = esel = -1; ways = []; const w = J.wins(b, left, memo);
     if (w.length) { const m = hint ? hint.m : w[0], full = !!hint; if (!hint || !hint.full) hints++; hint = { m, full, text: full ? J.hintWhy(b, m, left, memo) : `<b>${J.ro(b[m[0]])}</b> 장군을 부른다.<br><span class="sub">한 번 더 누르면 갈 곳과 이유가 나온다.</span>` }; STDG.fx.tap(); ui(); return; }
@@ -397,7 +399,7 @@ if (typeof module !== 'undefined') module.exports = JM;
   bd.addEventListener('pointerup', drop); bd.addEventListener('pointercancel', drop);
   $('seg').onclick = e => { const x = e.target.closest('button'); if (!x || x.dataset.v === opt.d) return; opt.d = x.dataset.v; load(); };
   $('prev').onclick = () => { opt.i[opt.d]--; load(); }; $('next').onclick = () => { opt.i[opt.d]++; load(); };
-  $('undoBtn').onclick = undo; $('hintBtn').onclick = askHint; $('resetBtn').onclick = () => { undos++; STDG.fx.back(); reset(); };
+  $('undoBtn').onclick = undo; $('hintBtn').onclick = askHint; $('resetBtn').onclick = () => { flush(); const w = won || !hist.length ? null : { b, left, last, note, lost, hist }; undos++; STDG.fx.back(); reset(); if (w) { wiped = w; ui(); } };
 
   function toNext(here) { const d = opt.d, n = LV[d].length; for (let k = here ? 0 : 1; k <= n; k++) { const i = (opt.i[d] + k) % n; if (!done[d][i]) { opt.i[d] = i; return load(); } } opt.i[d] = (opt.i[d] + 1) % n; load(); }
   $('newBtn').onclick = () => { if (opt.d === 'd') { STDG.toast('오늘의 문제는 하루에 하나다.'); return; } toNext(); };

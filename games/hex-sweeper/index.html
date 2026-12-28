@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="5">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>육각 지뢰찾기 · STDGames</title>
+<title>육각 지뢰찾기 · 두뇌오락실</title>
 <meta name="claude:search" content="육각 지뢰찾기: 생각하는 퍼즐. 규칙: 육각 칸 지뢰찾기. 숫자는 둘레 여섯 칸의 지뢰 수. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="육각 칸 지뢰찾기. 숫자는 둘레 여섯 칸의 지뢰 수. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/hex-sweeper/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="육각 지뢰찾기 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="육각 지뢰찾기 · 두뇌오락실">
 <meta property="og:description" content="육각 칸 지뢰찾기. 숫자는 둘레 여섯 칸의 지뢰 수. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/hex-sweeper/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/hex-sweeper/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"육각 지뢰찾기","description":"육각 칸 지뢰찾기. 숫자는 둘레 여섯 칸의 지뢰 수.","url":"https://airjaejin.github.io/stdgames-web/games/hex-sweeper/index.html","image":"https://airjaejin.github.io/stdgames-web/games/hex-sweeper/og.jpg","inLanguage":"ko","genre":"지뢰 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"육각 지뢰찾기","description":"육각 칸 지뢰찾기. 숫자는 둘레 여섯 칸의 지뢰 수.","url":"https://airjaejin.github.io/stdgames-web/games/hex-sweeper/index.html","image":"https://airjaejin.github.io/stdgames-web/games/hex-sweeper/og.jpg","inLanguage":"ko","genre":"지뢰 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   .opts { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0 0 8px; }
   .opts .row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; }
@@ -59,9 +60,9 @@
   <div class="scroller" id="area"><canvas id="cv"></canvas></div>
   <p class="status" id="status"></p>
   <div class="controls">
-    <button class="btn" id="flagBtn">깃발 모드</button>
-    <button class="btn" id="zoomBtn">크게 보기</button>
-    <button class="btn primary" id="hintBtn">힌트</button>
+    <button class="btn" id="flagBtn" data-ic="flag">깃발 모드</button>
+    <button class="btn" id="zoomBtn" data-ic="zoom">크게 보기</button>
+    <button class="btn primary" id="hintBtn" data-ic="hint">힌트</button>
   </div>
   <p class="rec" id="rec"></p>
   <details class="help">
@@ -79,7 +80,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>지뢰 찾기</b><a href="../mine-rules/index.html">규칙 바뀌는 지뢰찾기</a><a href="../mine-path/index.html">지뢰밭 건너기</a><a href="../mine-trap/index.html">지뢰 가두기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script id="core">
 'use strict';
 
@@ -257,7 +258,7 @@ if (typeof module !== 'undefined') module.exports = Hex;
   function minesStat() { return $('hMines').parentNode; }
   function readColors() {
     var cs = getComputedStyle(document.documentElement);
-    ['--panel', '--ink', '--line', '--muted', '--warn', '--accent', '--bad', '--good', '--bg', '--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7', '--c8'].forEach(function (k) { C[k.slice(2)] = cs.getPropertyValue(k).trim(); });
+    ['--tile', '--panel', '--ink', '--line', '--muted', '--warn', '--accent', '--bad', '--good', '--bg', '--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7', '--c8'].forEach(function (k) { C[k.slice(2)] = cs.getPropertyValue(k).trim(); });
   }
   readColors();
   if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); var h = function () { readColors(); draw(); }; mq.addEventListener ? mq.addEventListener('change', h) : mq.addListener(h); }
@@ -305,8 +306,8 @@ if (typeof module !== 'undefined') module.exports = Hex;
           ctx.fillStyle = i === st.boom ? '#fff' : C.ink; ctx.beginPath(); ctx.arc(x, y, size * 0.38, 0, 7); ctx.fill();
         } else if (st.num[i] > 0) { ctx.fillStyle = C[NUMC[st.num[i]]] || C.ink; ctx.fillText(String(st.num[i]), x, y + fs * 0.05); }
       } else {
-        ctx.fillStyle = C.panel; ctx.fill();
-        ctx.fillStyle = C.accent; ctx.globalAlpha = 0.16; hexPath(x, y, s); ctx.fill(); ctx.globalAlpha = 1;
+        ctx.fillStyle = C.tile || C.panel; ctx.fill();
+        ctx.fillStyle = C.accent; ctx.globalAlpha = C.tile ? 0 : 0.16; hexPath(x, y, s); ctx.fill(); ctx.globalAlpha = 1;
         ctx.strokeStyle = C.muted; ctx.globalAlpha = 0.5; ctx.lineWidth = 1; hexPath(x, y, s); ctx.stroke(); ctx.globalAlpha = 1;
         if (st.press === i) { ctx.fillStyle = C.accent; ctx.globalAlpha = 0.3; hexPath(x, y, s); ctx.fill(); ctx.globalAlpha = 1; }
         if (st.flag[i]) {
@@ -374,7 +375,7 @@ if (typeof module !== 'undefined') module.exports = Hex;
     $('flagBtn').classList.toggle('on', flagMode); $('flagBtn').setAttribute('aria-pressed', flagMode ? 'true' : 'false'); area.classList.toggle('flagging', flagMode && !st.over);
     $('flagBtn').disabled = st.over; $('hintBtn').disabled = st.over;
     if (st.mine) STDG.progress(st.won ? 1 : openCount() / (G.n - G.mines));  
-    $('flagBtn').textContent = flagMode ? '깃발 모드 켬' : '깃발 모드';
+    STDG.tog($('flagBtn'), flagMode, '깃발', flagMode ? '깃발 모드 켬' : '깃발 모드');
     $('zoomBtn').textContent = zoom ? '작게 보기' : '크게 보기';
     var rec = lsGet('rec', {}), parts = [];
     [5, 7, 9].forEach(function (R) { var x = rec[R]; if (x) parts.push(['', '', '', '', '', '작게', '', '보통', '', '크게'][R] + ' ' + x.w + '/' + x.p + '판'); });

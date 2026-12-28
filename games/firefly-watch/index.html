@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>반딧불이 지켜보기 · STDGames</title>
+<title>반딧불이 지켜보기 · 두뇌오락실</title>
 <meta name="claude:search" content="반딧불이 지켜보기: 눈으로 따라가는 놀이. 규칙: 표시된 반딧불이를 눈으로 따라간다. 모두 멈추면 그 반딧불이를 찾아 누른다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="표시된 반딧불이를 눈으로 따라간다. 모두 멈추면 그 반딧불이를 찾아 누른다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/firefly-watch/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="반딧불이 지켜보기 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="반딧불이 지켜보기 · 두뇌오락실">
 <meta property="og:description" content="표시된 반딧불이를 눈으로 따라간다. 모두 멈추면 그 반딧불이를 찾아 누른다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/firefly-watch/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/firefly-watch/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"반딧불이 지켜보기","description":"표시된 반딧불이를 눈으로 따라간다. 모두 멈추면 그 반딧불이를 찾아 누른다.","url":"https://airjaejin.github.io/stdgames-web/games/firefly-watch/index.html","image":"https://airjaejin.github.io/stdgames-web/games/firefly-watch/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"반딧불이 지켜보기","description":"표시된 반딧불이를 눈으로 따라간다. 모두 멈추면 그 반딧불이를 찾아 누른다.","url":"https://airjaejin.github.io/stdgames-web/games/firefly-watch/index.html","image":"https://airjaejin.github.io/stdgames-web/games/firefly-watch/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   .yard { position: relative; width: 100%; max-width: 420px; aspect-ratio: 320 / 300; margin: 0 auto; border-radius: 20px; background: linear-gradient(#141c3a, #1d3a35); overflow: hidden; touch-action: manipulation; }
   .yard button { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; will-change: transform; touch-action: manipulation; }
@@ -27,6 +28,7 @@
   .yard .ring { fill: none; stroke: none; stroke-width: 3; }
   .yard .mark .ring { stroke: #ffd65c; } .yard .mark .lamp { fill: #ffd65c; } .yard .lamp { fill: #b9c4a4; }
   .yard .hit .ring { stroke: #7be0a3; } .yard .hit .lamp { fill: #7be0a3; }
+  html[data-ui="2"] .yard button:not(.mark, .hit) .lamp { fill: #dff58a; }
   .yard .miss .ring { stroke: #ff8a7a; stroke-dasharray: 5 4; }
   .yard button b { position: absolute; right: 0; top: -4px; font-size: 18px; line-height: 1; text-shadow: 0 0 4px #000; }
   .yard button:focus-visible { outline: 3px solid #fff; }
@@ -51,7 +53,7 @@
   </div>
   <div class="board-area"><div class="yard" id="yard"></div></div>
   <p class="msg" id="msg" aria-live="polite"></p>
-  <div class="controls"><button class="btn primary" id="goBtn">시작</button></div>
+  <div class="controls"><button class="btn primary" id="goBtn" data-ic="go">시작</button></div>
   <details class="help">
     <summary>하는 법</summary>
     <ul>
@@ -90,13 +92,13 @@ const FW = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = FW;
 </script>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script>
 'use strict';
 STDG.init('firefly-watch');
 STDG.first(() => s.phase === 'idle' ? { at: $('goBtn'), more: true } : s.phase === 'pick' ? bugs.find((b, i) => i < s.g.L.k && b.className !== 'hit') : null);
 const $ = id => document.getElementById(id), yard = $('yard');
-const BUG = '<svg viewBox="0 0 44 44" aria-hidden="true"><circle class="ring" cx="22" cy="22" r="19"/><path d="M22 16C14 6 6 12 10 19q4 4 12 1M22 16c8-10 16-4 12 3q-4 4-12 1" fill="#dfe8ff" opacity=".55"/><ellipse class="lamp" cx="22" cy="26" rx="6" ry="8.5"/><circle cx="22" cy="15" r="4.6" fill="#3a2f28" stroke="#8c7a63" stroke-width="1.4"/></svg>';
+const BUG = STDG.ui2 ? '<svg viewBox="0 0 44 44" aria-hidden="true"><circle class="lamp" cx="22" cy="28" r="13" opacity=".28"/><circle class="ring" cx="22" cy="22" r="20"/><path d="M19 17C12 6 3 10 6 17q4 6 13 3M25 17C32 6 41 10 38 17q-4 6-13 3" fill="#e8f0ff" opacity=".8"/><circle class="lamp" cx="22" cy="27.5" r="8.6"/><path d="M14.6 30q7.4 3 14.8 0" fill="none" stroke="#5b4a1c" stroke-opacity=".35" stroke-width="1.4"/><path d="M19 8q-2-4-5-4M25 8q2-4 5-4" fill="none" stroke="#b98d62" stroke-width="1.6" stroke-linecap="round"/><circle cx="22" cy="14.5" r="7.6" fill="#8a5a3a"/><circle cx="19" cy="14" r="2.1" fill="#fff"/><circle cx="25" cy="14" r="2.1" fill="#fff"/><circle cx="19.3" cy="14.4" r="1.1" fill="#2a1a10"/><circle cx="24.7" cy="14.4" r="1.1" fill="#2a1a10"/></svg>' : '<svg viewBox="0 0 44 44" aria-hidden="true"><circle class="ring" cx="22" cy="22" r="19"/><path d="M22 16C14 6 6 12 10 19q4 4 12 1M22 16c8-10 16-4 12 3q-4 4-12 1" fill="#dfe8ff" opacity=".55"/><ellipse class="lamp" cx="22" cy="26" rx="6" ry="8.5"/><circle cx="22" cy="15" r="4.6" fill="#3a2f28" stroke="#8c7a63" stroke-width="1.4"/></svg>';
 const SEC = 60, MANY = 5; let fast = (STDG.challenge() || {}).mode === '60', calm = false, clock = 0;
 let s = null, bugs = [], raf = 0, scale = 1, wait = 0;
 function msg(t, c) { $('msg').textContent = t; $('msg').className = 'msg' + (c ? ' ' + c : ''); }
@@ -143,7 +145,7 @@ function tap(i) {
 function over() {
   clearTimeout(wait); clearInterval(clock); cancelAnimationFrame(raf); if (s.done) return; s.done = true; s.phase = 'over'; $('goBtn').disabled = false; $('goBtn').textContent = '다시 하기'; if (s.top >= 0) STDG.near.keep(s.top); const was = STDG.modeBest(), L = FW.level(Math.max(0, s.top)), M = FW.level(s.top + 1); STDG.finish({ win: s.score >= (fast ? 4 : 10), score: s.score, dir: 'high', unit: '마리' });
   const top = fast ? was === null || s.score > was : STDG.best(s.score, 'high', '마리'); hud();
-  STDG.overlay(top && s.score ? '새 최고 기록!' : '여기까지', '반딧불이 ' + s.score + '마리를 찾았다\n' + (!STDG.near.on ? s.k + '번 지켜보았다' : (s.top < 0 ? '' : L.n + '마리 가운데 ' + L.k + '마리까지 따라갔다. ') + (L.n === M.n && L.k === M.k && s.top >= 0 ? '다음은 더 빠르다' : '다음은 ' + M.n + '마리 가운데 ' + M.k + '마리')), [{ label: '다시', primary: true, onClick: () => { fresh(); go(); } }, { label: '닫기' }]);
+  STDG.overlay(top && s.score && !STDG.firstEnd() ? '새 최고 기록!' : '여기까지', '반딧불이 ' + s.score + '마리를 찾았다\n' + (!STDG.near.on ? s.k + '번 지켜보았다' : (s.top < 0 ? '' : L.n + '마리 가운데 ' + L.k + '마리까지 따라갔다. ') + (L.n === M.n && L.k === M.k && s.top >= 0 ? '다음은 더 빠르다' : '다음은 ' + M.n + '마리 가운데 ' + M.k + '마리')), [{ label: '다시', primary: true, onClick: () => { fresh(); go(); } }, { label: '닫기' }]);
 }
 function go() { if (s.done) fresh(); if (s.phase === 'over') { over(); return; } if (s.phase === 'idle') { STDG.start(); STDG.live(s.score); if (fast && !calm) { const end = performance.now() + SEC * 1000; clock = setInterval(() => { s.left = Math.max(0, Math.ceil((end - performance.now()) / 1000)); $('life').textContent = s.left; STDG.progress(1 - s.left / SEC); if (!s.left) over(); }, 200); } mark(); } else if (s.phase === 'wait') { deal(); mark(); } }
 $('goBtn').onclick = go; $('newBtn').onclick = fresh; $('two').hidden = !STDG.near.on; for (const b of $('playSeg').children) b.onclick = () => { fast = b.dataset.p === '60'; fresh(); };

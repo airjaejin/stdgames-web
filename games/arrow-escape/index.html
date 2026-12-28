@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="6">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>새 떼 날리기 · STDGames</title>
+<title>새 떼 날리기 · 두뇌오락실</title>
 <meta name="claude:search" content="새 떼 날리기: 생각하는 퍼즐. 규칙: 누른 새는 보는 쪽으로 날아가고, 그 옆의 새는 고개를 돌린다. 모두 날려 보낸다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="누른 새는 보는 쪽으로 날아가고, 그 옆의 새는 고개를 돌린다. 모두 날려 보낸다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/arrow-escape/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="새 떼 날리기 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="새 떼 날리기 · 두뇌오락실">
 <meta property="og:description" content="누른 새는 보는 쪽으로 날아가고, 그 옆의 새는 고개를 돌린다. 모두 날려 보낸다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/arrow-escape/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/arrow-escape/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"새 떼 날리기","description":"누른 새는 보는 쪽으로 날아가고, 그 옆의 새는 고개를 돌린다. 모두 날려 보낸다.","url":"https://airjaejin.github.io/stdgames-web/games/arrow-escape/index.html","image":"https://airjaejin.github.io/stdgames-web/games/arrow-escape/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"새 떼 날리기","description":"누른 새는 보는 쪽으로 날아가고, 그 옆의 새는 고개를 돌린다. 모두 날려 보낸다.","url":"https://airjaejin.github.io/stdgames-web/games/arrow-escape/index.html","image":"https://airjaejin.github.io/stdgames-web/games/arrow-escape/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   .rule { margin-bottom: 6px; }
   .hud { gap: 6px; margin: 4px 0 8px; flex-wrap: nowrap; align-items: stretch; }
@@ -62,9 +63,9 @@
   <div class="board-area" id="area"><canvas id="cv"></canvas></div>
   <p class="msg" id="msg"></p>
   <div class="controls">
-    <button class="btn" id="undoBtn">되돌리기</button>
-    <button class="btn" id="restartBtn">처음부터</button>
-    <button class="btn" id="hintBtn">힌트</button>
+    <button class="btn" id="undoBtn" data-ic="undo">되돌리기</button>
+    <button class="btn" id="restartBtn" data-ic="again">처음부터</button>
+    <button class="btn" id="hintBtn" data-ic="hint">힌트</button>
   </div>
   <details class="help">
     <summary>하는 법</summary>
@@ -79,7 +80,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>밀기·빠져나가기</b><a href="../river-cross/index.html">강 건너기</a><a href="../trap-fox/index.html">여우 가두기</a><a href="../slide-blocked/index.html">막힌 칸 숫자 밀기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script id="core">
 'use strict';
 
@@ -205,6 +206,7 @@ const still = () => mq('(prefers-reduced-motion: reduce)').matches;
 function prog() { let p = null; try { p = JSON.parse(localStorage.getItem(KEY)); } catch (e) { } return { max: p && p.max | 0 || 0, star: p && p.star && typeof p.star === 'object' ? p.star : {} }; }
 function setProg(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { } }
 
+let wiped = null;
 let level = 1, flock = 0, B = null, P = null, mask = 0, hist = [], undos = 0, hints = 0, over = false, run = 0;
 let fly = [], turning = null, shake = null, press = null, hover = -1, why = null, hintK = -1, lost = false;
  
@@ -217,6 +219,7 @@ function load(l, v) {
   begin();
 }
 function begin() {
+  wiped = null;
   mask = B.full; hist = []; undos = 0; hints = 0; run = 0; over = false; lost = false;
   fly = []; turning = shake = press = why = null; hover = hintK = -1;
   setMsg(level === 1 ? '앞이 빈 새를 누르면 날아간다. 그 옆의 새는 오른쪽으로 고개를 돌린다.' : level === 2 ? '새를 누르고 있으면 날아갈 길과 고개를 돌릴 새가 미리 보인다.' : '');
@@ -230,7 +233,7 @@ const leftCount = () => Flock.bits(mask);
 function hud() {
   const p = prog();
   $('level').textContent = level + '/' + LAST; $('left').textContent = leftCount(); $('undos').textContent = undos;
-  $('undoBtn').disabled = !hist.length || over; $('restartBtn').disabled = !hist.length || over; $('hintBtn').disabled = over;
+  $('undoBtn').disabled = (!hist.length && !wiped) || over; $('restartBtn').disabled = !hist.length || over; $('hintBtn').disabled = over;
   $('prevBtn').disabled = level === 1; $('nextBtn').disabled = level >= Math.min(LAST, p.max + 1);
   STDG.progress(1 - leftCount() / B.birds.length);
 }
@@ -267,11 +270,11 @@ function win() {
     ]), 520);
 }
 function undo() {
-  if (!hist.length || over) return;
+  if (over) return; if (!hist.length) { if (!wiped) return; const w = wiped; wiped = null; mask = w.mask; hist = w.hist; hints = w.hints; if (hints) STDG.hinted(); hist.push(mask); }
   mask = hist.pop(); undos++; run = 0; lost = false; fly = []; turning = why = shake = null; hintK = hover = -1;
   STDG.fx.back(); setMsg(''); hud(); draw();
 }
-function restart() { if (!hist.length || over) return; STDG.fx.back(); const u = undos + 1, h = hints; begin(); undos = u; hints = h; hud(); }
+function restart() { if (!hist.length || over) return; STDG.fx.back(); const u = undos + 1, h = hints, w = { mask, hist, hints }; begin(); wiped = w; undos = u; hints = h; hud(); }
 function hint() {
   if (over) return; why = null; hover = -1;
   const H = Flock.hint(B, P, mask);

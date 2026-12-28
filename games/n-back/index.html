@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>N칸 전 기억 · 엔백 연습 · STDGames</title>
+<title>N칸 전 기억 · 엔백 연습 · 두뇌오락실</title>
 <meta name="claude:search" content="N칸 전 기억: 생각하는 퍼즐. 규칙: 지금 칸이 N번 전 칸과 같으면 누른다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="엔백(N-back)이다. 1칸 전부터 3칸 전까지 고른다. 지금 칸이 N번 전 칸과 같으면 누른다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/n-back/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="N칸 전 기억 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="N칸 전 기억 · 두뇌오락실">
 <meta property="og:description" content="지금 칸이 N번 전 칸과 같으면 누른다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/n-back/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/n-back/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"N칸 전 기억","alternateName":"엔백 연습","description":"지금 칸이 N번 전 칸과 같으면 누른다.","url":"https://airjaejin.github.io/stdgames-web/games/n-back/index.html","image":"https://airjaejin.github.io/stdgames-web/games/n-back/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"N칸 전 기억","alternateName":"엔백 연습","description":"지금 칸이 N번 전 칸과 같으면 누른다.","url":"https://airjaejin.github.io/stdgames-web/games/n-back/index.html","image":"https://airjaejin.github.io/stdgames-web/games/n-back/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   .modes { display: flex; justify-content: center; margin: 0 0 8px; }
   .nb { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 300px; margin: 0 auto; }
@@ -42,6 +43,11 @@
   .same { display: block; width: 100%; max-width: 300px; margin: 10px auto 0; height: 64px; font-size: 22px; font-weight: 800; border-radius: 14px; touch-action: manipulation; }
   .same.good { background: var(--good); border-color: var(--good); color: #fff; }
   .same.bad { background: var(--bad); border-color: var(--bad); color: #fff; }
+
+  .nb { padding: 6px; box-sizing: border-box; border-radius: 12px; background: var(--night); }
+  .nb div, .nb div.center { background: linear-gradient(90deg, transparent calc(50% - 1.5px), var(--night-l) 0 calc(50% + 1.5px), transparent 0), linear-gradient(transparent calc(50% - 1.5px), var(--night-l) 0 calc(50% + 1.5px), transparent 0), #1a2647; border: 3px solid var(--night-l); border-radius: 8px; box-shadow: none; }
+  .nb div.lit, .nb div.center.lit { background: linear-gradient(90deg, transparent calc(50% - 1.5px), #a8700f 0 calc(50% + 1.5px), transparent 0), linear-gradient(transparent calc(50% - 1.5px), #a8700f 0 calc(50% + 1.5px), transparent 0), #ffcf45; border-color: #ffe9a8; box-shadow: 0 0 14px rgba(255, 207, 69, .75); }
+  .nb div.ok, .nb div.was { background: #1a2647; } .nb div.ok.lit { background: #ffcf45; } .nb div.ok::after { color: #8fe6ad; } .nb div.ok.lit::after { color: #1f2328; } .nb div.was { outline-color: #ff9c8c; } .nb div.was::after { color: #ffb3a6; }
 </style>
 </head>
 <body>
@@ -67,7 +73,7 @@
   </div>
   <div class="board-area"><div class="nb" id="nb"></div></div>
   <p class="msg" id="msg">시작을 누른다</p>
-  <button class="btn primary same" id="sameBtn">시작</button>
+  <button class="btn primary same" id="sameBtn" data-ic="go">시작</button>
   <details class="help">
     <summary>하는 법</summary>
     <ul>
@@ -80,7 +86,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>기억·반응·암산</b><a href="../light-order/index.html">등불 차례</a><a href="../firefly-watch/index.html">반딧불이 지켜보기</a><a href="../rule-switch/index.html">바뀌는 규칙</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script id="core">
 'use strict';
 const NB = (function () {
@@ -221,10 +227,10 @@ function end() {
   btn.textContent = '다시 시작'; btn.className = 'btn primary same';
   setMsg('정확도 ' + r.acc + '% · 놓침 ' + r.misses + ' · 잘못 누름 ' + r.fa);
   if (r.acc >= 90 && N < 3 && free()) {
-    const was = N; STDG.overlay(isBest ? '새 최고 기록!' : WHAT() + ' 끝', '정확도 ' + r.acc + '%\n맞게 누름 ' + r.hits + ' · 놓침 ' + r.misses + ' · 잘못 누름 ' + r.fa + '\n다음은 ' + (N + 1) + '번 전과 견준다', [{ label: '다음 판 · ' + (N + 1) + '번 전', primary: true, onClick: () => setN(was + 1, true) }, { label: '한 번 더', onClick: () => setN(was, true) }]);
+    const was = N; STDG.overlay(isBest && !STDG.firstEnd() ? '새 최고 기록!' : WHAT() + ' 끝', '정확도 ' + r.acc + '%\n맞게 누름 ' + r.hits + ' · 놓침 ' + r.misses + ' · 잘못 누름 ' + r.fa + '\n다음은 ' + (N + 1) + '번 전과 견준다', [{ label: '다음 판 · ' + (N + 1) + '번 전', primary: true, onClick: () => setN(was + 1, true) }, { label: '한 번 더', onClick: () => setN(was, true) }]);
     lsSet('n', String(N + 1)); up = N + 1; return;
   }
-  STDG.overlay(isBest ? '새 최고 기록!' : 'N = ' + N + ' 끝',
+  STDG.overlay(isBest && !STDG.firstEnd() ? '새 최고 기록!' : 'N = ' + N + ' 끝',
     '정확도 ' + r.acc + '%\n맞게 누름 ' + r.hits + ' · 놓침 ' + r.misses + ' · 잘못 누름 ' + r.fa + '\n맞게 참음 ' + r.cr + ' (판정 ' + r.total + '차례)' +
     (STDG.near.on ? (r.acc < 90 ? '\n다음은 90%. 넘기면 한 단계 오른다' : '') : r.acc >= 90 && N < 3 ? '\nN = ' + (N + 1) + '에 도전해 볼 만하다.' : ''),
     [{ label: '다시', primary: true, onClick: start }].concat(r.acc >= 90 && N < 3 ? [{ label: 'N = ' + (N + 1), onClick: () => setN(N + 1, true) }] : [{ label: '닫기' }]));

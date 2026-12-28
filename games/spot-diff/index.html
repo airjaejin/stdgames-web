@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>다른 그림 찾기 · 틀린그림찾기 · STDGames</title>
+<title>다른 그림 찾기 · 틀린그림찾기 · 두뇌오락실</title>
 <meta name="claude:search" content="다른 그림 찾기: 눈썰미 게임. 규칙: 두 그림에서 다른 곳 다섯을 찾아 누른다. 빨리 찾을수록 좋다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="틀린그림찾기다. 두 그림에서 다른 곳 다섯을 찾아 누른다. 빨리 찾을수록 좋다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/spot-diff/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="다른 그림 찾기 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="다른 그림 찾기 · 두뇌오락실">
 <meta property="og:description" content="두 그림에서 다른 곳 다섯을 찾아 누른다. 빨리 찾을수록 좋다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/spot-diff/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/spot-diff/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"다른 그림 찾기","alternateName":"틀린그림찾기","description":"두 그림에서 다른 곳 다섯을 찾아 누른다. 빨리 찾을수록 좋다.","url":"https://airjaejin.github.io/stdgames-web/games/spot-diff/index.html","image":"https://airjaejin.github.io/stdgames-web/games/spot-diff/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"다른 그림 찾기","alternateName":"틀린그림찾기","description":"두 그림에서 다른 곳 다섯을 찾아 누른다. 빨리 찾을수록 좋다.","url":"https://airjaejin.github.io/stdgames-web/games/spot-diff/index.html","image":"https://airjaejin.github.io/stdgames-web/games/spot-diff/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   .rule { margin-bottom: 4px; }
   .sdbar { display: flex; align-items: center; gap: 8px; height: 40px; margin: 0 0 4px; font-size: 14px; }
@@ -92,9 +93,9 @@
   <div class="board-area veil" id="area">
     <div class="pic" id="picA"><div class="art"></div><svg class="mk" viewBox="0 0 360 212" aria-hidden="true"></svg></div>
     <div class="pic" id="picB"><div class="art"></div><svg class="mk" viewBox="0 0 360 212" aria-hidden="true"></svg><div class="kb2" id="kb2"></div></div>
-    <div class="cover" id="cover"><div class="box"><p id="coverTxt"></p><button class="btn primary" id="startBtn">시작</button></div></div>
+    <div class="cover" id="cover"><div class="box"><p id="coverTxt"></p><button class="btn primary" id="startBtn" data-ic="go">시작</button></div></div>
   </div>
-  <div class="sdfoot"><p id="msg" aria-live="polite"></p><button class="btn" id="hintBtn" disabled>힌트</button></div>
+  <div class="sdfoot"><p id="msg" aria-live="polite"></p><button class="btn" id="hintBtn" disabled data-ic="hint">힌트</button></div>
   <details class="help">
     <summary>하는 법</summary>
     <ul>
@@ -108,7 +109,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>기억·반응·암산</b><a href="../n-back/index.html">N칸 전 기억</a><a href="../light-order/index.html">등불 차례</a><a href="../firefly-watch/index.html">반딧불이 지켜보기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script id="core">
 'use strict';
 
@@ -964,7 +965,7 @@ function finish(s) {
   STDG.finish({ win: true, score: sc, dir: 'low', unit: '초', help: g.help });
   say('다 찾았다. 동그라미를 누르면 무엇이 달랐는지 보인다.');
   const nb = typeof old !== 'number' || sc < old;
-  STDG.overlay(nb ? '새 최고 기록!' : '다 찾았다!', sc + '초\n' + g.pics.map((p, i) => (p.name + ' ' + Math.round(g.laps[i]) + '초').replace(/ /g, '\u00a0')).join(' · ') + (g.miss ? '\n헛누름 ' + g.miss + '번 (+' + g.miss * PEN + '초)' : '\n헛누름 없이 찾았다') + (nb ? '' : '\n내 최고 ' + old + '초'),
+  STDG.overlay(nb && !STDG.firstEnd() ? '새 최고 기록!' : '다 찾았다!', sc + '초\n' + g.pics.map((p, i) => (p.name + ' ' + Math.round(g.laps[i]) + '초').replace(/ /g, '\u00a0')).join(' · ') + (g.miss ? '\n헛누름 ' + g.miss + '번 (+' + g.miss * PEN + '초)' : '\n헛누름 없이 찾았다') + (nb ? '' : '\n내 최고 ' + old + '초'),
     [{ label: '다시', primary: true, onClick: start }, { label: '닫기' }]);
 }
 const inBox = (d, b) => d.x >= b[0] && d.x <= b[2] && d.y >= b[1] && d.y <= b[3];

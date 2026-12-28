@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="7">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>씨앗 옮기기 · STDGames</title>
+<title>씨앗 옮기기 · 두뇌오락실</title>
 <meta name="claude:search" content="씨앗 옮기기: 컴퓨터나 친구와 두는 판 놀이. 규칙: 구멍 하나의 씨앗을 집어 한 알씩 뿌린다. 내 곳간에 더 많이 모으면 이긴다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="구멍 하나의 씨앗을 집어 한 알씩 뿌린다. 내 곳간에 더 많이 모으면 이긴다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/seed-sow/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="씨앗 옮기기 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="씨앗 옮기기 · 두뇌오락실">
 <meta property="og:description" content="구멍 하나의 씨앗을 집어 한 알씩 뿌린다. 내 곳간에 더 많이 모으면 이긴다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/seed-sow/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/seed-sow/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"씨앗 옮기기","description":"구멍 하나의 씨앗을 집어 한 알씩 뿌린다. 내 곳간에 더 많이 모으면 이긴다.","url":"https://airjaejin.github.io/stdgames-web/games/seed-sow/index.html","image":"https://airjaejin.github.io/stdgames-web/games/seed-sow/og.jpg","inLanguage":"ko","genre":"오래된 놀이","playMode":["SinglePlayer","MultiPlayer"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"씨앗 옮기기","description":"구멍 하나의 씨앗을 집어 한 알씩 뿌린다. 내 곳간에 더 많이 모으면 이긴다.","url":"https://airjaejin.github.io/stdgames-web/games/seed-sow/index.html","image":"https://airjaejin.github.io/stdgames-web/games/seed-sow/og.jpg","inLanguage":"ko","genre":"오래된 놀이","playMode":["SinglePlayer","MultiPlayer"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   :root { --sa: #2b67b1; --sb: #b85c0c; --wood: #d8c6a4; --edge: #b39c74; --hole: #f7f0e3; --seed: #8d5c2c; --seed2: #4f3114; --go: #1a7a43; --cap: #a8480f; }
   @media (prefers-color-scheme: dark) { :root { --sa: #7fb2f0; --sb: #f3a85c; --wood: #3d352b; --edge: #26211a; --hole: #171411; --seed: #d9a86c; --seed2: #7a5424; --go: #5fd08d; --cap: #ffb070; } }
@@ -83,7 +84,7 @@
   <p class="rule" data-goal="내 곳간에 많이 모은다" data-hand="아래 구멍 하나를 누른다"><span>구멍 하나의 씨앗을 집어 한 알씩 뿌린다.</span> <span>내 곳간에 더 많이 모으면 이긴다.</span></p>
   <div class="opts">
     <div class="seg" id="sizeSeg"><button data-v="4">작은 판</button><button data-v="6">원판</button></div>
-    <div class="seg" id="lvSeg"><button data-v="1">쉬움</button><button data-v="2">보통</button><button data-v="3">어려움</button><button data-v="0">둘이서</button></div>
+    <div class="seg" id="lvSeg" data-foe><button data-v="1">쉬움</button><button data-v="2">보통</button><button data-v="3">어려움</button><button data-v="0">둘이서</button></div>
   </div>
   <div class="play">
     <div class="vs"><span class="side" id="sideT"></span><span id="state"></span><span class="side" id="sideB"></span></div>
@@ -91,10 +92,10 @@
   </div>
   <p class="tip" id="tip" aria-live="polite"></p>
   <div class="controls">
-    <button class="btn" id="undoBtn">되돌리기</button>
-    <button class="btn" id="hintBtn">힌트</button>
-    <button class="btn" id="firstBtn">먼저: 나</button>
-    <button class="btn" id="sendBtn" hidden>수 보내기</button>
+    <button class="btn" id="undoBtn" data-ic="undo">되돌리기</button>
+    <button class="btn" id="hintBtn" data-ic="hint">힌트</button>
+    <button class="btn" id="firstBtn" data-ic="first">먼저: 나</button>
+    <button class="btn" id="sendBtn" hidden data-ic="share">수 보내기</button>
   </div>
   <p class="rec" id="rec"></p>
   <details class="help">
@@ -111,7 +112,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>오래된 놀이</b><a href="../first-capture/index.html">먼저 따내기</a><a href="../box-claim/index.html">상자 차지하기</a><a href="../cross-block/index.html">가로세로 막기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script id="core">
 'use strict';
 
@@ -281,7 +282,7 @@ if (typeof module !== 'undefined') module.exports = Sow;
   function my() { return mail && M && M.me ? M.me - 1 : -1; }
   function view() { return my() === 1 ? 1 : 0; }
   function mine() { return !s.over && !busy && (mail ? s.turn === my() : opt.lv === 0 || s.turn === 0); }
-  function name(i) { return my() >= 0 ? (i === my() ? '나' : '친구') : mail ? ['먼저 둔 쪽', '나중 쪽'][i] : opt.lv === 0 ? ['아래', '위'][i] : ['나', '컴퓨터'][i]; }
+  function name(i) { return my() >= 0 ? (i === my() ? '나' : '친구') : mail ? ['먼저 둔 쪽', '나중 쪽'][i] : opt.lv === 0 ? ['아래', '위'][i] : ['나', STDG.cpu(opt.lv)][i]; }
   function tk(k) { return String(k + 1); }
   function untk(t) { return /^[1-6]$/.test(t) ? +t - 1 : -1; }
   function toks() { return moves.map(tk); }
@@ -348,7 +349,7 @@ if (typeof module !== 'undefined') module.exports = Sow;
     Array.prototype.forEach.call(seg.children, function (b) { var on = two ? b.dataset.v === (mail ? 'm' : '0') : +b.dataset.v === opt.lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     if (had && seg.querySelector('.on')) seg.querySelector('.on').focus();
 
-    $('sideT').innerHTML = sym(1 - v) + name(1 - v); $('sideB').innerHTML = name(v) + sym(v);
+    STDG.sides($('sideT'), $('sideB'), my() < 0 && (mail || opt.lv === 0) ? -1 : 1); $('sideT').innerHTML = sym(1 - v) + name(1 - v); $('sideB').innerHTML = name(v) + sym(v);
     $('sideT').classList.toggle('on', !s.over && p !== v); $('sideB').classList.toggle('on', !s.over && p === v);
     $('state').className = busy && !s.over ? 'think' : '';
     $('state').innerHTML = s.over ? endTitle() : busy ? '생각 중<i>.</i><i>.</i><i>.</i>' : my() >= 0 ? (p === my() ? '내 차례' : '친구 차례') : opt.lv === 0 || mail ? name(p) + ' 차례' : '내 차례';
@@ -370,7 +371,7 @@ if (typeof module !== 'undefined') module.exports = Sow;
       e.el.setAttribute('aria-label', where(i) + ', 씨앗 ' + s.a[i] + '알' + (bg === '↻' ? ', 뿌리면 한 번 더 둔다' : bg ? ', 뿌리면 ' + inf.cap.n + '알을 가져온다' : ''));
     }
 
-    $('undoBtn').disabled = !canUndo(); $('hintBtn').disabled = !m || hinting; $('hintBtn').textContent = hinting ? '찾는 중' : '힌트'; $('firstBtn').textContent = '먼저: ' + name(opt.first);
+    $('undoBtn').disabled = !canUndo(); $('hintBtn').disabled = !m || hinting; $('hintBtn').textContent = hinting ? '찾는 중' : '힌트'; STDG.firstTo($('firstBtn'), name(opt.first), opt.lv ? 0 : 1 + opt.first);
     $('hintBtn').hidden = mail; $('firstBtn').hidden = mail;
     $('sendBtn').hidden = !(my() >= 0 && moves.length && (s.over || p !== my())); $('sendBtn').textContent = s.over ? '결과 보내기' : '수 보내기';
     var rc = lsGet('rec', {}), x = (rc[n] || {})[opt.lv];
@@ -381,7 +382,7 @@ if (typeof module !== 'undefined') module.exports = Sow;
     else if (note) T = '<span class="hot">' + note + '</span>';
     else if (hint) T = '<span class="good">추천</span> ' + hint.text;
     else if (pre) T = preText(pre) + (sel >= 0 ? '<br><span class="sub">같은 구멍을 한 번 더 누르면 뿌린다.</span>' : '');
-    else if (busy) T = (was ? wasText(was) + '<br>' : '') + '<span class="sub">컴퓨터가 생각한다.</span>';
+    else if (busy) T = (was ? wasText(was) + '<br>' : '') + '<span class="sub">' + STDG.cpuGa(opt.lv) + ' 생각한다.</span>';
     else if (mail && my() < 0) T = '<span class="sub">구경만 하는 판이다.</span>';
     else if (mail && p !== my()) T = '친구 차례다.<br><span class="sub">수 보내기를 눌러 링크를 보낸다. 답이 오면 이어서 둔다.</span>';
     else if (was) T = wasText(was) + '<br><span class="sub">' + (opt.lv === 0 && !mail ? name(p) + ' 차례. ' : '내 차례. ') + (p === v ? '아래' : '위') + ' 줄에서 고른다.</span>';
@@ -523,7 +524,7 @@ if (typeof module !== 'undefined') module.exports = Sow;
   function tapPit(i, how) {
     var sd = sideOf(i), k = i - sd * (opt.n + 1), el = EL[i].el, v = view();
     if (s.over) { STDG.toast('판이 끝났다. 새 판을 누른다.'); return; }
-    if (!mine()) { STDG.toast(busy ? '컴퓨터 차례다.' : my() >= 0 ? '친구 차례다. 답이 오면 이어서 둔다.' : '구경만 하는 판이다.'); return; }
+    if (!mine()) { STDG.toast(busy ? STDG.cpu(opt.lv) + ' 차례다.' : my() >= 0 ? '친구 차례다. 답이 오면 이어서 둔다.' : '구경만 하는 판이다.'); return; }
     if (sd !== s.turn) { say((opt.lv === 0 && !mail ? name(s.turn) + ' 차례다. ' : '상대 쪽 구멍이다. ') + (s.turn === v ? '아래' : '위') + ' 줄에서 고른다.', el); return; }
     if (!s.a[i]) { say('빈 구멍은 뿌릴 수 없다. 씨앗이 있는 구멍을 고른다.', el); return; }
     if ((how === 'touch' || how === 'pen') && sel !== k) { sel = k; hint = note = null; STDG.fx.tap(); ui(); return; }

@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="4">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>접은 종이 구멍 · STDGames</title>
+<title>접은 종이 구멍 · 두뇌오락실</title>
 <meta name="claude:search" content="접은 종이 구멍: 머릿속으로 펼쳐 보는 놀이. 규칙: 종이를 접어 구멍을 뚫었다. 펼쳤을 때 구멍이 날 자리를 모두 누른다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="종이를 접어 구멍을 뚫었다. 펼쳤을 때 구멍이 날 자리를 모두 누른다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/paper-holes/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="접은 종이 구멍 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="접은 종이 구멍 · 두뇌오락실">
 <meta property="og:description" content="종이를 접어 구멍을 뚫었다. 펼쳤을 때 구멍이 날 자리를 모두 누른다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/paper-holes/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/paper-holes/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"접은 종이 구멍","description":"종이를 접어 구멍을 뚫었다. 펼쳤을 때 구멍이 날 자리를 모두 누른다.","url":"https://airjaejin.github.io/stdgames-web/games/paper-holes/index.html","image":"https://airjaejin.github.io/stdgames-web/games/paper-holes/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"접은 종이 구멍","description":"종이를 접어 구멍을 뚫었다. 펼쳤을 때 구멍이 날 자리를 모두 누른다.","url":"https://airjaejin.github.io/stdgames-web/games/paper-holes/index.html","image":"https://airjaejin.github.io/stdgames-web/games/paper-holes/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   .ph { width: 100%; max-width: 400px; margin: 0 auto; }
   .strip { display: grid; grid-template-columns: repeat(var(--m), minmax(0, 92px)); justify-content: center; gap: 8px; margin: 0 0 8px; }
@@ -35,6 +36,11 @@
   .msg { word-break: keep-all; text-align: center; min-height: 46px; margin: 8px auto 0; max-width: 420px; font-size: 15px; font-weight: 600; } .msg.good { color: var(--good); } .msg.bad { color: var(--bad); }
   @media (prefers-color-scheme: dark) { .msg.bad { color: #ff8a7a; } }
   .controls { margin: 8px 0; }
+
+  .ph .pa { stroke: #8a6532; } .ph .l1 { fill: #fdeeb5; } .ph .l2 { fill: #f6d67c; } .ph .l3 { fill: #e7b654; } .ph .l4 { fill: #cf9739; } .ph .crease, .ph .arr { stroke: #b3261e; }
+  @media (prefers-color-scheme: dark) { .ph .crease, .ph .arr { stroke: #e0503a; } .ph .strip .pa { stroke: #6b4c20; } }
+  html[data-ui="2"]:not(.stdg-big) .open { max-width: max(176px, min(300px, calc(100dvh - 376px))); }
+  .open { border-color: #8a6532; background: #fdeeb5; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); } .open button { border-color: #c9a75c; } .open button::before { border-color: #a5813a; }
 </style>
 </head>
 <body>
@@ -54,8 +60,8 @@
   <div class="board-area"><div class="ph"><div class="strip" id="strip"></div><div class="open" id="open"></div></div></div>
   <p class="msg" id="msg" aria-live="polite"></p>
   <div class="controls">
-    <button class="btn" id="hintBtn">힌트</button>
-    <button class="btn primary" id="goBtn">확인</button>
+    <button class="btn" id="hintBtn" data-ic="hint">힌트</button>
+    <button class="btn primary" id="goBtn" data-ic="ok">확인</button>
   </div>
   <details class="help">
     <summary>하는 법</summary>
@@ -104,7 +110,7 @@ const PH = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = PH;
 </script>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script>
 'use strict';
 STDG.init('paper-holes');
@@ -144,7 +150,7 @@ function go() {
 }
 function over() {
   s.done = true; if (s.top >= 0) STDG.near.keep(s.top); STDG.finish({ win: s.score >= 5, score: s.score, dir: 'high', unit: '문제', help: s.help }); const top = STDG.best(s.score, 'high', '문제'); hud(); $('goBtn').textContent = '다시 하기';
-  STDG.overlay(top && s.score ? '새 최고 기록!' : '여기까지', s.score + '문제를 맞혔다' + (STDG.near.on ? '\n' + PH.tell(s.top) : '') + (s.help ? '\n힌트 ' + s.help + '번' : ''), [{ label: '다시', primary: true, onClick: fresh }, { label: '닫기' }]);
+  STDG.overlay(top && s.score && !STDG.firstEnd() ? '새 최고 기록!' : '여기까지', s.score + '문제를 맞혔다' + (STDG.near.on ? '\n' + PH.tell(s.top) : '') + (s.help ? '\n힌트 ' + s.help + '번' : ''), [{ label: '다시', primary: true, onClick: fresh }, { label: '닫기' }]);
 }
 $('goBtn').onclick = go; $('newBtn').onclick = fresh;
 $('hintBtn').onclick = () => { if (s.wait || s.done) return; const m = s.P.fs.length; if (s.h >= m) { s.h = 0; strip(asked()); $('hintBtn').textContent = '힌트'; msg('접은 차례를 다시 보여 준다'); return; } s.h++; s.help++; s.peek = 1; const f = s.P.fs[m - s.h]; strip(undone(s.h)); msg(PH.side(f) + ' 접은 것을 펼쳤다. 선 맞은편에 같은 구멍이 난다'); if (s.h === m) $('hintBtn').textContent = '접은 차례 보기'; };

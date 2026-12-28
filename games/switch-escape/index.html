@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="6">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>스위치 벽 탈출 · STDGames</title>
+<title>스위치 벽 탈출 · 두뇌오락실</title>
 <meta name="claude:search" content="스위치 벽 탈출: 생각하는 퍼즐. 규칙: 스위치를 밟으면 같은 색 벽이 열리고 닫힌다. 출구로 나간다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="스위치를 밟으면 같은 색 벽이 열리고 닫힌다. 출구로 나간다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/switch-escape/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="스위치 벽 탈출 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="스위치 벽 탈출 · 두뇌오락실">
 <meta property="og:description" content="스위치를 밟으면 같은 색 벽이 열리고 닫힌다. 출구로 나간다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/switch-escape/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/switch-escape/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"스위치 벽 탈출","description":"스위치를 밟으면 같은 색 벽이 열리고 닫힌다. 출구로 나간다.","url":"https://airjaejin.github.io/stdgames-web/games/switch-escape/index.html","image":"https://airjaejin.github.io/stdgames-web/games/switch-escape/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"스위치 벽 탈출","description":"스위치를 밟으면 같은 색 벽이 열리고 닫힌다. 출구로 나간다.","url":"https://airjaejin.github.io/stdgames-web/games/switch-escape/index.html","image":"https://airjaejin.github.io/stdgames-web/games/switch-escape/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   .lvhud { flex-wrap: nowrap; gap: 6px; align-items: stretch; margin: 2px 0 8px; }
   .lvhud .stat { min-width: 0; flex: 1 1 0; max-width: 72px; padding: 2px 4px; white-space: nowrap; }
@@ -65,9 +66,9 @@
   <div class="board-area" id="area"><canvas id="cv" role="img" aria-label="스위치 벽 탈출 판. 아래 방향 단추나 방향키로 사람을 움직인다."></canvas></div>
   <div class="msg" id="msg"></div>
   <div class="dpad">
-    <button class="txt ub" id="undoBtn">되돌리기</button>
+    <button class="txt ub" id="undoBtn" data-ic="undo">되돌리기</button>
     <button class="u" data-d="0" aria-label="위">▲</button>
-    <button class="txt hb" id="hintBtn">힌트</button>
+    <button class="txt hb" id="hintBtn" data-ic="hint">힌트</button>
     <button class="l" data-d="3" aria-label="왼쪽">◀</button>
     <button class="d" data-d="2" aria-label="아래">▼</button>
     <button class="r" data-d="1" aria-label="오른쪽">▶</button>
@@ -88,7 +89,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>밀기·빠져나가기</b><a href="../arrow-escape/index.html">새 떼 날리기</a><a href="../river-cross/index.html">강 건너기</a><a href="../trap-fox/index.html">여우 가두기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script id="core">
 
 var SW = (function () {

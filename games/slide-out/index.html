@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="6">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>나룻배 물길 내기 · STDGames</title>
+<title>나룻배 물길 내기 · 두뇌오락실</title>
 <meta name="claude:search" content="나룻배 물길 내기: 생각하는 퍼즐. 규칙: 통나무를 밀어 나룻배가 위로 나갈 물길을 연다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="통나무를 밀어 나룻배가 위로 나갈 물길을 연다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/slide-out/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="나룻배 물길 내기 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="나룻배 물길 내기 · 두뇌오락실">
 <meta property="og:description" content="통나무를 밀어 나룻배가 위로 나갈 물길을 연다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/slide-out/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/slide-out/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"나룻배 물길 내기","description":"통나무를 밀어 나룻배가 위로 나갈 물길을 연다.","url":"https://airjaejin.github.io/stdgames-web/games/slide-out/index.html","image":"https://airjaejin.github.io/stdgames-web/games/slide-out/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"나룻배 물길 내기","description":"통나무를 밀어 나룻배가 위로 나갈 물길을 연다.","url":"https://airjaejin.github.io/stdgames-web/games/slide-out/index.html","image":"https://airjaejin.github.io/stdgames-web/games/slide-out/og.jpg","inLanguage":"ko","genre":"밀기·빠져나가기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   .rule { margin-bottom: 6px; }
   .hud { gap: 6px; margin: 4px 0 6px; flex-wrap: nowrap; align-items: stretch; }
@@ -55,9 +56,9 @@
   <div class="info" id="info"></div>
   <div class="board-area" id="area"><canvas id="cv"></canvas></div>
   <div class="controls">
-    <button class="btn" id="undoBtn">되돌리기</button>
-    <button class="btn" id="resetBtn">처음부터</button>
-    <button class="btn" id="hintBtn">힌트</button>
+    <button class="btn" id="undoBtn" data-ic="undo">되돌리기</button>
+    <button class="btn" id="resetBtn" data-ic="again">처음부터</button>
+    <button class="btn" id="hintBtn" data-ic="hint">힌트</button>
   </div>
   <details class="help">
     <summary>하는 법</summary>
@@ -73,7 +74,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>밀기·빠져나가기</b><a href="../crumble-push/index.html">무너지는 창고</a><a href="../switch-escape/index.html">스위치 벽 탈출</a><a href="../arrow-escape/index.html">새 떼 날리기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script id="core">
 'use strict';
 
@@ -288,6 +289,7 @@ function loadProg() { try { return JSON.parse(localStorage.getItem(PROG_KEY)) ||
 function saveProg(p) { try { localStorage.setItem(PROG_KEY, JSON.stringify(p)); } catch (e) { } }
 const mq = q => window.matchMedia ? matchMedia(q) : { matches: false }, still = () => mq('(prefers-reduced-motion: reduce)').matches;
 
+let wiped = null;
 let diff = 'easy', idx = -1, P = null, pos = [], moves = 0, history = [], won = false, hints = 0, note = '';
 let drag = null, flow = null, sail = null, nudge = null, hintMv = null;
  
@@ -301,7 +303,7 @@ function loadPuzzle(i) { idx = i; P = River.parse(POOL[diff][i]); reset(); STDG.
  
 function rival() { STDG.goal(River.rivals(P.min), { dir: 'low', unit: '수', key: diff + ':' + idx }); }
 function reset() {
-  pos = P.start.slice(); moves = 0; history = []; won = false; hints = 0; note = ''; drag = flow = sail = nudge = hintMv = null; hintJob++;
+  pos = P.start.slice(); moves = 0; history = []; wiped = null; won = false; hints = 0; note = ''; drag = flow = sail = nudge = hintMv = null; hintJob++;
   resize(); hud();
 }
 const wayOpen = () => P && !won && River.open(P, pos);
@@ -312,7 +314,7 @@ function hud() {
   e.textContent = hintMv ? hintMv.text : note ? note : wayOpen() ? '물길이 열렸다. 나룻배를 위로 민다.' : moves && !won ? '나룻배 앞을 통나무 ' + River.blockers(P, pos) + '개가 막고 있다.'
     : won ? '나룻배가 떠났다.' : rec ? '이미 푼 판이다. 내 기록은 ' + rec + '수.' : diff === 'easy' && TIPS[idx] ? TIPS[idx]
     : n < 6 ? '하얀 물결은 물살 칸이다. 물결과 나란한 통나무가 걸치면 그쪽으로 끝까지 흘러간다.' : L.length + '판 가운데 ' + n + '판을 풀었다. 통나무를 끌어 물길을 낸다.';
-  $('undoBtn').disabled = !history.length || won; $('resetBtn').disabled = !moves || won; $('hintBtn').disabled = won;
+  $('undoBtn').disabled = (!history.length && !wiped) || won; $('resetBtn').disabled = !moves || won; $('hintBtn').disabled = won;
 }
  
 const TIPS = ['하얀 물결은 물살이다. 물결에 걸친 통나무는 앞이 비면 물결 쪽으로 저절로 흘러간다.', '막던 통나무를 치우면 걸린 통나무가 흘러간다. 흐른 것은 수로 세지 않는다.', '물결에 걸친 통나무가 어디로 흘러갈지 먼저 보자. 그 앞을 비워 준다.'];
@@ -487,7 +489,7 @@ const kb = STDG.kbGrid(cv, { rows: () => H, cols: () => W, rect: (r, c) => ({ x:
   say: (r, c) => { const k = r * W + c, i = River.occupancy(P, pos)[k], z = P.cur.find(x => x.c === k); return (r + 1) + '째 줄 ' + (c + 1) + '째 칸, ' + (i === 99 ? '바위' : i === 0 ? '나룻배' : i > 0 ? (P.b[i].h ? '누운' : '선') + ' 통나무' : '물') + (z ? ', ' + SIDE(z.d) + ' 물살' : '') + (drag ? ', 잡고 있다' : ''); },
   help: '방향키로 통나무를 고르고 Enter 로 잡는다. 방향키로 밀고 Enter 로 놓는다. Esc 그만두기, Z 되돌리기, H 힌트.' });
 
-function undo() { if (!history.length || won || drag) return; pos = history.pop(); moves--; hintMv = nudge = flow = null; note = ''; STDG.fx.back(); STDG.live(moves); hud(); draw(); }
+function undo() { if ((!history.length && !wiped) || won || drag) return; if (!history.length) { history = wiped.hist; history.push(wiped.pos); moves = wiped.moves + 1; hints = wiped.hints; wiped = null; } pos = history.pop(); moves--; hintMv = nudge = flow = null; note = ''; STDG.fx.back(); STDG.live(moves); hud(); draw(); }
 let hintJob = 0;
 function hint() {
   if (won || !P || drag) return; const job = ++hintJob, at = pos.join(), it = River.nextSteps(P, pos.slice());
@@ -505,7 +507,7 @@ function show(r) {
   hud(); draw();
 }
 $('undoBtn').onclick = undo; $('hintBtn').onclick = hint;
-$('resetBtn').onclick = () => { if (won || !moves) return; STDG.fx.back(); reset(); rival(); };
+$('resetBtn').onclick = () => { if (won || !moves) return; const w = { pos: pos.slice(), hist: history, moves, hints }; STDG.fx.back(); reset(); rival(); wiped = w; hud(); };
 $('newBtn').onclick = () => loadPuzzle(pickNext());
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.altKey || document.querySelector('.overlay.show')) return;

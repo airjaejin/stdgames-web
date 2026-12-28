@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="7">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>좁아지는 오목 · 컴퓨터 오목과 2인용 오목 · STDGames</title>
+<title>좁아지는 오목 · 컴퓨터 오목과 2인용 오목 · 두뇌오락실</title>
 <meta name="claude:search" content="좁아지는 오목: 컴퓨터와 두는 판 놀이. 규칙: 다섯 줄을 먼저 만든다. 몇 수마다 판 가장자리가 닫힌다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="오목이다. 판이 닫히지 않는 원래 규칙으로도 한다. 컴퓨터나 옆 사람과 두고, 링크로 한 수씩 주고받기도 한다. 다섯 줄을 먼저 만든다. 몇 수마다 판 가장자리가 닫힌다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/shrink-omok/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="좁아지는 오목 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="좁아지는 오목 · 두뇌오락실">
 <meta property="og:description" content="다섯 줄을 먼저 만든다. 몇 수마다 판 가장자리가 닫힌다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/shrink-omok/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/shrink-omok/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"좁아지는 오목","alternateName":"컴퓨터 오목과 2인용 오목","description":"다섯 줄을 먼저 만든다. 몇 수마다 판 가장자리가 닫힌다.","url":"https://airjaejin.github.io/stdgames-web/games/shrink-omok/index.html","image":"https://airjaejin.github.io/stdgames-web/games/shrink-omok/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":["SinglePlayer","MultiPlayer"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"좁아지는 오목","alternateName":"컴퓨터 오목과 2인용 오목","description":"다섯 줄을 먼저 만든다. 몇 수마다 판 가장자리가 닫힌다.","url":"https://airjaejin.github.io/stdgames-web/games/shrink-omok/index.html","image":"https://airjaejin.github.io/stdgames-web/games/shrink-omok/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":["SinglePlayer","MultiPlayer"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   .opts { display: flex; gap: 6px; justify-content: center; margin: 0 0 6px; }
   .opts select { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 15px; padding: 0 6px; cursor: pointer; min-width: 0; }
@@ -51,16 +52,16 @@
   <p class="rule" data-goal="다섯을 한 줄로 잇는다" data-hand="빈칸을 눌러 놓는다"><span>다섯 줄을 먼저 만든다.</span> <span id="rule2">몇 수마다 판 가장자리가 닫힌다.</span></p>
   <div class="opts">
     <select id="modeSel" aria-label="상대와 내 돌"><option value="cpu1">컴퓨터와 · 내가 흑</option><option value="cpu2">컴퓨터와 · 내가 백</option><option value="pvp">둘이서 · 한 기기</option><option value="mail">둘이서 · 링크로 한 수씩</option></select>
-    <select id="lvSel" aria-label="컴퓨터 수준"><option value="1">쉬움</option><option value="2">보통</option><option value="3">어려움</option></select>
+    <select id="lvSel" data-foe aria-label="컴퓨터 수준"><option value="1">쉬움</option><option value="2">보통</option><option value="3">어려움</option></select>
     <select id="ivSel" aria-label="닫히는 간격"><option value="8">8수마다</option><option value="10">10수마다</option><option value="12">12수마다</option><option value="0" data-orig="원래 오목으로 하기">닫히지 않음</option></select>
   </div>
   <p class="warnline" id="warn"></p>
   <div class="board-area" id="area"><canvas id="cv"></canvas></div>
   <p class="status" id="status"></p>
   <div class="controls">
-    <button class="btn" id="undoBtn">되돌리기</button>
-    <button class="btn" id="advBtn">힌트</button>
-    <button class="btn" id="sendBtn" hidden>수 보내기</button>
+    <button class="btn" id="undoBtn" data-ic="undo">되돌리기</button>
+    <button class="btn" id="advBtn" data-ic="hint">힌트</button>
+    <button class="btn" id="sendBtn" hidden data-ic="share">수 보내기</button>
   </div>
   <p class="rec" id="rec"></p>
   <details class="help">
@@ -80,7 +81,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>판 놀이와 묘수</b><a href="../line-flip/index.html">줄 지우기 뒤집기</a><a href="../bomb-flip/index.html">폭탄 뒤집기</a><a href="../fading-omok/index.html">사라지는 돌 오목</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script id="logic">
 'use strict';
  
@@ -413,6 +414,7 @@ if (typeof module !== 'undefined') module.exports = Omok;
   function humanCanPlay() { return st && !st.over && !busy && myTurn(); }
   function name(p) { return p === 1 ? '흑' : '백'; }
   function updateUI() {
+    STDG.thinking(busy && !st.over);
     var m = Omok.movesToClose(st);
     var w = $('warn');
     if (st.over) { w.textContent = ''; w.className = 'warnline'; }
@@ -421,8 +423,8 @@ if (typeof module !== 'undefined') module.exports = Omok;
     else { w.textContent = '다음 닫힘까지 ' + m + '수 (' + Omok.size(st) + '×' + Omok.size(st) + ' → ' + (Omok.size(st) - 2) + '×' + (Omok.size(st) - 2) + ')'; w.className = 'warnline' + (m <= 3 ? ' hot' : ''); }
     var s;
     if (st.over) s = st.winner === 3 ? '비김' : name(st.winner) + ' 승';
-    else if (busy) s = '컴퓨터가 생각 중…';
-    else if (opt.mode === 'cpu') s = st.turn === opt.side ? '내 차례 (' + name(st.turn) + ')' : '컴퓨터 차례';
+    else if (busy) s = STDG.cpuGa(opt.level) + ' 생각 중…';
+    else if (opt.mode === 'cpu') s = st.turn === opt.side ? '내 차례 (' + name(st.turn) + ')' : STDG.cpu(opt.level) + ' 차례';
     else if (opt.mode === 'mail') s = !M || !M.me ? name(st.turn) + ' 차례 (구경)' : st.turn === M.me ? '내 차례 (' + name(st.turn) + ')' : '친구 차례 (' + name(st.turn) + ') · 답 링크를 기다린다';
     else s = name(st.turn) + ' 차례';
     var ic = '<span class="stone-ic ' + (st.turn === 1 ? 'b' : 'w') + '"></span>&nbsp;';

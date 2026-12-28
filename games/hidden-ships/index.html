@@ -1,33 +1,34 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-ar="5">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>숨은 배 찾기 · STDGames</title>
+<title>숨은 배 찾기 · 두뇌오락실</title>
 <meta name="claude:search" content="숨은 배 찾기: 생각하는 퍼즐. 규칙: 줄 끝의 수는 그 줄에 있는 배 칸의 수다. 배끼리는 닿지 않는다. 숨은 배를 모두 찾는다. 휴대폰과 PC 브라우저에서 바로 하는 한 화면 게임이다.">
 <!-- og -->
 <meta name="description" content="줄 끝의 수는 그 줄에 있는 배 칸의 수다. 배끼리는 닿지 않는다. 숨은 배를 모두 찾는다. 설치도 가입도 없이 바로 한다. 무료.">
 <link rel="canonical" href="https://airjaejin.github.io/stdgames-web/games/hidden-ships/index.html">
+<link rel="icon" href="../../icon-48.png" type="image/png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="STDGames">
-<meta property="og:title" content="숨은 배 찾기 · STDGames">
+<meta property="og:site_name" content="두뇌오락실">
+<meta property="og:title" content="숨은 배 찾기 · 두뇌오락실">
 <meta property="og:description" content="줄 끝의 수는 그 줄에 있는 배 칸의 수다. 배끼리는 닿지 않는다. 숨은 배를 모두 찾는다. 설치도 가입도 없이 바로 한다. 무료.">
 <meta property="og:url" content="https://airjaejin.github.io/stdgames-web/games/hidden-ships/index.html">
 <meta property="og:image" content="https://airjaejin.github.io/stdgames-web/games/hidden-ships/og.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="540">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"숨은 배 찾기","description":"줄 끝의 수는 그 줄에 있는 배 칸의 수다. 배끼리는 닿지 않는다. 숨은 배를 모두 찾는다.","url":"https://airjaejin.github.io/stdgames-web/games/hidden-ships/index.html","image":"https://airjaejin.github.io/stdgames-web/games/hidden-ships/og.jpg","inLanguage":"ko","genre":"선·그림 논리 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"STDGames","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"숨은 배 찾기","description":"줄 끝의 수는 그 줄에 있는 배 칸의 수다. 배끼리는 닿지 않는다. 숨은 배를 모두 찾는다.","url":"https://airjaejin.github.io/stdgames-web/games/hidden-ships/index.html","image":"https://airjaejin.github.io/stdgames-web/games/hidden-ships/og.jpg","inLanguage":"ko","genre":"선·그림 논리 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=37c7c3b6">
+<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
 <style>
   :root {
-    --hs-cell: #ffffff; --hs-line: #c5ced9; --hs-sea: #d3e8f8; --hs-wave: #3f7fbf; --hs-ship: #26354a; --hs-fix: #8a94a3;
+    --hs-cell: #d6ebf3; --hs-line: #5d9ab6; --hs-sea: #92c6de; --hs-wave: #1f5f83; --hs-ship: #8a5a2b; --hs-deck: #c08b4f; --hs-fix: #8a94a3;
     --hs-ok: #1b7a43; --hs-bad: #c0392b; --hs-hint: #b97a00; --hs-band: rgba(201, 138, 18, .2); --hs-badband: rgba(200, 65, 47, .16);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --hs-cell: #23272d; --hs-line: #3b424c; --hs-sea: #17364f; --hs-wave: #74b6ee; --hs-ship: #e4e9f0; --hs-fix: #8d97a6;
+      --hs-cell: #2a4a5c; --hs-line: #4a7489; --hs-sea: #13293a; --hs-wave: #74b6ee; --hs-ship: #e6bd80; --hs-deck: #a8743a; --hs-fix: #8d97a6;
       --hs-ok: #6fd49a; --hs-bad: #ff8a7a; --hs-hint: #ffc857; --hs-band: rgba(255, 200, 87, .2); --hs-badband: rgba(255, 138, 122, .2);
     }
   }
@@ -77,9 +78,9 @@
   <div class="board-area" id="area"><canvas id="cv" aria-label="숨은 배 찾기 판"></canvas></div>
   <p class="tip" id="tip" aria-live="polite"></p>
   <div class="controls">
-    <button class="btn" id="undoBtn">되돌리기</button>
-    <button class="btn" id="resetBtn">다시</button>
-    <button class="btn" id="hintBtn">힌트</button>
+    <button class="btn" id="undoBtn" data-ic="undo">되돌리기</button>
+    <button class="btn" id="resetBtn" data-ic="again">다시</button>
+    <button class="btn" id="hintBtn" data-ic="hint">힌트</button>
   </div>
   <details class="help">
     <summary>하는 법</summary>
@@ -95,7 +96,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>선·그림 논리 퍼즐</b><a href="../shuffled-nonogram/index.html">순서 없는 노노그램</a><a href="../room-loop/index.html">방 고리</a><a href="../rect-split/index.html">네모 나누기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=8d5e5dd6"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=cbaade04"></script>
 <script id="core">
 'use strict';
 
@@ -384,7 +385,7 @@ let hl = null, pops = {}, raf = 0, vTimer = 0, tipHold = false, press = null;
 }
 function readColors() {
   const cs = getComputedStyle(document.documentElement), g = k => cs.getPropertyValue(k).trim();
-  col = { cell: g('--hs-cell'), line: g('--hs-line'), sea: g('--hs-sea'), wave: g('--hs-wave'), ship: g('--hs-ship'), fix: g('--hs-fix'), ok: g('--hs-ok'), bad: g('--hs-bad'), hint: g('--hs-hint'), band: g('--hs-band'), badband: g('--hs-badband'), ink: g('--ink'), bg: g('--bg') };
+  col = { cell: g('--hs-cell'), line: g('--hs-line'), sea: g('--hs-sea'), wave: g('--hs-wave'), ship: g('--hs-ship'), deck: g('--hs-deck'), fix: g('--hs-fix'), ok: g('--hs-ok'), bad: g('--hs-bad'), hint: g('--hs-hint'), band: g('--hs-band'), badband: g('--hs-badband'), ink: g('--ink'), bg: g('--bg') };
 }
 const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const elapsed = () => (run.acc + (run.since ? performance.now() - run.since : 0)) / 1000;
@@ -488,6 +489,9 @@ function draw(now) {
       : horiz ? [cr(L, T, endL, true), cr(R, T, endR, true), cr(R, B, endR, true), cr(L, B, endL, true)]
         : [cr(L, T, true, endT), cr(R, T, true, endT), cr(R, B, true, endB), cr(L, B, true, endB)];
     rr(x0, y0, x1 - x0, y1 - y0, q4); ctx.fillStyle = col.ship; ctx.fill();
+
+    const e = c * 0.09, dx = x0 + (L ? 0 : e), dy = y0 + (T ? 0 : e), dw = x1 - (R ? 0 : e) - dx, dh = y1 - (B ? 0 : e) - dy, w = c * 0.09;
+    rr(dx, dy, dw, dh, q4.map(v => Math.max(0, v - e))); ctx.fillStyle = col.deck; ctx.fill(); ctx.fillStyle = col.ship; if (horiz) ctx.fillRect(x + c / 2 - w / 2, dy, w, dh); else ctx.fillRect(dx, y + c / 2 - w / 2, dw, w);
   }
 
   for (let i = 0; i < N * N; i++) if (P.given[i]) {
@@ -537,7 +541,7 @@ function frame(now) {
 function sync(quiet) {
   draw(performance.now());
   const ships = count(S);
-  $('shipN').textContent = ships + '/' + P.total; $('time').textContent = fmt(elapsed());
+  $('shipN').textContent = ships + '/' + P.total; if (P.total <= 6) $('shipN').style.cssText = '--n:' + (ships) + ';--of:' + (P.total); $('time').textContent = fmt(elapsed());
   $('undoBtn').disabled = done || !hist.length; $('hintBtn').disabled = done;
   let mine = 0; for (let i = 0; i < st.length; i++) if (st[i] !== P.given[i]) mine++;
   $('resetBtn').disabled = done || !mine;

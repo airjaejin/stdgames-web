@@ -9,7 +9,7 @@
   const NS = 'http://www.w3.org/2000/svg', LOOP = 1600; let box = null, spot = null, tick = 0, t0 = 0, raf = 0;
   const mk = (n, a, up) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (up) up.append(e); return e; };
 
-  const fix = v => { if (!v) return null; if (!Array.isArray(v)) return { el: v, fx: .5, fy: .5 }; const r = v[0].getBoundingClientRect(); return r.width && r.height ? { el: v[0], fx: v[1] / r.width, fy: v[2] / r.height } : null; };
+  const fix = v => { if (!v) return null; if (!Array.isArray(v)) { const r = v.getBoundingClientRect(), b = v.matches('button, .btn, a') && r.width > r.height * 1.25 && /[가-힣]/.test(v.textContent); return { el: v, fx: b ? .86 : .5, fy: !b ? .5 : r.bottom + 26 > innerHeight ? .6 : .96 }; }   const r = v[0].getBoundingClientRect(); return r.width && r.height ? { el: v[0], fx: v[1] / r.width, fy: v[2] / r.height } : null; };
   const pt = q => { const r = q.el.getBoundingClientRect(); return r.width && document.contains(q.el) ? [r.left + r.width * q.fx, r.top + r.height * q.fy] : null; };
   const onScreen = q => { const p = q && pt(q); return p && p[0] > 0 && p[1] > 0 && p[0] < innerWidth && p[1] < innerHeight ? q : null; };
   const ease = k => k < .5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k), part = (k, a, b) => ease(Math.max(0, Math.min(1, (k - a) / (b - a))));

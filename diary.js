@@ -3,6 +3,7 @@
 
 (function () {
   const CSS = `
+  .flagCard { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s3); padding: var(--s3); border-radius: var(--r2); background: var(--panel); border: 1px solid var(--line); } .flagCard .stdg-flag { flex: none; width: 32px; height: 38px; } .flagCard b { display: block; font-size: var(--f2); } .flagCard small { display: block; font-size: var(--f1); line-height: 1.4; color: var(--muted); word-break: keep-all; }
   .overlay .dy { text-align: left; }
   .overlay .dy .d3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 8px; }
   .overlay .dy .d3 div { border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; background: var(--bg); }
@@ -47,6 +48,18 @@
   const jong = t => { const s = String(t), c = s.charCodeAt(s.length - 1) - 0xAC00; return c >= 0 && c <= 11171 ? c % 28 !== 0 : /[013678]$/.test(s); }, wa = t => t + (jong(t) ? '과' : '와');
   const dur = s => s >= 3600 ? Math.floor(s / 3600) + '시간 ' + Math.round(s % 3600 / 60) + '분' : s >= 60 ? Math.round(s / 60) + '분' : s + '초';
   const WD = ['일', '월', '화', '수', '목', '금', '토'], RV = ['', '🐢', '🐇', '🦊'], NUM = ['①', '②', '③'];
+
+  const VILL = ['turtle', 'rabbit', 'fox', 'bear', 'squirrel', 'duck', 'cat', 'owl'], AIR = { dawn: ['#cfdff4', '#ffe3cf', '#f6ead6'], day: ['#aee0ee', '#dff1f0', '#f6ead6'], dusk: ['#8f7fbe', '#e2a7a6', '#f6cf9f'], night: ['#2f3179', '#6a5aa0', '#8c6f9a'] }, SOIL = { spring: '#b5d995', summer: '#a9cf8f', fall: '#dbb673', winter: '#eef4f6' };
+  function head(hd, el, at, o) {
+    const r = hd.getBoundingClientRect(), W = r.width, H = r.height, q = H >= 170 ? [58, 32, 8, 74, 142, 13] : H < 95 ? [40, 17, 3, 44, 66, 8] : H < 112 ? [46, 20, 4, 53, 80, 10] : H < 130 ? [48, 23, 4, 57, 98, 10] : [52, 23, 4, 66, 112, 10], [row, S, sag, top, ph, R] = q, eve = at.dark || o.tod === 'night', A = eve ? AIR.night : AIR[o.tod], Y = t => row + sag * 4 * t * (1 - t), wait = !!window.STDG_INTRO, N = W < 300 ? VILL.filter((x, i) => i % 2 === 0) : VILL, line = eve ? '#1c1530' : '#6b5743';
+    let s = '<svg class="stdg-sky" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + (o.fest ? '' : '<circle cx="' + (W < 300 ? W * .8 : W < 345 ? 162 : W / 2) + '" cy="26" r="' + (W < 345 ? 8 : R) + '" fill="' + (eve ? '#fdf0c4' : o.tod === 'day' ? '#ffd35a' : '#ffb06a') + '"/>') + (o.svg.match(/<(?:circle|ellipse|path) class="(?:air|tw)"[^>]*\/>/g) || []).join('') + '<path d="M-4 ' + row + 'Q' + W / 2 + ' ' + (row + sag * 2) + ' ' + (W + 4) + ' ' + row + '" fill="none" stroke="' + line + '" stroke-width="1.5"/>';
+    [3.5, 4.5, 2.5].slice(0, at.flags).forEach(k => { const x = W * k / 8, y = Y(k / 8); s += '<path class="flg" d="M' + (x - 6) + ' ' + y + 'h12l-6 11z" fill="#e5484d" stroke="#8f231d" stroke-width=".6"/>'; });
+    s += '</svg>' + N.map((n, i) => '<img class="vp" alt="" src="shared/cast/h_' + n + '.webp" style="--i:' + i + ';height:' + Math.round(ph * .81) + 'px;top:' + (top + (i % 2 ? 0 : 3)) + 'px;left:' + W / N.length * (i + .5) + 'px">').join('') + at.week.map((on, i) => '<img class="wl' + (on ? ' on' : '') + '" alt="" src="shared/cast/p_lamp' + (on ? '' : 'off') + '.webp" style="width:' + S + 'px;left:' + (W * (i + 1) / 8 - S / 2) + 'px;top:' + (Y((i + 1) / 8) - 1) + 'px">').join('');
+    el.innerHTML = s; hd.style.setProperty('--air', 'linear-gradient(' + A[0] + ',' + A[1] + ' 62%,' + A[2] + ')'); hd.style.setProperty('--soil', eve ? (o.season === 'winter' ? '#5b5285' : '#3b2f55') : SOIL[o.season]); o.label = o.label.replace(/ 여덟 집 중 .*?켜졌다\./, ''); o.top = A[0]; if (o.fest && W < 380) o.fest = { icon: o.fest.icon, name: '' }; o.ink = eve ? '#ffffff' : '#1c2430';
+    hd.classList.toggle('wait', wait); return () => { if (hd.classList.contains('wait')) { hd.classList.remove('wait'); hd.classList.add('peek'); setTimeout(() => hd.classList.remove('peek'), 900); } };
+  }
+
+  function town(box, at) { if (!at) return; const v = window.STDG_ART.sky(Object.assign({}, at, { w: Math.max(240, box.clientWidth), h: 112, id: 'town' })), e = document.createElement('div'); e.className = 'jtown'; e.setAttribute('role', 'img'); e.setAttribute('aria-label', v.label); e.innerHTML = v.svg; box.prepend(e); if (innerHeight < 730) requestAnimationFrame(() => { const c = box.closest('.card'); if (c) c.append(e); });   }
   window.STDG_MORE = function (H) {
     const S = STDG, by = H.by, pic = sl => '<span class="gic">' + STDG_ICONS.icon(sl, by[sl].group) + '</span>'; { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
     const extra = () => document.querySelector('.overlay .stdg-extra'), dated = d => H.md(d) + ' (' + WD[new Date(d + 'T12:00:00').getDay()] + ')';
@@ -206,7 +219,7 @@
       S.sheet({ title: '세 판 승부 보내기', game: '세 판 승부', emo: v.rounds.map((r, i) => NUM[i] + ' ' + by[r.slug].title + ' ' + (r.mine === null ? '□ 아직' : '■ ' + H.fmt(r.mine) + r.unit)).join('\n'), back: () => series(id), backLabel: '돌아가기', qrSay: '친구가 카메라로 찍으면 같은 세 판이 열린다. 내 기록까지 보내려면 링크로 보낸다.',
         text: '친구가 누르면 같은 세 판이 열린다. 다 하고 나면 친구가 링크를 돌려보낸다. ' + S.linkSay,
         short: '친구가 누르면 같은 세 판이 열린다. 다 하고 나면 친구가 링크를 돌려보낸다.', note: S.linkSay,
-        make: n => ({ url: S.series.link(id, n), qr: S.series.short(id), text: '[STDGames 세 판 승부]\n' + v.rounds.map((r, i) => NUM[i] + ' ' + by[r.slug].title + (r.mine === null ? '' : ' ' + H.fmt(r.mine) + r.unit)).join('\n') + '\n' + (me && me.n ? '같은 세 판이다. 넘을 수 있겠나 👇' : '같은 세 판으로 붙자 👇') }) });
+        make: n => ({ url: S.series.link(id, n), qr: S.series.short(id), text: '[두뇌오락실 세 판 승부]\n' + v.rounds.map((r, i) => NUM[i] + ' ' + by[r.slug].title + (r.mine === null ? '' : ' ' + H.fmt(r.mine) + r.unit)).join('\n') + '\n' + (me && me.n ? '같은 세 판이다. 넘을 수 있겠나 👇' : '같은 세 판으로 붙자 👇') }) });
     }
 
     function seriesBox(box, part) {
@@ -274,6 +287,49 @@
       const box = document.createElement('div'); box.className = 'gft'; box.innerHTML = '<div class="im"><picture><source media="(prefers-color-scheme: dark)" srcset="games/' + c.g.slug + '/thumb-dark.webp"><img src="games/' + c.g.slug + '/thumb.webp" alt="" width="360" height="270"></picture></div><b></b><p></p><p></p>'; box.querySelector('b').textContent = c.g.title; box.querySelectorAll('p')[0].textContent = c.why; box.querySelectorAll('p')[1].textContent = c.g.rule; extra().appendChild(box);
       S.fx.party(90); S.fx.sfx('best');
     }
-    return { by, diary, picks, versus, nextRows, reset() { st = { f: 'all', n: 12, day: '', open: -1 }; }, friend, series, pickSeries, newSeries, seriesBox, week, weekBox, weekNow: wkNow, gift, giftReady };
+
+    function postcard(note, c) {
+      const b = document.createElement('span'), im = new Image(); b.className = 'jcp'; b.innerHTML = STDG_PICS.card(c.id); im.alt = ''; im.onload = () => b.append(im); im.src = 'shared/cast/card_' + c.id + '.webp'; note.replaceChildren(b, c.card[1] + ' · ' + c.title + ': ' + c.close);
+
+      setTimeout(() => note.isConnected && note.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 80);
+    }
+
+    function flagCard() {
+    const F = S.week.on() ? S.week.flags().filter(f => !f.day || f.day === H.today) : []; if (!F.length) return null; const f = F[0], c = document.createElement('div'); c.className = 'flagCard'; c.id = 'flagCard'; c.setAttribute('role', 'status'); c.append(S.flagEl(1).querySelector('svg')); const t = document.createElement('div'); t.innerHTML = '<b></b><small></small>'; t.firstChild.textContent = (f.w === H.addDay(S.week.of(), -7) ? '지난주' : H.md(f.w) + ' 주') + ' 한 주 겨루기 1위'; t.lastChild.textContent = H.many(f.n) + ' 사람 가운데 별 ' + f.s + '개. 깃발이 마을에 꽂혔다'; c.append(t); F.forEach(x => S.week.flagSeen(x.key)); return c;
+  }
+
+  function yearOf() { const y = +H.today.slice(0, 4); return H.today.slice(5, 7) === '01' && S.yearStats(y - 1).fin ? y - 1 : y; }
+  function yearOpen() {
+    const yr = yearOf(), f = S.yearStats(yr), top = f.top && STDG_GAMES.find(g => g.slug === f.top[0]);
+
+    const kinds = {}; for (const g of STDG_GAMES) { const n = f.by[g.slug] || 0; if (n) kinds[g.kind] = (kinds[g.kind] || 0) + n; }
+    const kTop = Object.entries(kinds).sort((a, b) => b[1] - a[1])[0], TAG = { think: '🧩 생각 탐험가', hand: '⚡ 번개 손', board: '♟️ 수 읽는 사람', luck: '🎲 운을 즐기는 사람' };
+    const lines = !f.fin ? ['아직 끝낸 판이 없다.'] : [kTop ? '🏷️ ' + yr + '년의 이름표: ' + TAG[kTop[0]] + ' (끝낸 판의 ' + Math.round(kTop[1] / f.fin * 100) + '%)' : '', '🎮 끝낸 판 ' + H.fmt(f.fin) + '판 · 해 본 게임 ' + f.games + '개', top && f.top[1] ? '❤️ 가장 많이 한 게임: ' + top.title + ' (' + f.top[1] + '판)' : '', '📅 오늘의 게임 한 날 ' + f.dailyDays + '일 · 세 판 다 한 날 ' + f.fullDays + '일', '🔥 가장 긴 연속 ' + f.longest + '일', '★ 새 최고 ' + f.bests + '번', '🏅 새로 얻은 도장 ' + f.stamps.length + '개 ' + f.stamps.join('')].filter(Boolean);
+    S.overlay(yr + '년 돌아보기', '이 기기에서 한 것만 셌다.', !f.fin ? [{ label: '닫기', primary: true }] : [{ label: '닫기' }, { label: '보내기', primary: true, keep: true, onClick: async () => {
+      const text = '두뇌오락실 ' + yr + '년 돌아보기\n' + lines.join('\n'), url = location.href.split(/[?#]/)[0];
+      if (navigator.share) { try { await navigator.share({ title: '두뇌오락실 ' + yr + '년', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      try { await navigator.clipboard.writeText(text + '\n' + url); S.toast('복사했다. 채팅창에 붙여 넣으면 된다.'); } catch (e) { S.toast('복사가 안 된다.'); }
+    } }]);
+    const ex = document.querySelector('.overlay .stdg-extra'); ex.innerHTML = '<p class="yr"></p>'; ex.firstChild.textContent = lines.join('\n');
+  }
+    function lastCard(cards, j) {
+      const k = j.n + (j.done ? 1 : 0), b = cards.children[(k + cards.children.length - 1) % cards.children.length]; try { if (!k || b.disabled || localStorage.getItem('stdg-jcard') === String(k)) return; localStorage.setItem('stdg-jcard', k); } catch (e) { return; } b.click();
+    }
+
+    function areaPic(fd) { const a = STDG_AREAS[fd.dataset.ar][2], im = new Image(); if (!a) return; im.onload = () => { fd.firstChild.style.setProperty('--pic', 'url("' + im.src + '")'); fd.classList.add('pic'); }; im.src = 'shared/cast/ar_' + a + '.webp'; }
+
+    if (window.BRAND && BRAND.mark && window.caches && !(navigator.connection || {}).saveData) addEventListener('load', () => setTimeout(() => caches.open('stdg-1').then(c => Promise.all(['start_eve', 'start_day', 'p_lampoff', 'p_lamp'].map(k => 'shared/cast/' + k + '.webp').map(u => c.match(u).then(r => r || c.add(u))))).then(() => { const v = localStorage.getItem('stdg:intro'); if (v && !/\+$/.test(v)) localStorage.setItem('stdg:intro', v + '+'); }).catch(() => {}), 5000));
+
+    const CAME = { 3: ['세', '거북과 다람쥐가 차를 내놨다.'], 7: ['일곱', '곰이 갓 구운 빵을 들고 나왔다.'], 30: ['서른', '온 마을이 등을 켰다.'] };
+    function came(done) {
+      const n = Object.values(S.log.days()).filter(d => d && d[0] > 0).length, k = [30, 7, 3].find(x => n >= x); let was = 0; try { was = +localStorage.getItem('stdg-came') || 0; } catch (e) { return null; } if (!k || k <= was) return null;
+      const seen = () => { try { localStorage.setItem('stdg-came', k); } catch (e) {   } }, t = (n === k ? CAME[k][0] + ' ' : n) + '번째 온 날'; if (done) return seen();
+      return ['🏮 ' + t, '펼쳐 보기', () => { seen(); S.scene('day' + k, ['', '🏮', t + '이다', CAME[k][1], '별빛 마을']); }];
+    }
+
+    if (S.ui2 && !(navigator.connection || {}).saveData) { const EM = { '🐢': 'turtle', '🐇': 'rabbit', '🦊': 'fox', '🐻': 'bear', '🐿️': 'squirrel', '🦆': 'duck', '🦉': 'owl', '🐱': 'cat' }; let q = 0;
+      const real = () => { q = 0; for (const e of document.querySelectorAll('.overlay.show :is(.stdg-face.pic, .fcs button, .jw li .who) .stdg-em')) { const k = EM[e.textContent.trim()], v = e.querySelector('svg'); if (!k || !v || e.dataset.f3) continue; e.dataset.f3 = 1; const i = new Image(); i.className = 'f3'; i.alt = ''; i.onload = () => v.replaceWith(i); i.src = 'shared/cast/f_' + k + '_' + (e.closest('.metop .stdg-nm') ? 'hi' : 'calm') + '.webp'; } };
+      new MutationObserver(() => { if (!q && document.querySelector('.overlay.show')) q = requestAnimationFrame(real); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); }
+    return { head, town, yearOf, yearOpen, AI: '일부 그림은 AI의 도움을 받아 만들었다.',   flagCard, postcard, lastCard, areaPic, came, by, diary, picks, versus, nextRows, reset() { st = { f: 'all', n: 12, day: '', open: -1 }; }, friend, series, pickSeries, newSeries, seriesBox, week, weekBox, weekNow: wkNow, gift, giftReady };
   };
 })();
