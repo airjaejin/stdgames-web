@@ -113,20 +113,28 @@ window.STDG_GAMES = [
 ];
  
  
-window.STDG_BRAIN0 = '2026-12-28';
+window.STDG_BRAIN0 = '2026-12-30';
 window.STDG_DAYS = [['집중력', '눈을 떼지 않는다'], ['기억력', '외웠다가 떠올린다'], ['셈', '세고 더하고 맞춘다'], ['순발력', '보자마자 누른다'], ['공간', '돌리고 접어 본다'], ['수읽기', '몇 수 앞을 그린다'], ['추리', '단서로 좁혀 간다']].map(d => ({ name: d[0] + '의 날', say: d[1], area: d[0] }));
  
+window.STDG_TWISTS = { one: ['tw1', '🎯', '한 번에', '되돌리기와 힌트 없이 오늘의 마지막 판을 끝낸다'], sun: ['tw2', '🌅', '지는 해', '해가 지기 전에 오늘의 마지막 판을 끝낸다'], lamp: ['tw3', '🏮', '등불 하나', '등불 하나로 오늘의 마지막 판을 끝낸다'], big: ['tw4', '⛰️', '큰 판', '일요일의 큰 판을 끝낸다'] };
+const TWIST_ON = { 2: ['one', 'mobile-balance light-bend hidden-ships mix-pour peg-jump disc-move'], 4: ['sun', 'mobile-balance one-stroke light-bend hidden-ships spot-diff peg-jump'], 6: ['lamp', 'spot-diff memory-cards'], 0: ['big', 'memory-cards light-bend mobile-balance peg-jump hidden-ships disc-move budget-merge n-back'] };
+window.STDG_TWIST = (day, g) => { const w = TWIST_ON[new Date(day + 'T12:00:00').getDay()]; return w && (!g || w[1].split(' ').includes(g.slug)) ? w[0] : ''; };
+window.STDG_TWSTAMPS = stamps => () => { let g = {}; try { g = JSON.parse(localStorage.getItem('stdg:stamps')).got || g; } catch (e) {   } return stamps().concat(Object.values(STDG_TWISTS).map(x => ({ id: x[0], icon: x[1], name: x[2], how: x[3], hidden: false, got: g[x[0]] || '' }))); };
+window.STDG_SMALL = slug => (STDG_WEEK[slug] || [])[1];
+ 
 window.STDG_PICK3 = (day, seen, r) => {
-  const lead = STDG_DAYS[new Date(day + 'T12:00:00').getDay()].area, pool = STDG_GAMES.filter(g => (g.duel || g.duel2) && STDG_BRAIN.includes(g.area)), cost = new Map(pool.map(g => [g, r()])); let best = null, low = 1e9;
+  const lead = STDG_DAYS[new Date(day + 'T12:00:00').getDay()].area, pool = STDG_GAMES.filter(g => (g.duel || g.duel2) && STDG_BRAIN.includes(g.area)), cost = new Map(pool.map(g => [g, r()])); let best = null, low = 1e9; let last; const tw = STDG_TWIST(day), fit = g => STDG_TWIST(day, g), fits = new Set(pool.filter(fit)), wk = [7, 14].map(n => seen(n)[2]), line = t => t.sort((a, b) => a.min - b.min || (b.short || 0) - (a.short || 0) || !!fit(a) - !!fit(b));  
   for (let n = 1; n <= 28; n++) for (const g of seen(n)) if (cost.has(g)) cost.set(g, cost.get(g) + (n < 4 ? 400 - n * 100 : 0) + (n < 8 ? 6 : 2));
   for (const a of pool) if (a.area === lead) for (const b of pool) if (b.area !== lead) for (const c of pool) {
-    if (c.area === lead || c.area === b.area || c.slug < b.slug) continue; const t = [a, b, c], q = t.filter(g => g.min < 3).length || (t.some(g => g.short) ? 1 : 0), v = cost.get(a) + cost.get(b) + cost.get(c) + (q ? (q - 1) * 30 : 1000) + (t.filter(g => g.min > 3).length > 1 ? 500 : 0);
+    if (c.area === lead || c.area === b.area || c.slug < b.slug) continue; const t = [a, b, c], z = t.reduce((m, g) => Math.max(m, g.min), 0), q = t.filter(g => g.min < 3).length || (t.some(g => g.short) ? 1 : 0), v = cost.get(a) + cost.get(b) + cost.get(c) + (q ? (q - 1) * 30 : 1000) + (t.filter(g => g.min > 3).length > 1 ? 500 : 0) + (!tw ? 0 : (last = [c, b, a].find(g => g.min === z && fits.has(g))) ? (wk.includes(last) ? 60 : 0) : 900);
     if (v < low) { low = v; best = t; }
   }
-  return best.sort((a, b) => a.min - b.min || (b.short || 0) - (a.short || 0));
+  return line(best);
 };
  
-window.STDG_MODE3 = (g, t) => (g.slug === 'quick-math' ? 's' : g.short && t[0] === g && !t.some(x => x.min < 3) ? '60' : undefined);
+
+const STDG_WEEK = { 'number-hunt': ['4', '5', '6'], 'memory-cards': ['4x4', '4x5', '6x6'], 'light-bend': ['5', '6', '6'], 'mobile-balance': ['1', '2', '3'], 'peg-jump': ['s', 'm', 'l'], 'hidden-ships': ['6', '6', '7'], 'disc-move': ['3', '4', '5'], 'budget-merge': ['5', '6', '7'], 'n-back': ['1', '2', '3'] };
+window.STDG_MODE3 = (g, t, day) => (day && STDG_WEEK[g.slug] ? STDG_WEEK[g.slug][[2, 0, 0, 1, 1, 2, 2][new Date(day + 'T12:00:00').getDay()]] : g.slug === 'quick-math' ? 's' : g.short && t[0] === g && !t.some(x => x.min < 3) ? '60' : undefined);
 window.STDG_THEMES = [
   { name: '골고루 하는 날', say: '종류가 다 다른 세 판', list: [] },
   { name: '가볍게 시작하는 날', say: '짧은 판으로 손부터 푼다', list: ['memory-cards', 'mix-pour', 'one-stroke', 'tower-stack', 'planet-merge', 'light-bend', 'spot-diff'] },

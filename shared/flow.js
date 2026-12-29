@@ -3,13 +3,19 @@
 { const ROOT = document.currentScript.src.replace(/[^/]*$/, '');
 window.STDG_FLOW = api => {
   const D = document, H = D.documentElement, $ = (q, e) => (e || D).querySelector(q), still = api.still;
-  const T = { to: ['거북까지 ', '토끼까지 ', '여우까지 '], keep: ['거북 ', '토끼 ', '여우 '], in: '까지', all: '별 셋!', miss: '끝까지 해 보자', tip: '힌트를 쓴 판이라 별은 치지 않는다', done: '다 됐다!', won: '이겼다!', combo: '연속', full: '별 셋을 다 모았다', more: ' 더', less: ' 줄이기' };
+  const T = { to: ['거북까지 ', '토끼까지 ', '여우까지 '], last: ['하나만 더 하면 거북!', '하나만 더 하면 토끼!', '하나만 더 하면 여우!'], keep: ['거북 ', '토끼 ', '여우 '], in: '까지', all: '별 셋!', miss: '끝까지 해 보자', tip: '힌트를 쓴 판이라 별은 치지 않는다', done: '다 됐다!', won: '이겼다!', combo: '연속', full: '별 셋을 다 모았다', more: ' 더', less: ' 줄이기', name: '이 기록의 이름', snd: '🔊 소리 켜기', toy: '장난감이 선반에 놓였다', edit: '바꾸기', edit2: '이름 바꾸기. 지금은 ' };
   const WHO = ['turtle', 'rabbit', 'fox'], EMO = { turtle: '🐢', rabbit: '🐇', fox: '🦊', owl: '🦉' };
   const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7L12 17.7l-6.3 3.4 1.3-7L1.8 9.2l7.1-.9z"/></svg>';
+  { const s = D.createElement('script'); s.src = '../../shared/feel.js?v=b4277872'; D.head.append(s); }
+  if (/^(number-hunt|sudoku|cross-math|hidden-ships|memory-cards|color-link|slide-out|tower-stack|house-clues|clue-rooms|sum-cross|rule-sudoku|domino-zones|crown-zones|room-loop|rect-split|island-bridge|light-bend|mobile-balance|make-number|shuffled-nonogram|mine-trap|hex-sweeper|number-match|spot-diff|peg-jump|one-stroke|lights-off|disc-move|crumble-push|river-cross|slide-blocked|picture-cards|mix-pour|liar-baseball|matchsticks|hidden-rule|switch-escape|trap-fox|budget-merge|block-count|paper-holes|pattern-iq|trick-quiz|five-lines|clump-pop|match3-rush|planet-merge|n-back|reaction|light-order|firefly-watch|rule-switch|quick-math|gap-flyer|ball-bricks|spin-breaker|tail-throw|twin-snakes|rule-dice|mixed-chess|pop-four|nine-boards|shrink-omok|line-flip|bomb-flip|fading-omok|pick-yut|gonu|cham-gonu|seed-sow|first-capture|box-claim|cross-block|mini-checkers)$/.test(H.dataset.g || '')) { const s = D.createElement('script'); s.src = '../../shared/pace.js?v=c2e547cc'; s.onload = () => row(); D.head.append(s); }
   const num = v => Number.isInteger(v) ? v.toLocaleString('ko-KR') : v.toFixed(1), gap = (a, b) => num(Math.round(Math.abs(a - b) * 10) / 10);
   const mk = (tag, cls) => { const e = D.createElement(tag); e.className = cls; e.setAttribute('aria-hidden', 'true'); return e; };
 
 
+
+
+  const by = (g, n, v) => { const b = g.by, t = b ? (Math.floor(v / b) + 1) * b : 0; return n && n < 3 && t && t < g.m[n] ? t : 0; };
+  const one = (g, n, v) => v > 0 && Number.isInteger(v) && g.m[n] - v === 1 && g.m[n] >= 3;
   let el = null, lit = -1, was = '', small = false, queued = 0, turned = 0, again = null;
   const count = (g, v) => g.m.filter(m => g.dir === 'high' ? v >= m : v <= m).length;
   const pos = (g, v) => { const [a, b, c] = g.m, q = (x, p, r) => (x - p) / (r - p || 1) / 3; if (g.dir === 'high') return v <= 0 ? 0 : v < a ? v / a / 3 : v < b ? 1 / 3 + q(v, a, b) : v < c ? 2 / 3 + q(v, b, c) : 1; return v <= c ? 1 - v / (c || 1) / 3 : v <= b ? 2 / 3 - q(v, c, b) : v <= a ? 1 / 3 - q(v, b, a) : 0; };
@@ -36,11 +42,11 @@ window.STDG_FLOW = api => {
       S.forEach((e, i) => { const y = i < shown; if (y === e.classList.contains('on')) return; e.classList.toggle('on', y); if (seen && lit >= 0 && !still()) e.animate(y ? [{ transform: 'translate(-50%,-50%) scale(.6)' }, { transform: 'translate(-50%,-50%) scale(1.7) rotate(18deg)', offset: .45 }, { transform: 'translate(-50%,-50%)' }] : [{ transform: 'translate(-50%,-50%) scale(1.3)' }, { transform: 'translate(-50%,-50%)' }], { duration: y ? 520 : 260, easing: 'ease-out' }); });
       if (seen && lit > shown && !g.tip) api.mood('hah'); lit = shown;
       const val = $('.fl-val', el), t = num(v); val.hidden = g.live === null; if (val.dataset.v !== t + u) { val.dataset.v = t + u; val.textContent = t; const s = D.createElement('small'); s.textContent = u; val.append(s); }
-      $('.fl-txt', el).textContent = g.tip ? T.tip : low ? (n ? T.keep[n - 1] + num(g.m[n - 1]) + u + T.in : T.miss) : n < 3 ? T.to[n] + gap(g.m[n], v) + u : T.all;
+      $('.fl-txt', el).textContent = g.tip ? T.tip : low ? (n ? T.keep[n - 1] + num(g.m[n - 1]) + u + T.in : T.miss) : n < 3 ? (one(g, n, v) ? T.last[n] : by(g, n, v) ? num(by(g, n, v)) + u + T.in + ' ' + gap(by(g, n, v), v) + u : T.to[n] + gap(g.m[n], v) + u) : T.all; { const y = !g.tip && !low && g.live !== null && n < 3 && one(g, n, v); if (y !== el.classList.contains('last')) el.classList.toggle('last', y); }
       $('.fl-face', el).style.backgroundImage = g.live === null ? 'var(--stdg-f' + Math.max(1, low ? n : Math.min(3, n + 1)) + ')' : '';
       if (H.classList.contains('fl-big')) requestAnimationFrame(() => dup(v));
     }
-    if (el.parentNode) again(); else place();
+    if (el.parentNode) again(); else place(); if (window.STDG_PACE) STDG_PACE.row(el, g);
   }
 
   let same = null; function dup(v) {
@@ -83,16 +89,31 @@ window.STDG_FLOW = api => {
 
   function word(vs) { miss(); if (still()) return; const e = D.body.appendChild(mk('div', 'fl-word')); e.textContent = vs ? T.won : T.done; e.animate([{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.12)', opacity: 1, offset: .3 }, { transform: 'translate(-50%,-50%)', opacity: 1, offset: .8 }, { transform: 'translate(-50%,-50%)', opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => e.remove(); }
 
-  function res(ov, r, o) {
+
+  function toyIn(ov) {
+    const g = (/\/games\/([\w-]+)\//.exec(location.pathname) || [])[1], ex = $('.stdg-extra', ov), card = $('.card', ov); let d = null; try { d = JSON.parse(localStorage.getItem('stdg:' + g)); } catch (e) {   } if (!d || d.finishes !== 1 || STDG.tell.on || !ex) return;
+    const a = D.createElement('a'), i = new Image(), s = D.createElement('span'), b = D.createElement('b'), one = $('p.stdg-one', ex); a.className = 'stdg-got fl-toy' + (one ? ' stdg-one' : ''); a.href = '../../index.html#shelf'; a.style.cssText = 'display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none;justify-content:flex-start;padding:4px 12px;min-height:48px;box-sizing:border-box'; i.alt = ''; i.style.cssText = 'width:44px;height:44px;flex:none;object-fit:contain'; i.onerror = () => i.remove(); i.src = '../../shared/toy/' + g + '.webp'; b.textContent = T.toy; s.append(b);
+    if (one) { const t = D.createElement('small'); t.append(...one.childNodes); s.append(t); one.replaceWith(a); } else ex.append(a); a.append(i, s);
+    requestAnimationFrame(() => { if (card.scrollHeight > card.clientHeight + 1) { const n = $('.fl-snd', ex), m = $('.stdg-more', ov); if (n) m ? m.append(n) : n.remove(); } requestAnimationFrame(() => { if (a.isConnected && card.scrollHeight > card.clientHeight + 1) { if (one) { one.append(...$('small', s).childNodes); a.replaceWith(one); } else a.remove(); } }); });
+  }
+  function res(ov, r, o) { toyIn(ov);
     const card = $('.card', ov), g = api.now(), rv = r.rival, tip = r.help > 0, sc = typeof r.score === 'number' ? r.score : null, m = !r.calm && g && g.m && sc !== null ? g : null; ov.classList.add('fl-res');
-    const n = r.calm || r.bare ? -1 : r.stars ? r.stars : g && g.vs ? (r.win && !tip ? g.vs : 0) : m ? tip || (m.dir === 'low' && r.win === false) ? 0 : count(m, sc) : -1, good = !!(r.win || n > 0), who = g && g.vs && !r.calm ? WHO[g.vs - 1] : n > 0 ? WHO[n - 1] : n === 0 && !good ? 'turtle' : 'owl';
-    const old = $('.fl-top', card); if (old) old.remove(); const t = mk('div', 'fl-top' + (good ? '' : ' no')), A = window.STDG_ART, mo = good ? g && g.vs && !r.calm ? 'oops' : 'joy' : g && g.vs ? 'joy' : 'think'; t.innerHTML = '<i class="fl-rays"></i><span class="fl-who">' + (A && A.face(who, mo) || EMO[who]) + '</span>' + (n < 0 ? '' : '<span class="fl-3s">' + [0, 1, 2].map(i => '<b' + (i < n ? ' class="on"' : '') + ' style="--i:' + i + '">' + STAR + '</b>').join('') + '</span>'); card.prepend(t); $('.fl-who', t).dataset.f = who + '.' + mo; if (window.STDG_MOOD) STDG_MOOD.face(who, mo);
+    const n = r.calm || r.bare ? -1 : r.stars ? r.stars : g && g.vs ? (r.win && !tip ? g.vs : 0) : m ? tip || (m.dir === 'low' && r.win === false) ? 0 : count(m, sc) : -1, good = !!(r.win || n > 0 || (window.STDG_PACE && STDG_PACE.won())), who = g && g.vs && !r.calm ? WHO[g.vs - 1] : n > 0 ? WHO[n - 1] : n === 0 && !good ? 'turtle' : 'owl';
+    const goal = good && !n && m && m.dir === 'high' ? m.m[0] : 0, lamps = goal > 1 && goal < 7 && sc > 0 ? '<span class="fl-lamps">' + Array.from({ length: goal }, (_, i) => '<i' + (i < sc ? ' class="on"' : '') + ' style="--i:' + i + '"></i>').join('') + '</span>' : '';
+    const old = $('.fl-top', card); if (old) old.remove(); const t = mk('div', 'fl-top' + (good ? '' : ' no')), A = window.STDG_ART, mo = good ? g && g.vs && !r.calm ? 'oops' : 'joy' : g && g.vs ? 'joy' : 'think'; t.innerHTML = '<i class="fl-rays"></i><span class="fl-who">' + (A && A.face(who, mo) || EMO[who]) + '</span>' + (n < 0 || (good && !n) ? lamps : '<span class="fl-3s">' + [0, 1, 2].map(i => '<b' + (i < n ? ' class="on"' : '') + ' style="--i:' + i + '">' + STAR + '</b>').join('') + '</span>'); card.prepend(t); $('.fl-who', t).dataset.f = who + '.' + mo; if (window.STDG_MOOD) STDG_MOOD.face(who, mo);
     const im = figs[who + (good ? '_joy' : '_sad')]; if (im && im.complete && im.naturalWidth && innerHeight >= TALL) {
       const f = $('.fl-who', t), i = new Image(); i.className = 'fl-fig'; i.alt = ''; i.src = im.src; f.replaceWith(i); t.classList.add('fig'); requestAnimationFrame(() => { if (card.scrollHeight > card.clientHeight + 1) { i.replaceWith(f); t.classList.remove('fig'); } });
     }
     if (good && window.STDG_MOOD) setTimeout(() => STDG_MOOD.fall(t, late > 34), 320); else if (!good) t.append(mk('i', 'fl-lamp'));
-    const nx = $('.fl-next', card); if (nx) nx.remove(); if (!m || tip || o.near || o.room || r.stars) return; const u = m.unit || r.unit || '', k = count(m, sc), low = m.dir === 'low'; if (low && r.win === false) return;
-    const p = D.createElement('div'); p.className = 'fl-next';   p.textContent = k > 2 ? T.full : T.to[k] + gap(m.m[k], sc) + u + (low ? T.less : T.more); ($('.stdg-top', card) || $('h2', card)).after(p);
+    const nx = $('.fl-next', card); if (nx) nx.remove(); if (window.STDG_PACE && STDG_PACE.res(card, r)) return; if (!m || tip || o.room) return; const u = m.unit || r.unit || '', k = count(m, sc), low = m.dir === 'low', t10 = low ? 0 : by(m, k, sc), op = t10 && $('.stdg-opp:not(:has(small)) .h > b', card);  
+    if (op) { op.textContent = num(t10) + u + T.in + ' ' + gap(t10, sc) + u + T.more; op.dataset.lampd = sc % m.by ? 'off' : 'lit'; $('.stdg-opp .bar i', card).style.width = Math.max(4, Math.round(sc % m.by / m.by * 100)) + '%'; } if (o.near || r.stars) return; if (low && r.win === false) return;
+    const p = D.createElement('div'); p.className = 'fl-next';   if (t10) p.dataset.lampd = sc % m.by ? 'off' : 'lit'; p.textContent = k > 2 ? T.full : t10 ? num(t10) + u + T.in + ' ' + gap(t10, sc) + u + T.more : T.to[k] + gap(m.m[k], sc) + u + (low ? T.less : T.more); ($('.stdg-top', card) || $('h2', card)).after(p);
   }
-  return { row, hit, miss: () => { miss(); if (window.STDG_MOOD) STDG_MOOD.tilt(); }, combo, word, res };
+
+  function nm(ex, r, badge) {
+    r.named = true; try { localStorage.setItem('stdg-named', '1'); } catch (e) {   } const F = STDG.friends, e = D.createElement('div'); e.className = 'stdg-nm';
+    const draw = () => { const n = F.mine(), t = D.createElement('span'), s = D.createElement('small'), b = D.createElement('button'); t.className = 't'; t.textContent = n; s.textContent = T.name; t.append(s); b.className = 'btn'; b.type = 'button'; b.textContent = T.edit; b.setAttribute('aria-label', T.edit2 + n); e.replaceChildren(F.face(n, badge()), t, b); b.onclick = () => { const f = F.form(draw); e.replaceChildren(f); f.firstChild.focus(); }; }; draw(); ex.append(e);
+  }
+  function snd(ex, r, on, put) { if (!r.snd) put('sndq', 1); r.snd = true; const b = D.createElement('button'); b.className = 'fl-snd'; b.type = 'button'; b.textContent = T.snd; b.onclick = () => on(b); ex.append(b); }
+  return { row, nm, snd, hit, miss: () => { miss(); if (window.STDG_MOOD) STDG_MOOD.tilt(); }, combo, word, res };
 }; }

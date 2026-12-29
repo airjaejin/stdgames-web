@@ -5,6 +5,8 @@
   const CSS = `
   .flagCard { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s3); padding: var(--s3); border-radius: var(--r2); background: var(--panel); border: 1px solid var(--line); } .flagCard .stdg-flag { flex: none; width: 32px; height: 38px; } .flagCard b { display: block; font-size: var(--f2); } .flagCard small { display: block; font-size: var(--f1); line-height: 1.4; color: var(--muted); word-break: keep-all; }
   .overlay .dy { text-align: left; }
+  .overlay .grd { min-height: 60px; margin: 0 0 4px; } .overlay .grd .lb { margin: 0 0 4px; } .g8 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0 0 6px; } .g8 div { padding: 4px 2px; border-radius: 12px; background: var(--bg); text-align: center; } .g8 b { display: block; font-size: 18px; line-height: 1.25; color: var(--ink); white-space: nowrap; } .g8 .no b { font-size: 13px; line-height: 22px; font-weight: 400; color: var(--muted); } .g8 span { display: block; font-size: 13px; line-height: 1.25; color: var(--muted); }
+  .grd .gm { display: flex; align-items: center; gap: 6px; } .grd .gm > span { flex: none; font-size: 13px; color: var(--muted); } .overlay .grd .gm .btn { flex: 1 1 0; width: auto; min-width: 0; min-height: 44px; margin: 0; padding: 0 4px; font-size: 15px; } .grd .gm .btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); font-weight: 700; }
   .overlay .dy .d3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 8px; }
   .overlay .dy .d3 div { border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; background: var(--bg); }
   .overlay .dy .d3 b { display: block; font-size: 17px; letter-spacing: -.3px; line-height: 1.3; color: var(--ink); white-space: nowrap; }
@@ -316,6 +318,25 @@
       const k = j.n + (j.done ? 1 : 0), b = cards.children[(k + cards.children.length - 1) % cards.children.length]; try { if (!k || b.disabled || localStorage.getItem('stdg-jcard') === String(k)) return; localStorage.setItem('stdg-jcard', k); } catch (e) { return; } b.click();
     }
 
+
+    function shelf(back) {
+      STDG.overlay('장난감 선반', '게임을 한 번 끝내면 그 게임의 장난감이 놓인다.', [{ label: '돌아가기', onClick: back }]); const x = document.querySelector('.overlay .stdg-extra'); x.style.textAlign = 'left';
+      STDG_AREAS.forEach(([n]) => { const L = STDG_GAMES.filter(g => g.area === n), h = document.createElement('p'), d = document.createElement('div'); h.className = 'lb'; h.textContent = n + ' ' + L.filter(g => STDG.statsFor(g.slug).finishes).length + '/' + L.length; d.className = 'shelf'; for (let i = L.length; i % 5; i++) d.append(document.createElement('i')); L.slice().reverse().forEach(g => { const a = document.createElement('a'), on = STDG.statsFor(g.slug).finishes; a.href = H.open().has(g.slug) ? 'games/' + g.slug + '/index.html' : '#all'; a.className = on ? '' : 'no'; a.setAttribute('aria-label', g.title + (on ? '' : ', 아직')); a.innerHTML = STDG_ICONS.toy(g.slug); d.prepend(a); }); x.append(h, d); });
+    }
+    function room(back) {
+      const T = STDG_ICONS.toy, own = STDG_GAMES.filter(g => STDG.statsFor(g.slug).finishes), last = own.map(g => [STDG.statsFor(g.slug).last || 0, g.slug]).sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]), had = own.length, r = document.createElement('button'); r.type = 'button'; r.className = 'room'; r.setAttribute('aria-label', '내 방. 장난감 선반 보기, 모은 것 ' + had + '개');
+      r.innerHTML = T('light-order', 'w1') + '<i class="sh"></i>' + T('ui-rug', 'rug') + T('ui-chair', 'ch') + '<img class="me" src="shared/cast/' + STDG_ICONS.me() + '_joy.webp" alt="">' + [last[0] || 'ui-pot1', last[1] || 'ui-toys'].map((x, i) => T(x, 'b x' + i)).join('') + '<span class="tag">장난감 ' + had + '/' + STDG_GAMES.length + '</span>'; r.onclick = () => shelf(back); return r;
+    }
+
+    const ASKER = { 거북: 'turtle', 토끼: 'rabbit', 여우: 'fox', 고양이: 'cat', 곰: 'bear', 다람쥐: 'squirrel', 오리: 'duck', 부엉이: 'owl' };
+    function cozy() {
+      document.querySelectorAll('#startGrid a.card[data-w]').forEach(a => { const w = ASKER[a.dataset.w.split(' ').pop()]; if (w && !a.querySelector('.fc')) a.insertAdjacentHTML('beforeend', '<img class="fc" src="shared/cast/f_' + w + '_hi.webp" alt="">'); });
+      ['randBtn', 'jrRow'].forEach(k => { const e = document.getElementById(k); if (e) STDG.dress(e); });
+      setTimeout(() => STDG.dress(document.querySelector('main')), 700);
+      const d = document.querySelector('.duel:not(.day)'), t = d && d.querySelector('.tot'); if (t && !t.querySelector('.paws')) t.insertAdjacentHTML('afterbegin', '<span class="paws" aria-hidden="true">' + [0, 1, 2].map(i => '<i' + (i < +d.style.getPropertyValue('--dn') ? ' class="on"' : '') + '></i>').join('') + '</span>');
+    }
+
+    function drawers(pr) { const dr = document.createElement('div'), f = [...pr.querySelectorAll(':scope > .stdg-fd')]; dr.className = 'drawers'; if (f[0]) f[f.length - 1].after(dr); dr.append(...f); dr.querySelectorAll(':scope > .stdg-fd > summary small').forEach(e => { e.textContent = e.textContent.split(/ · |, /)[0]; }); }
     function areaPic(fd) { const a = STDG_AREAS[fd.dataset.ar][2], im = new Image(); if (!a) return; im.onload = () => { fd.firstChild.style.setProperty('--pic', 'url("' + im.src + '")'); fd.classList.add('pic'); }; im.src = 'shared/cast/ar_' + a + '.webp'; }
 
     if (window.BRAND && BRAND.mark && window.caches && !(navigator.connection || {}).saveData) addEventListener('load', () => setTimeout(() => caches.open('stdg-1').then(c => Promise.all(['start_eve', 'start_day', 'p_lampoff', 'p_lamp'].map(k => 'shared/cast/' + k + '.webp').map(u => c.match(u).then(r => r || c.add(u))))).then(() => { const v = localStorage.getItem('stdg:intro'); if (v && !/\+$/.test(v)) localStorage.setItem('stdg:intro', v + '+'); }).catch(() => {}), 5000));
@@ -330,6 +351,16 @@
     if (S.ui2 && !(navigator.connection || {}).saveData) { const EM = { '🐢': 'turtle', '🐇': 'rabbit', '🦊': 'fox', '🐻': 'bear', '🐿️': 'squirrel', '🦆': 'duck', '🦉': 'owl', '🐱': 'cat' }; let q = 0;
       const real = () => { q = 0; for (const e of document.querySelectorAll('.overlay.show :is(.stdg-face.pic, .fcs button, .jw li .who) .stdg-em')) { const k = EM[e.textContent.trim()], v = e.querySelector('svg'); if (!k || !v || e.dataset.f3) continue; e.dataset.f3 = 1; const i = new Image(); i.className = 'f3'; i.alt = ''; i.onload = () => v.replaceWith(i); i.src = 'shared/cast/f_' + k + '_' + (e.closest('.metop .stdg-nm') ? 'hi' : 'calm') + '.webp'; } };
       new MutationObserver(() => { if (!q && document.querySelector('.overlay.show')) q = requestAnimationFrame(real); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); }
-    return { head, town, yearOf, yearOpen, AI: '일부 그림은 AI의 도움을 받아 만들었다.',   flagCard, postcard, lastCard, areaPic, came, by, diary, picks, versus, nextRows, reset() { st = { f: 'all', n: 12, day: '', open: -1 }; }, friend, series, pickSeries, newSeries, seriesBox, week, weekBox, weekNow: wkNow, gift, giftReady };
+
+    function grade(pr, on) {
+      const e = document.createElement('div'); e.className = 'grd'; pr.prepend(e);
+      const draw = () => {
+        const R = window.STDG_PACE.rate, st = R.get(), A = window.STDG_AREAS.slice(0, 8);
+        e.innerHTML = (on ? '<div class="g8" role="group" aria-label="내 급">' + A.map(a => { const n = (st.a[a[0]] || [0, 0, 0])[2], b = st.best[a[0]]; return '<div' + (b === undefined ? ' class="no"' : '') + '>' + (STDG_ICONS.two && STDG_ICONS.two() ? STDG_ICONS.toy(b === undefined ? n ? 'ui-pot1' : 'ui-pot1' : b < 4 ? 'ui-pot2' : 'ui-pot3') : '') + '<b>' + (b === undefined ? 3 - Math.min(2, n) + '판 뒤' : R.name(b)) + '</b><span>' + a[0] + '</span></div>'; }).join('') + '</div>' : '') + '<div class="gm" role="group" aria-label="맞수의 세기"><span>맞수</span>' + window.STDG_PACE.modes.map(m => '<button type="button" class="btn" data-m="' + m[0] + '" aria-pressed="' + (st.mode === m[0]) + '">' + m[1] + '</button>').join('') + '</div>';
+        e.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => { R.mode(+b.dataset.m); st.q = 1; R.mode(+b.dataset.m); draw(); e.querySelector('[data-m="' + b.dataset.m + '"]').focus(); }; });
+      };
+      if (window.STDG_PACE) return draw(); const s = document.createElement('script'); s.src = 'shared/pace.js'; s.onload = draw; s.onerror = () => e.remove(); document.head.append(s);
+    }
+    return { shelf, room, cozy, drawers, head, town, grade, yearOf, yearOpen, AI: '일부 그림은 AI의 도움을 받아 만들었다.',   flagCard, postcard, lastCard, areaPic, came, by, diary, picks, versus, nextRows, reset() { st = { f: 'all', n: 12, day: '', open: -1 }; }, friend, series, pickSeries, newSeries, seriesBox, week, weekBox, weekNow: wkNow, gift, giftReady };
   };
 })();

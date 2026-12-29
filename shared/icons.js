@@ -107,6 +107,13 @@
     'disc-move': l('M10 14v24M24 14v24M38 14v24M5 40h38', W, 3) + r(4, 33.4, 12, 5, 2.4, W) + r(5.6, 27.4, 8.8, 5, 2.4, R) + r(17, 33.4, 14, 5, 2.4, Y) + r(33.6, 33.4, 8.8, 5, 2.4, B),
   };
   const tile = (a, b) => '<rect x="1" y="1" width="46" height="46" rx="12" fill="' + b + '"/><rect x="1" y="1" width="46" height="43.4" rx="12" fill="' + a + '"/>';
-  const icon = (slug, group) => D[slug] ? '<svg class="stdg-ic" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' + tile.apply(0, TILE[group] || ['#5b6675', '#3f4854']) + g('translate(0 -1.4)', D[slug]) + '</svg>' : '';
-  const X = { icon, tile, names: Object.keys(D) }; if (typeof module !== 'undefined') module.exports = X; else root.STDG_ICONS = X;
+
+  const TOY = typeof document !== 'undefined' && document.currentScript ? new URL('toy/', document.currentScript.src).href : '', two = () => typeof document !== 'undefined' && document.documentElement.dataset.ui === '2' && TOY;
+  const toy = (n, c) => '<img class="' + (c || 'toy') + '" src="' + TOY + n + '.webp" alt="" width="160" height="160" decoding="async" draggable="false">';
+  const icon = (slug, group) => two() && D[slug] ? toy(slug) : flat(slug, group);
+  const flat = (slug, group) => D[slug] ? '<svg class="stdg-ic" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' + tile.apply(0, TILE[group] || ['#5b6675', '#3f4854']) + g('translate(0 -1.4)', D[slug]) + '</svg>' : '';
+  if (TOY) document.addEventListener('error', e => { const i = e.target, n = i && i.tagName === 'IMG' && (/\/toy\/([\w-]+)\.webp/.exec(i.src) || [])[1]; if (!n) return; if (D[n] && i.className === 'toy') i.outerHTML = flat(n); else i.style.visibility = 'hidden'; }, true);
+  const me = () => ['fox', 'rabbit', 'cat', 'turtle', 'bear', 'duck'][Math.max(0, STDG.friends.faceAt(STDG.friends.mine(), STDG.week.look().b))] || 'bear';
+  const dock = k => k === 'me' ? '<img class="me" src="shared/cast/f_' + me() + '_hi.webp" alt="">' : toy({ home: 'ui-home', all: 'ui-toys', vs: 'ui-mail' }[k]);
+  const X = { me, dock, icon, flat, toy, two, tile, names: Object.keys(D) }; if (typeof module !== 'undefined') module.exports = X; else root.STDG_ICONS = X;
 })(typeof window !== 'undefined' ? window : globalThis);

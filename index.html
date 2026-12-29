@@ -331,7 +331,6 @@
   html[data-ui="2"] #startGrid.slide a.card.mini { flex: 0 0 86%; min-width: 0; box-sizing: border-box; scroll-snap-align: start; display: grid; grid-template-columns: 72px minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: var(--s3); padding: var(--s3); text-align: left; }
   html[data-ui="2"] #startGrid.slide a.card.mini > :first-child { grid-row: 1 / 4; align-self: center; margin: 0; } #startGrid.slide a.card :is(.gic svg, img) { display: block; width: 72px; height: 72px; }
   html[data-ui="2"] #startGrid.slide a.card.mini .t { min-height: 0; font-size: var(--f3); } #startGrid.slide .ru { font-size: var(--f2); line-height: 1.4; color: var(--muted); word-break: keep-all; }
-  @media (min-width: 700px) { html[data-ui="2"] #startGrid.slide a.card.mini { flex-basis: calc((100% - 16px) / 3); } .slN span { display: none; } }
   
 
   .wkt { width: 100%; border-collapse: collapse; font-size: var(--f1); font-variant-numeric: tabular-nums; color: var(--ink); } .wkt td, .wkt th { padding: 0; text-align: center; font-weight: 400; } .wkt thead td, .wkt thead th { height: 24px; color: var(--muted); } .wkt .l { text-align: left; white-space: nowrap; padding-left: 26px; }
@@ -376,6 +375,7 @@
   :root { --free: #17703d; }
   @media (prefers-color-scheme: dark) { :root { --free: #6fd39a; } }
 </style>
+<link rel="stylesheet" href="shared/cozy.css?v=38fefbb3">
 </head>
 <body>
 <style>
@@ -387,6 +387,7 @@
   #intro .sy { left: 0; right: 0; text-align: center; font-weight: 800; font-size: var(--f4); line-height: 1.3; }
   header h1.tiles { display: flex; gap: 2px; } header h1.tiles svg { display: block; width: 24px; height: 24px; }
 </style>
+<script>try{if(sessionStorage.getItem("stdg-demo"))(0,eval)(sessionStorage.getItem("stdg-demo-js"))}catch(e){}</script>
 <script id="introCore">
 (function () {
 
@@ -416,7 +417,7 @@ function word(ch, i) {
   var w = THIN[ch] || 12; return tile(i, '<g transform="translate(7.2 5.9) scale(.336)" fill="none" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' + line(ch, ' stroke="#fff8ec"', ' stroke="#ffd23f"') + '</g>');
 }
 function box(x, y, n) { return 'left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;width:' + n + 'px;height:' + n + 'px;'; }
-var q = new URLSearchParams(location.search), root = document.documentElement; if (q.get('ui') !== '2') return;
+var q = new URLSearchParams(location.search), root = document.documentElement; try { if ((q.get('ui') || sessionStorage.getItem('stdg-ui')) === '1') return; } catch (e) {   }
 BRAND.mark = BRAND.name.split('').map(word).join('');
 
 
@@ -512,16 +513,16 @@ setTimeout(ripe, Math.max(0, (src ? 1110 : first ? 1640 : 530) - Math.min(T0, 15
   <div class="row"><button class="btn" id="moveBtn">기록 옮기기</button><button class="btn" id="wipeBtn">이 기기의 기록 모두 지우기</button><button class="btn" id="allBtn">모든 게임 한꺼번에 열기</button></div>
 </footer>
 <script>addEventListener('load',function(){if(document.querySelector('.duel'))return;var e=document.querySelector('.stdg-err');if(e)e.parentNode.removeChild(e);document.querySelector('footer').style.display='none';var m=document.getElementById('meBtn');if(m)m.style.display='none';document.querySelector('main').innerHTML='<section class="stdg-lost" role="alert"><h2>첫 화면을 펴지 못했다</h2><p>파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 이 기기의 기록은 지워지지 않았다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="list.html">게임 모두 보기</a></div></section>'})</script>
-<script src="shared/stdg.js?v=cbaade04"></script>
-<script src="shared/pics.js?v=8a288c7e"></script>
-<script src="shared/icons.js?v=6364a126"></script>
+<script src="shared/stdg.js?v=bf74cbe5"></script>
+<script src="shared/pics.js?v=8b789470"></script>
+<script src="shared/icons.js?v=c3025e03"></script>
 <script src="shared/art.js?v=cecb09b3"></script>
-<script src="games.js?v=d8f8aefd"></script>
+<script src="games.js?v=9495f739"></script>
 <script src="journey.js?v=073c8055"></script>
-<script src="diary.js?v=87be8612"></script>
-<script src="friends.js?v=62f04672"></script>
+<script src="diary.js?v=003ba7e1"></script>
+<script src="friends.js?v=b6891c05"></script>
 <script>
-  const U2 = !!STDG.ui2, GK = U2 ? 'area' : 'group'; if (U2) { document.documentElement.dataset.ui = '2'; document.write('<link rel="stylesheet" href="shared/mood.css?v=211777bb">'); if (BRAND.mark) { const h = document.querySelector('header h1'); h.className = 'tiles'; h.innerHTML = BRAND.mark; h.setAttribute('aria-label', BRAND.name); } for (const i of ['meBtn', 'vsBtn']) document.getElementById(i).remove(); }
+  const U2 = !!STDG.ui2, GK = U2 ? 'area' : 'group'; if (U2) { document.documentElement.dataset.ui = '2'; document.write('<link rel="stylesheet" href="shared/mood.css?v=6424e459">'); if (BRAND.mark) { const h = document.querySelector('header h1'); h.className = 'tiles'; h.innerHTML = BRAND.mark; h.setAttribute('aria-label', BRAND.name); } for (const i of ['meBtn', 'vsBtn']) document.getElementById(i).remove(); }
   if (!STDG.store.ok) { const e = document.createElement('p'); e.className = 'nosave'; e.id = 'noSave'; e.setAttribute('role', 'status'); e.textContent = STDG.noSave; document.querySelector('main').prepend(e); }
 
   { const q = new URLSearchParams(location.search), u = q.get('r') && STDG.room.url(q.get('r')), at = q.get('at'); if (u) location.replace(u + (at && /^[0-9a-z]{1,8}$/.test(at) ? '&at=' + at : '')); }
@@ -540,7 +541,7 @@ setTimeout(ripe, Math.max(0, (src ? 1110 : first ? 1640 : 530) - Math.min(T0, 15
   const icon = g => '<span class="gic">' + STDG_ICONS.icon(g.slug, g.group) + '</span>';
 
   function mini(g, sub, href, tag) {
-    const a = document.createElement('a'); a.className = 'card mini'; a.href = href || ('games/' + g.slug + '/index.html');
+    const a = document.createElement('a'); a.className = 'card mini'; a.href = href || ('games/' + g.slug + '/index.html'); a.dataset.a = STDG_AREAS.findIndex(x => x[0] === g.area);
     a.innerHTML = (U2 ? icon : pic)(g) + '<div class="t"></div><div class="s"></div>';
     a.querySelector('.t').textContent = g.title;
     if (tag) { const b = document.createElement('span'); b.className = 'tag new'; b.textContent = tag; a.querySelector('.t').append(' ', b); }
@@ -551,6 +552,7 @@ setTimeout(ripe, Math.max(0, (src ? 1110 : first ? 1640 : 530) - Math.min(T0, 15
 
 
 
+  if (U2) STDG.stamps = STDG_TWSTAMPS(STDG.stamps);
   const EPOCH = '2026-12-25', DM = {}, addDay = (k, n) => { const d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() + n); return dayOf(d); }, brain = day => U2 && day >= STDG_BRAIN0, themeOf = day => (day < EPOCH ? null : (brain(day) ? STDG_DAYS : STDG_THEMES)[new Date(day + 'T12:00:00').getDay()]);
   function todayDuel(day) {
     day = day || TODAY; if (day >= EPOCH) return dayGames(day);
@@ -579,7 +581,7 @@ setTimeout(ripe, Math.max(0, (src ? 1110 : first ? 1640 : 530) - Math.min(T0, 15
     const s = STDG.statsFor(g.slug), a = (s.daily || {})[day], b = (s.late || {})[day];
     return a !== undefined ? { v: a, late: false, u: s.unit || '', t: (s.dtime || {})[day] } : b !== undefined ? { v: b, late: true, u: s.unit || '', t: (s.dtime || {})[day] } : null;
   }
-  const dayCode = (g, day) => { const m = U2 && day >= STDG_BRAIN0 ? STDG_MODE3(g, todayDuel(day)) : undefined; return STDG.room.encode(g.slug, m || STDG.room.dayMode(g.slug), day, null); };
+  const dayCode = (g, day) => { const m = U2 && day >= STDG_BRAIN0 ? STDG_MODE3(g, todayDuel(day), day) : undefined; return STDG.room.encode(g.slug, m || STDG.room.dayMode(g.slug), day, null); };
   const dayUrl = (g, day) => { const code = dayCode(g, day); return (code && STDG.room.url(code)) || ('games/' + g.slug + '/index.html?day=' + day); };
   const NUM = ['①', '②', '③'], WD = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -661,7 +663,7 @@ setTimeout(ripe, Math.max(0, (src ? 1110 : first ? 1640 : 530) - Math.min(T0, 15
 
     let partyDone = false; try { const t = JSON.parse(localStorage.getItem('stdg-today')); partyDone = !!(t && t.day === TODAY && t.party); } catch (e) {   }
     const allNow = done.length === list.length && !partyDone;
-    try { localStorage.setItem('stdg-today', JSON.stringify({ day: TODAY, g: list.map(g => [g.slug, g.title, dayUrl(g, TODAY)]), seen: done.map(x => x[0].slug), party: partyDone || allNow })); } catch (e) {   }
+    try { localStorage.setItem('stdg-today', JSON.stringify({ day: TODAY, g: list.map(g => [g.slug, g.title, dayUrl(g, TODAY)]), seen: done.map(x => x[0].slug), party: partyDone || allNow, tw: U2 && STDG_TWIST(TODAY, list[2]) })); } catch (e) {   }
 
     if (allNow) setTimeout(() => { STDG.fx.party(110); STDG.fx.sfx('best'); STDG.fx.buzz('best'); if (!top) STDG.toast('오늘 세 판 끝! ' + (MORE.giftReady() ? '선물 상자가 왔다.' : '내일 새 세 판이 나온다.')); }, 500);
 
@@ -670,7 +672,7 @@ setTimeout(ripe, Math.max(0, (src ? 1110 : first ? 1640 : 530) - Math.min(T0, 15
 
     const TH = themeOf(TODAY), stN = starsOf(TODAY); box.querySelector('.thm').textContent = TH ? TH.name : ''; if (TH) box.querySelector('.thm').title = TH.say; box.querySelector('.tot').textContent = done.length ? '★ ' + stN + '/9' : ''; box.querySelector('.tot').setAttribute('aria-label', done.length ? '오늘 모은 별 아홉 가운데 ' + stN : '');
     box.querySelector('.lg').textContent = stN >= 9 ? '별 아홉 개를 다 모았다. 오늘은 만점이다.' : '★ 끝냄 · ★★ 🐇 넘음 · ★★★ 🦊 넘음';
-    { const gr = box.querySelector('.giftRow'), op = openSet(), lock = !STDG.open.get().all && STDG_GAMES.some(g => !op.has(g.slug)); if (MORE.giftReady()) { const L = STDG.open.gift.left(), b = document.createElement('button'); b.type = 'button'; b.className = 'btn primary'; b.id = 'giftBtn'; b.textContent = '🎁 ' + (L[0] === TODAY ? '' : mdOf(L[0]) + ' ') + '선물 상자 열기' + (L.length > 1 ? ' (' + L.length + '개)' : ''); b.onclick = MORE.gift; gr.appendChild(b); } else if (!top && lock && done.length < list.length) { const p = document.createElement('p'); p.textContent = '🎁 세 판을 다 하면 취향에 맞는 게임 하나가 열린다.'; gr.appendChild(p); } }
+    { const gr = box.querySelector('.giftRow'), op = openSet(), lock = !STDG.open.get().all && STDG_GAMES.some(g => !op.has(g.slug)); if (MORE.giftReady()) { const L = STDG.open.gift.left(), b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (L[0] === TODAY || !U2 ? ' primary' : ''); b.id = 'giftBtn'; b.textContent = '🎁 ' + (L[0] === TODAY ? '' : mdOf(L[0]) + ' ') + '선물 상자 열기' + (L.length > 1 ? ' (' + L.length + '개)' : ''); b.onclick = MORE.gift; gr.appendChild(b); } else if (!top && lock && done.length < list.length) { const p = document.createElement('p'); p.textContent = '🎁 세 판을 다 하면 취향에 맞는 게임 하나가 열린다.'; gr.appendChild(p); } }
 
     const prog = box.querySelector('.prog'), btn = box.querySelector('#bundleShare');
     const md = TODAY.split('-').map(Number);
@@ -1034,7 +1036,7 @@ bar.innerHTML = '';
 
   function dock() {
     let d = document.getElementById('dock');
-    if (!d) { d = document.createElement('nav'); d.id = 'dock'; d.className = 'dock'; d.setAttribute('aria-label', '자리'); d.innerHTML = DOCK.map(x => '<button type="button" id="' + x[2] + '" data-k="' + x[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + x[3] + '</svg><span>' + x[1] + '</span></button>').join(''); d.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k === 'home' && at === 'home') scrollTo({ top: 0 }); else place(b.dataset.k); if (b.dataset.k === 'me' && b.dataset.dot) { homeNews = null; delete b.dataset.dot; if (STDG.sceneWait()) STDG.sceneShow(); dock(); } }; document.body.append(d); }
+    if (!d) { d = document.createElement('nav'); d.id = 'dock'; d.className = 'dock'; d.setAttribute('aria-label', '자리'); d.innerHTML = DOCK.map(x => '<button type="button" id="' + x[2] + '" data-k="' + x[0] + '">' + (U2 ? STDG_ICONS.dock(x[0]) : '<svg viewBox="0 0 24 24" aria-hidden="true">' + x[3] + '</svg>') + '<span>' + x[1] + '</span></button>').join(''); d.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k === 'home' && at === 'home') scrollTo({ top: 0 }); else place(b.dataset.k); if (b.dataset.k === 'me' && b.dataset.dot) { homeNews = null; delete b.dataset.dot; if (STDG.sceneWait()) STDG.sceneShow(); dock(); } }; document.body.append(d); }
     const w = waits().length, news = !!(homeNews || STDG.sceneWait()) && !document.getElementById('newsRow'), say = { vs: w ? '친구. 나를 기다리는 판 ' + w + '개' : '', me: news ? '나. 새 소식이 있다' : '' };
     for (const b of d.children) { const k = b.dataset.k, i = b.querySelector('i'); if (i) i.remove(); if (k === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); if (say[k]) { b.setAttribute('aria-label', say[k]); const e = document.createElement('i'); e.setAttribute('aria-hidden', 'true'); if (k === 'vs') e.textContent = w; b.append(e); } else b.removeAttribute('aria-label'); if (k === 'me') { if (news) b.dataset.dot = '1'; else delete b.dataset.dot; } }
   }
@@ -1148,7 +1150,7 @@ bar.innerHTML = '';
     if (st.n) bits.push('연속 ' + st.n + '일째' + (st.today || hi ? '' : st.restNow ? ' (어제는 봐줬다)' : '')); else if (!hi && !gift) bits.push('누구나 같은 판이다');
     if (dn) bits.push('★ ' + stN + '/' + list.length * 3); if (hi) bits.push(hi); else if (gift && !(top && dn)) bits.push('셋 다 하면 선물');
     const pg = du.querySelector('.prog'); pg.textContent = bits.join(' · '); pg.title = '★ 끝냄, ★★ 힌트 없이 토끼의 기록을 넘음, ★★★ 여우의 기록을 넘음'; pg.classList.remove('all');
-    if (top) { if (all) tot.insertAdjacentHTML('beforebegin', '<span class="thm"></span>'); du.dataset.ar = STDG_AREAS.findIndex(a => a[0] === (TH && TH.area)); const h = du.querySelector('.thm'); if (h && TH && st.n) h.innerHTML = '<span class="dn">' + TH.name + ' · </span>연속 ' + st.n + '일째'; }
+    if (top) { if (all) tot.insertAdjacentHTML('beforebegin', '<span class="thm"></span>'); const ar = STDG_AREAS.findIndex(a => a[0] === (TH && TH.area)); du.dataset.ar = ar < 0 ? 8 : ar;   const h = du.querySelector('.thm'); if (h && TH && st.n) h.innerHTML = '<span class="dn">' + TH.name + ' · </span>연속 ' + st.n + '일째'; }
     if (all) du.classList.add('fin'); if (top) du.classList.add('day'); du.style.setProperty('--dn', dn); const gr = du.querySelector('.giftRow'); if (gr && gr.querySelector('p')) gr.remove();
     if (!top) { du.querySelector('h2').textContent = all ? '오늘은 여기까지' : '오늘의 게임'; du.querySelector('.tmr').hidden = !all; const jw = du.querySelector('.joinWrap'); if (jw) jw.remove(); if (!all) du.querySelector('.bundleRow').remove(); }
     const six = TODAY >= STDG_BRAIN0 && list.find(g => STDG_MODE3(g, list) === '60'), min = g => g === six ? 1 : g.min || 3;
@@ -1156,7 +1158,7 @@ bar.innerHTML = '';
     const ask = (g, q) => { const w = q.w.split(' ').pop() + ' 부탁', t = mins(g) + ' · ' + w; return t.length <= 9 ? t : w; }, SHORT = { key: o.all || !STDG.store.ok ? '처음 하기' : '끝내면 열쇠', like: '좋아한 게임', taste: '좋아할 듯', friend: '친구가 앞섬' };
     const warm = min(list[0]) < Math.max(...list.map(min));
     du.querySelectorAll('.g3 a.card').forEach((a, i) => { const g = list[i], s = a.querySelector('.s'); if (isDone(g)) return; const q = jr && !jr.done && jr.asks.find(x => !x.d && x.s === g.slug); s.classList.remove('ask'); s.textContent = q ? ask(g, q) : i === 0 && warm ? '몸풀기 ' + mins(g) : mins(g); });
-    document.querySelectorAll('#startGrid a.card').forEach(a => { const s = a.querySelector('.s'), g = STDG_GAMES.find(x => x.title === a.querySelector('.t').firstChild.textContent.trim()), q = g && jr && !jr.done && jr.asks.find(x => !x.d && x.s === g.slug), t = s.textContent.replace(/^약 /, ''); if (a.querySelector('.ru')) { if (!q) return; s.textContent = ask(g, q); return; }   s.textContent = a.dataset.half ? '하다 만 판' : q ? ask(g, q) : s.classList.contains('ms') ? s.lastElementChild.textContent : a.dataset.reco === 'friend' && !/뒤져/.test(t) ? '친구 방 있음' : SHORT[a.dataset.reco] || t; });
+    document.querySelectorAll('#startGrid a.card').forEach(a => { const s = a.querySelector('.s'), g = STDG_GAMES.find(x => x.title === a.querySelector('.t').firstChild.textContent.trim()), q = g && jr && !jr.done && jr.asks.find(x => !x.d && x.s === g.slug), t = s.textContent.replace(/^약 /, ''); if (q) a.dataset.w = q.w; if (a.querySelector('.ru')) { if (!q) return; s.textContent = ask(g, q); return; }   s.textContent = a.dataset.half ? '하다 만 판' : q ? ask(g, q) : s.classList.contains('ms') ? s.lastElementChild.textContent : a.dataset.reco === 'friend' && !/뒤져/.test(t) ? '친구 방 있음' : SHORT[a.dataset.reco] || t; }); if (U2) MORE.cozy();
     if (top) $('startH').textContent = '더 하고 싶으면'; else if (STDG.funStats().fin) $('startH').textContent = '이어서 할 게임';
     if (all && $('giftBtn')) du.querySelector('.tmr').hidden = true;
 
@@ -1331,6 +1333,7 @@ bar.innerHTML = '';
       e.onclick = () => { const f = F.form(() => { render(); meOpen(); }); row.replaceChildren(f); six.hidden = false; f.firstChild.focus(); };
       six.replaceChildren(...F.FACES.map((x, i) => { const s = el('button', '', x[0]); s.setAttribute('aria-label', x[1] + ' 그림'); s.setAttribute('aria-pressed', String(i === k)); s.onclick = () => { STDG.week.setLook({ fc: i }); draw(i); }; return s; })); STDG.dress(six); if (go !== undefined) { six.children[go].focus(); const v = document.querySelector('.gotv span + span'); if (v) v.replaceChildren(STDG.nameTag(n, STDG.week.look().b)); }
     }; six.setAttribute('role', 'group'); six.setAttribute('aria-label', '내 그림'); draw();
+    if (U2) box.prepend(MORE.room(() => place('me')));
     const home = atHome(), sd = note1('stdg-saved'), p = el('p', '', home ? '기록은 홈 화면에 둔 이 게임 안에 있다. 지워질 걱정이 적다.' : '기록은 이 휴대폰 안에만 있다.' + (IOS ? ' 아이폰은 오래 안 오면 지워질 수 있다.' : '')), r = el('div', 'two'); if (sd) p.textContent += ' ' + mdOf(sd) + '에 파일로 보내 두었다.';
     const B = (x, on, c) => { const b = el('button', 'btn' + (c ? ' primary' : ''), x); b.onclick = on; return b; }; r.append(...(home ? [B('파일로 보내 두기', fileOut), B('받은 파일 고르기', fileIn)] : IOS ? [B('파일로 보내 두기', fileOut, !sd), B('홈 화면에 두기', homeAdd)] : [B('홈 화면에 두기', homeAdd, !sd), B('파일로 보내 두기', fileOut)])); keep.append(p, r); box.append(row, six); ex.prepend(box);
     const fd = document.querySelector('#pane-rank .setx'); if (fd) fd.prepend(keep);
@@ -1410,12 +1413,14 @@ bar.innerHTML = '';
   function meFold(pr, rk, f, qDone, qList) {
     const L = STDG.log.list().filter(x => x.day >= rk.week), best = new Set(L.filter(x => x.best).map(x => x.slug)).size, pick = s => [...pr.querySelectorAll(':scope > ' + s)], F = STDG.fold, el = (cls, h) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = h; return e; };
     const rkc = pick('.rkc'), nxt = pick('.nxt'), old = pick('.mst').concat(pick('.pls')), rest = [...pr.children].filter(e => ![...rkc, ...nxt, ...old].includes(e)), lb = document.createElement('p'); lb.className = 'lb'; lb.textContent = '곧 얻을 도장';
-    pr.append(el('top3', [[fmt(L.length) + '판', '이번 주 끝낸 판'], [best + '개', '최고를 깬 게임'], rk.on ? [rk.to ? fmt(rk.left) + '점' : '맨 위', rk.to ? '다음 단계까지' : '랭크 단계'] : [f.streak + '일', '지금 연속']].map(x => '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join('')), ...(nxt.length ? [lb, ...nxt] : []));
+    const wk = [el('top3', [[fmt(L.length) + '판', '이번 주 끝낸 판'], [best + '개', '최고를 깬 게임'], rk.on ? [rk.to ? fmt(rk.left) + '점' : '맨 위', rk.to ? '다음 단계까지' : '랭크 단계'] : [f.streak + '일', '지금 연속']].map(x => '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join('')), ...(nxt.length ? [lb, ...nxt] : [])];
     if (rk.on) pr.append(F('me:rk', rk.icon + ' 랭크 ' + rk.label, '이번 주 과제 ' + qDone + ' · 모은 점수 ' + fmt(rk.p), [el('rkc', qList), ...rkc]));
     const sx = document.createElement('div'); sx.className = 'setx'; { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.id = 'fileBtn'; b.textContent = '받은 파일 고르기'; b.onclick = fileIn; sx.append(b); } sx.append(FOOT.moveBtn, FOOT.wipeBtn, ...(aboutLink ? [aboutLink] : []));
     const yb = document.createElement('button'); yb.type = 'button'; yb.className = 'btn yrb'; yb.textContent = MORE.yearOf() < +TODAY.slice(0, 4) ? '지난해 돌아보기' : '올해 돌아보기'; yb.onclick = MORE.yearOpen;
-    pr.append(F('me:all', '📊 지금까지', '끝낸 판 ' + fmt(f.fin) + ' · 해 본 게임 ' + f.games, [...old, yb]), F('me:easy', '🔊 보기 편하게', '시간 없이 하기, 소리, 떨림', [...rest.filter(e => e.matches('.stdg-set')), el('easyT', '시간 없이 하기를 켜면 시계가 판을 끝내는 게임 넷(암산 1분, 바뀌는 규칙, 손님 빵 맞추기, 생각 사다리의 시험)이 시계 없이 정한 수만큼 한다. 그 판은 따로 적고 맞수, 랭크, 친구 방에 올리지 않는다.')]), F('me:set', '🎒 기록 지키기', '파일로 보내기, 새 휴대폰으로 옮기기, 지우기', [...rest.filter(e => !e.matches('.stdg-set')), sx]), el('easyT', MORE.AI));
+    pr.append(F('me:all', '📊 지금까지', '끝낸 판 ' + fmt(f.fin) + ' · 해 본 게임 ' + f.games, [...wk, ...old, yb]), F('me:easy', '👓 보기 편하게', '시간 없이 하기, 소리, 떨림', [...rest.filter(e => e.matches('.stdg-set')), el('easyT', '시간 없이 하기를 켜면 시계가 판을 끝내는 게임 넷(암산 1분, 바뀌는 규칙, 손님 빵 맞추기, 생각 사다리의 시험)이 시계 없이 정한 수만큼 한다. 그 판은 따로 적고 맞수, 랭크, 친구 방에 올리지 않는다.')]), F('me:set', '🎒 기록 지키기', '파일로 보내기, 새 휴대폰으로 옮기기, 지우기', [...rest.filter(e => !e.matches('.stdg-set')), sx]), el('easyT', MORE.AI));
+    MORE.grade(pr, rk.on);
     const sp = document.getElementById('pane-stamp'), g = sp.querySelector('.stg'), info = sp.querySelector('.stInfo'), no = [...g.querySelectorAll('.stc.no')], g2 = g.cloneNode(false); g2.append(...no); sp.querySelector('.pls').after(info); info.textContent = g.children.length ? '도장을 누르면 언제 얻었는지 나온다.' : '한 판 끝내면 첫 도장을 얻는다.';
+    if (U2) MORE.drawers(pr);
     if (no.length) g.after(F('me:no', '아직 못 얻은 도장 ' + no.length + '개', '', [g2])); if (!g.children.length) g.remove();
   }
 
@@ -1446,7 +1451,7 @@ bar.innerHTML = '';
   function keepDays(go) {
     try {
       const c = navigator.connection, dark = matchMedia('(prefers-color-scheme: dark)').matches; if (!navigator.serviceWorker || (c && c.saveData) || !navigator.onLine || sessionStorage.getItem('stdg-kept') === TODAY) return;
-      const L = [...new Set([...todayDuel(), ...todayDuel(addDay(TODAY, 1))])].flatMap(g => ['index.html', 'thumb' + (dark ? '-dark' : '') + '.webp'].map(f => 'games/' + g.slug + '/' + f));
+      const L = [...new Set([...todayDuel(), ...todayDuel(addDay(TODAY, 1))])].flatMap(g => ['index.html', 'thumb' + (dark ? '-dark' : '') + '.webp'].map(f => 'games/' + g.slug + '/' + f).concat(U2 ? 'shared/toy/' + g.slug + '.webp' : []));
       const ask = w => { w.postMessage({ keep: L }); sessionStorage.setItem('stdg-kept', TODAY); };
       if (go) { if (navigator.serviceWorker.controller) ask(navigator.serviceWorker.controller); } else navigator.serviceWorker.ready.then(r => ask(r.active)).catch(() => {});
     } catch (e) {   }
@@ -1488,6 +1493,7 @@ bar.innerHTML = '';
   if (location.hash === '#pick') openPick();
   const byHash = () => { if (location.hash === '#all') (U2 ? allBack : allOpen)(); else if (U2 && /^#(vs|me)$/.test(location.hash)) place(location.hash.slice(1), 'load'); else if (location.hash === '#vs') vsOpen(); };
   byHash(); addEventListener('hashchange', () => { if (!history.state) byHash(); });
+  if (location.hash === '#shelf' && U2) MORE.shelf(() => place('me'));
   if (location.hash === '#log') meOpen('log');
   { const m = location.hash.match(/^#series=([0-9a-z]{1,8})$/); if (m) MORE.series(m[1]); }
   { const q = new URLSearchParams(location.search), u = new URL(location.href), c = q.get('card'), f = q.get('fr'); if (U2 && (c || f)) { u.searchParams.delete('card'); u.searchParams.delete('fr'); history.replaceState(null, '', u); if (c) FR.take(c); else FR.first(f); } }

@@ -23,6 +23,7 @@
     const btn = (label, on, cls, say) => { const b = el(typeof on === 'string' ? 'a' : 'button', cls === undefined ? 'btn' : cls, label); if (typeof on === 'string') b.href = on; else b.onclick = on; if (say) b.setAttribute('aria-label', say); return b; };
     const face = n => S.friends.face(n, S.badgeOf((list().find(f => f.al === n) || { name: n }).name, S.friends.me()));
     const pic = g => { const t = document.createElement('template'); t.innerHTML = H.icon(g); return t.content; };
+    const toy = n => { const I = window.STDG_ICONS; if (!I || !I.two || !I.two()) return null; const t = document.createElement('span'); t.className = 'gic'; t.innerHTML = I.toy(n); return t; };
     const row = (head, name, sub, b, on) => { const r = el('div', 'fr'), t = el(on ? 'button' : 'span', 't', name); if (on) t.onclick = on; t.append(el('small', '', sub)); if (head) r.append(head); r.append(t); if (b) r.append(b); return r; };
     const list = () => S.friends.list(), al = n => (list().find(f => f.name === n) || { al: n }).al, turns = () => Object.values(by).filter(g => g.vs === 'turn' && (H.open().has(g.slug) || g.vsFirst));
     const when = t => { const d = H.dayOf(t), y = new Date(H.today + 'T12:00:00'); y.setDate(y.getDate() - 1); return d === H.today ? '오늘' : d === H.dayOf(y) ? '어제' : H.md(d); };
@@ -30,12 +31,13 @@
 
     function place() {
       const b = win('친구', '', [{ label: '닫기', primary: true }]), fl = list(), N = todo(fl);
+      if (toy('ui-post')) { const m = el('div', 'mailhd'), n = fl.length; m.innerHTML = STDG_ICONS.toy('ui-post') + '<span></span><img class="an" src="shared/cast/rabbit_joy.webp" alt="">'; m.children[1].textContent = N.length ? '편지가 ' + N.length + '통 왔다' : n ? '친구 ' + n + '명' : '첫 편지를 보내 보자'; b.append(m); }
       if (N.length) b.append(el('p', 'lb', '지금 할 것'), ...N.slice(0, 3).map(x => row(face(x.who), x.who, x.say, btn(x.b, x.go, 'btn primary', x.who + ', ' + x.say + '. ' + x.b))));
       if (fl.length) {
         const h = el('div', 'lh'), n = N.length ? Math.max(2, 4 - N.length) : 5; h.append(el('p', 'lb', '친구 ' + fl.length + '명'), btn('모두 보기', all, 'lk'), btn('＋ 친구 더하기', add, 'lk')); b.append(h, ...fl.slice(0, n).map(man), el('p', 'lb', '여럿이'), week());
       } else b.append(...card());
       if (!fl.length) b.append(el('p', 'lb', '친구가 없어도'));
-      const G = turns(), one = [row(null, '한 폰으로 둘이서', G.slice(0, 2).map(g => g.title).join(', '), btn('고르기', two, 'btn', '한 폰으로 둘이서 할 게임 고르기')), row(null, '당번 정하기', '폰을 돌려 가며 한 판씩', btn('시작', pass, 'btn', '당번 정하기 시작'))];
+      const G = turns(), one = [row(toy('pop-four'), '한 폰으로 둘이서', G.slice(0, 2).map(g => g.title).join(', '), btn('고르기', two, 'btn', '한 폰으로 둘이서 할 게임 고르기')), row(toy('rule-dice'), '당번 정하기', '폰을 돌려 가며 한 판씩', btn('시작', pass, 'btn', '당번 정하기 시작'))];
       if (fl.length) b.append(S.fold('fr:one', '한 폰으로', '둘이서, 당번 정하기', one)); else b.append(...one, week()); b.append(S.fold('fr:join', '받은 코드 넣기', '', [join()]));
     }
     const rec = f => f.w + f.l + f.d ? f.w + '승 ' + f.l + '패' + (f.d ? ' ' + f.d + '무' : '') : '';
@@ -109,7 +111,7 @@
 
     function week() {
       if (!S.week.on()) return ''; const n = S.week.ids().length, v = n && M.weekNow(), o = v ? v.now.filter(x => !x.me) : [];
-      return row(null, '한 주 겨루기', v ? (o.length ? wa(al(o[0].name)) + (o.length > 1 ? ' 외 ' + (o.length - 1) + '명' : '') + (v.me.n ? ' · 내가 ' + v.me.rank + '위' : '') : '아직 나 혼자') : '열 사람까지, 한 주 동안 별을 모은다', btn(v ? '보기' : '만들기', n === 1 ? () => M.week(v.id) : () => M.weekBox(win('한 주 겨루기', '', [back])), 'btn', '한 주 겨루기 ' + (v ? '보기' : '만들기')));
+      return row(toy('ui-cup'), '한 주 겨루기', v ? (o.length ? wa(al(o[0].name)) + (o.length > 1 ? ' 외 ' + (o.length - 1) + '명' : '') + (v.me.n ? ' · 내가 ' + v.me.rank + '위' : '') : '아직 나 혼자') : '열 사람까지, 한 주 동안 별을 모은다', btn(v ? '보기' : '만들기', n === 1 ? () => M.week(v.id) : () => M.weekBox(win('한 주 겨루기', '', [back])), 'btn', '한 주 겨루기 ' + (v ? '보기' : '만들기')));
     }
     function two() { win('한 폰으로 둘이서', '폰 하나를 가운데 두고 번갈아 둔다.', [back]).append(...turns().sort((a, b) => (a.min || 3) - (b.min || 3)).map(g => row(pic(g), g.title, H.mins(g.min || 3), btn('시작', 'games/' + g.slug + '/index.html?vs=two', 'btn', g.title + ' 둘이서 시작')))); }
     function pass() {

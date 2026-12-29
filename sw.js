@@ -4,7 +4,7 @@
 const CACHE = 'stdg-1';
 
 const GONE = ['/games/drop-blocks/'];
-const CORE = ['./', 'index.html', 'games.js', 'journey.js', 'diary.js', 'friends.js', 'replay.html', 'shared/base.css', 'shared/stdg.js', 'shared/merge.js', 'shared/first.js', 'shared/pics.js', 'shared/icons.js', 'shared/art.js', 'manifest.webmanifest', 'icon-48.png', '404.html'];
+const CORE = ['./', 'index.html', 'games.js', 'journey.js', 'diary.js', 'friends.js', 'replay.html', 'shared/base.css', 'shared/stdg.js', 'shared/merge.js', 'shared/first.js', 'shared/pics.js', 'shared/icons.js', 'shared/art.js', 'shared/mood.css', 'shared/cozy.css', 'shared/mood.js', 'shared/flow.js', 'shared/feel.js', 'shared/pace.js', ...['ui-home', 'ui-toys', 'ui-mail', 'ui-gift', 'ui-paw', 'rule-dice'].map(n => 'shared/toy/' + n + '.webp'), 'manifest.webmanifest', 'icon-48.png', '404.html'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
@@ -31,7 +31,7 @@ async function offPage(cache) {
 }
 
 self.addEventListener('message', e => {
-  const L = (e.data && Array.isArray(e.data.keep) ? e.data.keep : []).filter(u => typeof u === 'string' && /^games\/[a-z0-9-]+\/(index\.html|thumb(-dark)?\.webp)$/.test(u)).slice(0, 12); if (!L.length) return;
+  const L = (e.data && Array.isArray(e.data.keep) ? e.data.keep : []).filter(u => typeof u === 'string' && /^games\/[a-z0-9-]+\/(index\.html|thumb(-dark)?\.webp)$|^shared\/toy\/[a-z0-9-]+\.webp$/.test(u)).slice(0, 18); if (!L.length) return;
   e.waitUntil((async () => { const c = await caches.open(CACHE); for (const u of L) { try { const r = await fetch(new Request(u, { cache: 'no-cache' })); if (r.ok) await c.put(new URL(u, self.registration.scope).href, r); } catch (err) { return; } } })());
 });
 
