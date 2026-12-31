@@ -492,7 +492,7 @@ setTimeout(ripe, Math.max(0, (src ? 1110 : door ? 1500 : first ? 1640 : 530) - M
   <div class="row"><button class="btn" id="moveBtn">기록 옮기기</button><button class="btn" id="wipeBtn">이 기기의 기록 모두 지우기</button><button class="btn" id="allBtn">모든 게임 한꺼번에 열기</button></div>
 </footer>
 <script>addEventListener('load',function(){if(document.querySelector('.duel'))return;var e=document.querySelector('.stdg-err');if(e)e.parentNode.removeChild(e);document.querySelector('footer').style.display='none';var m=document.getElementById('meBtn');if(m)m.style.display='none';document.querySelector('main').innerHTML='<section class="stdg-lost" role="alert"><h2>첫 화면을 펴지 못했다</h2><p>파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 이 기기의 기록은 지워지지 않았다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="list.html">게임 모두 보기</a></div></section>'})</script>
-<script src="shared/stdg.js?v=91407614"></script>
+<script src="shared/stdg.js?v=75944008"></script>
 <script src="shared/pics.js?v=8b789470"></script>
 <script src="shared/icons.js?v=c3025e03"></script>
 <script src="shared/art.js?v=cecb09b3"></script>
@@ -1002,7 +1002,7 @@ setTimeout(ripe, Math.max(0, (src ? 1110 : door ? 1500 : first ? 1640 : 530) - M
     const ja = jr && !jr.done ? (askNow(jr) || jr.asks[0]) : null, jg = ja && STDG_GAMES.find(g => g.slug === ja.s), jwhy = jg ? (STDG.journey.left(jr) ? ja.i + ' 부탁' : '🏮 승부') : '';
     const plain = base.filter(g => !head.some(x => x.g === g)), later = g => (o.like || {})[g.slug] < 0 || top && (jleft.includes(g.slug) || STDG.reco.resting(g.slug)), mine = head.map(x => x.g).concat(plain.filter(g => !later(g)), plain.filter(later));    
     document.getElementById('startH').textContent = top ? '추천 게임' : '가입도 광고도 없다. 누르면 바로 한다.';
-    const tale8 = top && jr && jr.n < 8 && !jr.done, asks8 = tale8 ? jleft.map(s => STDG_GAMES.find(g => g.slug === s)).filter(g => g && !td.includes(g) && !STDG.reco.resting(g.slug)) : []; if (asks8.length) { const x = mine.filter(g => !asks8.includes(g)); mine.length = 0; mine.push(...asks8, ...x); }  
+    const tale8 = top && jr && jr.n < 8 && !jr.done, asks8 = tale8 ? jleft.map(s => STDG_GAMES.find(g => g.slug === s)).filter(g => g && !td.includes(g) && !(STDG.reco.passed(g.slug) >= jr.day)) : []; if (asks8.length) { const x = mine.filter(g => !asks8.includes(g)); mine.length = 0; mine.push(...asks8, ...x); }    
     const isNew = g => !STDG.statsFor(g.slug).finishes, half = !top ? mine.filter(g => STDG.kept(g.slug)).sort((a, b) => (STDG.statsFor(b.slug).on || 0) - (STDG.statsFor(a.slug).on || 0))[0] : null; if (!top) mine.sort((a, b) => (b === half) - (a === half) || isNew(b) - isNew(a));  
     const slide = top, shown = slide ? mine.slice(0, 6) : mine.slice(0, 3); if (top) STDG.reco.shown(shown.filter(g => !asks8.includes(g)).slice(0, 3).map(g => g.slug));
     for (const g of shown) {

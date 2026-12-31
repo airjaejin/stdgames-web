@@ -99,7 +99,7 @@
 try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(sessionStorage.getItem('stdg-demo-js')); } catch (e) {   }
 (function () {
 
-  const MAKER = '', CONTACT = '', BUILT = '2026-12-31 · b2bd3c5';
+  const MAKER = '', CONTACT = '', BUILT = '2026-12-31 · d9d24dc';
 
 
 
@@ -3191,7 +3191,7 @@ try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(se
       cardOf(t) { const v = String(t || '').split('~'), n = cleanName(v[0]); return n && isTag(v[4]) ? { name: n, id: v[4], me: v[4] === store.raw(PREFIX + 'me') } : null; },
     },
 
-    reco: { list: recommend, open: openSlugs, starters, first: firstOf, shown: recoShown, pass: recoPass, resting: s => resting(s), next: recoNext, pick: recoPick },
+    reco: { list: recommend, open: openSlugs, starters, first: firstOf, shown: recoShown, pass: recoPass, resting: s => resting(s), passed: s => { const x = shownGet()[s]; return resting(s) && x[0] > x[2] ? x[0] : ''; }, next: recoNext, pick: recoPick },
     streak: () => streakInfo(), days: () => dailyCount(),
     funStats, yearStats,
 
