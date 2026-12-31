@@ -114,6 +114,9 @@ window.STDG_GAMES = [
  
  
 window.STDG_BRAIN0 = '2026-12-30';
+ 
+window.STDG_WIDE0 = '2027-01-01';
+const WIDE = 'fake-coin think-ladder house-clues rule-sudoku mine-rules mine-path picture-cards make-number cross-math domino-zones omok-puzzle'.split(' '), REST3 = ['tower-stack', 'gap-flyer', 'ball-bricks'];
 window.STDG_DAYS = [['집중력', '눈을 떼지 않는다'], ['기억력', '외웠다가 떠올린다'], ['셈', '세고 더하고 맞춘다'], ['순발력', '보자마자 누른다'], ['공간', '돌리고 접어 본다'], ['수읽기', '몇 수 앞을 그린다'], ['추리', '단서로 좁혀 간다']].map(d => ({ name: d[0] + '의 날', say: d[1], area: d[0] }));
  
 window.STDG_TWISTS = { one: ['tw1', '🎯', '한 번에', '되돌리기와 힌트 없이 오늘의 마지막 판을 끝낸다'], sun: ['tw2', '🌅', '지는 해', '해가 지기 전에 오늘의 마지막 판을 끝낸다'], lamp: ['tw3', '🏮', '등불 하나', '등불 하나로 오늘의 마지막 판을 끝낸다'], big: ['tw4', '⛰️', '큰 판', '일요일의 큰 판을 끝낸다'] };
@@ -123,10 +126,10 @@ window.STDG_TWSTAMPS = stamps => () => { let g = {}; try { g = JSON.parse(localS
 window.STDG_SMALL = slug => (STDG_WEEK[slug] || [])[1];
  
 window.STDG_PICK3 = (day, seen, r) => {
-  const lead = STDG_DAYS[new Date(day + 'T12:00:00').getDay()].area, pool = STDG_GAMES.filter(g => (g.duel || g.duel2) && STDG_BRAIN.includes(g.area)), cost = new Map(pool.map(g => [g, r()])); let best = null, low = 1e9; let last; const tw = STDG_TWIST(day), fit = g => STDG_TWIST(day, g), fits = new Set(pool.filter(fit)), wk = [7, 14].map(n => seen(n)[2]), line = t => t.sort((a, b) => a.min - b.min || (b.short || 0) - (a.short || 0) || !!fit(a) - !!fit(b));  
+  const lead = STDG_DAYS[new Date(day + 'T12:00:00').getDay()].area, wide = day >= STDG_WIDE0, ar = new Map(STDG_GAMES.map(g => [g, wide && REST3.includes(g.slug) ? '순발력' : g.area])), pool = STDG_GAMES.filter(g => (g.duel || g.duel2 || (wide && WIDE.includes(g.slug))) && STDG_BRAIN.includes(ar.get(g))), cost = new Map(pool.map(g => [g, r()])); let best = null, low = 1e9; let last; const tw = STDG_TWIST(day), fit = g => STDG_TWIST(day, g), fits = new Set(pool.filter(fit)), wk = [7, 14].map(n => seen(n)[2]), line = t => t.sort((a, b) => a.min - b.min || (b.short || 0) - (a.short || 0) || !!fit(a) - !!fit(b));  
   for (let n = 1; n <= 28; n++) for (const g of seen(n)) if (cost.has(g)) cost.set(g, cost.get(g) + (n < 4 ? 400 - n * 100 : 0) + (n < 8 ? 6 : 2));
-  for (const a of pool) if (a.area === lead) for (const b of pool) if (b.area !== lead) for (const c of pool) {
-    if (c.area === lead || c.area === b.area || c.slug < b.slug) continue; const t = [a, b, c], z = t.reduce((m, g) => Math.max(m, g.min), 0), q = t.filter(g => g.min < 3).length || (t.some(g => g.short) ? 1 : 0), v = cost.get(a) + cost.get(b) + cost.get(c) + (q ? (q - 1) * 30 : 1000) + (t.filter(g => g.min > 3).length > 1 ? 500 : 0) + (!tw ? 0 : (last = [c, b, a].find(g => g.min === z && fits.has(g))) ? (wk.includes(last) ? 60 : 0) : 900);
+  for (const a of pool) if (ar.get(a) === lead) for (const b of pool) if (ar.get(b) !== lead) for (const c of pool) {
+    if (ar.get(c) === lead || ar.get(c) === ar.get(b) || c.slug < b.slug) continue; const t = [a, b, c], z = t.reduce((m, g) => Math.max(m, g.min), 0), q = t.filter(g => g.min < 3).length || (t.some(g => g.short) ? 1 : 0), v = cost.get(a) + cost.get(b) + cost.get(c) + (q ? (q - 1) * 30 : 1000) + (t.filter(g => g.min > 3).length > 1 ? 500 : 0) + (wide && a.min + b.min + c.min > 9 ? 2000 : 0) + (!tw ? 0 : (last = [c, b, a].find(g => g.min === z && fits.has(g))) ? (wk.includes(last) ? 60 : 0) : 900);
     if (v < low) { low = v; best = t; }
   }
   return line(best);

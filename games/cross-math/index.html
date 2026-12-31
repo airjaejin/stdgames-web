@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"식 가로세로","description":"남은 숫자를 빈칸에 놓아 가로 식과 세로 식을 모두 맞춘다.","url":"https://airjaejin.github.io/stdgames-web/games/cross-math/index.html","image":"https://airjaejin.github.io/stdgames-web/games/cross-math/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
+<link rel="stylesheet" href="../../shared/base.css?v=f656b559">
 <style>
   :root { color-scheme: light dark; --okbg: #dcf2e3; --nobg: #fbe0dd; --slot: #eef4fe; --tile: #dbe8fd; --mark: #ffe9a8; --face: #f1efe9; }
   @media (prefers-color-scheme: dark) { :root { --okbg: #1c3d2b; --nobg: #4c2422; --slot: #1c2636; --tile: #2b4067; --mark: #5b4c14; --face: #2b2e33; } }
@@ -109,7 +109,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>셈·숫자 칸 퍼즐</b><a href="../sum-cross/index.html">합 가로세로</a><a href="../sudoku/index.html">숫자 채우기 9×9</a><a href="../rule-sudoku/index.html">규칙 더한 숫자 채우기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=bf74cbe5"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=91407614"></script>
 <script id="core">
 
 const CM = (function () {
@@ -298,7 +298,7 @@ let cellEl = [], isEl = [], stripEl = [], tileEl = [], last = [], badEq = -1;
 
 
 const RIVAL = { easy: [80, 40, 20], normal: [200, 100, 50], hard: [360, 180, 90] };
-const today = () => STDG.todaySeed();
+const today = () => STDG.todaySeed(), slot = () => mode === 'daily' && STDG.same() ? 'curD' : 'cur';
 const lvOf = m => m === 'daily' ? 'normal' : m === 'run' ? (run.n < 2 ? 'easy' : run.n < 5 ? 'normal' : 'hard') : m;
 const isSign = v => v > 100;
 const clock = s => `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`;
@@ -318,14 +318,15 @@ function ahead() {
   aheadT = setTimeout(function go() { const l = todo.find(x => !ready[x]); if (!l) return; if (!drag) { const p = CM.make(l, 'r' + ((Math.random() * 1e9) | 0), null, 1); if (p) ready[l] = p; } aheadT = setTimeout(go, 60); }, 900);
 }
 function start(saved) {
+  STDG.same(mode === 'daily');
   const lv = saved ? saved.lv : lvOf(mode);
   if (saved) { P = CM.make(lv, saved.seed, null, 400); on = saved.on; hints = saved.hints; sec = saved.sec; }
   else { P = (mode !== 'daily' && ready[lv]) || build(mode); if (mode !== 'daily') ready[lv] = null; on = P.blanks.map(() => -1); hints = 0; sec = 0; STDG.start(); }
   STDG.goal(RIVAL[P.lv], { dir: 'low', unit: '초', key: P.lv }); if (sec) STDG.live(sec);
   undo = []; sel = null; won = false; walk = null; warned = false; lastQ = -1; badEq = -1; quiet(); $('grid').classList.remove('won');
-  store.set('mode', mode); lay(); fit(); last = P.eqs.map(e => CM.state(e, vals())); draw(); bar(); save(); ahead();
+  if (slot() === 'cur') store.set('mode', mode); lay(); fit(); last = P.eqs.map(e => CM.state(e, vals())); draw(); bar(); save(); ahead();
 }
-function save() { store.set('cur', won ? null : { m: mode, day: today(), lv: P.lv, seed: P.seed, on, hints, sec }); }
+function save() { store.set(slot(), won ? null : { m: mode, day: today(), lv: P.lv, seed: P.seed, on, hints, sec }); }
 function bar() {
   document.querySelectorAll('#lvSeg button').forEach(b => { const x = b.dataset.l === mode; b.classList.toggle('on', x); b.setAttribute('aria-pressed', x); });
   if (mode === 'run') { $('time').textContent = `연속 ${run.streak}`; $('best').textContent = `최고 ${store.get('runBest', 0)}`; return; }
@@ -490,7 +491,8 @@ document.addEventListener('keydown', e => {
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail) b.blur(); });
 setInterval(() => { if (won || document.hidden || STDG.held() || document.querySelector('.overlay.show')) return; sec++; STDG.live(sec); if (mode !== 'run') $('time').textContent = clock(sec); if (++tick % 5 === 0) save(); }, 1000);
 STDG.sized(fit);
-const cur = store.get('cur', null); if (cur && cur.m === mode && cur.on && (mode !== 'daily' || cur.day === today())) start(cur); else start();
+if (STDG.same()) mode = 'daily';
+const cur = store.get(slot(), null); if (cur && cur.m === mode && cur.on && (mode !== 'daily' || cur.day === today())) start(cur); else start();
 </script>
 </body>
 </html>

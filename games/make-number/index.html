@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"목표 수 만들기","description":"숫자 네 개를 한 번씩 모두 써서 더하고 빼고 곱하고 나눠 목표 수를 만든다.","url":"https://airjaejin.github.io/stdgames-web/games/make-number/index.html","image":"https://airjaejin.github.io/stdgames-web/games/make-number/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
+<link rel="stylesheet" href="../../shared/base.css?v=f656b559">
 <style>
   .modes { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; } .modes .seg button { font-size: 14px; padding: 6px 11px; min-height: 44px; }
   .goal { text-align: center; margin: 4px 0 12px; } .goal span { display: block; font-size: 13px; color: var(--muted); } .goal b { font-size: 54px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -85,7 +85,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>셈·숫자 칸 퍼즐</b><a href="../mobile-balance/index.html">모빌 달기</a><a href="../matchsticks/index.html">성냥개비 셈</a><a href="../cross-math/index.html">식 가로세로</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=bf74cbe5"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=91407614"></script>
 <script id="core">
 'use strict';
 
@@ -189,7 +189,7 @@ if (typeof module !== 'undefined') module.exports = MN;
   'use strict';
   const $ = id => document.getElementById(id), KEY = 'stdg:make-number:save', N = 5, mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'), say2 = s => (s >= 60 ? Math.floor(s / 60) + '분 ' : '') + Math.floor(s % 60) + '초';
   let D = { level: 0, rule: 0, best: {}, day: null }; try { D = Object.assign(D, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {   }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {   } };
+  const LEVEL0 = D.level, save = () => { try { localStorage.setItem(KEY, JSON.stringify(D.level === 3 && STDG.same() ? Object.assign({}, D, { level: LEVEL0 }) : D)); } catch (e) {   } };
   let G = null, sel = null, op = null, tick = 0;
   
 
@@ -200,14 +200,15 @@ if (typeof module !== 'undefined') module.exports = MN;
   const stepText = s => num(s[0], 1) + ' ' + MN.SIGN[s[1]] + ' ' + num(s[2], 1) + ' = ' + num(s[3], 1), key = () => D.level + (D.level < 3 && D.rule ? 'r' : '');
   const lvOf = i => D.level === 3 ? [0, 0, 1, 1, 2][i] : D.level;
   function newGame() {
-    clearInterval(tick); const seed = D.level === 3 ? 'mn' + STDG.todaySeed() : 'mn' + Math.random();
+    clearInterval(tick); STDG.same(D.level === 3); const seed = D.level === 3 ? 'mn' + STDG.todaySeed() : 'mn' + Math.random();
     G = { rnd: STDG.rng(seed), i: 0, probs: [], sec: 0, help: 0, solved: 0, run: false, over: false, streak: 0, shown: -1 };
     STDG.goal(RIVAL[D.level], { dir: 'low', unit: '초', key: 'L' + key() }); STDG.start(); load();
     let prev = performance.now(); tick = setInterval(() => { const t = performance.now(), d = (t - prev) / 1000; prev = t; if (G.run && !document.hidden && !STDG.held()) { G.sec += Math.min(d, 1.5); $('time').textContent = mmss(G.sec); liveSec(); } }, 250);
   }
 
-  function liveSec() { if (G.help) return; const s = Math.floor(G.sec); if (s !== G.shown) { G.shown = s; STDG.live(s); } }
-  function helped() { G.help++; G.helped = true; if (G.help === 1) { STDG.live(null); STDG.toast('힌트나 풀이를 본 판은 시간을 기록하지 않는다'); } }
+  const day3 = () => D.level === 3 && STDG.same();
+  function liveSec() { if (G.help && !day3()) return; const s = Math.floor(G.sec); if (s !== G.shown) { G.shown = s; STDG.live(s); } }
+  function helped() { G.help++; G.helped = true; if (G.help === 1 && !day3()) { STDG.live(null); STDG.toast('힌트나 풀이를 본 판은 시간을 기록하지 않는다'); } }
   const prob = i => G.probs[i] || (G.probs[i] = MN.make(lvOf(i), G.rnd, D.level < 3 && D.rule === 1));
   function load() {
     const p = prob(G.i); G.p = p; G.t = p.nums.map(n => [n, 1]); G.hist = []; G.steps = []; G.done = false; G.tip = null; G.run = true; sel = op = null; G.fresh = -1; G.helped = false;
@@ -269,9 +270,9 @@ if (typeof module !== 'undefined') module.exports = MN;
   function end() {
     if (G.over) { STDG.overlay.apply(STDG, G.over); return; }
     clearInterval(tick); const clean = G.solved === N && !G.help, sec = Math.round(G.sec), k = key(), rec = clean && (!D.best[k] || sec < D.best[k]); if (rec) D.best[k] = sec;
-    const first = D.level === 3 && (!D.day || D.day.d !== STDG.todaySeed()); if (first) D.day = { d: STDG.todaySeed(), ok: G.solved, s: sec }; save(); STDG.finish({ win: G.solved === N, score: clean ? sec : undefined, dir: 'low', unit: '초', secs: sec, help: G.help });
+    const first = D.level === 3 && (!D.day || D.day.d !== STDG.todaySeed()); if (first) D.day = { d: STDG.todaySeed(), ok: G.solved, s: sec }; save(); STDG.finish({ win: G.solved === N, score: clean || (day3() && G.solved === N) ? sec : undefined, dir: 'low', unit: '초', secs: sec, help: G.help });
     const lv = ['쉬움', '보통', '어려움', '오늘 문제'][D.level] + (D.level < 3 && D.rule ? '(원래 규칙)' : '');
-    G.over = [G.solved + '문제를 풀었다', '걸린 시간 ' + say2(sec) + (clean ? (rec ? '\n' + lv + '에서 가장 빠른 기록이다.' : '\n' + lv + '에서 가장 빠른 기록은 ' + say2(D.best[k]) + '다.') : '\n힌트와 풀이를 ' + G.help + '번 보아 시간은 기록에 남지 않는다.') + (D.level === 3 ? '\n오늘 문제는 내일 바뀐다.' : ''), [{ label: '다시', primary: true, onClick: newGame }].concat(D.level < 2 ? [{ label: '더 어렵게', onClick: () => { D.level++; save(); newGame(); } }] : [])];
+    G.over = [G.solved + '문제를 풀었다', '걸린 시간 ' + say2(sec) + (clean ? (rec ? '\n' + lv + '에서 가장 빠른 기록이다.' : '\n' + lv + '에서 가장 빠른 기록은 ' + say2(D.best[k]) + '다.') : day3() ? (G.solved === N ? '\n힌트와 풀이를 ' + G.help + '번 보았다.' : '\n다섯 문제를 모두 맞히면 오늘의 판을 마친다.') : '\n힌트와 풀이를 ' + G.help + '번 보아 시간은 기록에 남지 않는다.') + (D.level === 3 ? '\n오늘 문제는 내일 바뀐다.' : ''), [{ label: '다시', primary: true, onClick: newGame }].concat(D.level < 2 ? [{ label: '더 어렵게', onClick: () => { D.level++; save(); newGame(); } }] : [])];
     STDG.overlay.apply(STDG, G.over);
   }
   $('tiles').onclick = e => { const b = e.target.closest('button'); if (b) tile(+b.dataset.t); }; $('ops').onclick = e => { const b = e.target.closest('button'); if (b) opClick(b.dataset.o); };
@@ -283,7 +284,7 @@ if (typeof module !== 'undefined') module.exports = MN;
   });
 
   try { const o = JSON.parse(localStorage.getItem('stdg:make-number')); if (o && o.unit === '문제') { ['fbest', 'fdir', 'top', 'tdir', 'wb'].forEach(k => delete o[k]); if (Array.isArray(o.recent)) o.recent = o.recent.map(x => ({ t: x && x.t })); o.unit = '초'; o.dir = 'low'; localStorage.setItem('stdg:make-number', JSON.stringify(o)); } } catch (e) {   }
-  STDG.init('make-number'); newGame(); window.MNUI = { g: () => G, tile, opClick };
+  STDG.init('make-number'); if (STDG.same()) D.level = 3; newGame(); window.MNUI = { g: () => G, tile, opClick };
   STDG.first(() => ({ at: tileEl(0), then: $('ops').children[0] }));
 })();
 </script>

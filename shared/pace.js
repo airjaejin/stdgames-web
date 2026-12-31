@@ -56,7 +56,7 @@
     'block-count': ['공간'], 'paper-holes': ['공간'], 'pattern-iq': ['추리'], 'trick-quiz': ['추리'], 'five-lines': ['수읽기'], 'clump-pop': ['쉬어 가기'], 'match3-rush': ['쉬어 가기'], 'planet-merge': ['쉬어 가기'], 'n-back': ['기억력', 1, 'end'], reaction: ['순발력', 1, 'end'], 'light-order': ['기억력'],
     'firefly-watch': ['집중력'], 'rule-switch': ['순발력'], 'quick-math': ['셈'], 'gap-flyer': ['쉬어 가기'], 'ball-bricks': ['쉬어 가기'], 'spin-breaker': ['쉬어 가기'], 'tail-throw': ['쉬어 가기'], 'twin-snakes': ['쉬어 가기'], 'rule-dice': ['쉬어 가기'] }[G] || ('mixed-chess pop-four nine-boards shrink-omok line-flip bomb-flip fading-omok pick-yut gonu cham-gonu seed-sow first-capture box-claim cross-block mini-checkers'.split(' ').includes(G) ? ['둘이 두기'] : null);
 
-  const T = { who: ['거북', '토끼', '여우'], i: ['거북이', '토끼가', '여우가'], o: ['거북을', '토끼를', '여우를'], me: '나', pass: '앞질렀다!', late: '먼저 가네?', left: ' 남음', in: ' 도착', to: '까지 ', win: ' 이겼다!', lose: ' 먼저 닿았다', fast: ' 더 빨랐다', ahead: ' 앞섰다', first: '급이 나왔다: ', rose: '급이 올랐다: ', big: '크게 이겼다. 다음은 ', easy: '다음은 ', keep: '그대로', dare: ' 맞수에게 도전', ask: '다음 맞수는', modes: [[85, '편하게'], [70, '딱 맞게'], [55, '아슬아슬']], slow: '10초를 넘긴 수 ', noRate: '번. 급에는 넣지 않았다', gap: ' 차이', same: '똑같이 닿았다', sayPass: ' 앞질렀다.', sayLate: ' 앞서간다.', sayIn: ' 먼저 닿았다. 판은 끝까지 할 수 있다.', short: ' 모자랐다' };
+  const T = { who: ['거북', '토끼', '여우'], i: ['거북이', '토끼가', '여우가'], o: ['거북을', '토끼를', '여우를'], me: '나', pass: '앞질렀다!', late: '먼저 가네?', left: ' 남음', in: ' 도착', to: '까지 ', win: ' 이겼다!', lose: ' 먼저 닿았다', fast: ' 더 빨랐다', ahead: ' 앞섰다', first: '급이 나왔다: ', rose: '급이 올랐다: ', big: '크게 이겼다. 다음은 ', easy: '다음은 ', keep: '그대로', dare: ' 맞수에게 도전', ask: '다음 맞수는', modes: [[85, '편하게'], [70, '딱 맞게'], [55, '아슬아슬']], slow: '10초를 넘긴 수 ', noRate: '번. 급에는 넣지 않았다', gap: ' 차이', same: '나도 ', tie: ' 똑같다!', wa: ['거북과', '토끼와', '여우와'], sayTie: ' 따라잡았다.', even: '따라잡았다!', sayPass: ' 앞질렀다.', sayLate: ' 앞서간다.', sayIn: ' 먼저 닿았다. 판은 끝까지 할 수 있다.', short: ' 모자랐다' };
   if (!AR || !root.STDG) { root.STDG_PACE = { rate, modes: T.modes, ask: T.ask }; return; } const X = root.STDG, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches, set = () => X.settings.get(), num = v => (Math.round(v * 10) / 10).toLocaleString('ko-KR'),
     val = (v, u) => u !== '초' || v < 60 ? num(v) + u : Math.floor(v / 60) + ':' + String(Math.round(v) % 60).padStart(2, '0'), long = (v, u) => u !== '초' || v < 60 ? num(v) + u : Math.floor(v / 60) + '분' + (Math.round(v) % 60 ? ' ' + Math.round(v) % 60 + '초' : '');
   let lamp = 0, R = null, el = null, mine = 0, lead = 0, turnAt = 0, inAt = false, over = false, first = true, sayT = 0, inT = 0, seen = 0, ac = null, out = null, face0 = '';
@@ -66,7 +66,7 @@
   const keyOf = g => g.m.join() + g.dir;
   function pick(g, back) {
     clearTimeout(inT); const low = g.dir === 'low', st = rate.get(), d = X.stats(), old = st.n[G] && st.n[G][2]; if (!st.n[G]) { const mb = d.mb && Object.values(d.mb).length === 1 ? Object.values(d.mb)[0] : null; if (mb && mb[1] === g.dir) rate.past(G, AR[0], g.m, low, mb[0], d.finishes); }
-    if (back && old && old[0] === keyOf(g)) R = { key: old[0], rec: old[1], who: old[2], v: old[3] }; else { const r = rate.rival(G, AR[0], g.m, low); if (dare) { r.v = dare; r.rec = fromV(g.m, low, dare); r.who = dare < 875 ? 0 : dare < 1125 ? 1 : 2; } R = { key: keyOf(g), rec: whole(g, r.rec), who: r.who, v: r.v }; }
+    if (back && old && old[0] === keyOf(g) && !g.bout) R = { key: old[0], rec: old[1], who: old[2], v: old[3] }; else { const r = rate.rival(G, AR[0], g.m, low); if (g.bout && !dare) { r.who = g.bout - 1; r.rec = g.m[r.who]; r.v = toV(g.m, low, r.rec); }   if (dare) { r.v = dare; r.rec = fromV(g.m, low, dare); r.who = dare < 875 ? 0 : dare < 1125 ? 1 : 2; } R = { key: keyOf(g), rec: whole(g, r.rec), who: r.who, v: r.v }; }
     const w = Array.from({ length: N }, () => .6 + Math.random() * .8), all = w.reduce((a, b) => a + b); let q = 0; R.at = [0].concat(w.map(x => (q += x) / all));
     R.low = low; R.sec = g.unit === '초'; R.u = g.unit || ''; R.top = 0; lead = 0; inAt = over = false; el && el.classList.toggle('pc-solo', low && !!AR[2]); seen = -1; first = true; mine = back ? mine : 0; face('hi'); if (el) el.classList.remove('pc-hot', 'pc-end'); say(''); tell();
   }
@@ -90,7 +90,7 @@
   function tick(v, g) {
     if (!R || over || v === null) return;
     if (AR[2] === 'end') { draw(); return; }
-    if (!R.low) { if (v >= R.rec && !R.top) { if (!R.first) R.first = [R.rec, R.who]; X.say(T.o[R.who] + T.sayPass); say(T.pass, 'oops'); beep(880, .14, .07, 'triangle'); buzz(20); next(v, g); setTimeout(() => { if (!over) face('calm'); }, 1300); } draw(); return; }
+    if (!R.low) { if (v >= R.rec && !R.top) { if (!R.first) R.first = [R.rec, R.who]; const tie = Math.abs(v - R.rec) < .05; X.say(T.o[R.who] + (tie ? T.sayTie : T.sayPass)); say(tie ? T.even : T.pass, 'oops'); beep(880, .14, .07, 'triangle'); buzz(20); next(v, g); setTimeout(() => { if (!over) face('calm'); }, 1300); } draw(); return; }
     const foe = walk(v / R.rec), hot = v < R.rec && v / R.rec >= .8 && R.rec >= 5; el.classList.toggle('pc-hot', hot); if (hot && v !== seen) { if (!(set().sound && root.STDG_FEEL && STDG_FEEL('beat', ctx()))) { beep(70, .12, .22); setTimeout(() => { if (!over) beep(58, .12, .16); }, 170); } buzz(12); } seen = v;
     if (v < R.rec) { clearTimeout(inT); if (inAt && !R.sec) { inAt = false; el.classList.remove('pc-end'); } }
     else if (!inAt) { inAt = true; const go = () => { if (over || !inAt) return; el.classList.add('pc-end'); face('joy'); X.say(T.i[R.who] + T.sayIn); beep(230, .3, .08, 'triangle'); buzz(30); lead = -1; draw(); }; inT = setTimeout(go, R.sec ? 0 : 450); }
@@ -118,7 +118,7 @@
   const o = { start: X.start, goal: X.goal, live: X.live, progress: X.progress, finish: X.finish };
   X.start = function () { const x = o.start.apply(X, arguments), g = now(); mine = 0; out = null; if (usable(g)) { pick(g, false); draw(); } return x; };
   X.goal = function () { R = null; mine = 0; return o.goal.apply(X, arguments); };
-  X.live = function (v) { o.live.call(X, v); const g = now(); if (R && g && usable(g)) { if (first && !over && typeof v === 'number') { first = false; dare = 0; const s = (rate.get().n[G] || [])[2]; if (R.low && v > 2 && s && s[0] === R.key) { R.rec = s[1]; R.who = s[2]; face('calm'); } else keep(); }   tick(typeof v === 'number' ? v : null, g); } };
+  X.live = function (v) { o.live.call(X, v); const g = now(); if (R && g && usable(g)) { if (first && !over && typeof v === 'number') { first = false; dare = 0; const s = (rate.get().n[G] || [])[2]; if (R.low && v > 2 && s && s[0] === R.key && !g.bout) { R.rec = s[1]; R.who = s[2]; face('calm'); } else keep(); }   tick(typeof v === 'number' ? v : null, g); } };
   X.progress = function (x) { o.progress.call(X, x); if (typeof x === 'number') me(x); };
   X.finish = function (r) {
     grow = dare = 0; rated = null; const g0 = now(); if (g0 && g0.vs && !g0.m && r) duelEnd(g0, r);
@@ -162,9 +162,9 @@
 
   function res(card, r) { const y = res0(card, r); more(card, r); return y; }
   function res0(card, r) {
-    const x = out, was = card.querySelector('.pc-res'); if (was) was.remove(); if (!x || r.calm || r.help > 0) return false; const h = card.querySelector('h2'), p = D.createElement('div'), f = D.createElement('i'), t = D.createElement('span');
-    h.textContent = x.win ? T.o[x.who] + T.win : x.low ? T.i[x.who] + (AR[2] === 'end' ? T.fast : T.lose) : T.who[x.who] + T.to + num(x.d) + x.u; p.className = 'pc-res'; p.dataset.win = x.win ? 1 : 0; f.style.backgroundImage = 'url(' + ROOT + 'cast/f_' + WHO[x.who] + '_' + (x.win ? 'oops' : 'joy') + '.webp), var(--stdg-f' + (x.who + 1) + ')';
-    t.textContent = T.who[x.who] + ' ' + long(x.rec, x.u) + ' · ' + (x.d < .05 ? T.same : long(x.d, x.u) + (x.win ? T.ahead : x.low ? T.gap : T.short)); p.append(f, t); (card.querySelector('.stdg-top') || h).after(p); card.querySelectorAll('.stdg-opp:not(:has(small))').forEach(e => { e.hidden = true; }); return true;
+    const x = out, was = card.querySelector('.pc-res'); if (was) was.remove(); if (!x || r.calm || r.help > 0) return false; const tie = x.d < .05  , h = card.querySelector('h2'), p = D.createElement('div'), f = D.createElement('i'), t = D.createElement('span');
+    h.textContent = tie ? T.wa[x.who] + T.tie : x.win ? T.o[x.who] + T.win : x.low ? T.i[x.who] + (AR[2] === 'end' ? T.fast : T.lose) : T.who[x.who] + T.to + num(x.d) + x.u; p.className = 'pc-res'; p.dataset.win = x.win ? 1 : 0; f.style.backgroundImage = 'url(' + ROOT + 'cast/f_' + WHO[x.who] + '_' + (x.win ? 'oops' : 'joy') + '.webp), var(--stdg-f' + (x.who + 1) + ')';
+    t.textContent = T.who[x.who] + ' ' + long(x.rec, x.u) + ' · ' + (tie ? T.same + long(x.rec, x.u) : long(x.d, x.u) + (x.win ? T.ahead : x.low ? T.gap : T.short)); p.append(f, t); (card.querySelector('.stdg-top') || h).after(p); card.querySelectorAll('.stdg-opp:not(:has(small))').forEach(e => { e.hidden = true; }); return true;
   }
   root.STDG_PACE = { row, me, res, rate, won: () => !!(out && out.win), get now() { return R && { rec: R.rec, who: R.who, v: R.v, at: R.at.slice(), in: inAt, lead, mine, out }; } };
 })(typeof window !== 'undefined' ? window : globalThis);

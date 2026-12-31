@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"규칙 더한 숫자 채우기","description":"가로줄, 세로줄, 2×3 칸마다 1~6을 한 번씩 쓴다. 판마다 합 묶음, 부등호, 온도계 같은 규칙이 더해진다.","url":"https://airjaejin.github.io/stdgames-web/games/rule-sudoku/index.html","image":"https://airjaejin.github.io/stdgames-web/games/rule-sudoku/og.jpg","inLanguage":"ko","genre":"셈·숫자 칸 퍼즐","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
+<link rel="stylesheet" href="../../shared/base.css?v=f656b559">
 <style>
 
   .topbar { padding: 6px 12px; }
@@ -140,7 +140,7 @@
     <div class="chips" id="pick"></div>
   </section>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=bf74cbe5"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=91407614"></script>
 <script id="core">
 'use strict';
 
@@ -799,6 +799,7 @@ const darkNow = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme:
 let tab = lsGet('tab', 'easy'), G = null, sel = -1, memo = lsGet('memo', false) === true, hist = [], chipOn = 0, H = null, flash = '', popAt = -1, busy = false, job = 0;
 if (tab !== 'daily' && !DIFF[tab]) tab = 'easy';
 
+let K = null;
  
 function rulesFor(diff, rnd) {
   if (diff === 'easy') { const c = lsGet('cyc', 0); lsSet('cyc', c + 1); return [RS.RULES[c % RS.RULES.length]]; }
@@ -836,9 +837,9 @@ function newBoard(key, rules) {
 }
 function openTab(k) {
   if (G && !busy) save();
-  tab = k; lsSet('tab', k); markTabs(); closeHint();
+  tab = k; K = STDG.same(k === 'daily'); if (!K) lsSet('tab', k); markTabs(); closeHint();
   const s = lsGet('save:' + k, null);
-  if (s && s.p && s.val && s.val.length === 36 && (k === 'daily' ? s.date === STDG.todaySeed() : !s.done)) { job++; busy = false; bd.classList.remove('busy'); G = s; show(); }
+  if (s && s.p && s.val && s.val.length === 36 && (k === 'daily' ? s.date === STDG.todaySeed() && !(s.done && K && !K.done) : !s.done)) { job++; busy = false; bd.classList.remove('busy'); G = s; show(); }
   else newBoard(k);
 }
 function save() { if (G) lsSet('save:' + G.key, G); }
@@ -1016,7 +1017,7 @@ function streak() { const d = lsGet('daily', null); return d && dayNo(STDG.today
 function win(q) {
   G.done = true; sel = -1; popAt = q; const t = G.time = Math.max(1, Math.floor(G.time)), key = G.key, lines = [];
   lines.push((key === 'daily' ? '오늘의 판' : DIFF[key]) + ' · ' + fmt(t) + (G.hints ? ' · 힌트 ' + G.hints + '번' : ' · 힌트 없이'));
-  if (key === 'daily') { const d = lsGet('daily', null), n = dayNo(STDG.todaySeed()); if (!d || d.date !== STDG.todaySeed()) { const st = d && n - dayNo(d.date) === 1 ? d.streak + 1 : 1; lsSet('daily', { date: STDG.todaySeed(), streak: st }); } lines.push(streak() > 1 ? streak() + '일째 이어 풀었다' : '내일 풀면 이틀째다'); }
+  if (key === 'daily') { const d = lsGet('daily', null), n = dayNo(STDG.todaySeed()); if (!(K && K.past) && (!d || d.date !== STDG.todaySeed())) { const st = d && n - dayNo(d.date) === 1 ? d.streak + 1 : 1; lsSet('daily', { date: STDG.todaySeed(), streak: st }); } lines.push(streak() > 1 ? streak() + '일째 이어 풀었다' : '내일 풀면 이틀째다'); }
   else if (!G.hints) { const b = lsGet('best:' + key, null); if (b === null || t < b) { lsSet('best:' + key, t); lines.push(b === null ? '이 난이도의 첫 기록이다' : '새 최고 기록이다 (지난 기록 ' + fmt(b) + ')'); } else lines.push('최고 기록 ' + fmt(b)); }
   save(); draw(); sync(); doneCard(); STDG.finish({ win: true, score: t, dir: 'low', unit: '초', help: G.hints });
   const next = key === 'daily' ? [{ label: '판 보기' }, { label: '보통 판 하기', primary: true, onClick: () => openTab('normal') }] : [{ label: '판 보기' }, { label: '다음 판', primary: true, onClick: () => newBoard(key) }];
@@ -1089,7 +1090,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 let tick = Date.now();
 setInterval(() => { const n = Date.now(); if (G && !G.done && !busy && !document.hidden && !STDG.held()) { G.time += Math.min(2, (n - tick) / 1000); $('time').textContent = fmt(G.time); STDG.live(Math.floor(G.time)); save(); } tick = n; }, 1000);
 document.addEventListener('visibilitychange', () => { tick = Date.now(); });
-markTabs(); openTab(tab);
+if (STDG.same()) tab = 'daily'; markTabs(); openTab(tab);
 </script>
 </body>
 </html>

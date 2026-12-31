@@ -20,10 +20,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"다른 그림 찾기","alternateName":"틀린그림찾기","description":"두 그림에서 다른 곳 다섯을 찾아 누른다. 빨리 찾을수록 좋다.","url":"https://airjaejin.github.io/stdgames-web/games/spot-diff/index.html","image":"https://airjaejin.github.io/stdgames-web/games/spot-diff/og.jpg","inLanguage":"ko","genre":"기억·반응·암산","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
+<link rel="stylesheet" href="../../shared/base.css?v=f656b559">
 <style>
   .rule { margin-bottom: 4px; }
-  .sdbar { display: flex; align-items: center; gap: 8px; height: 40px; margin: 0 0 4px; font-size: 14px; }
+  .sdbar { display: flex; align-items: center; gap: 8px; height: 44px; margin: 0; font-size: 14px; }
   .sdbar .where { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
   .sdbar .where b { color: var(--ink); }
   .pips { display: flex; gap: 4px; }
@@ -31,7 +31,7 @@
   .pips i.on { border: 2px solid var(--good); background: var(--good); color: #fff; }
   .sdbar .time { min-width: 54px; text-align: right; font-variant-numeric: tabular-nums; }
   .sdbar .time b { font-size: 18px; }
-  .sdbar button { flex: none; width: 44px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; }
+  .sdbar button { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; }
   .sdbar button:disabled { opacity: .4; cursor: default; }
   .sdbar button svg { width: 16px; height: 16px; fill: currentColor; }
   .board-area { position: relative; flex-direction: column; gap: 4px; }
@@ -109,7 +109,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>기억·반응·암산</b><a href="../n-back/index.html">N칸 전 기억</a><a href="../light-order/index.html">등불 차례</a><a href="../firefly-watch/index.html">반딧불이 지켜보기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=bf74cbe5"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=91407614"></script>
 <script id="core">
 'use strict';
 
@@ -156,7 +156,8 @@ const SD = (function () {
   const NUM = ['없', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'];
   const da = w => w + (has(w) ? '이다' : '다');
 
-  const two = (nm, a, b, S) => jo(nm, '이', '가') + ' ' + jo(S.a, '은', '는') + ' ' + a + ', ' + jo(S.b, '은', '는') + ' ' + da(b) + '.';
+  const ACT = { '든 것': ['들려 있고', '들려 있다'], '올린 것': ['올라가 있고', '올라가 있다'], '내린 것': ['내려가 있고', '내려가 있다'], '열린 것': ['열려 있고', '열려 있다'], '닫힌 것': ['닫혀 있고', '닫혀 있다'], '높은 것': ['높고', '높다'], '낮은 것': ['낮고', '낮다'] };
+  const two = (nm, a, b, S, vb) => { if (!vb && /^(왼|오른)쪽$/.test(a)) vb = ['으로', '향한다']; return S.a + '에서는 ' + jo(nm, '이', '가') + ' ' + (ACT[a] ? ACT[a][0] : a + (vb ? vb[0] : '')) + ', ' + S.b + '에서는 ' + (ACT[b] ? ACT[b][1] : vb ? b + vb[0] + ' ' + vb[1] : da(b)) + '.'; };
   const cnt = (what, key) => (a, b, S) => two(S.nm + '의 ' + what, NUM[a[key || 'n']], NUM[b[key || 'n']], S);
   const kinds = (what, names, key) => (a, b, S) => two(what ? S.nm + '의 ' + what : S.nm + S.one, names[a[key]], names[b[key]], S);
   const set = (key, vals) => (p, r) => Object.assign({}, p, { [key]: other(r, vals, p[key]) });
@@ -260,7 +261,7 @@ const SD = (function () {
     (x, y) => P('M' + n1(x - 4) + ' ' + n1(y) + 'L' + n1(x - 5) + ' ' + n1(y - 5) + 'h10l-1 5z', '#c9503c') + blob([[x - 2.6, y - 6.4, 3], [x + 2.6, y - 6.4, 3], [x, y - 8.8, 2.8]], '#fff4dc') + C(x, y - 11.4, 1.7, '#d9483c', O, .8)];
   T.plate = { n: p => ['단팥빵', '도넛', '컵케이크'][p.k], o: r => ({ k: int(r, 0, 2), n: int(r, 2, 4) }), b: p => [-19.5, p.n > 3 ? -28 : p.k === 2 ? -19 : -17, 19.5, 2], g: 1, m: 1, z: 1,
     d: p => { const q = p.n === 4 ? [[-11, 0], [0, 0], [11, 0], [0, -8]] : p.n === 5 ? [[-11, 0], [0, 0], [11, 0], [-5.5, -8], [5.5, -8]] : p.n === 3 ? [[-11, 0], [0, 0], [11, 0]] : p.n === 2 ? [[-6, 0], [6, 0]] : [[0, 0]]; return E(0, -2, 18.5, 3.2, '#ffffff') + P('M-7 0Q0 1.6 7 0L6 1H-6z', '#e6ded0') + q.map(a => G('translate(' + n1(a[0] * 1.1) + ' ' + n1(a[1] * 1.1 - 2) + ') scale(1.16)', BUN[p.k](0, 0))).join(''); },
-    v: [['count', step('n', 1, 5), (p, q) => [-19.4, Math.max(p.n, q.n) > 3 ? -28 : -19, 19.4, -.4], (a, b, S) => two('접시의 ' + S.nw, NUM[a.n], NUM[b.n], S)], ['shape', set('k', [0, 1, 2]), p => [-19.4, p.n > 3 ? -28 : -19, 19.4, -.4], kinds('', ['단팥빵', '도넛', '컵케이크'], 'k')]] };
+    v: [['count', step('n', 1, 5), (p, q) => [-19.4, Math.max(p.n, q.n) > 3 ? -28 : -19, 19.4, -.4], (a, b, S) => two('접시의 ' + S.nw, NUM[a.n], NUM[b.n], S)], ['shape', set('k', [0, 1, 2]), p => [-19.4, p.n > 3 ? -28 : -19, 19.4, -.4], (a, b, S) => { const N = ['단팥빵', '도넛', '컵케이크']; return two(S.nm.replace(/\S+$/, '') + '접시' + S.one + '에 담긴 것', N[a.k], N[b.k], S); }]] };
   T.croissant = { n: '초승달 빵', o: () => ({}), b: [-16, -17, 16, 0], g: 1, m: 1, z: 1,
     d: () => P('M-15 -1.6C-19 -9 -9 -17 0 -17C9 -17 19 -9 15 -1.6C12 -6 6 -7.4 0 -7.4C-6 -7.4 -12 -6 -15 -1.6z', '#e0a04a') + L('M-9.6 -5.6L-12 -12M-3.6 -7.4L-5 -16.4M3.6 -7.4L5 -16.4M9.6 -5.6L12 -12', '#a9692a', 1.4) + L('M-2 -14.6h4M-9 -12l2.6 -1.4', '#ffe2ae', 1.6) };
   T.cake = { n: '케이크', o: r => ({ t: int(r, 1, 2), k: int(r, 0, 2), pt: int(r, 0, 1) }), b: p => [-17, p.t > 1 ? -47 : -37, 17, 0], g: 1, m: 1, z: 1,
@@ -329,7 +330,7 @@ const SD = (function () {
   T.veg.b = [-19, -20, 19, 0];
   T.scale = { n: '저울', o: r => ({ a: pick(r, [-1, 1]) }), b: [-23.4, -35, 23.4, 0], g: 1, m: 1,
     d: p => { const t = 13 * p.a, q = t * Math.PI / 180, ex = 16 * Math.cos(q), ey = 16 * Math.sin(q), pan = (x, y, on) => L('M' + n1(x) + ' ' + n1(y) + 'L' + n1(x - 5.4) + ' ' + n1(y + 9) + 'M' + n1(x) + ' ' + n1(y) + 'L' + n1(x + 5.4) + ' ' + n1(y + 9), O, 1) + (on ? C(x, y + 6.8, 3.2, '#d9934a', O, 1) : '') + P('M' + n1(x - 6.6) + ' ' + n1(y + 9) + 'h13.2q-1 4.6 -6.6 4.6t-6.6 -4.6z', '#e8c35a'); return P('M-9 0Q-8 -5 -3 -5H3Q8 -5 9 0z', '#c99b3a') + R(-1.6, -29, 3.2, 25, '#e8c35a', 1) + pan(-ex, -28 - ey, p.a < 0) + pan(ex, -28 + ey, p.a > 0) + tube('M' + n1(-ex) + ' ' + n1(-28 - ey) + 'L' + n1(ex) + ' ' + n1(-28 + ey), '#e8c35a', 1.8) + C(0, -30, 2.8, '#d9664a'); },
-    v: [['turn', flipKey('a'), [-23.4, -34, 23.4, -9], (a, b, S) => two(S.nm + ' 기운 쪽', LR[a.a], LR[b.a], S)]] };
+    v: [['turn', flipKey('a'), [-23.4, -34, 23.4, -9], (a, b, S) => two(S.nm, LR[a.a], LR[b.a], S, ['으로', '기울었다'])]] };
   const MARK = ['밀', '별', '하트'];
   T.sack = { n: '자루', o: r => ({ k: int(r, 0, 2) }), b: [-15, -32, 15, 1.6], g: 1, m: 1, z: 1,
     d: p => P('M-12 0Q-17 -12 -9 -21Q-5 -23.6 -7 -31Q0 -28 7 -31Q5 -23.6 9 -21Q17 -12 12 0Q0 1.6 -12 0z', '#ecd7ac') + L('M-6 -23.4H6', '#d9664a', 2.6) + (p.k === 0 ? G('translate(0 2.6) scale(1.28)', L('M0 -3.4V-17M0 -8q-4 -.6 -4.6 -4M0 -8q4 -.6 4.6 -4M0 -12.4q-4 -.6 -4.6 -4M0 -12.4q4 -.6 4.6 -4', '#b07a2c', 1.6)) : p.k === 1 ? star(0, -10.4, 9, '#4f8fa8', 0) : heart(0, -11, 7.6, '#d9664a', 0)),
@@ -429,8 +430,8 @@ const SD = (function () {
     v: [['gone', (p, r) => Object.assign({}, p, { off: pick(r, winsOf(p)) }), (p, q) => { const x = slotH(p, Math.max(p.off, q.off)); return [x - 9, -30, x + 9, -9]; }, (a, b, S) => (a.off < 0 ? S.b : S.a) + '에는 ' + S.nm + '의 창 하나가 없다.'],
       ['shape', (p, r) => Object.assign({}, p, { odd: pick(r, winsOf(p)), ok: other(r, [0, 1, 2], p.k) }), (p, q) => { const x = slotH(p, Math.max(p.odd, q.odd)); return [x - 9, -30, x + 9, -9]; }, (a, b, S) => two(S.nm + '의 창 하나', WINN[a.odd < 0 ? a.k : a.ok], WINN[b.odd < 0 ? b.k : b.ok], S)],
       ['shape', p => Object.assign({}, p, { dk: 1 - p.dk }), p => { const x = slotH(p, p.door); return [x - 9, -27, x + 9, 0]; }, (a, b, S) => two(S.nm + S.one, DOORN[a.dk], DOORN[b.dk], S)],
-      ['turn', p => Object.assign({}, p, { sm: -p.sm }), p => { const cx = p.ch * p.w * .24, y = -p.h - p.w * .42 * .62 - 15; return [cx - 24, y - 20, cx + 24, y + 3]; }, (a, b, S) => two('굴뚝 연기가 날리는 쪽', LR[a.sm], LR[b.sm], S)],
-      ['turn', p => Object.assign({}, p, { ch: -p.ch }), p => { const y = -p.h - p.w * .42; return [-p.w * .24 - 24, y - 26, p.w * .24 + 24, y + 26]; }, (a, b, S) => two('굴뚝 자리', LR[a.ch], LR[b.ch], S)]] };
+      ['turn', p => Object.assign({}, p, { sm: -p.sm }), p => { const cx = p.ch * p.w * .24, y = -p.h - p.w * .42 * .62 - 15; return [cx - 24, y - 20, cx + 24, y + 3]; }, (a, b, S) => two('굴뚝 연기', LR[a.sm], LR[b.sm], S, ['으로', '날린다'])],
+      ['turn', p => Object.assign({}, p, { ch: -p.ch }), p => { const y = -p.h - p.w * .42; return [-p.w * .24 - 24, y - 26, p.w * .24 + 24, y + 26]; }, (a, b, S) => two('굴뚝', LR[a.ch], LR[b.ch], S, ['에', '있다'])]] };
   const slotH = (p, i) => (i - (p.m - 1) / 2) * (p.w - 8) / p.m;
   const winsOf = p => [0, 1, 2, 3].filter(i => i < p.m && i !== p.door);
   T.tree = { n: '나무', o: r => ({ n: pick(r, [0, 5, 7]), c: pick(r, ['#d9483c', '#f0a03a']), h: int(r, 0, 1), sn: 0 }), b: [-24, -68, 24, 0], g: 1, z: 1, m: 1,
@@ -493,7 +494,7 @@ const SD = (function () {
     v: [['shape', set('hat', [1, 2, 3, 4]), [-19.2, -56, 11.2, -33.4], (a, b, S) => two('사공 ' + WHO[a.who] + '의 모자', HATN[a.hat], HATN[b.hat], S)]] };
   T.reeds = { n: '부들', o: r => ({ n: int(r, 3, 5), l: pick(r, [-1, 1]) }), b: [-21.7, -47, 21.7, 1], g: 1, m: 1, z: 1,
     d: p => { let s = ''; for (let i = 0; i < p.n; i++) { const x = (i - (p.n - 1) / 2) * 5.6, h = 36 - Math.abs(i - (p.n - 1) / 2) * 5 - (i % 2) * 3, tx = x + p.l * 6; s += L('M' + n1(x) + ' 0Q' + n1(x) + ' ' + n1(-h * .6) + ' ' + n1(tx) + ' ' + n1(-h), '#6d9e4c', 1.8) + G('translate(' + n1(tx) + ' ' + n1(-h) + ') rotate(' + p.l * 14 + ')', R(-2.4, -9, 4.8, 11, '#9a5f38', 2.4, O, 1)); } return s + P('M-10 0Q-14 -14 -17 -20Q-6 -14 -4 0zM10 0Q14 -14 17 -18Q6 -13 4 0z', '#8fbf62'); },
-    v: [['turn', flipKey('l'), [-21.8, -47, 21.8, 0], (a, b, S) => two('부들이 누운 쪽', LR[a.l], LR[b.l], S)], ['count', step('n', 2, 5), [-21.8, -47, 21.8, 1], (a, b, S) => two('부들', NUM[a.n] + ' 대', NUM[b.n] + ' 대', S)]] };
+    v: [['turn', flipKey('l'), [-21.8, -47, 21.8, 0], (a, b, S) => two('부들', LR[a.l], LR[b.l], S, ['으로', '누웠다'])], ['count', step('n', 2, 5), [-21.8, -47, 21.8, 1], (a, b, S) => two('부들', NUM[a.n] + ' 대', NUM[b.n] + ' 대', S)]] };
   T.reeds.v[1][3] = (a, b, S) => two('부들', NUM[a.n], NUM[b.n], S);
   const ONLILY = ['빈 잎', '연꽃', '개구리'];
   T.lily = { n: '연잎', o: r => ({ k: int(r, 0, 2) }), b: p => [-16, p.k === 2 ? -15 : p.k ? -15 : -4, 16, 4], g: 1, m: 1,

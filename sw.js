@@ -4,7 +4,7 @@
 const CACHE = 'stdg-1';
 
 const GONE = ['/games/drop-blocks/'];
-const CORE = ['./', 'index.html', 'games.js', 'journey.js', 'diary.js', 'friends.js', 'replay.html', 'shared/base.css', 'shared/stdg.js', 'shared/merge.js', 'shared/first.js', 'shared/pics.js', 'shared/icons.js', 'shared/art.js', 'shared/mood.css', 'shared/cozy.css', 'shared/mood.js', 'shared/flow.js', 'shared/feel.js', 'shared/pace.js', ...['ui-home', 'ui-toys', 'ui-mail', 'ui-gift', 'ui-paw', 'rule-dice'].map(n => 'shared/toy/' + n + '.webp'), 'manifest.webmanifest', 'icon-48.png', '404.html'];
+const CORE = ['./', 'index.html', 'games.js', 'journey.js', 'diary.js', 'friends.js', 'story.js', 'shared/tale.js', 'replay.html', 'shared/base.css', 'shared/stdg.js', 'shared/merge.js', 'shared/first.js', 'shared/pics.js', 'shared/icons.js', 'shared/art.js', 'shared/mood.css', 'shared/cozy.css', 'shared/mood.js', 'shared/flow.js', 'shared/feel.js', 'shared/pace.js', ...['ui-home', 'ui-toys', 'ui-mail', 'ui-gift', 'ui-paw', 'rule-dice'].map(n => 'shared/toy/' + n + '.webp'), 'manifest.webmanifest', 'icon-48.png', '404.html'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));

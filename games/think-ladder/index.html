@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"생각 사다리","description":"씨앗에서 숲까지, 다섯 문제 승급 시험에서 넷을 맞히면 한 단계 오른다. 답마다 풀이를 보여 준다.","url":"https://airjaejin.github.io/stdgames-web/games/think-ladder/index.html","image":"https://airjaejin.github.io/stdgames-web/games/think-ladder/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
+<link rel="stylesheet" href="../../shared/base.css?v=f656b559">
 <style>
   :root { --paper: #fffdf6; --paper-line: #e6dfcd; --floor: #efece4; --sky1: #cfe8ff; --sky2: #f3faff; --soil: #a9794e; --soil2: #8a5f3b; --leaf: #4caf6a; --leaf2: #2f8a50; --trunk: #8a5f3b; --sun: #ffd25e;
     --t0: #c9cdd3; --t1: #8fc1ff; --t2: #ffd27a; --t3: #a6e0ae; --t4: #f4b3cf; --t5: #c9b6f5; --t6: #ffb59a; }
@@ -120,7 +120,7 @@
   .wrap { max-width: none; } .topbar { padding-top: 0; padding-bottom: 0; }
   #home:not([hidden]), #play:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; align-items: start; align-content: start; } #home > *, #play > * { grid-column: 1; }
   #home > .rule { display: none; } #home > .scene { display: flex; align-items: flex-end; height: calc(100vh - 150px); } .scene svg { flex: none; } #home > .menu { grid-column: 2; grid-row: 1 / 5; margin: 0; } .menu .go { padding-top: 7px; padding-bottom: 7px; } #home > :is(.help, .stdg-near) { grid-column: 1 / 3; }
-  #play > :is(.opts, .sub, .bar) { grid-column: 2; } #play > .opts { grid-row: 1 / 4; margin: 0; } #play > .bar { grid-row: 5; } #play > :is(.tip, .why) { grid-column: 1 / 3; }
+  #play > :is(.opts, .sub, .bar) { grid-column: 2; } #play > .opts { grid-row: 1 / 4; margin: 0; } #play > .bar { grid-row: 5; } #play > :is(.tip, .why) { grid-column: 1 / 3; } @media (max-height: 320px) { #home > .menu { gap: 4px; } .menu .go { padding-top: 5px; padding-bottom: 5px; } }
   }
 </style>
 </head>
@@ -165,7 +165,7 @@
   <section id="result" hidden></section>
   <section id="record" hidden></section>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=bf74cbe5"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=91407614"></script>
 <script id="core">
 'use strict';
 
@@ -1755,9 +1755,9 @@ if (typeof module !== 'undefined') module.exports = TL;
     set: k => { if (k.day && k.day !== STDG.todaySeed() || k.mode === 'exam' && k.tier !== D.tier) return false; start(k.mode, k.o, k); },
   };
   function start(mode, o, k) {
-    const items = k ? k.items : plan(mode, o || {}); if (!items.length) { home(); return; }
+    const K = STDG.same(mode === 'daily'), items = k ? k.items : plan(mode, o || {}); if (!items.length) { home(); return; }
     const calm = STDG.calm(mode === 'exam');
-    S = { mode, o: o || {}, items, i: 0, log: [], sec: 0, limit: mode === 'exam' && !calm ? MIN[Math.min(D.tier, 4)] * 60 : 0, run: false, combo: 0, most: 0, day: STDG.todaySeed(), wait: !!k };
+    S = { mode, o: o || {}, items, i: 0, log: [], sec: 0, limit: mode === 'exam' && !calm ? MIN[Math.min(D.tier, 4)] * 60 : 0, run: false, combo: 0, most: 0, day: STDG.todaySeed(), past: !!(K && K.past), wait: !!k };
     if (k) Object.assign(S, { i: k.log.length, log: k.log, sec: k.sec, combo: k.combo, most: k.most });
 
 
@@ -1860,7 +1860,7 @@ if (typeof module !== 'undefined') module.exports = TL;
       btn = [['copy', '결과 복사', 1], ['setup', '연습하기'], ['home', '처음으로']];
     } else if (S.mode === 'exam') { head = late ? '시간이 다 됐다' : '조금 모자란다'; text = '네 개를 맞히면 올라간다. 다시 보면 문제가 새로 나온다.'; btn = [['exam', '다시 보기', 1], ['setup', '연습하기']]; } else if (S.mode === 'daily') {
       const today = STDG.todaySeed();
-      if (!D.daily || D.daily.d !== today) {
+      if (STDG.same() && S.past) text = '지난 날의 문제다.'; else if (!D.daily || D.daily.d !== today) {
         const y = new Date(); y.setDate(y.getDate() - 1); const yd = y.getFullYear() + '-' + pad(y.getMonth() + 1) + '-' + pad(y.getDate());
         D.streak = D.daily && D.daily.d === yd ? D.streak + 1 : 1; D.daily = { d: today, ok, s: Math.round(S.sec) }; text = (D.streak > 1 ? D.streak + '일째 이어 풀었다. ' : '') + '내일 새 문제가 나온다.';
       } else text = '오늘 첫 기록은 ' + D.daily.ok + '개, ' + say(D.daily.s) + '이다.';
@@ -1879,6 +1879,7 @@ if (typeof module !== 'undefined') module.exports = TL;
     $('result').innerHTML = (grown ? '<div class="scene pop">' + scene(D.tier, D.guests) + '</div>' : '') + '<div class="panel result"><h2>' + head + '</h2><p class="big">' + ok + ' / ' + n + '</p>' + (n <= 10 ? '<p class="sq" aria-hidden="true">' + S.log.map(x => x.ok ? '🟩' : '🟥').join('') + '</p>' : '') + (helper() ? '' : '<p class="sub">걸린 시간 ' + say(S.sec) + (S.limit ? ' (제한 ' + S.limit / 60 + '분)' : '') + '</p>') + (S.most >= 3 && S.most < n ? '<p class="sub">가장 긴 연속 ' + S.most + '문제</p>' : '') + rvLine + '<p>' + text + '</p>'
       + (share ? '<textarea class="share" id="shareBox" rows="3" readonly aria-label="복사할 결과">' + shareText(ok) + '</textarea>' : '') + '<div class="controls">' + btn.map(([k, t, pri]) => '<button class="btn' + (pri ? ' primary' : '') + '" data-go="' + k + '">' + t + '</button>').join('') + '</div>'
       + '<div class="review">' + S.items.map((it, k) => '<button data-see="' + k + '">' + (S.log[k].ok ? '<b class="g">○</b>' : '<b class="b">✕</b>') + '<span>' + (k + 1) + '. ' + TL.TYPES[it.t].name + '</span><em>' + (S.log[k].late ? '시간 끝' : say(S.log[k].sec)) + ' · 풀이</em></button>').join('') + '</div></div>';
+    if (S.mode === 'daily' && STDG.same()) { const me = S; show('result'); setTimeout(() => { if (S === me && view === 'result') STDG.overlay(head, ok + ' / ' + n + '\n' + text, [{ label: '풀이 보기' }, { label: '처음으로', primary: true, onClick: () => home() }]); }, 450); return; }
     const res = document.createElement('div'); $('result').querySelector('.panel.result').appendChild(res); STDG.inlineResult(res, '', { rec: false });
     show('result');
   }
@@ -1918,8 +1919,8 @@ if (typeof module !== 'undefined') module.exports = TL;
     if (S.review) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); acts.back(); } return; }
     if (/^[1-9]$/.test(e.key) && !S.done) { const i = +e.key - 1; if (S.p.input === 'multi' || S.sel[0] !== i) choose(i); } else if (e.key === 'Enter') { e.preventDefault(); if (S.done) acts.next(); else submit(); } else if (e.key === 'h' && helper() && !S.done) acts.hint();
   });
-  STDG.init('think-ladder'); if (!STDG.resume(KEEP)) home();
-  STDG.first(() => $('menu').querySelector('[data-go="exam"]'));
+  STDG.init('think-ladder'); if (!STDG.resume(KEEP)) { if (STDG.same()) start('daily'); else home(); }
+  STDG.first(() => (view === 'play' ? document.querySelector('[data-i]') : $('menu').querySelector('[data-go="exam"]')));
   window.TLUI = { state: () => S, data: () => D, start, set: d => { Object.assign(D, d); save(); home(); } };
 })();
 </script>

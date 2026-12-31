@@ -3,11 +3,11 @@
 { const ROOT = document.currentScript.src.replace(/[^/]*$/, '');
 window.STDG_FLOW = api => {
   const D = document, H = D.documentElement, $ = (q, e) => (e || D).querySelector(q), still = api.still;
-  const T = { to: ['거북까지 ', '토끼까지 ', '여우까지 '], last: ['하나만 더 하면 거북!', '하나만 더 하면 토끼!', '하나만 더 하면 여우!'], keep: ['거북 ', '토끼 ', '여우 '], in: '까지', all: '별 셋!', miss: '끝까지 해 보자', tip: '힌트를 쓴 판이라 별은 치지 않는다', done: '다 됐다!', won: '이겼다!', combo: '연속', full: '별 셋을 다 모았다', more: ' 더', less: ' 줄이기', name: '이 기록의 이름', snd: '🔊 소리 켜기', toy: '장난감이 선반에 놓였다', edit: '바꾸기', edit2: '이름 바꾸기. 지금은 ' };
+  const T = { to: ['거북까지 ', '토끼까지 ', '여우까지 '], last: ['하나만 더 하면 거북!', '하나만 더 하면 토끼!', '하나만 더 하면 여우!'], keep: ['거북 ', '토끼 ', '여우 '], in: '까지', all: '별 셋!', miss: '끝까지 해 보자', tip: '힌트를 쓴 판이라 별은 치지 않는다', done: '다 됐다!', won: '이겼다!', combo: '연속', full: '별 셋을 다 모았다', more: ' 더', less: ' 줄이기', name: '이 기록의 이름', snd: '🔊 소리 켜기', toy: '장난감이 선반에 놓였다', goal: '끝까지', clean: '힌트 없이', one: '힌트를 쓰면 별은 하나', edit: '바꾸기', edit2: '이름 바꾸기. 지금은 ' };
   const WHO = ['turtle', 'rabbit', 'fox'], EMO = { turtle: '🐢', rabbit: '🐇', fox: '🦊', owl: '🦉' };
   const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7L12 17.7l-6.3 3.4 1.3-7L1.8 9.2l7.1-.9z"/></svg>';
   { const s = D.createElement('script'); s.src = '../../shared/feel.js?v=b4277872'; D.head.append(s); }
-  if (/^(number-hunt|sudoku|cross-math|hidden-ships|memory-cards|color-link|slide-out|tower-stack|house-clues|clue-rooms|sum-cross|rule-sudoku|domino-zones|crown-zones|room-loop|rect-split|island-bridge|light-bend|mobile-balance|make-number|shuffled-nonogram|mine-trap|hex-sweeper|number-match|spot-diff|peg-jump|one-stroke|lights-off|disc-move|crumble-push|river-cross|slide-blocked|picture-cards|mix-pour|liar-baseball|matchsticks|hidden-rule|switch-escape|trap-fox|budget-merge|block-count|paper-holes|pattern-iq|trick-quiz|five-lines|clump-pop|match3-rush|planet-merge|n-back|reaction|light-order|firefly-watch|rule-switch|quick-math|gap-flyer|ball-bricks|spin-breaker|tail-throw|twin-snakes|rule-dice|mixed-chess|pop-four|nine-boards|shrink-omok|line-flip|bomb-flip|fading-omok|pick-yut|gonu|cham-gonu|seed-sow|first-capture|box-claim|cross-block|mini-checkers)$/.test(H.dataset.g || '')) { const s = D.createElement('script'); s.src = '../../shared/pace.js?v=c2e547cc'; s.onload = () => row(); D.head.append(s); }
+  if (/^(number-hunt|sudoku|cross-math|hidden-ships|memory-cards|color-link|slide-out|tower-stack|house-clues|clue-rooms|sum-cross|rule-sudoku|domino-zones|crown-zones|room-loop|rect-split|island-bridge|light-bend|mobile-balance|make-number|shuffled-nonogram|mine-trap|hex-sweeper|number-match|spot-diff|peg-jump|one-stroke|lights-off|disc-move|crumble-push|river-cross|slide-blocked|picture-cards|mix-pour|liar-baseball|matchsticks|hidden-rule|switch-escape|trap-fox|budget-merge|block-count|paper-holes|pattern-iq|trick-quiz|five-lines|clump-pop|match3-rush|planet-merge|n-back|reaction|light-order|firefly-watch|rule-switch|quick-math|gap-flyer|ball-bricks|spin-breaker|tail-throw|twin-snakes|rule-dice|mixed-chess|pop-four|nine-boards|shrink-omok|line-flip|bomb-flip|fading-omok|pick-yut|gonu|cham-gonu|seed-sow|first-capture|box-claim|cross-block|mini-checkers)$/.test(H.dataset.g || '')) { const s = D.createElement('script'); s.src = '../../shared/pace.js?v=dee5ad72'; s.onload = () => row(); D.head.append(s); }
   const num = v => Number.isInteger(v) ? v.toLocaleString('ko-KR') : v.toFixed(1), gap = (a, b) => num(Math.round(Math.abs(a - b) * 10) / 10);
   const mk = (tag, cls) => { const e = D.createElement(tag); e.className = cls; e.setAttribute('aria-hidden', 'true'); return e; };
 
@@ -96,6 +96,13 @@ window.STDG_FLOW = api => {
     if (one) { const t = D.createElement('small'); t.append(...one.childNodes); s.append(t); one.replaceWith(a); } else ex.append(a); a.append(i, s);
     requestAnimationFrame(() => { if (card.scrollHeight > card.clientHeight + 1) { const n = $('.fl-snd', ex), m = $('.stdg-more', ov); if (n) m ? m.append(n) : n.remove(); } requestAnimationFrame(() => { if (a.isConnected && card.scrollHeight > card.clientHeight + 1) { if (one) { one.append(...$('small', s).childNodes); a.replaceWith(one); } else a.remove(); } }); });
   }
+
+  function say3(card, r, g, n) {
+    const was = $('.fl-say', card); if (was) was.remove(); if (n < 0 || !g || !$('.fl-3s', card)) return; const e = D.createElement('div'), day = r.stars > 0, u = g.unit || r.unit || '', w = i => T.keep[i] + (g.m ? num(g.m[i]) + u : ''); e.className = 'fl-say';
+    if (r.help > 0) e.textContent = day ? T.one : T.tip;
+    else (g.how ? [T.goal].concat(g.how) : g.m ? [day ? T.goal : w(0), w(1), w(2)] : day ? [T.goal, T.clean] : [0, 1, 2].map(i => T.keep[i].trim())).forEach((t, i) => { const s = D.createElement(i < n ? 'b' : 'span'); s.textContent = '★'.repeat(i + 1) + ' ' + t; e.append(i ? ' ' : '', s); });
+    $('h2', card).after(e); const x = $('.stdg-sw', card); if (x) x.remove();
+  }
   function res(ov, r, o) { toyIn(ov);
     const card = $('.card', ov), g = api.now(), rv = r.rival, tip = r.help > 0, sc = typeof r.score === 'number' ? r.score : null, m = !r.calm && g && g.m && sc !== null ? g : null; ov.classList.add('fl-res');
     const n = r.calm || r.bare ? -1 : r.stars ? r.stars : g && g.vs ? (r.win && !tip ? g.vs : 0) : m ? tip || (m.dir === 'low' && r.win === false) ? 0 : count(m, sc) : -1, good = !!(r.win || n > 0 || (window.STDG_PACE && STDG_PACE.won())), who = g && g.vs && !r.calm ? WHO[g.vs - 1] : n > 0 ? WHO[n - 1] : n === 0 && !good ? 'turtle' : 'owl';
@@ -105,6 +112,7 @@ window.STDG_FLOW = api => {
       const f = $('.fl-who', t), i = new Image(); i.className = 'fl-fig'; i.alt = ''; i.src = im.src; f.replaceWith(i); t.classList.add('fig'); requestAnimationFrame(() => { if (card.scrollHeight > card.clientHeight + 1) { i.replaceWith(f); t.classList.remove('fig'); } });
     }
     if (good && window.STDG_MOOD) setTimeout(() => STDG_MOOD.fall(t, late > 34), 320); else if (!good) t.append(mk('i', 'fl-lamp'));
+    say3(card, r, g, n);
     const nx = $('.fl-next', card); if (nx) nx.remove(); if (window.STDG_PACE && STDG_PACE.res(card, r)) return; if (!m || tip || o.room) return; const u = m.unit || r.unit || '', k = count(m, sc), low = m.dir === 'low', t10 = low ? 0 : by(m, k, sc), op = t10 && $('.stdg-opp:not(:has(small)) .h > b', card);  
     if (op) { op.textContent = num(t10) + u + T.in + ' ' + gap(t10, sc) + u + T.more; op.dataset.lampd = sc % m.by ? 'off' : 'lit'; $('.stdg-opp .bar i', card).style.width = Math.max(4, Math.round(sc % m.by / m.by * 100)) + '%'; } if (o.near || r.stars) return; if (low && r.win === false) return;
     const p = D.createElement('div'); p.className = 'fl-next';   if (t10) p.dataset.lampd = sc % m.by ? 'off' : 'lit'; p.textContent = k > 2 ? T.full : t10 ? num(t10) + u + T.in + ' ' + gap(t10, sc) + u + T.more : T.to[k] + gap(m.m[k], sc) + u + (low ? T.less : T.more); ($('.stdg-top', card) || $('h2', card)).after(p);

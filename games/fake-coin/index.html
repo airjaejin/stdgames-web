@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"가짜 동전 찾기","description":"무게가 다른 동전 하나를 정해진 횟수만 저울에 달아 찾는다.","url":"https://airjaejin.github.io/stdgames-web/games/fake-coin/index.html","image":"https://airjaejin.github.io/stdgames-web/games/fake-coin/og.jpg","inLanguage":"ko","genre":"추리·규칙 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
+<link rel="stylesheet" href="../../shared/base.css?v=f656b559">
 <style>
   .modes { display: flex; justify-content: center; margin: 0 0 8px; } .modes .seg button { font-size: 14px; padding: 6px 14px; min-height: 44px; }
   .task { display: flex; align-items: center; gap: 6px; max-width: 420px; margin: 0 auto 6px; min-height: 66px; } .task > button { width: 44px; height: 52px; flex: none; border: 0; background: none; font-size: 26px; color: var(--accent-text); cursor: pointer; padding: 0; } .task > button:disabled { visibility: hidden; }
@@ -88,7 +88,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>추리·규칙 찾기</b><a href="../trick-quiz/index.html">함정 퀴즈</a><a href="../think-ladder/index.html">생각 사다리</a><a href="../pattern-iq/index.html">도형 규칙 찾기</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=bf74cbe5"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=91407614"></script>
 <script id="core">
 'use strict';
 
@@ -185,7 +185,7 @@ if (typeof module !== 'undefined') module.exports = FC;
     { kind: 'UUU', w: 2, needType: true }, { kind: 'UUUUUG', w: 2 }, { kind: 'HHUUUG', w: 2 }, { kind: 'HHHHLLLLGGGG', w: 2 }, { kind: X('U', 12), w: 3, needType: true }, { kind: X('U', 13), w: 3 }, { kind: X('U', 12), w: 3, needType: true, none: true },
   ];
   let D = { mode: 'stage', stage: 0, done: {}, auto: true, day: null }; try { D = Object.assign(D, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {   }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {   } };
+  const MODE0 = D.mode, save = () => { try { localStorage.setItem(KEY, JSON.stringify(D.mode === 'day' && STDG.same() ? Object.assign({}, D, { mode: MODE0 }) : D)); } catch (e) {   } };
   let G = null, drag = null, timer = 0;
   const COL = { U: ['#f2b632', '#b37a08', '#3b2a05'], H: ['#e5484d', '#a3262b', '#ffffff'], L: ['#3f7fe8', '#2355ad', '#ffffff'], G: ['#c3c8cf', '#8d949e', '#4b525c'] };
 
@@ -202,9 +202,9 @@ if (typeof module !== 'undefined') module.exports = FC;
     if (p.needType) t.push(t.length === 1 ? '그것까지 맞힌다.' : '무거운지 가벼운지까지 맞힌다.'); if (c.G) t.push('회색은 진짜다.'); if (p.none) t.push('가짜가 없을 수도 있다.'); return t.join(' ');
   }
   function begin() {
-    clearTimeout(timer); let p; if (D.mode === 'stage') p = STAGES[D.stage]; else { const rnd = STDG.rng(D.mode === 'day' ? 'fc' + STDG.todaySeed() : 'fc' + Math.random()); p = D.mode === 'free' && G && G.keep ? G.p : FC.random(rnd, rnd() < .6 ? 2 : 3); }
+    clearTimeout(timer); STDG.same(D.mode === 'day'); let p; if (D.mode === 'stage') p = STAGES[D.stage]; else { const rnd = STDG.rng(D.mode === 'day' ? 'fc' + STDG.todaySeed() : 'fc' + Math.random()); p = D.mode === 'free' && G && G.keep ? G.p : FC.random(rnd, rnd() < .6 ? 2 : 3); }
     G = { p, st: FC.start(p), first: FC.start(p), w: p.w, L: [], R: [], side: 'L', shown: null, hist: [], mode: 'weigh', sel: null, help: 0, busy: false, msg: '' };
-    STDG.goal([3, 9, 13], { dir: 'high', unit: '개' });  
+    if (D.mode === 'day') STDG.goal([1, 2, 3], { dir: 'high', unit: '개', key: 'D', how: ['도움 없이', '첫 번에'] });   else STDG.goal([3, 9, 13], { dir: 'high', unit: '개' });  
     STDG.start(); tilt(null); draw();
   }
   function tilt(res) { const a = res === 1 ? -8 : res === 2 ? 8 : 0; $('scale').style.setProperty('--a', a + 'deg'); $('scale').style.setProperty('--d', (a ? -Math.sign(a) * 14 : 0) + 'px'); }
@@ -275,7 +275,7 @@ if (typeof module !== 'undefined') module.exports = FC;
   }
   function finish(a) {
     const r = FC.answer(G.st, a); G.end = { ok: r.ok, real: r.real, mine: a }; G.mode = 'over'; const clean = !G.help;
-    if (D.mode === 'stage' && r.ok) D.done[D.stage] = Math.max(D.done[D.stage] || 0, clean ? 2 : 1); if (D.mode === 'day' && (!D.day || D.day.d !== STDG.todaySeed())) D.day = { d: STDG.todaySeed(), ok: r.ok }; save(); STDG.finish({ win: r.ok, score: r.ok ? G.p.kind.length : 0, dir: 'high', unit: '개', help: G.help });
+    if (D.mode === 'stage' && r.ok) D.done[D.stage] = Math.max(D.done[D.stage] || 0, clean ? 2 : 1); const one = !D.day || D.day.d !== STDG.todaySeed(), star = !r.ok ? 0 : G.help ? 1 : one ? 3 : 2; if (D.mode === 'day' && one) D.day = { d: STDG.todaySeed(), ok: r.ok }; save(); STDG.finish({ win: r.ok, score: D.mode === 'day' ? star : r.ok ? G.p.kind.length : 0, dir: 'high', unit: '개', help: G.help });
 
     const mineC = !r.ok && a.coin !== undefined && a.coin !== r.real.coin ? a.coin : -1, good = mineC >= 0 ? mineC : G.st.kind.findIndex((_, i) => i !== r.real.coin);   if (r.real.none) { G.L = [0]; G.R = [1]; tilt(0); } else { G.L = [r.real.coin]; G.R = [good]; tilt(r.real.type === 'H' ? 1 : 2); }
     G.msg = r.ok ? '<b>' + (r.real.none ? '맞았다. 모두 진짜다.' : '찾았다. ' + (r.real.coin + 1) + '번이 ' + (r.real.type === 'H' ? '무겁다.' : '가볍다.')) + '</b>' : '<b>' + (r.real.none ? '가짜는 없었다.' : '가짜는 ' + (r.real.coin + 1) + '번이었다.') + '</b>';
@@ -286,8 +286,9 @@ if (typeof module !== 'undefined') module.exports = FC;
       h += '<p>' + leftover(r.left) + ' 저울은 그중 고르지 않은 쪽을 답으로 삼는다.</p>';
       const f = FC.advise(G.first, G.p.w), q = [0, 1, 2].map(x => FC.after(G.first, f.left, f.right, x)).map(s => FC.possible(s) ? FC.cases(s) : 0); h += '<p>좋은 첫 저울 하나: <b>' + nums(f.left) + '</b> 대 <b>' + nums(f.right) + '</b>. 평형이면 ' + q[0] + '가지, 왼쪽이 무거우면 ' + q[1] + '가지, 오른쪽이 무거우면 ' + q[2] + '가지만 남는다.</p>';
     }
-    if (D.mode === 'day') h += '<p>오늘의 동전은 내일 바뀐다.</p>'; $('after').innerHTML = h; $('after').hidden = false; draw();
+    const linked = D.mode === 'day' && STDG.same(), me = G; if (D.mode === 'day') h += '<p>별 ' + star + '개. 찾으면 하나, 도움 없이 둘, 첫 번에 셋이다.</p><p>오늘의 동전은 내일 바뀐다.</p>'; $('after').innerHTML = h; $('after').hidden = false; draw();
     if (!r.ok) STDG.fx.bad($('status'));  
+    if (linked) { setTimeout(() => { if (G === me) STDG.overlay(r.ok ? '찾았다' : '못 찾았다', G.msg.replace(/<[^>]+>/g, ''), [{ label: '풀이 보기' }, { label: '다시', primary: true, onClick: acts.again }]); }, 450); return; }
     const box = document.createElement('div'); $('after').appendChild(box); STDG.inlineResult(box, $('after').textContent);
   }
   const begin0 = begin; begin = function () { $('after').hidden = true; begin0(); };
@@ -309,7 +310,7 @@ if (typeof module !== 'undefined') module.exports = FC;
   $('modeSeg').onclick = e => { const b = e.target.closest('button'); if (b) { D.mode = b.dataset.m; save(); begin(); } }; $('autoSeg').onclick = e => { const b = e.target.closest('button'); if (b) { D.auto = b.dataset.a === '1'; save(); draw(); } };
 
   try { const o = JSON.parse(localStorage.getItem('stdg:fake-coin')); if (o && o.unit === '번') { ['fbest', 'fdir', 'top', 'tdir', 'wb'].forEach(k => delete o[k]); if (Array.isArray(o.recent)) o.recent = o.recent.map(x => ({ t: x && x.t })); o.unit = '개'; localStorage.setItem('stdg:fake-coin', JSON.stringify(o)); } } catch (e) {   }
-  STDG.init('fake-coin'); begin(); window.FCUI = { g: () => G, d: () => D, STAGES, go: (m, s) => { D.mode = m; if (s !== undefined) D.stage = s; begin(); }, acts, tapCoin };
+  STDG.init('fake-coin'); if (STDG.same()) D.mode = 'day'; begin(); window.FCUI = { g: () => G, d: () => D, STAGES, go: (m, s) => { D.mode = m; if (s !== undefined) D.stage = s; begin(); }, acts, tapCoin };
   STDG.first(() => document.querySelector('.coin[data-c="0"]'));
 })();
 </script>

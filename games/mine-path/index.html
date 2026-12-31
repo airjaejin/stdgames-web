@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"지뢰밭 건너기","description":"숫자를 보고 지뢰를 피해 출구까지 간다. 지나온 칸은 무너져 돌아갈 수 없다.","url":"https://airjaejin.github.io/stdgames-web/games/mine-path/index.html","image":"https://airjaejin.github.io/stdgames-web/games/mine-path/og.jpg","inLanguage":"ko","genre":"지뢰 찾기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
+<link rel="stylesheet" href="../../shared/base.css?v=f656b559">
 <style>
 
   .topbar { padding: 6px 12px; }
@@ -186,7 +186,7 @@
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>지뢰 찾기</b><a href="../mine-trap/index.html">지뢰 가두기</a><a href="../hex-sweeper/index.html">육각 지뢰찾기</a><a href="../mine-rules/index.html">규칙 바뀌는 지뢰찾기</a></nav>
 </div>
 <div class="hintcard float" id="hint" hidden></div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=bf74cbe5"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=91407614"></script>
 <script id="core">
 
 var MP_DATA = [
@@ -589,6 +589,7 @@ let T = null, G = null, V = null, H = null, look = null, tool = 'walk', fx = nul
 
 const load = id => { const [z, i, f] = id.split('.').map(Number), d = MP.decode(MP_DATA[z][i]); return f ? MP.mirror(d) : d; };
 function newRound() {
+  STDG.same(false);
   const r = lsGet('rounds', 0), used = lsGet('used', []) || [], ids = MP_DATA.map((l, z) => {
     const w = Math.min(l.length, 40 + Math.min(r * 5, 70)), lo = Math.min(r * 8, l.length - w);
     let i = 0; for (let t = 0; t < 30; t++) { i = Math.min(l.length - 1, lo + Math.floor(Math.random() * w)); if (!used.includes(z + '.' + i)) break; } return z + '.' + i + '.' + (Math.random() < .5 ? 0 : 1); });
@@ -596,16 +597,17 @@ function newRound() {
 }
  
 function rivals() {
-  if (T.t === 'daily') { STDG.goal([1, 2, 3], { dir: 'high', unit: '개', key: 'D' }); STDG.progress(null); return; }
+  if (T.t === 'daily') { STDG.goal([1, 2, 3], { dir: 'high', unit: '개', key: 'D', how: ['한 번에나 1분 안에', '둘 다'] }); STDG.progress(null); return; }
   STDG.goal([6, 10, 13], { dir: 'high', unit: '개', key: 'R' }); tally();
 }
 function tally() { if (T.t !== 'round') return; const n = T.st.length; if (n) STDG.live(T.st.reduce((a, b) => a + (b || 0), 0)); STDG.progress(n / T.ids.length); }
+let K = null;
 function daily() {
-  const day = STDG.todaySeed(), sv = lsGet('day', null); if (T && T.t === 'round') saveNow(); const R = STDG.rng('mine-path ' + day), z = FIVE - 1; T = { t: 'daily', day, ids: [z + '.' + Math.floor(R() * MP_DATA[z].length) + '.' + (R() < .5 ? 0 : 1)], i: 0, st: [], tm: [], hn: [] };
+  const day = STDG.todaySeed(), sv = lsGet('day', null); K = STDG.same(true); if (T && T.t === 'round') saveNow(); const R = STDG.rng('mine-path ' + day), z = FIVE - 1; T = { t: 'daily', day, ids: [z + '.' + Math.floor(R() * MP_DATA[z].length) + '.' + (R() < .5 ? 0 : 1)], i: 0, st: [], tm: [], hn: [] };
   STDG.start(); rivals(); begin(sv && sv.day === day && sv.cur && sv.cur.id === T.ids[0] ? sv.cur : null); if (dayDone()) STDG.toast('오늘의 길은 이미 건넜다. 다시 걸어도 된다');
 }
 const dayDone = () => { const d = lsGet('daily', null); return !!d && d.date === STDG.todaySeed(); };
-function backToRound() { const sv = lsGet('round', null); if (sv && sv.ids && sv.ids.length === FIVE && sv.i < FIVE) { T = { t: 'round', ids: sv.ids, i: sv.i, st: sv.st || [], tm: sv.tm || [], hn: sv.hn || [] }; rivals(); begin(sv.cur && sv.cur.id === T.ids[T.i] ? sv.cur : null); } else newRound(); }
+function backToRound() { STDG.same(false); const sv = lsGet('round', null); if (sv && sv.ids && sv.ids.length === FIVE && sv.i < FIVE) { T = { t: 'round', ids: sv.ids, i: sv.i, st: sv.st || [], tm: sv.tm || [], hn: sv.hn || [] }; rivals(); begin(sv.cur && sv.cur.id === T.ids[T.i] ? sv.cur : null); } else newRound(); }
 function saveNow() {
   if (!G) return; const cur = G.done === 1 ? null : { id: G.id, path: G.path, hit: G.hit.join(''), mem: G.mem.join(''), flag: G.flag.join(''), hp: G.hp, fails: G.fails, hints: G.hints, t: elapsed(), lost: G.done === 2 ? G.lost.kind : '' };
   if (T.t === 'daily') lsSet('day', { day: T.day, cur }); else lsSet('round', { ids: T.ids, i: T.i, st: T.st, tm: T.tm, hn: T.hn, cur });
@@ -659,7 +661,7 @@ function arrive() {
 function finish() {
   const n = T.st.reduce((a, b) => a + b, 0), t = T.tm.reduce((a, b) => a + b, 0), me = G, help = T.ids.every((_, i) => typeof T.hn[i] === 'number') ? T.hn.reduce((a, b) => a + b, 0) : undefined; let title, text, full = T.ids.length * 3; const lines = [];
   if (T.t === 'daily') {
-    if (!dayDone()) { const d = lsGet('daily', null) || { date: '', streak: 0 }, y = new Date(Date.now() - 864e5), p = v => String(v).padStart(2, '0'), ys = y.getFullYear() + '-' + p(y.getMonth() + 1) + '-' + p(y.getDate()), k = d.date === ys ? d.streak + 1 : 1; lsSet('daily', { date: T.day, streak: k }); if (k > 1) lines.push(k + '일째 이어 건넜다'); } title = '오늘의 길을 건넜다'; lines.unshift(fmt(t) + (G.fails ? ' · ' + (G.fails + 1) + '번째에 건넘' : ' · 한 번에 건넘')); STDG.finish({ win: true, score: n, dir: 'high', unit: '개', help }); sync();
+    if (!dayDone() && !(K && K.past)) { const d = lsGet('daily', null) || { date: '', streak: 0 }, y = new Date(Date.now() - 864e5), p = v => String(v).padStart(2, '0'), ys = y.getFullYear() + '-' + p(y.getMonth() + 1) + '-' + p(y.getDate()), k = d.date === ys ? d.streak + 1 : 1; lsSet('daily', { date: T.day, streak: k }); if (k > 1) lines.push(k + '일째 이어 건넜다'); } title = '오늘의 길을 건넜다'; lines.unshift(fmt(t) + (G.fails ? ' · ' + (G.fails + 1) + '번째에 건넘' : ' · 한 번에 건넘')); STDG.finish({ win: true, score: n, dir: 'high', unit: '개', help }); sync();
   } else { const b = lsGet('best', null), nb = !b || n > b.n || (n === b.n && t < b.t); if (nb) lsSet('best', { n, t }); STDG.best(n, 'high'); STDG.finish({ win: true, score: n, dir: 'high', unit: '개', help }); title = '다섯 곳을 모두 건넜다'; lines.push('별 ' + n + '/' + full + ' · ' + fmt(t)); lines.push(b ? nb ? '새 기록이다. 전 기록은 별 ' + b.n + ', ' + fmt(b.t) : '가장 좋은 기록은 별 ' + b.n + ', ' + fmt(b.t) : '첫 기록이다'); }
   text = lines.join('\n'); setTimeout(() => { if (G !== me) return; STDG.overlay(title, text, T.t === 'daily' ? [{ label: '판 보기' }, { label: '다섯 판 걷기', primary: true, onClick: backToRound }] : [{ label: '판 보기' }, { label: '새 판', primary: true, onClick: newRound }]); const c = document.querySelector('.overlay .card'); c.querySelectorAll('.srow0').forEach(x => x.remove()); c.querySelector('h2').insertAdjacentHTML('beforebegin', `<div class="srow0">${T.t === 'daily' ? starsHtml(n) : lapsHtml()}</div>`); }, calm() ? 200 : 800);
 }
@@ -777,7 +779,7 @@ addEventListener('keydown', e => {
 });
 setInterval(() => { if (G && G.t0) clock(); }, 250); document.addEventListener('visibilitychange', () => { if (!G) return; if (document.hidden) { late = !!G.t0; run(false); saveNow(); } else if (late) { late = 0; run(true); } }); addEventListener('pagehide', () => { if (G) saveNow(); });
 STDG.sized(() => { if (G) { draw(); if (!hintEl.hidden) placeCard(); } });
-backToRound();
+if (STDG.same()) daily(); else backToRound();
  
 STDG.seat({ get: () => !G ? null : T.t === 'daily' ? ['d'] : G.done === 1 ? { ids: T.ids, i: T.i, st: T.st.slice(0, T.i), tm: T.tm.slice(0, T.i), hn: T.hn.slice(0, T.i), cur: { id: G.id, path: G.path.slice(0, -1), hit: G.hit.join(''), mem: G.mem.join(''), flag: G.flag.join(''), hp: G.hp, fails: G.fails, hints: G.hints, t: Math.round(G.t), lost: '' } } : null,
   set: v => { if (Array.isArray(v)) return daily(); lsSet('round', v); T = null; G = null; backToRound(); } });

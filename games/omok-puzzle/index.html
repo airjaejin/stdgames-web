@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"오목 묘수","alternateName":"오목 문제","description":"흑을 두어 정해진 수 안에 다섯 줄을 만든다. 백은 가장 오래 버티는 수로 막는다.","url":"https://airjaejin.github.io/stdgames-web/games/omok-puzzle/index.html","image":"https://airjaejin.github.io/stdgames-web/games/omok-puzzle/og.jpg","inLanguage":"ko","genre":"판 놀이와 묘수","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
+<link rel="stylesheet" href="../../shared/base.css?v=f656b559">
 <style>
   :root { --wood: #e4c78e; --wline: #6b5532; --hl: #2f6fde; --ok: #1f8a4c; --ng: #c8412f; }
   @media (prefers-color-scheme: dark) { :root { --wood: #6f5a37; --wline: #d8c49a; --hl: #7fb0ff; --ok: #5fd08d; --ng: #ff8a73; } }
@@ -89,7 +89,7 @@
   </details>
   <nav class="stdg-near" aria-label="같은 묶음의 게임"><b>판 놀이와 묘수</b><a href="../janggi-mate/index.html">장기 외통 묘수</a><a href="../solo-capture/index.html">혼자 잡기 장기</a><a href="../mixed-chess/index.html">섞인 군대 체스</a></nav>
 </div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=bf74cbe5"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=91407614"></script>
 <script id="core">
 'use strict';
 
@@ -475,12 +475,12 @@ if (typeof module !== 'undefined') module.exports = OP;
   }
   function load() {
     gen++;
-    if (opt.lv === DAY) pz = OP.daily(STDG.todaySeed()).pz; else pz = OP.parse(OP.LEVELS[opt.lv][opt.i[opt.lv]]);
-    base = OP.board(pz); lsSet('opt', opt); mistakes = 0; hintsUsed = 0; counted = false; STDG.hideOverlay(); rival(); STDG.start(); reset(true);
+    var linked = STDG.same(opt.lv === DAY); if (opt.lv === DAY) pz = OP.daily(STDG.todaySeed()).pz; else pz = OP.parse(OP.LEVELS[opt.lv][opt.i[opt.lv]]);
+    base = OP.board(pz); if (!linked) lsSet('opt', opt); mistakes = 0; hintsUsed = 0; counted = false; STDG.hideOverlay(); rival(); STDG.start(); reset(true);
   }
   
 
-  function rival() { STDG.goal([6, 90, 300], { dir: 'high', unit: '개', by: 10 }); }
+  function rival() { if (opt.lv === DAY) STDG.goal([1, 2, 3], { dir: 'high', unit: '개', key: 'D', how: ['힌트 없이', '틀리지 않고'] });   else STDG.goal([6, 90, 300], { dir: 'high', unit: '개', by: 10 }); }
   var wiped = null;
   function reset(first) {
     wiped = null; gen++; b = base.slice(); node = 0; moves = []; failed = null; won = null; sel = -1; hover = -1; hintStep = 0; hintInfo = null; busy = false;
@@ -515,6 +515,7 @@ if (typeof module !== 'undefined') module.exports = OP;
     if (opt.lv === DAY) { days[STDG.todaySeed()] = (days[STDG.todaySeed()] | 0) | bits; lsSet('daily', days); }
     else { stars[key] = (stars[key] | 0) | bits; lsSet('stars', stars); }
     msg = '<span class="good">풀었다.</span> 흑 ' + pz.n + '수로 다섯을 만들었다.';
+    if (!counted && opt.lv === DAY) { counted = true; STDG.finish({ win: true, score: starText(bits).split('★').length - 1, dir: 'high', unit: '개', help: hintsUsed }); }
     if (!counted) { counted = true; var tot = 0; for (var k in stars) tot += starText(stars[k]).split('★').length - 1; STDG.finish({ win: true, score: tot, dir: 'high', unit: '개', help: hintsUsed }); STDG.best(tot, 'high'); }
     var txt = starText(bits) + '\n' + (mistakes ? '틀린 수 ' + mistakes + '번' : '틀리지 않았다') + ' · ' + (hintsUsed ? '힌트 ' + hintsUsed + '번' : '힌트 없이');
     var btn = [{ label: '다시', onClick: again }];
@@ -570,7 +571,7 @@ if (typeof module !== 'undefined') module.exports = OP;
     opt.i[lv] = (opt.i[lv] + 1) % n; load();
   };
   window.__op = { get pz() { return pz; }, get node() { return node; }, get b() { return b; }, xy: function (i) { var q = cv.getBoundingClientRect(), p = xy(i); return [q.left + p[0], q.top + p[1]]; }, get failed() { return failed; }, get won() { return won; } };
-  load();
+  if (STDG.same()) opt.lv = DAY; load();
 })();
 </script>
 </body>

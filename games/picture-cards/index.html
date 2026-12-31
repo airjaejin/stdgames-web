@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"조각 그림 카드","description":"카드 자리를 맞바꿔 그림을 맞춘다. 맞게 붙은 카드는 한 덩어리로 움직인다.","url":"https://airjaejin.github.io/stdgames-web/games/picture-cards/index.html","image":"https://airjaejin.github.io/stdgames-web/games/picture-cards/og.jpg","inLanguage":"ko","genre":"타일·카드 맞추기","playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"두뇌오락실","url":"https://airjaejin.github.io/stdgames-web/"}}</script>
 <!-- /og -->
-<link rel="stylesheet" href="../../shared/base.css?v=adaa90ea">
+<link rel="stylesheet" href="../../shared/base.css?v=f656b559">
 <style>
   .rule { margin-bottom: 8px; }
   .pick { display: flex; justify-content: center; margin: 0 0 8px; }
@@ -141,7 +141,7 @@
   </div>
 </div>
 <div class="probe" id="probe"></div>
-<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=bf74cbe5"></script>
+<script>addEventListener('load',function(){if(window.STDG)return;var w=document.querySelector('.wrap');w.className+=' lost';w.insertAdjacentHTML('beforeend','<section class="stdg-lost" role="alert"><h2>판을 펴지 못했다</h2><p>게임 파일을 다 받지 못했거나, 브라우저가 오래되어 읽지 못한다. 다시 열어도 그대로면 다른 브라우저로 연다.</p><div class="controls"><a class="btn primary" href="">다시 열기</a><a class="btn" href="../../index.html">목록</a></div><details><summary>알리기</summary><p>아래 글을 복사해 이 게임을 알려 준 사람에게 보낸다.</p><textarea rows="5" readonly></textarea></details></section>');w.querySelector('.stdg-lost textarea').value='판을 펴지 못했다: '+document.title+'\n'+location.href.split(/[?#]/)[0]+'\n때: '+new Date().toLocaleString()+'\n브라우저: '+navigator.userAgent})</script><script src="../../shared/stdg.js?v=91407614"></script>
 <script id="core">
 
 const PC = (function () {
@@ -2147,12 +2147,13 @@ function makeGame(tab, o) {
   let cells = PC.shuffle(C, R, rnd); if (!D.seen && tab === 'easy') for (let i = 0; i < 200; i++) { const h = PC.hint(cells, C, R), to = h.home ? -1 : h.a + h.dy * C + h.dx; if (to >= 0 && to !== h.b && Math.abs(h.dx) + Math.abs(h.dy) > 1 && PC.move(cells, C, h.set, h.dx, h.dy).cells[h.b] === cells[h.b]) break; cells = PC.shuffle(C, R, rnd); }
   return { tab, size, C, R, scene, seed, cells, moves: 0, undo: [], bot: 0, help: 0, day: tab === 'day' ? STDG.todaySeed() : '' };
 }
-function keep() { if (!G) return; if (phase === 'won' || PC.done(G.cells)) delete D.now[G.tab]; else D.now[G.tab] = { scene: G.scene, seed: G.seed, cells: G.cells, moves: G.moves, bot: G.bot, help: G.help | 0, day: G.day }; D.tab = G.tab; D.last = G.scene; save(); }
+function keep() { if (!G) return; if (phase === 'won' || PC.done(G.cells)) delete D.now[G.tab]; else D.now[G.tab] = { scene: G.scene, seed: G.seed, cells: G.cells, moves: G.moves, bot: G.bot, help: G.help | 0, day: G.day }; if (G.tab !== 'day' || !STDG.same()) D.tab = G.tab; D.last = G.scene; save(); }
 
 
 function openTab(tab) {
   const s = D.now[tab], size = TAB_SIZE[tab], [C, R] = PC.SIZES[size];
-  if (tab === 'day' && D.day.date === STDG.todaySeed() && D.day.moves && !(s && s.day === D.day.date)) { const g = makeGame('day'); g.cells = g.cells.map((_, i) => i); g.moves = D.day.moves; return begin(g, 'done'); }
+  const K = STDG.same(tab === 'day');
+  if (tab === 'day' && D.day.date === STDG.todaySeed() && D.day.moves && !(K && !K.done) && !(s && s.day === D.day.date)) { const g = makeGame('day'); g.cells = g.cells.map((_, i) => i); g.moves = D.day.moves; return begin(g, 'done'); }
   if (s && ART.scenes[IDX[s.scene]] && Array.isArray(s.cells) && s.cells.length === C * R && new Set(s.cells).size === C * R && !PC.done(s.cells) && (tab !== 'day' || s.day === STDG.todaySeed()))
     return begin({ tab, size, C, R, scene: s.scene, seed: s.seed, cells: s.cells, moves: s.moves || 0, undo: [], bot: s.bot || 0, help: s.help | 0, day: s.day || '' }, 'resume');
   STDG.fresh(); begin(makeGame(tab), 'new');
@@ -2160,7 +2161,7 @@ function openTab(tab) {
 function newGame(o) { STDG.fresh(); begin(makeGame((o && o.tab) || (G ? G.tab : 'easy'), o), 'new'); }
 
 function begin(g, how) {
-  G = g; job++; joins = 0; clearTimeout(timer); anim = null; fx = []; drag = null; pickSet = null; pickAt = cur = -1; hintNow = null; peek = peekTo = 0; botRun = null; paths.clear();
+  G = g; STDG.same(g.tab === 'day'); job++; joins = 0; clearTimeout(timer); anim = null; fx = []; drag = null; pickSet = null; pickAt = cur = -1; hintNow = null; peek = peekTo = 0; botRun = null; paths.clear();
   $('peekBtn').classList.remove('on'); STDG.hideOverlay(); closeAlbum();
   document.querySelectorAll('#tabs button').forEach(b => { const on = b.dataset.t === g.tab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   phase = 'paint'; layout(); hud(true); say('그림을 그리는 중이다.');
@@ -2490,7 +2491,7 @@ let lastW = 0, lastH = 0;
 addEventListener('resize', () => { const w = innerWidth, h = $('probe').getBoundingClientRect().height; if (w === lastW && Math.abs(h - lastH) < 2) return; lastW = w; lastH = h; layout(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
 readColors(); lastW = innerWidth; lastH = $('probe').getBoundingClientRect().height;
-openTab(!TAB_SIZE[D.tab] ? 'easy' : D.tab === 'day' && D.day.date === STDG.todaySeed() ? 'mid' : D.tab);
+openTab(STDG.same() ? 'day' : !TAB_SIZE[D.tab] ? 'easy' : D.tab === 'day' && D.day.date === STDG.todaySeed() ? 'mid' : D.tab);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layout());
 </script>
 </body>

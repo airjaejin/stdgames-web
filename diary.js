@@ -52,12 +52,20 @@
   const WD = ['일', '월', '화', '수', '목', '금', '토'], RV = ['', '🐢', '🐇', '🦊'], NUM = ['①', '②', '③'];
 
   const VILL = ['turtle', 'rabbit', 'fox', 'bear', 'squirrel', 'duck', 'cat', 'owl'], AIR = { dawn: ['#cfdff4', '#ffe3cf', '#f6ead6'], day: ['#aee0ee', '#dff1f0', '#f6ead6'], dusk: ['#8f7fbe', '#e2a7a6', '#f6cf9f'], night: ['#2f3179', '#6a5aa0', '#8c6f9a'] }, SOIL = { spring: '#b5d995', summer: '#a9cf8f', fall: '#dbb673', winter: '#eef4f6' };
+
+  const talk = j => !j || j.n < 7 || j.n === 7 && !(j.done && j.cl), met = (j, fin) => { const n = j ? j.n : 0, k = !talk(j) ? 9 : n > 2 ? 8 : n > 1 ? 6 : n ? 5 : fin ? 2 : 1; return ['turtle', 'bear', 'rabbit', 'duck', 'squirrel', 'cat', 'fox', 'owl', 'star'].slice(0, k); };
+
+  function hello(j, day, yest) {
+    const H = (window.STDG_JOURNEY || {}).hello; if (!H) return null; let s = null; try { s = JSON.parse(localStorage.getItem('stdg:hello')); } catch (e) {   } if (!s || !Array.isArray(s.k)) s = { d: '', k: [] };
+    if (s.d !== day) { const end = !talk(j), L = met(j, true).flatMap(w => H[w].map((t, i) => [w + i, t]).filter(([k, t]) => (end || !/^~?\+/.test(t)) && (yest || !/^\+?~/.test(t)) && !s.k.includes(k) && !(s.k[0] || '').startsWith(w))); if (!L.length) return null; s = { d: day, k: [L[Math.floor(STDG.rng('hello:' + day)() * L.length)][0], ...s.k].slice(0, 9) }; try { localStorage.setItem('stdg:hello', JSON.stringify(s)); } catch (e) {   } }
+    const w = s.k[0].replace(/\d+$/, ''), t = H[w] && H[w][+s.k[0].slice(w.length)]; return t ? { w: w === 'star' ? '별지기' : STDG_JOURNEY.cast[w][1], t: t.replace(/^[+~]+/, '') } : null;
+  }
   function head(hd, el, at, o) {
-    const r = hd.getBoundingClientRect(), W = r.width, H = r.height, q = H >= 170 ? [58, 32, 8, 74, 142, 13] : H < 95 ? [40, 17, 3, 44, 66, 8] : H < 112 ? [46, 20, 4, 53, 80, 10] : H < 130 ? [48, 23, 4, 57, 98, 10] : [52, 23, 4, 66, 112, 10], [row, S, sag, top, ph, R] = q, eve = at.dark || o.tod === 'night', A = eve ? AIR.night : AIR[o.tod], Y = t => row + sag * 4 * t * (1 - t), wait = !!window.STDG_INTRO, N = W < 300 ? VILL.filter((x, i) => i % 2 === 0) : VILL, line = eve ? '#1c1530' : '#6b5743';
+    const r = hd.getBoundingClientRect(), W = r.width, H = r.height, q = H >= 170 ? [58, 32, 8, 74, 142, 13] : H < 95 ? [40, 17, 3, 44, 66, 8] : H < 112 ? [46, 20, 4, 53, 80, 10] : H < 130 ? [48, 23, 4, 57, 98, 10] : [52, 23, 4, 66, 112, 10], [row, S, sag, top, ph, R] = q, T = talk(at.j), M = met(at.j, at.fin), eve = T || at.dark || o.tod === 'night', A = o.air = eve ? AIR.night : AIR[o.tod], Y = t => row + sag * 4 * t * (1 - t), wait = !!window.STDG_INTRO, V = VILL.concat('star').filter(x => M.includes(x)), N = W < 300 && V.length > 4 ? V.filter((x, i) => i % 2 === 0) : V, C = T ? 8 : 7, lamps = T ? Array.from({ length: 8 }, (x, i) => i < (at.j ? at.j.n + (at.j.done && at.j.cl ? 1 : 0) : 0)) : at.week, line = eve ? '#1c1530' : '#6b5743';
     let s = '<svg class="stdg-sky" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + (o.fest ? '' : '<circle cx="' + (W < 300 ? W * .8 : W < 345 ? 162 : W / 2) + '" cy="26" r="' + (W < 345 ? 8 : R) + '" fill="' + (eve ? '#fdf0c4' : o.tod === 'day' ? '#ffd35a' : '#ffb06a') + '"/>') + (o.svg.match(/<(?:circle|ellipse|path) class="(?:air|tw)"[^>]*\/>/g) || []).join('') + '<path d="M-4 ' + row + 'Q' + W / 2 + ' ' + (row + sag * 2) + ' ' + (W + 4) + ' ' + row + '" fill="none" stroke="' + line + '" stroke-width="1.5"/>';
     [3.5, 4.5, 2.5].slice(0, at.flags).forEach(k => { const x = W * k / 8, y = Y(k / 8); s += '<path class="flg" d="M' + (x - 6) + ' ' + y + 'h12l-6 11z" fill="#e5484d" stroke="#8f231d" stroke-width=".6"/>'; });
-    s += '</svg>' + N.map((n, i) => '<img class="vp" alt="" src="shared/cast/h_' + n + '.webp" style="--i:' + i + ';height:' + Math.round(ph * .81) + 'px;top:' + (top + (i % 2 ? 0 : 3)) + 'px;left:' + W / N.length * (i + .5) + 'px">').join('') + at.week.map((on, i) => '<img class="wl' + (on ? ' on' : '') + '" alt="" src="shared/cast/p_lamp' + (on ? '' : 'off') + '.webp" style="width:' + S + 'px;left:' + (W * (i + 1) / 8 - S / 2) + 'px;top:' + (Y((i + 1) / 8) - 1) + 'px">').join('');
-    el.innerHTML = s; hd.style.setProperty('--air', 'linear-gradient(' + A[0] + ',' + A[1] + ' 62%,' + A[2] + ')'); hd.style.setProperty('--soil', eve ? (o.season === 'winter' ? '#5b5285' : '#3b2f55') : SOIL[o.season]); o.label = o.label.replace(/ 여덟 집 중 .*?켜졌다\./, ''); o.top = A[0]; if (o.fest && W < 380) o.fest = { icon: o.fest.icon, name: '' }; o.ink = eve ? '#ffffff' : '#1c2430';
+    s += '</svg>' + N.map((n, i) => '<img class="vp" alt="" src="shared/cast/' + (n === 'star' ? 'f_star_hi' : 'h_' + n) + '.webp" style="--i:' + i + ';height:' + Math.round(ph * .81) + 'px;top:' + (top + (i % 2 ? 0 : 3)) + 'px;left:' + (N.length < 2 ? W * .16 : W / N.length * (i + .5)) + 'px">').join('') + (N.length < 2 ? '<p class="vsay" style="left:' + (W * .16 + ph * .5) + 'px">' + STDG_JOURNEY.hi + '</p>' : '') + lamps.map((on, i) => '<img class="wl' + (on ? ' on' : '') + '" alt="" src="shared/cast/p_lamp' + (on ? '' : 'off') + '.webp" style="width:' + S + 'px;left:' + (W * (i + 1) / (C + 1) - S / 2) + 'px;top:' + (Y((i + 1) / (C + 1)) - 1) + 'px">').join('');
+    el.innerHTML = s; hd.style.setProperty('--air', 'linear-gradient(' + A[0] + ',' + A[1] + ' 62%,' + A[2] + ')'); hd.style.setProperty('--soil', eve ? (o.season === 'winter' ? '#5b5285' : '#3b2f55') : SOIL[o.season]); o.label = T ? '밤의 별빛 마을. 등 여덟 개 가운데 ' + lamps.filter(Boolean).length + '개가 켜졌다.' : o.label.replace(/ 여덟 집 중 .*?켜졌다\./, ''); o.top = A[0]; if (o.fest && W < 430) o.fest = { icon: o.fest.icon, name: '' }; o.ink = eve ? '#ffffff' : '#1c2430';
     hd.classList.toggle('wait', wait); return () => { if (hd.classList.contains('wait')) { hd.classList.remove('wait'); hd.classList.add('peek'); setTimeout(() => hd.classList.remove('peek'), 900); } };
   }
 
@@ -114,7 +122,7 @@
       const ac = p.querySelector('.acts'), link = (t, href) => { const a = document.createElement('a'); a.className = 'btn'; a.href = href; a.textContent = t; ac.appendChild(a); };
       if (rp) link('⏪ 복기', S.replay.url(e.ref)); else if (e.ref && !/^r/.test(e.ref)) link('같은 판 다시', S.log.url(e));
       link('새 판', 'games/' + e.slug + '/index.html');
-      if (S.room.has(e.slug)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = /^[0-9A-Z]{4}-/.test(e.ref) ? '이 판에 친구 부르기' : '친구 부르기'; b.onclick = () => { const code = /^[0-9A-Z]{4}-/.test(e.ref) ? e.ref : S.room.make(e.slug); if (code) S.room.invite(code, g.title, () => H.me('log')); }; ac.appendChild(b); }
+      if (S.room.has(e.slug) || S.room.decode(e.ref)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = /^[0-9A-Z]{4}-/.test(e.ref) ? '이 판에 친구 부르기' : '친구 부르기'; b.onclick = () => { const code = /^[0-9A-Z]{4}-/.test(e.ref) ? e.ref : S.room.make(e.slug); if (code) S.room.invite(code, g.title, () => H.me('log')); }; ac.appendChild(b); }
       return p;
     }
 
@@ -250,7 +258,7 @@
       const t = el('table', 'wkt'), hd = el('thead'), bd = el('tbody'), ti = DOW.map((x, i) => add(v.W, i)).indexOf(H.today), tr = (...c) => { const r = el('tr'); r.append(...c); return r; }, sc = (e, s) => { e.setAttribute('scope', s); return e; };
       if (v.all.some(Boolean)) { const c = el('td', 'l', (CNT[T.filter(x => x.n).length] || '') + (T.filter(x => x.n).length > 2 ? '이 모두' : ' 다') + ' 한 날'); c.colSpan = 2; hd.append(tr(c, ...v.all.map(on => { const d = el('td', 'lamp'); if (on) d.innerHTML = '<span role="img" aria-label="모두 했다">🏮</span>'; return d; }), el('td'))); }
       { const a = sc(el('th', 'l'), 'col'); a.colSpan = 2; a.innerHTML = '<span class="stdg-sr">순위와 이름</span>'; hd.append(tr(a, ...DOW.map((x, i) => { const h = sc(el('th', i === ti ? 'now' : '', x), 'col'); if (i === ti) h.setAttribute('aria-label', x + ', 오늘'); return h; }), sc(el('th', 'sum', '별'), 'col'))); }
-      for (const x of T) { const n = sc(el('th', 'nmc'), 'row'), w = el('div'); w.append(S.nameTag(x.name, x.b)); n.append(w); const r = tr(el('td', 'rk', x.n ? String(x.rank) : '·'), n, ...[...x.s].map((c, i) => el('td', i === ti ? 'now' : '', c === '0' ? '·' : c)), el('td', 'sum', String(x.n))); if (x.me) { r.className = 'me'; n.append(el('span', 'stdg-sr', ' (나)')); } bd.append(r); }
+      for (const x of T) { const n = sc(el('th', 'nmc'), 'row'), w = el('div'); w.append(S.nameTag(x.name, x.b)); n.append(w); const r = tr(el('td', 'rk', x.n ? String(x.rank) : '·'), n, ...[...x.s].map((c, i) => el('td', i === ti ? 'now' : '', c === '0' ? '·' : c)), el('td', 'sum' + (x.n ? '' : ' yet'), x.n ? String(x.n) : '아직')); if (x.me) { r.className = 'me'; n.append(el('span', 'stdg-sr', ' (나)')); } bd.append(r); }
       t.append(hd, bd); box.append(t);
 
       const tip = el('div', 'wkb'), p = el('p'), d = v.up ? v.up.n - v.me.n : v.down ? v.me.n - v.down.n : 0, who = v.up || v.down; const miss = ti > 0 && [...v.me.s].slice(0, ti).some((c, i) => c === '0' && add(v.W, i) >= '2026-12-19');
@@ -290,8 +298,8 @@
       S.fx.party(90); S.fx.sfx('best');
     }
 
-    function postcard(note, c) {
-      const b = document.createElement('span'), im = new Image(); b.className = 'jcp'; b.innerHTML = STDG_PICS.card(c.id); im.alt = ''; im.onload = () => b.append(im); im.src = 'shared/cast/card_' + c.id + '.webp'; note.replaceChildren(b, c.card[1] + ' · ' + c.title + ': ' + c.close);
+    function postcard(note, c, read) {
+      const b = document.createElement('span'), im = new Image(); b.className = 'jcp'; b.innerHTML = STDG_PICS.card(c.id); im.alt = ''; im.onload = () => b.append(im); im.src = 'shared/cast/card_' + c.id + '.webp'; note.replaceChildren(b, c.card[1] + ' · ' + c.title + ': ' + c.was); if (read) { const r = document.createElement('button'); r.type = 'button'; r.className = 'btn jrd'; r.textContent = '이야기 다시 읽기'; r.onclick = read; note.append(r); }
 
       setTimeout(() => note.isConnected && note.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 80);
     }
@@ -361,6 +369,6 @@
       };
       if (window.STDG_PACE) return draw(); const s = document.createElement('script'); s.src = 'shared/pace.js'; s.onload = draw; s.onerror = () => e.remove(); document.head.append(s);
     }
-    return { shelf, room, cozy, drawers, head, town, grade, yearOf, yearOpen, AI: '일부 그림은 AI의 도움을 받아 만들었다.',   flagCard, postcard, lastCard, areaPic, came, by, diary, picks, versus, nextRows, reset() { st = { f: 'all', n: 12, day: '', open: -1 }; }, friend, series, pickSeries, newSeries, seriesBox, week, weekBox, weekNow: wkNow, gift, giftReady };
+    return { shelf, room, cozy, drawers, head, hello, met, town, grade, yearOf, yearOpen, AI: '일부 그림은 AI의 도움을 받아 만들었다.',   flagCard, postcard, lastCard, areaPic, came, by, diary, picks, versus, nextRows, reset() { st = { f: 'all', n: 12, day: '', open: -1 }; }, friend, series, pickSeries, newSeries, seriesBox, week, weekBox, weekNow: wkNow, gift, giftReady };
   };
 })();
