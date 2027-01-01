@@ -12,7 +12,10 @@
   const AT = { gate: 4, post: 6, lamp: 74, market: 86, ferry: 0, books: 6, clock: 66, hill: 50, sc_boat: 38, sc_gears: 52 };
   const cast = n => ROOT + 'shared/cast/' + n + '.webp', face = (w, p) => cast('f_' + w + '_' + POSE[p || 1]), body = (w, p) => w === 'star' ? face(w, p) : cast('b_' + w + '_' + (p || 1)),
     calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const ready = new Promise((ok, no) => { if (window.STDG_STORY) return ok(); const s = D.createElement('script'); s.src = '../../story.js'; if (!/\/games\//.test(location.pathname)) s.src = 'story.js'; s.onload = () => ok(); s.onerror = no; D.head.append(s); }); ready.catch(() => {});
+  const js = (k, f) => new Promise((ok, no) => { if (window[k]) return ok(); const s = D.createElement('script'); s.src = ROOT + f; s.onload = () => ok(); s.onerror = no; D.head.append(s); }), ready = js('STDG_STORY', 'story.js'); ready.catch(() => {});
+
+  const two = j => !!j && j.d2 >= 0, more = () => js('STDG_TWO', 'story2.js');
+  if (two(X.journey.get())) more().catch(() => {});
   D.head.append(mk('style', '', `
 .tale { position: fixed; inset: 0; z-index: 9500; overflow: hidden; background: #171b3d; color: #3a2a1f; font-size: 18px; line-height: 1.55; word-break: keep-all; user-select: none; -webkit-user-select: none; }
 .tale .ph { position: relative; width: 100%; max-width: 440px; height: 100%; max-height: 900px; margin: 0 auto; overflow: hidden; isolation: isolate; background: #171b3d; } @media (min-width: 700px) and (min-height: 700px) { .tale .ph { top: max(0px, (100% - 900px) / 2); border-radius: 20px; } }
@@ -49,7 +52,7 @@
     if (W) return W; const el = mk('div', 'tale'), was = D.activeElement, hid = [...D.body.children].filter(e => !e.inert && !/^(SCRIPT|STYLE)$/.test(e.tagName)); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', T.name);
     el.innerHTML = '<div class="ph"><div class="bg"></div><div class="v"></div><button class="skip" type="button"></button></div>'; const b = el.querySelector('.skip'); b.textContent = T.skip; b.onclick = () => W && W.off(true); hid.forEach(e => { e.inert = true; }); D.body.append(el); const of = D.documentElement.style.overflow; D.documentElement.style.overflow = 'hidden';
     try { history.pushState({ tale: 1 }, ''); API.on = true; } catch (e) {   }
-    let gone = false; const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); W.off(true); } else if (e.key === 'Tab') { const L = [...el.querySelectorAll('button')].filter(x => !x.disabled && x.offsetParent), i = L.indexOf(D.activeElement); e.preventDefault(); if (L.length) L[(i + (e.shiftKey ? -1 : 1) + L.length) % L.length].focus(); } };
+    let gone = false; const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); W.off(true); } else if (e.key === 'Tab') { const L = [...el.querySelectorAll('button, input')].filter(x => !x.disabled && x.offsetParent), i = L.indexOf(D.activeElement); e.preventDefault(); if (L.length) L[(i + (e.shiftKey ? -1 : 1) + L.length) % L.length].focus(); } };
     const pop = e => { e.stopImmediatePropagation(); removeEventListener('popstate', pop, true); API.on = false; out(gone === false); };
     let done = false, skipped = false; const out = s => { if (done) return; done = true; D.removeEventListener('keydown', key, true); hid.forEach(e => { e.inert = false; }); D.documentElement.style.overflow = of; el.remove(); const w = W; W = null; if (ac) { ac.close().catch(() => {}); ac = null; } if (was && was.isConnected) was.focus({ preventScroll: true }); w.end(s || skipped); };
     addEventListener('popstate', pop, true); D.addEventListener('keydown', key, true);
@@ -61,7 +64,8 @@
   function scene(lines, end) {
     const L = lines.slice(), me = ++W.turn, v = W.v; if (!L.length) return end(); let k = -1, f0 = ''; v.innerHTML = '<div class="who dim"><img alt=""></div><button class="say" type="button"><span class="nm" hidden></span><span class="tx" aria-live="polite"></span><i class="nx" aria-hidden="true"></i></button>';
     const who = v.firstChild, im = who.firstChild, say = v.lastChild, nm = say.firstChild, tx = nm.nextSibling; L.forEach(x => { if (x[0] && x[0] !== 'BG' && x[0] !== 'letter') new Image().src = body(x[0], x[2]); });
-    const put = ([w, t, p]) => { const n = WHO[w]; nm.hidden = !n; say.className = 'say' + (w === 'letter' ? ' let' : n ? '' : ' tell'); if (n) { nm.textContent = n[0]; say.style.setProperty('--tl-c', n[1]); } if (!n || w === 'letter' || /^sc_(return|boat)$/.test(W.bg)) { who.classList.add('dim'); f0 = ''; } else { who.classList.remove('dim'); const f = body(w, p); if (f !== f0) { f0 = f; im.src = f; im.className = ''; void im.offsetWidth; im.className = 'hop'; } } tx.textContent = t; };
+    const put = ([w, t, p, q, go]) => {
+       const n = WHO[w]; nm.hidden = !n; say.className = 'say' + (w === 'letter' ? ' let' : n ? '' : ' tell'); if (n) { nm.textContent = n[0]; say.style.setProperty('--tl-c', n[1]); } if (!n && !q || w === 'letter' || /^sc_(return|boat)$/.test(W.bg)) { who.classList.add('dim'); f0 = ''; } else { who.classList.remove('dim'); const f = body(q || w, p); if (f !== f0 || go) { f0 = f; im.src = f; im.className = ''; void im.offsetWidth; im.className = 'hop'; if (go) go(im); } } tx.textContent = t; };
     const pick = P => { say.classList.add('ask'); say.disabled = true; const d = mk('div', 'pick'); P.forEach(([a, l]) => { const b = mk('button', 'big w', a); b.type = 'button'; b.onclick = () => { d.remove(); say.disabled = false; L.splice(k + 1, 0, l); next(); say.focus({ preventScroll: true }); }; d.append(b); }); v.append(d); d.firstChild.focus({ preventScroll: true }); };
     const next = () => { if (!W || me !== W.turn) return; const x = L[++k]; if (!x) return end(); if (x.pick) return pick(x.pick); if (x[0] === 'BG') { bg(x[1], x[2] || ''); return next(); } put(x); };
     say.onclick = next; next(); say.focus({ preventScroll: true });
@@ -89,21 +93,23 @@
     bg('card_' + c.id, 'soft'); scene(c.close, () => postcard(i, () => { if (!c.last) return scene(c.tail, night); const k = c.last.findIndex(x => x[0] === 'READ'); scene(c.last.slice(0, k), () => letters(() => scene(c.last.slice(k + 1), night))); }));
   }
   const run = f => ready.then(() => { const w = win(); f(w); return w; });
+  const K = { scene, card, show, bg, note, HZ, snd, tune, now: () => ac.currentTime }, run2 = (f, end) => more().then(() => run(w => { w.end = end; f(w); }));
   const API = window.STDG_TALE = {
-    ready, on: false,
-    open: (j, end) => run(w => { const c = window.STDG_STORY.chapters[j.n]; w.end = end; bg('card_' + c.id, 'off'); scene(opening(c), () => W.off(false)); }),
-    close: (j, end) => run(w => { w.end = end; closing(j.n, () => W.off(false)); }),
+    ready, more, on: false, two: i => run2(w => window.STDG_TWO.read(K, i, w), () => {}),
+    open: (j, end) => two(j) ? run2(w => window.STDG_TWO.open(K, j, w), end) : run(w => { const c = window.STDG_STORY.chapters[j.n]; w.end = end; bg('card_' + c.id, 'off'); scene(opening(c), () => W.off(false)); }),
+    close: (j, end) => two(j) ? run2(w => window.STDG_TWO.close(K, j, w), end) : run(w => { w.end = end; closing(j.n, () => W.off(false)); }),
     read: (i, end) => run(w => { const S = window.STDG_STORY, c = S.chapters[i]; w.end = end; bg('card_' + c.id, 'off'); scene([...(i ? opening(c) : [...S.before.slice(2), ...S.after.say, { pick: S.after.pick }, ...S.after.end]), ...c.hint.flat(), ...c.duel], () => closing(i, () => W.off(false))); }),
 
     res(r, j) {
       const x = r.jr, S = window.STDG_STORY, DY = window.STDG_DAILY; if (!x || !S || !j || !(j.v > 1) || !(x.k === 'ask' || x.k === 'done')) return null; const c = S.chapters[j.n], w = Object.keys(WHO).find(k => WHO[k][0] === x.w); let L = [], main = null, lit = false;
-      if (x.k === 'done') { if (!c) return null; if (x.how === 'grit') L.push(c.miss); L.push(['', '「' + x.t + '」의 등이 모두 켜졌다' + (x.key ? ' · 🔑 열쇠 하나' : '')]); if (x.how !== 'grit') L.reverse(); main = [T.post, '../../index.html#card']; }
-      else { if (c && !j.n && x.n === 1) { L = [...S.after.say, { pick: S.after.pick }, ...S.after.end]; lit = true; } else { L = (c && c.hint[x.n - 1] || []).slice(); if (!L.length && w && DY.side[w]) { const P = DY.side[w][r.win === false ? 1 : 0]; L = [[w, P[(j.day + x.n).split('').reduce((a, q) => a + q.charCodeAt(0), 0) % P.length].replace(/^[+~]+/, ''), r.win === false ? 5 : 3]]; } } if (x.fin) { if (c) L = L.concat(c.duel); main = [T.bout, '../../index.html#bout']; } }
+      if (two(j) && window.STDG_TWO) [L, main] = window.STDG_TWO.res(x, j);
+      else if (x.k === 'done') { if (!c) return null; if (x.how === 'grit') L.push(c.miss); L.push(['', '「' + x.t + '」의 등이 모두 켜졌다' + (x.key ? ' · 🔑 열쇠 하나' : '')]); if (x.how !== 'grit') L.reverse(); main = [T.post, '../../index.html#card']; }
+      else { if (c && !j.n && x.n === 1) { L = [...S.after.say, { pick: S.after.pick }, ...S.after.end]; lit = true; } else { L = (c && c.hint[x.n - 1] || []).slice(); if (!L.length && w && DY.side[w]) { const P = DY.side[w][r.win === false ? 1 : 0]; L = [[w, P[(j.day + x.n).split('').reduce((a, q) => a + q.charCodeAt(0), 0) % P.length], r.win === false ? 5 : 3]]; } } if (x.fin) { if (c) L = L.concat(c.duel); main = [T.bout, '../../index.html#bout']; } }
       if (!L.length) return null; const el = mk('div', 'stdg-jr tl'), cnt = x.k === 'ask' ? '부탁 ' + x.n + '/' + x.of : '', b = mk('button', 'tl-b'), im = new Image(), t = mk('span'), i = mk('i'); b.type = 'button'; im.alt = ''; i.setAttribute('aria-hidden', 'true'); t.setAttribute('aria-live', 'polite'); b.append(im, t, i); el.append(b); let k = -1;
       const next = () => { const q = L[++k]; if (!q) { k--; return; } if (q.pick) { b.disabled = true; i.hidden = true; const d = mk('div', 'tl-p'); q.pick.forEach(([a, l]) => { const z = mk('button', 'btn', a); z.type = 'button'; z.onclick = () => { d.remove(); b.disabled = false; L.splice(k + 1, 0, l); next(); b.focus({ preventScroll: true }); }; d.append(z); }); el.append(d); return; }
-        const n = WHO[q[0]]; t.replaceChildren(...(n || cnt ? [mk('b', '', [n && n[0], cnt].filter(Boolean).join(' · '))] : []), q[1]); im.src = n ? face(q[0], q[2]) : cast(c || x.k === 'done' ? 'p_lamp' : 'p_star'); im.className = lit && !k ? 'lit' : ''; const more = k < L.length - 1; i.style.display = more ? '' : 'none'; b.setAttribute('aria-label', (n ? n[0] + ': ' : '') + q[1] + (more ? ' ' + T.more : '')); };
+        const n = WHO[q[0]]; t.replaceChildren(...(n || cnt ? [mk('b', '', [n && n[0], cnt].filter(Boolean).join(' · '))] : []), q[1]); im.src = q[3] || n ? q[3] || face(q[0], q[2]) : cast(c || x.k === 'done' ? 'p_lamp' : 'p_star'); im.className = q[4] || (lit && !k ? 'lit' : ''); const more = k < L.length - 1; i.style.display = more ? '' : 'none'; b.setAttribute('aria-label', (n ? n[0] + ': ' : '') + q[1] + (more ? ' ' + T.more : '')); };
       b.onclick = next; next(); return { el, main };
     },
-    seat(a) { ready.then(() => { const w = Object.keys(WHO).find(k => WHO[k][0] === a.w), L = w && window.STDG_DAILY.seat[w]; if (!L) return; const P = L.filter(x => !/^[+~]/.test(x)); setTimeout(() => { if (!D.querySelector('.overlay.show')) X.note(a.i, a.w, P[Math.floor(Math.random() * P.length)] || '', false, 3000); }, 4700); }).catch(() => {}); },
+    seat(a) { ready.then(() => { const w = Object.keys(WHO).find(k => WHO[k][0] === a.w), L = w && window.STDG_DAILY.seat[w]; if (!L) return; setTimeout(() => { if (!D.querySelector('.overlay.show')) X.note(a.i, a.w, L[Math.floor(Math.random() * L.length)], false, 3000); }, 4700); }).catch(() => {}); },
   };
 })();

@@ -99,7 +99,7 @@
 try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(sessionStorage.getItem('stdg-demo-js')); } catch (e) {   }
 (function () {
 
-  const MAKER = '', CONTACT = '', BUILT = '2026-12-31 · d9d24dc';
+  const MAKER = '', CONTACT = '', BUILT = '2027-01-01 · dcf927a';
 
 
 
@@ -1341,8 +1341,8 @@ try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(se
     const bar = document.querySelector('.topbar'), wrap = document.querySelector('.wrap'), F = FRAME[pathSlug] || {};
 
     const goalRow = (rule, put) => { if (!rule || !rule.dataset.goal || !firstDays() || kept(pathSlug)) return;   const g = document.createElement('p'); g.className = 'stdg-goal'; for (const [t, k] of [['b', 'goal'], ['span', 'hand'], ['small', 'more']]) if (rule.dataset[k]) { const e = document.createElement(t); e.textContent = rule.dataset[k]; (g.firstChild || g.appendChild(document.createElement('div'))).append(e, ' '); } put(g); wrap.classList.add('stdg-new', 'stdg-hush'); };
-    if (!UI2 || !pathSlug || !wrap) return; if (F.old) { const r = wrap.querySelector('.rule'); skin('../../shared/mood.css?v=607883d2'); skin('../../shared/mood-ladder.css?v=a7c16503'); E.dataset.skin = '2'; E.dataset.ui = '2'; E.dataset.g = pathSlug; goalRow(r, g => r.before(g)); return; } if (!bar) return;
-    E.dataset.ui = '2'; E.dataset.g = pathSlug; skin('../../shared/mood.css?v=607883d2');
+    if (!UI2 || !pathSlug || !wrap) return; if (F.old) { const r = wrap.querySelector('.rule'); skin('../../shared/mood.css?v=35c9a1fc'); skin('../../shared/mood-ladder.css?v=a7c16503'); E.dataset.skin = '2'; E.dataset.ui = '2'; E.dataset.g = pathSlug; goalRow(r, g => r.before(g)); return; } if (!bar) return;
+    E.dataset.ui = '2'; E.dataset.g = pathSlug; skin('../../shared/mood.css?v=35c9a1fc');
     const kids = () => [...wrap.children], keep = F.keep ? [...wrap.querySelectorAll(F.keep)] : [], q = s => s ? wrap.querySelector(s) : null;
     const board = q(F.board) || kids().find(e => e.matches(BOARDS)) || null, help = wrap.querySelector(':scope > details.help'), rule = wrap.querySelector(':scope > .rule');
     for (const c of kids()) if (parseFloat(getComputedStyle(c).marginLeft) < 0) c.classList.add('stdg-wide');
@@ -1443,11 +1443,11 @@ try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(se
   function handShow(wait, left) {
     clearTimeout(handT); handOn = true; handT = setTimeout(() => needHand().then(() => {
       if (!handOn) return; const v = document.querySelector('.overlay.show, .stdg-gate, .stdg-scene.show') || document.hidden ? null : handGet();
-      if (!v || !window.STDG_FIRST.show(v)) { if (left > 0) handShow(120, left - 1); else { handOn = false; twoEnd(); } } else handMore = !!v.more;
+      if (!v || (handTwo && v.more)   || !window.STDG_FIRST.show(v)) { if (left > 0) handShow(120, left - 1); else { handOn = false; twoEnd(); } } else handMore = !!v.more;
     }).catch(() => { handOn = false; twoEnd(); }), wait);
   }
   const twoEnd = () => { if (handTwo) handGone += performance.now() - handTwo; handTwo = 0; };
-  function handOff() { if (!handOn) return; const more = handMore; handOn = handMore = false; twoEnd(); clearTimeout(handT); if (window.STDG_FIRST) window.STDG_FIRST.hide(); if (handBad < 0) return; if (more) { handTwo = performance.now(); handShow(200, 200); return; } if (!PASS && !REPLAY && !SEE) { const d = get(); if (!d.hand) { d.hand = 1; save(d); } } }
+  function handOff() { if (!handOn) return; const more = handMore || !!(handTwo && (handGet() || {}).more); handOn = handMore = false; twoEnd(); clearTimeout(handT); if (window.STDG_FIRST) window.STDG_FIRST.hide(); if (handBad < 0) return; if (more) { handTwo = performance.now(); handShow(200, 200); return; } if (!PASS && !REPLAY && !SEE) { const d = get(); if (!d.hand) { d.hand = 1; save(d); } } }
   function firstHand(fn) {
     handAt = fn; if (!UI2 || REPLAY || SEE) return; const h = document.querySelector('details.help');
     if (h && !h.querySelector('.stdg-show')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn stdg-show'; b.textContent = '👆 첫 수 보여 줘'; b.onclick = () => { menuShow(false); if (handGet()) handShow(60, 20); else STDG.toast('지금은 짚어 줄 수가 없다. 새 판에서 다시 누르면 된다.'); }; h.append(b); }
@@ -1839,7 +1839,7 @@ try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(se
   }
 
 
-  let sentBy = ''; const sentTop = () => { if (sentBy) friendPut(sentBy, () => {}); };
+  let sentBy = '', sentWas = ''; const sentTop = () => { if (sentBy) friendPut(sentBy, () => {}); };
   if (HAS_DOM && Q.get('pf') !== null) {
     const v = String(Q.get('pf')).split('~'), n = cleanName(v[0]), p = Math.floor(+v[1]), wp = Math.floor(+v[2]), wk = /^\d{4}-\d\d-\d\d$/.test(v[3] || '') ? v[3] : '', id = isTag(v[4]) ? v[4] : '', real = n && n !== '나' && n !== '친구';
     const rms = [Q.get('room'), Q.get('pv')].concat(String(Q.get('s3') || '').split('.')).map(decodeRoom).filter(Boolean), ml = pathSlug && String(Q.get('m') || '').split('~')[0].toUpperCase();
@@ -1861,8 +1861,8 @@ try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(se
         }
         if (!stale) { o.p = p; o.pt = Date.now(); if (badge(v[5]).t >= 0) o.b = badgeTxt(badge(v[5])); else delete o.b; if (wk && isFinite(wp) && wp >= 0 && wp <= p) { o.wp = wp; o.wk = wk; } } delete o.x; if (pathSlug) o.g = pathSlug;
       });
-      sentBy = to; for (const [k, old, sl] of aka) roomAka(k, old, to, sl);
-      const lv = levelOf(stale ? friends()[to].p || 0 : p); if (!ml && (!rms[0] || rms[0].slug !== pathSlug || Q.get('at') !== null || Q.get('s3') !== null)) note(lv.icon, '보낸 사람: ' + to, mv ? '전에 쓰던 이름은 ' + mv.was + '. ' + (mv.one ? '친구 칸의 이름도 바꿨다.' : '친구 칸에 따로 적었다.') : '랭크 ' + lv.label + '. 친구 칸에 적었다.', mv ? 4600 : 3200);
+      sentBy = to; if (mv) sentWas = '전에 쓰던 이름은 ' + mv.was + '. ' + (mv.one ? '친구 칸의 이름도 바꿨다.' : '친구 칸에 따로 적었다.'); for (const [k, old, sl] of aka) roomAka(k, old, to, sl);
+      const lv = levelOf(stale ? friends()[to].p || 0 : p); if (!ml && (!rms[0] || rms[0].slug !== pathSlug || Q.get('at') !== null || Q.get('s3') !== null)) note(lv.icon, '보낸 사람: ' + to, sentWas || '랭크 ' + lv.label + '. 친구 칸에 적었다.', mv ? 4600 : 3200);
     }
   }
 
@@ -2043,13 +2043,13 @@ try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(se
     else if (x.k === 'try') el.textContent = '🏮 승부는 아직이다' + br + R[0] + ' ' + eul(R[1]) + ' 넘거나 새 최고를 내야 한다 (' + x.left + '판 더 하면 그냥 보내 준다)';
     else {
       el.classList.add('new');
-      el.append('🏮 ' + (x.how === 'rival' ? R[0] + ' ' + (x.tie ? R[1] + (jong(R[1]) ? '과' : '와') + ' 똑같이 해냈다' : eul(R[1]) + ' 넘었다') : x.how === 'best' ? '새 최고를 냈다' : '세 판을 채웠다') + br + '\'' + x.t + '\'' + (jong(x.t) ? '을' : '를') + ' 끝냈다 · 엽서 ' + (x.card[1] ? '「' + x.card[1] + '」' + (jong(x.card[1]) ? '을' : '를') : x.card[0]) + ' 받았다' + (x.key ? ' · 🔑 열쇠 하나' : '') + ' ');
+      el.append('🏮 ' + (x.how === 'rival' ? R[0] + ' ' + (x.tie ? R[1] + (jong(R[1]) ? '과' : '와') + ' 똑같이 해냈다' : eul(R[1]) + ' 넘었다') : x.how === 'best' ? '새 최고를 냈다' : '세 판을 채웠다') + br + '\'' + x.t + '\'' + (jong(x.t) ? '을' : '를') + ' 끝냈다 · ' + (x.card[2] || '엽서') + ' ' + (x.card[1] ? '「' + x.card[1] + '」' + (jong(x.card[1]) ? '을' : '를') : x.card[0]) + ' 받았다' + (x.key ? ' · 🔑 열쇠 하나' : '') + ' ');
       const a = document.createElement('a'); a.href = '../../index.html#journey'; a.textContent = '이야기 ›'; el.append(a);
     }
     return el;
   }
 
-  function taleOn(f) { if (window.STDG_TALE) return f && f(); const s = document.createElement('script'); s.src = '../../shared/tale.js?v=ba6646e2'; s.onload = f || null; document.head.append(s); }
+  function taleOn(f) { if (window.STDG_TALE) return f && f(); const s = document.createElement('script'); s.src = '../../shared/tale.js?v=6da11f9c'; s.onload = f || null; document.head.append(s); }
 
   function jrNote() {
     if (PASS) { const p = PASS, n = p.rows.length; topNote('📱', p.names[n] + ' 차례', '당번 정하기 ' + (n + 1) + '/' + p.names.length + ' · 내 기록에는 안 남는다', false, 3600); return; }
@@ -2538,7 +2538,7 @@ try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(se
     else if (wkOn() && r.rank && r.rank.now && r.rank.now.tier > r.rank.was.tier) { const t = r.rank.now, e = mk('div', 'stdg-got'), s = mk('span'); s.append(mk('b', '', t.name + (jong(t.name) ? '이' : '가') + ' 되었다'), mk('small', '', '새 이름표가 열렸다')); e.append(s, nameTag(nickNow() || anonPeek() || '나', badgeTxt({ t: t.tier, p: '', f: 0 }))); n = { k: 'tag', el: e }; }
     else if (jr) n = { k: 'jr', el: jr, act: r.jr.k === 'done' ? ['이야기 보기', '../../index.html#journey'] : null };
     else if (fr && fr.k === 'rv') n = { k: 'rv', el: fr.el };
-    else if (r.stamps && r.stamps.length) n = { k: 'st', t: r.stamps[0][1] + ' 새 도장: ' + r.stamps.map(x => x[2]).join(', ') };
+    else if (r.stamps && r.stamps.length) n = { k: 'st', few: r.stamps.length < 2, t: r.stamps[0][1] + ' 새 도장: ' + r.stamps[0][2] + (r.stamps.length < 2 ? '' : ' 외 ' + (r.stamps.length - 1) + '개') };  
     else if (I.today && !I.today.next && I.today.n >= I.today.of) n = { k: 'fin', t: '오늘의 세 판을 다 했다. 내일 새 세 판이 나온다' };
     else if (soft && r.step) n = { k: 'step', t: r.step.up ? '세 판 내리 ' + (r.step.clean ? '힌트 없이 ' : '') + '해냈다' : '쉬운 판으로 손을 풀어도 좋다', act: [r.step.to + (r.step.up ? '도 해 보기' : ' 하기'), () => { STDG.hideOverlay(); r.step.go(); }] };
     else if (soft && fr && fr.k === 'near' && (!opp || fr.kind === 'tip'))   n = { k: 'near', el: fr.el };
@@ -2572,7 +2572,7 @@ try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(se
     const m = mk('details', 'stdg-more'), reco = foot.querySelector('.stdg-reco'), back = btn('첫 화면', '../../index.html', ''); m.innerHTML = '<summary>더 보기</summary>'; back.className = 'stdg-back';
     if (alone) m.append(mk('p', 'stdg-al', alone));
     if (old) { const q = mk('div', 'stdg-rec'); for (const s of ['.stdg-ms', '.stdg-rv', '.stdg-jr']) { const e = old.querySelector(s); if (e && !(n && (n.el === e || tl && e === jr))) q.append(e); } const s = q.querySelector('.stdg-ms span'); if (s) s.textContent = s.textContent.replace(/^ · /, ''); if (q.childNodes.length) m.append(q); }
-    if (rk) m.append(rk); if (r.noted && n) m.append(mk('p', 'stdg-al', r.noted));   if (r.stamps && r.stamps.length && !(n && n.k === 'st')) m.append(mk('p', 'stdg-al', r.stamps[0][1] + ' 새 도장: ' + r.stamps.map(x => x[2]).join(', ')));
+    if (rk) m.append(rk); if (r.noted && n) m.append(mk('p', 'stdg-al', r.noted));   if (r.stamps && r.stamps.length && !(n && n.k === 'st' && n.few)) m.append(mk('p', 'stdg-al', r.stamps[0][1] + ' 새 도장: ' + r.stamps.map(x => x[2]).join(', ')));
     if (r.stars && !el.querySelector('.stdg-sw')) m.append(mk('p', 'stdg-al', STARSAY.join(' · ')));
     { const c = mk('div', 'controls'); rest.concat(peeks.slice(0, 1)).forEach(b => c.append(b)); if (c.childNodes.length) m.append(c); }
     if (I.key && !(n && n.k === 'key')) { const e = mk('div', 'stdg-row'); e.append(mk('span', 'stdg-key', I.key), btn('창고 문 열기', '../../index.html#pick', ' stdg-pick')); m.append(e); }
@@ -2986,6 +2986,7 @@ try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(se
     const B = mk('div', 'controls'), add = (t, on, main) => { const b = mk('button', 'btn' + (main ? ' primary' : ''), t); b.type = 'button'; b.onclick = typeof on === 'string' ? () => { location.href = on; } : on; B.append(b); };
     const again = () => { const x = new URL(location.href); x.searchParams.set('go', '0'); location.replace(x.toString()); }, nu = mine ? rematchUrl() : '', win = !!mine && place === 1;
     { const R = (PV && PV.rows) || [], t = R.length === 2 && R[0][1] === R[1][1] ? fmt(R[0][1]) + (PV.u || '') : '', v = t ? t + ro(t) + ' 비겼다' : PV && versus(PV, PV.u || ''); if (v) c.append(mk('p', 's', '앞 판은 ' + v)); }
+    if (sentWas) c.append(mk('p', 's was', sentBy + ': ' + sentWas));
     if (!mine) add(his ? '도전하기' : '시작', again, true);
     else { if (nu && win) add('새 판으로 다시 붙기', nu, true); add('이 판 다시 하기', again, !(nu && win)); if (nu && !win) add('새 판으로 다시 붙기', nu); }
     add('첫 화면', '../../index.html'); c.append(B); if (!mine) c.append(mk('p', 's f', '설치도 가입도 없이 바로 한다')); el.append(c); document.body.appendChild(el);
@@ -3417,7 +3418,7 @@ try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(se
     overlay(title, text, buttons, opt) {
       if (window.STDG_FIRST) window.STDG_FIRST.hide();
       if (REPLAY) return;
-      menuShow(false);
+      menuShow(false); { const w = document.querySelector('.stdg-new'); if (w && !firstDays()) w.classList.remove('stdg-new', 'stdg-hush'); }
       const el = ensureOverlay(); holdDrop(); if (lastResult && lastResult.bare && ((opt && opt.result) || Date.now() - lastFinish < 5000)) { if (RECSAY.test(title)) title = '끝났다'; text = bareText(text); }
       else if (this.firstEnd()) { if (/새( 최고| 최단)? ?(기록|점수)/.test(title)) title = '끝!'; text = bareText(text); }
       el.querySelector('h2').textContent = title;

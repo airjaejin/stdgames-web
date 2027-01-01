@@ -56,9 +56,9 @@
   const talk = j => !j || j.n < 7 || j.n === 7 && !(j.done && j.cl), met = (j, fin) => { const n = j ? j.n : 0, k = !talk(j) ? 9 : n > 2 ? 8 : n > 1 ? 6 : n ? 5 : fin ? 2 : 1; return ['turtle', 'bear', 'rabbit', 'duck', 'squirrel', 'cat', 'fox', 'owl', 'star'].slice(0, k); };
 
   function hello(j, day, yest) {
-    const H = (window.STDG_JOURNEY || {}).hello; if (!H) return null; let s = null; try { s = JSON.parse(localStorage.getItem('stdg:hello')); } catch (e) {   } if (!s || !Array.isArray(s.k)) s = { d: '', k: [] };
-    if (s.d !== day) { const end = !talk(j), L = met(j, true).flatMap(w => H[w].map((t, i) => [w + i, t]).filter(([k, t]) => (end || !/^~?\+/.test(t)) && (yest || !/^\+?~/.test(t)) && !s.k.includes(k) && !(s.k[0] || '').startsWith(w))); if (!L.length) return null; s = { d: day, k: [L[Math.floor(STDG.rng('hello:' + day)() * L.length)][0], ...s.k].slice(0, 9) }; try { localStorage.setItem('stdg:hello', JSON.stringify(s)); } catch (e) {   } }
-    const w = s.k[0].replace(/\d+$/, ''), t = H[w] && H[w][+s.k[0].slice(w.length)]; return t ? { w: w === 'star' ? '별지기' : STDG_JOURNEY.cast[w][1], t: t.replace(/^[+~]+/, '') } : null;
+    let H = (window.STDG_JOURNEY || {}).hello; if (!H) return null; if (window.STDG_TWO && !talk(j)) H = STDG_TWO.hello(H, j, day); let s = null; try { s = JSON.parse(localStorage.getItem('stdg:hello')); } catch (e) {   } if (!s || !Array.isArray(s.k)) s = { d: '', k: [] };
+    if (s.d !== day) { const L = met(j, true).flatMap(w => (H[w] || []).map((t, i) => [w + i, t]).filter(([k, t]) => t && (yest || t[0] !== '~') && !s.k.includes(k) && !(s.k[0] || '').startsWith(w))); if (!L.length) return null; s = { d: day, k: [L[Math.floor(STDG.rng('hello:' + day)() * L.length)][0], ...s.k].slice(0, 9) }; try { localStorage.setItem('stdg:hello', JSON.stringify(s)); } catch (e) {   } }
+    const w = s.k[0].replace(/\d+$/, ''), t = H[w] && H[w][+s.k[0].slice(w.length)]; return t ? { w: w === 'star' ? '별지기' : STDG_JOURNEY.cast[w][1], t: t.replace('~', '') } : null;
   }
   function head(hd, el, at, o) {
     const r = hd.getBoundingClientRect(), W = r.width, H = r.height, q = H >= 170 ? [58, 32, 8, 74, 142, 13] : H < 95 ? [40, 17, 3, 44, 66, 8] : H < 112 ? [46, 20, 4, 53, 80, 10] : H < 130 ? [48, 23, 4, 57, 98, 10] : [52, 23, 4, 66, 112, 10], [row, S, sag, top, ph, R] = q, T = talk(at.j), M = met(at.j, at.fin), eve = T || at.dark || o.tod === 'night', A = o.air = eve ? AIR.night : AIR[o.tod], Y = t => row + sag * 4 * t * (1 - t), wait = !!window.STDG_INTRO, V = VILL.concat('star').filter(x => M.includes(x)), N = W < 300 && V.length > 4 ? V.filter((x, i) => i % 2 === 0) : V, C = T ? 8 : 7, lamps = T ? Array.from({ length: 8 }, (x, i) => i < (at.j ? at.j.n + (at.j.done && at.j.cl ? 1 : 0) : 0)) : at.week, line = eve ? '#1c1530' : '#6b5743';
@@ -323,7 +323,7 @@
     const ex = document.querySelector('.overlay .stdg-extra'); ex.innerHTML = '<p class="yr"></p>'; ex.firstChild.textContent = lines.join('\n');
   }
     function lastCard(cards, j) {
-      const k = j.n + (j.done ? 1 : 0), b = cards.children[(k + cards.children.length - 1) % cards.children.length]; try { if (!k || b.disabled || localStorage.getItem('stdg-jcard') === String(k)) return; localStorage.setItem('stdg-jcard', k); } catch (e) { return; } b.click();
+      const k = j.n + (j.done ? 1 : 0), b = cards.children[(k + cards.children.length - 1) % cards.children.length]; try { if (!k || j.d2 >= 0 || b.disabled || localStorage.getItem('stdg-jcard') === String(k)) return; localStorage.setItem('stdg-jcard', k); } catch (e) { return; } b.click();
     }
 
 

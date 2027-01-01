@@ -154,7 +154,7 @@
     }
     const s1 = O(g('stamps')), s2 = O(h('stamps')); if (g('stamps') || h('stamps')) put('stamps', Object.assign({}, s2, s1, { got: byDay(O(s1.got), O(s2.got), (m, n) => String(m) <= String(n) ? m : n), bests: T.b || 0, cb: T.c || 0, scene: list(s1.scene) }));
     const o1 = g('open'), o2 = h('open'); if (o1 || o2) { const u = f => uni(O(o1)[f], O(o2)[f]), picked = u('picked'); put('open', Object.assign({}, O(o2), O(o1), { picked, wish: u('wish').filter(x => !picked.includes(x)), keys: Math.max(O(o1).keys || 0, O(o2).keys || 0), all: !!(O(o1).all || O(o2).all), like: Object.assign({}, O(O(o2).like), O(O(o1).like)) })); }
-    const j1 = g('journey'), j2 = h('journey'); if (j1 && j2) { const far = j => (j.n || 0) * 100 + (j.done ? 50 : 0) + list(j.asks).filter(x => x && x.d).length, f = far(j2) > far(j1) ? j2 : j1; put('journey', Object.assign({}, f, { cards: uni(j1.cards, j2.cards) })); } else if (j2) put('journey', j2);
+    const j1 = g('journey'), j2 = h('journey'); if (j1 && j2) { const far = j => ((j.s2 || 0) * 2 + (j.d2 >= 0 ? j.done ? 2 : 1 : 0)) * 1e6   + (j.n || 0) * 100 + (j.done ? 50 : 0) + list(j.asks).filter(x => x && x.d).length, f = far(j2) > far(j1) ? j2 : j1; put('journey', Object.assign({}, f, { cards: uni(j1.cards, j2.cards) })); } else if (j2) put('journey', j2);
     const gm = [mine[P + 'gift'] || '', code[P + 'gift'] || ''].sort().pop(); if (gm) put('gift', gm);
 
     const r1 = O(g('rooms')), r2 = O(h('rooms')); if (keys(r1, r2).length) {
