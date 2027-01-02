@@ -99,7 +99,7 @@
 try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(sessionStorage.getItem('stdg-demo-js')); } catch (e) {   }
 (function () {
 
-  const MAKER = '', CONTACT = '', BUILT = '2027-01-01 · dcf927a';
+  const MAKER = '', CONTACT = '', BUILT = '2027-01-02 · 145d422';
 
 
 
@@ -660,7 +660,7 @@ try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(se
     if (!card) {
       put(pathSlug ? 'bar' : 'low'); const tb = pathSlug && document.querySelector('.topbar'); if (!tb) return;
       const h = Math.round(tb.getBoundingClientRect().bottom); if (h < 40) return;
-      put('under', 'top', document.documentElement.classList.contains('stdg-lie') ? 6 : h + 10); return;
+      const gl = document.querySelector('.stdg-goal'), low = gl && gl.offsetHeight ? Math.round(gl.getBoundingClientRect().bottom) - 4 : 0; put('under', 'top', document.documentElement.classList.contains('stdg-lie') ? 6 : Math.max(h, low) + 10); return;
     }
     put(''); const h = stampEl.offsetHeight, r = card.getBoundingClientRect(), up = r.top, dn = innerHeight - r.bottom;
     if (up >= h + 8) put('', 'top', (up - h) / 2); else if (dn >= h + 8) put('low', 'bottom', (dn - h) / 2); else put('slim', 'top', Math.max(0, (up - 26) / 2));
@@ -1301,11 +1301,11 @@ try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(se
 
   let gamesAsked = false, picsAsked = false;
   const lateJs = L => { for (const src of L) { const s = document.createElement('script'); s.src = '../../' + src; s.async = true; s.onerror = () => {}; s.onload = () => { nearLock(); if (goalNow) banner(); faceVars(); vsDress(); dress(document.querySelector('.stdg-vs')); dress(overlayEl); skyTint(); }; document.head.appendChild(s); } };
-  const needPics = () => { if (picsAsked || !HAS_DOM || !pathSlug) return; picsAsked = true; lateJs(['shared/pics.js?v=8b789470', 'shared/art.js?v=cecb09b3'].concat(UI2 && !REPLAY ? ['shared/mood.js?v=20d794e2', 'shared/flow.js?v=1c40f712'] : [])); };
+  const needPics = () => { if (picsAsked || !HAS_DOM || !pathSlug) return; picsAsked = true; lateJs(['shared/pics.js?v=8b789470', 'shared/art.js?v=811e6a29'].concat(UI2 && !REPLAY ? ['shared/mood.js?v=20d794e2', 'shared/flow.js?v=72411b7b'] : [])); };
 
   let FLOW = null; const flow = (k, ...a) => { if (!UI2 || REPLAY) return; if (!FLOW && window.STDG_FLOW) FLOW = window.STDG_FLOW({ still: lessMotion, mood: moodPut, now: () => STDG.rivals.now(), tail }); if (FLOW) try { return FLOW[k](...a); } catch (e) {   } };
   function needGames() {
-    if (!HAS_DOM || window.STDG_GAMES || gamesAsked || !pathSlug) return; gamesAsked = true; lateJs(['games.js?v=334355af']); needPics();
+    if (!HAS_DOM || window.STDG_GAMES || gamesAsked || !pathSlug) return; gamesAsked = true; lateJs(['games.js?v=8401bdce']); needPics();
   }
 
   function nearLock() {
@@ -2023,7 +2023,7 @@ try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(se
     const j = jrGet(); if (!j || j.done) return [];
     const a = j.asks.find(x => x.s === slugNow()), dayNow = cur && cur.kind === 'day' && CH && (CH.day === today() || CH.day === r.onDay); if (!a && !(dayNow && !jrLeft(j))) return [];
     const out = [];
-    if (a && !a.d) { a.d = 1; out.push(['부탁', 10]); r.jr = { k: 'ask', i: a.i, w: a.w, n: j.asks.length - jrLeft(j), of: j.asks.length, fin: !jrLeft(j), rv: j.rv }; }
+    if (a && !a.d) { a.d = 1; out.push(['부탁', 10]); r.jr = { k: 'ask', s: a.s, i: a.i, w: a.w, n: j.asks.length - jrLeft(j), of: j.asks.length, fin: !jrLeft(j), rv: j.rv }; }
     else if (!jrLeft(j)) {
       j.tries = (j.tries | 0) + 1;
       const beat = !!(r.rival && r.rival.n >= j.rv), how = beat ? 'rival' : r.best ? 'best' : j.tries >= 3 ? 'grit' : '';
@@ -2049,7 +2049,7 @@ try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(se
     return el;
   }
 
-  function taleOn(f) { if (window.STDG_TALE) return f && f(); const s = document.createElement('script'); s.src = '../../shared/tale.js?v=6da11f9c'; s.onload = f || null; document.head.append(s); }
+  function taleOn(f) { if (window.STDG_TALE) return f && f(); const s = document.createElement('script'); s.src = '../../shared/tale.js?v=13208edd'; s.onload = f || null; document.head.append(s); }
 
   function jrNote() {
     if (PASS) { const p = PASS, n = p.rows.length; topNote('📱', p.names[n] + ' 차례', '당번 정하기 ' + (n + 1) + '/' + p.names.length + ' · 내 기록에는 안 남는다', false, 3600); return; }
@@ -2072,7 +2072,7 @@ try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(se
     const now = Date.now(); if (!o.now && now - foeAt < 8000) return false;
     if (!o.n && kind === 'ow' && foeRun >= 3) { kind = 'cold'; foeRun = 0; } else if (!o.n && kind === 'hah' && foeRun <= -3) { kind = 'hot'; foeRun = 0; }
     if (!o.n || o.n === foeN) moodPut(kind);
-    const k = n + kind, x = A.foe(n, kind, foeSaid[k] = k in foeSaid ? foeSaid[k] + 1 : Math.floor(luck() * 3)); if (!x) return false;
+    const k = n + kind, x = A.foe(n, kind, foeSaid[k] = k in foeSaid ? foeSaid[k] + 1 : Math.floor(luck() * 60)); if (!x) return false;
     if (!foeEl) { foeEl = document.createElement('div'); foeEl.className = 'stdg-foe'; foeEl.setAttribute('aria-hidden', 'true'); } if (foeEl.parentNode !== bar) bar.appendChild(foeEl);
     foeEl.innerHTML = x.face + '<span></span>'; const s = foeEl.lastChild; if (o.fact) { const b = document.createElement('b'); b.textContent = o.fact; s.append(b); } s.append(x.text);
     foeEl.classList.remove('show'); void foeEl.offsetWidth; foeEl.classList.add('show'); foeAt = now; clearTimeout(foeT); foeT = setTimeout(foeHide, 2200); return true;
@@ -2142,7 +2142,7 @@ try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(se
     else if (rv && rv.fresh.length) { n = rv.n; k = 'rv'; kind = 'lost'; fact = tied(r) ? RIVALS[n - 1][1] + (jong(RIVALS[n - 1][1]) ? '과' : '와') + ' 똑같이 해냈다' : eul(RIVALS[n - 1][1]) + ' 처음 넘었다'; }
     else if (rv && rv.tip > rv.was) { n = rv.tip; k = 'near'; kind = 'tip'; fact = '힌트를 써서 ' + RIVALS[n - 1][1] + (jong(RIVALS[n - 1][1]) ? '은' : '는') + ' 치지 않는다'; }
     else { const x = nearOf(r); if (!x) return null; n = x.n; k = 'near'; kind = 'won'; const t = n ? RIVALS[n - 1][1] : '내 최고', g = fmt(x.gap) + x.u; fact = '아깝다! ' + t + (x.low ? '보다 ' + g + (/초|분/.test(x.u) ? ' 늦었다' : ' 더 들었다') : '까지 ' + g); }
-    const el = document.createElement('div'), A = window.STDG_ART, x = n && A && A.foe ? A.foe(n, kind, Math.floor(luck() * 3)) : null, b = document.createElement('b'), s = document.createElement('span');
+    const el = document.createElement('div'), A = window.STDG_ART, x = n && A && A.foe ? A.foe(n, kind, Math.floor(luck() * 60)) : null, b = document.createElement('b'), s = document.createElement('span');
     el.className = 'stdg-fr'; if (x) el.innerHTML = x.face; else if (n) el.textContent = RIVALS[n - 1][0]; b.textContent = fact; s.append(b); if (x && x.text) { const q = document.createElement('small'); q.textContent = '“' + x.text + '”'; s.append(q); } el.append(s);
     return { el, k, kind };
   }
@@ -2554,7 +2554,7 @@ try { if (!window.STDG_DEMO && sessionStorage.getItem('stdg-demo')) (0, eval)(se
 
     if (fin <= 2 && !ex.querySelector('.stdg-nm .btn') && !setGet().sound && !room && (r.snd || !setGet().sndq)) flow('snd', ex, r, sndOn, setPut);
 
-    const T = I.today && I.today.next && I.today.next[0] !== slugNow() ? I.today.next : null, main = tl && tl.main ? tl.main : I.sr && I.sr.next ? ['다음 판: ' + I.sr.next.title, '../../' + I.sr.next.url] : T ? ['오늘의 ' + (ORD[I.today.n] || '다음') + ' 판: ' + T[1], '../../' + T[2]] : I.today && I.today.gift ? ['🎁 선물 열러 가기', '../../index.html'] : null;
+    const T = I.today && I.today.next && I.today.next[0] !== slugNow() ? I.today.next : null, main = tl && tl.main && !(tl.soft && (I.sr && I.sr.next || T || I.today && I.today.gift)) ? tl.main : I.sr && I.sr.next ? ['다음 판: ' + I.sr.next.title, '../../' + I.sr.next.url] : T ? ['오늘의 ' + (ORD[I.today.n] || '다음') + ' 판: ' + T[1], '../../' + T[2]] : I.today && I.today.gift ? ['🎁 선물 열러 가기', '../../index.html'] : null;
     const btn = (label, go, cls) => { const b = document.createElement(typeof go === 'string' ? 'a' : 'button'); b.className = 'btn' + (cls || ''); b.textContent = label; if (typeof go === 'string') b.href = go; else { b.type = 'button'; b.onclick = () => go(b); } return b; };
     const isPeek = b => /^(판|탑|그림|하늘) 보기$|^닫기$/.test(b.textContent.trim()), peeks = ownAll.filter(isPeek), own = ownAll.filter(b => !isPeek(b)), share = [...box.querySelectorAll('.stdg-share')], by = k => share.find(b => b.dataset.k === k);
     for (const k of ['send', 'share']) { const b = by(k); if (b && !room) b.textContent = b === brag ? '이 판 보내기' : '결과 보내기'; }

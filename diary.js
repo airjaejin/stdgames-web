@@ -322,14 +322,25 @@
     } }]);
     const ex = document.querySelector('.overlay .stdg-extra'); ex.innerHTML = '<p class="yr"></p>'; ex.firstChild.textContent = lines.join('\n');
   }
+
+    function book(box, j, tale) {
+      const b = document.createElement('button'), t = document.createElement('span'), lost = () => S.toast('이야기책을 받지 못했다. 인터넷이 되면 다시 펼 수 있다.'); b.type = 'button'; b.className = 'jbk'; b.innerHTML = '<img src="shared/toy/ui-book.webp" alt="" width="44" height="44"><span><b>이야기책</b><small>부탁을 들어줄 때마다 한 페이지씩 채워진다</small><i class="br"><i></i></i></span><em>펼치기</em>';
+      const fill = () => { const [n, of, fresh] = window.STDG_TALE.pages(j); b.querySelector('small').textContent = n < of ? n + ' / ' + of + '페이지' + (fresh && fresh < n ? ' · 새로 ' + fresh : '') : n > 48 ? '96페이지를 다 채웠다' : '1부를 다 채웠다'; b.querySelector('.br i').style.width = n / of * 100 + '%'; };
+      b.onclick = () => tale().then(() => window.STDG_TALE.book(null, fill)).catch(lost); box.prepend(b); tale().then(fill).catch(() => {});
+    }
     function lastCard(cards, j) {
       const k = j.n + (j.done ? 1 : 0), b = cards.children[(k + cards.children.length - 1) % cards.children.length]; try { if (!k || j.d2 >= 0 || b.disabled || localStorage.getItem('stdg-jcard') === String(k)) return; localStorage.setItem('stdg-jcard', k); } catch (e) { return; } b.click();
     }
 
 
     function shelf(back) {
-      STDG.overlay('장난감 선반', '게임을 한 번 끝내면 그 게임의 장난감이 놓인다.', [{ label: '돌아가기', onClick: back }]); const x = document.querySelector('.overlay .stdg-extra'); x.style.textAlign = 'left';
+      STDG.overlay('장난감 선반', '게임을 한 번 끝내면 그 게임의 장난감이 놓인다.', [{ label: '돌아가기', onClick: back }]); const x = document.querySelector('.overlay .stdg-extra'); x.style.textAlign = 'left'; const sb = document.createElement('button'); sb.type = 'button'; sb.className = 'btn'; sb.textContent = '장난감이 본 것'; sb.onclick = () => seen(() => shelf(back)); x.append(sb);
       STDG_AREAS.forEach(([n]) => { const L = STDG_GAMES.filter(g => g.area === n), h = document.createElement('p'), d = document.createElement('div'); h.className = 'lb'; h.textContent = n + ' ' + L.filter(g => STDG.statsFor(g.slug).finishes).length + '/' + L.length; d.className = 'shelf'; for (let i = L.length; i % 5; i++) d.append(document.createElement('i')); L.slice().reverse().forEach(g => { const a = document.createElement('a'), on = STDG.statsFor(g.slug).finishes; a.href = H.open().has(g.slug) ? 'games/' + g.slug + '/index.html' : '#all'; a.className = on ? '' : 'no'; a.setAttribute('aria-label', g.title + (on ? '' : ', 아직')); a.innerHTML = STDG_ICONS.toy(g.slug); d.prepend(a); }); x.append(h, d); });
+    }
+
+    function seen(back) {
+      const go = () => { STDG.overlay(window.STDG_SEEN ? STDG_SEEN.name : '장난감이 본 것', window.STDG_SEEN ? '' : '이야기를 받지 못했다. 인터넷이 되면 다시 볼 수 있다.', [{ label: '돌아가기', onClick: back }]); if (window.STDG_SEEN) { const x = document.querySelector('.overlay .stdg-extra'); x.style.textAlign = 'left'; STDG_SEEN.book(x); } };
+      if (window.STDG_SEEN) return go(); const s = document.createElement('script'); s.src = 'shared/seen.js'; s.onload = s.onerror = go; document.head.append(s);
     }
     function room(back) {
       const T = STDG_ICONS.toy, own = STDG_GAMES.filter(g => STDG.statsFor(g.slug).finishes), last = own.map(g => [STDG.statsFor(g.slug).last || 0, g.slug]).sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]), had = own.length, r = document.createElement('button'); r.type = 'button'; r.className = 'room'; r.setAttribute('aria-label', '내 방. 장난감 선반 보기, 모은 것 ' + had + '개');
@@ -369,6 +380,6 @@
       };
       if (window.STDG_PACE) return draw(); const s = document.createElement('script'); s.src = 'shared/pace.js'; s.onload = draw; s.onerror = () => e.remove(); document.head.append(s);
     }
-    return { shelf, room, cozy, drawers, head, hello, met, town, grade, yearOf, yearOpen, AI: '일부 그림은 AI의 도움을 받아 만들었다.',   flagCard, postcard, lastCard, areaPic, came, by, diary, picks, versus, nextRows, reset() { st = { f: 'all', n: 12, day: '', open: -1 }; }, friend, series, pickSeries, newSeries, seriesBox, week, weekBox, weekNow: wkNow, gift, giftReady };
+    return { shelf, room, cozy, drawers, head, hello, met, town, book, grade, yearOf, yearOpen, AI: '일부 그림은 AI의 도움을 받아 만들었다.',   flagCard, postcard, lastCard, areaPic, came, by, diary, picks, versus, nextRows, reset() { st = { f: 'all', n: 12, day: '', open: -1 }; }, friend, series, pickSeries, newSeries, seriesBox, week, weekBox, weekNow: wkNow, gift, giftReady };
   };
 })();

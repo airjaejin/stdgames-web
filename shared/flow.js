@@ -86,12 +86,15 @@ window.STDG_FLOW = api => {
   function fetchFigs() { const g = api.now(), vs = g && g.vs; for (const k of vs ? [WHO[g.vs - 1] + '_joy', WHO[g.vs - 1] + '_sad'] : g && g.m ? WHO.map(w => w + '_joy').concat('turtle_sad', 'owl_joy') : ['owl_joy', 'turtle_sad', 'owl_sad']) if (!figs[k]) (figs[k] = new Image()).src = ROOT + 'cast/' + k + '.webp'; }
   const idle = window.requestIdleCallback || (f => setTimeout(f, 200)); if (innerHeight >= TALL && !(navigator.connection || {}).saveData) setTimeout(() => idle(fetchFigs, { timeout: 4000 }), 2500);
 
+  const SL = (/\/games\/([\w-]+)\//.exec(location.pathname) || [])[1]; if (SL && !(navigator.connection || {}).saveData) setTimeout(() => idle(() => { const j = STDG.journey.get(); if (window.STDG_SEEN || STDG.statsFor(SL).finishes || j && !j.done && j.asks.some(a => a.s === SL && !a.d)) return; const s = D.createElement('script'); s.src = ROOT + 'seen.js'; D.head.append(s); }, { timeout: 4000 }), 4000);
+
 
   function word(vs) { miss(); if (still()) return; const e = D.body.appendChild(mk('div', 'fl-word')); e.textContent = vs ? T.won : T.done; e.animate([{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.12)', opacity: 1, offset: .3 }, { transform: 'translate(-50%,-50%)', opacity: 1, offset: .8 }, { transform: 'translate(-50%,-50%)', opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => e.remove(); }
 
 
-  function toyIn(ov) {
+  function toyIn(ov, old) {
     const g = (/\/games\/([\w-]+)\//.exec(location.pathname) || [])[1], ex = $('.stdg-extra', ov), card = $('.card', ov); let d = null; try { d = JSON.parse(localStorage.getItem('stdg:' + g)); } catch (e) {   } if (!d || d.finishes !== 1 || STDG.tell.on || !ex) return;
+    if (!old && window.STDG_SEEN && !$('.tl', ov)) { const e = STDG_SEEN.strip(g); if (e) { ex.append(e); requestAnimationFrame(() => { e.fit(); const m = $('.stdg-more', ov), n = $('.fl-snd', ex), o = $('p.stdg-one', ex), full = () => card.scrollHeight > card.clientHeight + 1; if (full() && n) m ? m.append(n) : n.remove(); if (full() && o && m) m.append(o); if (full()) { if (o) ex.append(o); e.remove(); toyIn(ov, true); } }); return; } }
     const a = D.createElement('a'), i = new Image(), s = D.createElement('span'), b = D.createElement('b'), one = $('p.stdg-one', ex); a.className = 'stdg-got fl-toy' + (one ? ' stdg-one' : ''); a.href = '../../index.html#shelf'; a.style.cssText = 'display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none;justify-content:flex-start;padding:4px 12px;min-height:48px;box-sizing:border-box'; i.alt = ''; i.style.cssText = 'width:44px;height:44px;flex:none;object-fit:contain'; i.onerror = () => i.remove(); i.src = '../../shared/toy/' + g + '.webp'; b.textContent = T.toy; s.append(b);
     if (one) { const t = D.createElement('small'); t.append(...one.childNodes); s.append(t); one.replaceWith(a); } else ex.append(a); a.append(i, s);
     requestAnimationFrame(() => { if (card.scrollHeight > card.clientHeight + 1) { const n = $('.fl-snd', ex), m = $('.stdg-more', ov); if (n) m ? m.append(n) : n.remove(); } requestAnimationFrame(() => { if (a.isConnected && card.scrollHeight > card.clientHeight + 1) { if (one) { one.append(...$('small', s).childNodes); a.replaceWith(one); } else a.remove(); } }); });

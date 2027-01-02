@@ -16,7 +16,7 @@
   const moodFace = face;
 
   const SAY = {
-    turtle: { hi: ['왔는가. 천천히 두세.', '앉게. 급할 것 없네.', '등이야 이따 켜도 되네. 한 판 두세.'], ow: ['어이쿠, 잘 봤네.', '거기가 비었군.', '허허, 당했네.'], hah: ['이건 내가 챙기겠네.', '느려도 갈 데는 가네.', '미안하네. 내가 가져가지.'], hot: ['음, 이제 좀 보이는군.', '슬슬 등 켜러 갈 때가 됐네.'], cold: ['이거 곤란하군.', '잠깐, 생각 좀 하세.'],
+    turtle: { hi: ['왔는가. 천천히 두세.', '앉게. 급할 것 없네.', '사다리는 이따 타도 되네. 한 판 두세.'], ow: ['어이쿠, 잘 봤네.', '거기가 비었군.', '허허, 당했네.'], hah: ['이건 내가 챙기겠네.', '느려도 갈 데는 가네.', '미안하네. 내가 가져가지.'], hot: ['음, 이제 좀 보이는군.', '슬슬 끝이 보이는군.'], cold: ['이거 곤란하군.', '잠깐, 생각 좀 하세.'],
       lost: ['졌네. 손이 맵군.', '잘 뒀네. 또 오게.', '허허, 한 수 배웠네.'], won: ['오늘은 내가 이겼네.', '서두르더군. 한 판 더 하겠나.', '괜찮네. 나도 숱하게 졌네.'], draw: ['비겼군. 차나 한잔하세.', '둘 다 잘 뒀네.'], tip: ['다음 판은 혼자 해 보게.', '길은 봤으니 이제 자네가 걸어 보게.'] },
     rabbit: { hi: ['빨리 두자, 빨리!', '배달 가기 전에 딱 한 판!', '난 준비 끝!'], ow: ['앗!', '어, 그걸 못 봤네!', '잠깐, 뭐야?'], hah: ['내 거!', '하나 잡았다!', '봤지?'], hot: ['나 지금 잘되는데?', '거의 다 왔어!'], cold: ['어, 어, 어!', '숨 좀 돌리자!'],
       lost: ['졌다! 한 판 더!', '빠르네. 인정.', '다음엔 안 져!'], won: ['이겼다!', '내가 조금 빨랐지?', '또 두자, 또!'], draw: ['비겼네! 그럼 다시!', '그렇게 뛰었는데 비겼어!'], tip: ['이번 건 연습이야! 다시!', '힌트 없이 붙어!'] },
@@ -24,8 +24,17 @@
       lost: ['졌어. 장부에 달아 둬.', '제법이네. 또 봐.', '이런, 내가 속았네.'], won: ['내기는 내가 이겼지?', '아직 멀었어. 또 와.', '장부에 한 줄 더 적을게.'], draw: ['비겼네. 내기 값은 반씩.', '이번엔 봐준 거야.'], tip: ['귀띔받은 판은 장부에 안 적어.', '혼자 이겨 보든가.'] },
   };
 
+  const LATER = {
+    turtle: [[1, 7, { hi: ['앉게. 둘이 두면 저 등이 켜진다네.', '왔는가. 혼자 두니 영 심심하더군.'], hot: ['이 판 끝나면 등이 또 켜지겠군.'], lost: ['졌네. 그래도 등은 켜졌으니 됐네.'], won: ['내가 이겼네. 1년을 쉬었더니 손이 근질거렸거든.'], draw: ['비겼군. 등은 누가 이겼는지 안 물어보네.'] }], [2, 8, { hi: ['왔는가, 우리 마을 사람.'], lost: ['우리 마을 사람한테 졌으니 괜찮네.'] }]],
+    rabbit: [[1, 7, { hi: ['배달 끝! 한 통도 안 잃어버렸어!'], cold: ['어, 어! 그래도 안 도망가!'], lost: ['졌다! 이번엔 안 숨겨! 나 졌어!'], won: ['이겼다! 이건 바로 말해도 되지?'] }], [2, 8, { hi: ['네 집 앞이라 금방 왔어! 두자!'] }]],
+    fox: [[1, 4, { hi: ['오늘은 끝까지 둘게. 진짜로.'], cold: ['안 엎어. 봐, 두 손 다 무릎에 있잖아.'], lost: ['졌어. 판은 그대로 둘게. 잘 뒀으니까.'], won: ['끝까지 두니까 이기기도 하네.'] }], [2, 5, { hi: ['소매 볼래? 아무것도 없어.'], lost: ['졌어. 소매까지 탈탈 털었는데.'] }]],
+  };
+
+  const read = () => { let j = null; try { j = JSON.parse(localStorage.getItem('stdg:journey')); } catch (e) {   } if (!j) return [0, 0]; const e = j.done && j.cl ? 1 : 0; return [Math.min(8, (j.n | 0) + e), j.s2 > 7 ? 8 : (j.s2 | 0) + (j.d2 >= 0 ? e : 0)]; };
+  let said = '';
+
   const FOE = ['', 'turtle', 'rabbit', 'fox'], MOODS = { hi: 'joy', ow: 'oops', hah: 'joy', hot: 'joy', cold: 'sad', lost: 'oops', won: 'joy', draw: 'think', think: 'think', tip: 'think' };
-  const foe = (n, kind, i) => { const a = FOE[n]; if (!a) return null; const L = SAY[a][kind] || []; return { face: moodFace(a, MOODS[kind]), text: L.length ? L[(i | 0) % L.length] : '' }; };
+  const foe = (n, kind, i) => { const a = FOE[n]; if (!a) return null; const R = read(), L = LATER[a].filter(x => R[x[0] - 1] >= x[1]).reverse().flatMap(x => x[2][kind] || []).concat(SAY[a][kind] || []), K = 'stdg-said'; if (!L.length) return { face: moodFace(a, MOODS[kind]), text: '' }; try { said = sessionStorage.getItem(K) || said; } catch (e) {   } let t = L[(i | 0) % L.length]; if (t === said && L.length > 1) t = L[((i | 0) + 1) % L.length]; said = t; try { sessionStorage.setItem(K, t); } catch (e) {   } return { face: moodFace(a, MOODS[kind]), text: t }; };
 
   function dress(root) {
     if (!root || !root.ownerDocument || !table()) return; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), hit = [];

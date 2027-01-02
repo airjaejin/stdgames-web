@@ -3,11 +3,12 @@
 
 
 
+
 (() => {
   'use strict';
   const D = document, ROOT = D.currentScript.src.split('?')[0].replace(/shared\/[^/]*$/, ''), X = window.STDG, mk = (t, c, h) => { const e = D.createElement(t); if (c) e.className = c; if (h !== undefined) e.textContent = h; return e; };
   const WHO = { turtle: ['거북', '#4d7a35'], rabbit: ['토끼', '#b8453a'], fox: ['여우', '#b5500b'], bear: ['곰', '#7a4f33'], squirrel: ['다람쥐', '#96502a'], duck: ['오리', '#1c7046'], owl: ['부엉이', '#6b4a2e'], cat: ['고양이', '#566070'], star: ['별지기', '#4a4590'], letter: ['편지', '#2f3c78'] };
-  const POSE = ['', 'hi', 'think', 'joy', 'oops', 'calm'], T = { skip: '건너뛰기', name: '마을 이야기', flip: '엽서를 누르면 뒤집힌다', turn: '엽서 뒤집기', put: '엽서를 넣어 둔다', all: '엽서를 모아 본다', to: '길손에게', sky: '하늘을 본다', tip: '부엉이: 맨 앞 글자를 눌러 보시오.', end: '오늘 이야기는 여기까지', fin: '첫째 이야기 끝', go: '마을로 돌아가기', blank: '빈칸', post: '엽서 받으러 가기', bout: '승부 하러 가기', more: '이어서 듣기' };
+  const POSE = ['', 'hi', 'think', 'joy', 'oops', 'calm'], T = { skip: '건너뛰기', name: '마을 이야기', flip: '엽서를 누르면 뒤집힌다', turn: '엽서 뒤집기', put: '엽서를 넣어 둔다', all: '엽서를 모아 본다', to: '길손에게', sky: '하늘을 본다', tip: '부엉이: 맨 앞 글자를 눌러 보시오.', gap: '마지막 한 칸이 비었다.', on: '이어서 본다', help: '의 부탁 들어주러 가기', end: '오늘 이야기는 여기까지', fin: '첫째 이야기 끝', blank: '빈칸', post: '엽서 읽으러 가기', bout: '승부 하러 가기', more: '이어서 듣기', shut: '닫기', book: '이야기책', look: '이야기책에서 읽기', page: '이야기책 {번호}페이지가 채워졌다', read: '읽기', fill: '의 부탁을 들어주면 채워진다.', go: '마을로 돌아가기', day: '오늘 이야기를 열면 채워진다.', open: '이야기 열기', last: '승부까지 마치면 채워진다.', card: '닫는 이야기를 보면 채워진다.', see: '이야기 마저 보기' };
 
   const AT = { gate: 4, post: 6, lamp: 74, market: 86, ferry: 0, books: 6, clock: 66, hill: 50, sc_boat: 38, sc_gears: 52 };
   const cast = n => ROOT + 'shared/cast/' + n + '.webp', face = (w, p) => cast('f_' + w + '_' + POSE[p || 1]), body = (w, p) => w === 'star' ? face(w, p) : cast('b_' + w + '_' + (p || 1)),
@@ -36,14 +37,19 @@
 @media (max-width: 374px) { .tale .eight img { display: none; } .tale .eight button { font-size: 13px; } } @media (max-height: 620px) { .tale .say { min-height: 112px; padding: 22px 18px 24px; } .tale .eight { gap: 2px; } .tale .eight button { padding: 0 8px; line-height: 1.2; } .tale .eight b { width: 24px; height: 24px; } .tale .v { padding-top: 56px; padding-bottom: 12px; } .tale .rd { margin: 0; } .tale .tp:empty { display: none; } .tale .card { padding: 14px 16px 16px; } }
 @media (orientation: landscape) and (max-height: 520px) { .tale .ph { max-width: 900px; } .tale .v { padding: 12px 16px; } .tale .v:has(.who) { padding-left: 34%; } .tale .who + .say { margin-top: auto; } .tale .who { position: absolute; left: 0; bottom: 0; width: 34%; height: 88%; margin: 0; } .tale .who img { height: 88%; max-width: 100%; } .tale .v:has(.pc) { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-content: center; align-items: center; padding-top: 56px; } .tale .v:has(.pc) > * { margin: 0; } .tale .v:has(.eight) { padding-top: 56px; } .tale .eight { grid-template-columns: 1fr 1fr; } .tale .eight + .rd { margin-top: 6px; } }
 .tl-b { position: relative; display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; min-height: 64px; margin: 0; padding: 6px 26px 6px 8px; border: 1px solid var(--line, #ead9bd); border-radius: 12px; background: none; color: inherit; font: inherit; font-size: 15px; line-height: 1.4; text-align: left; } button.tl-b { cursor: pointer; } .tl-b img { flex: none; width: 48px; height: 48px; object-fit: contain; } .tl-b span { flex: 1; min-width: 0; } .tl-b b { display: block; font-size: 13px; } .tl-b i { position: absolute; right: 9px; bottom: 9px; border: 6px solid transparent; border-top: 8px solid currentColor; border-bottom: 0; } .tl-p { display: grid; gap: 6px; margin-top: 6px; } .tl-p .btn { min-height: 44px; }
+.tl-k { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; min-height: 44px; margin: 4px 0 0; padding: 2px 12px 2px 10px; border: 1px dashed var(--line, #ead9bd); border-radius: 12px; background: none; color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; } @media (max-width: 379px) { .tl-k { font-size: 13px; } } .tl-k img { flex: none; width: 34px; height: 34px; object-fit: contain; animation: taleBk .7s .5s ease-out both; } .tl-b b:has(small) { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; } .tl-b b small { overflow: hidden; margin-right: -16px; font-size: 13px; font-weight: 700; color: var(--accent-text, #8a4b00); } .tl-b b small em { font-style: normal; } @media (max-width: 359px) { .tl-b b small em { display: none; } } .tl-k span { flex: 1; min-width: 0; } .tl-k b { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; } @keyframes taleBk { from { transform: translateY(-9px) rotate(-14deg); opacity: 0; } 60% { transform: translateY(2px) rotate(4deg); } } .tale.tbk { background: #2a2444; z-index: 9600; } .tale.tbk .ph { background: none; max-height: none; top: 0; border-radius: 0; } .tale.tbk .skip { top: calc(6px + env(safe-area-inset-top)); background: #ffffff1f; } @media (min-width: 700px) { .tale.tbk .ph { max-width: 620px; } }
 .tl-b img.lit { animation: taleLit .9s ease-out; } @keyframes taleLit { from { filter: brightness(.3) saturate(.2); } 60% { filter: brightness(1.5); } }
-@media (prefers-reduced-motion: reduce) { .tale *, .tl-b * { animation: none !important; transition: none !important; } }`));
+@media (prefers-reduced-motion: reduce) { .tale *, .tl-b *, .tl-k * { animation: none !important; transition: none !important; } }`));
 
 
   let ac = null; const HZ = k => 440 * Math.pow(2, ({ C: 0, D: 2, E: 4, G: 7, A: 9 }[k[0]] - 9 + (k[1] - 4) * 12) / 12), PART = [[.16, 'G4 0 1,C5 1 1,D5 2 1,E5 3 2,D5 5 1,C5 6 1,D5 7 1,C5 8 1,A4 9 3,G4 12 1,A4 13 1,D5 14 1,C5 15 4'], [.13, 'C3 0 3,G3 3 3,A3 6 3,A3 9 3,G3 12 3,C3 15 4'], [.06, 'E4 0 1,G4 1 1,G4 2 1,C5 3 2,G4 5 1,E4 6 1,G4 7 1,E4 8 1,C4 9 3,D4 12 1,E4 13 1,G4 14 1,E4 15 4'], [.05, 'G5 3 2,E5 9 2,G5 15 3'], [.04, 'G3 .5 .5,E4 1.5 .5,G3 2.5 .5,E4 3.5 .5,G3 4.5 .5,E4 5.5 .5,A3 6.5 .5,C4 7.5 .5,A3 8.5 .5,C4 9.5 .5,A3 10.5 .5,C4 11.5 .5,G3 12.5 .5,D4 13.5 .5,G3 14.5 .5'], [.05, 'A4 10 1,C5 11 1,D5 12 3,E5 15 1,G5 16 3'], [.035, 'C4 0 6,E4 0 6,C4 6 6,A3 6 6,D4 12 3,G3 12 3,C4 15 4,G4 15 4'], [.03, 'C6 0 .5,A5 6 .5,C6 12 .5,G5 15 .5,C6 15.5 .5,C6 17 1']];
   const snd = () => { if (!X.settings.get().sound) return null; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { return null; } return ac; };
   const note = (f, t, l, a) => { [[f, 1, 'sine'], [f * 2, .22, 'triangle']].forEach(([z, m, y]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = y; o.frequency.value = z; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a * m, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + l + .5); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + l + .55); }); };
   const tune = n => { if (snd()) PART.slice(0, n).forEach(([a, L]) => L.split(',').forEach(x => { const [k, at, l] = x.split(' '); note(HZ(k), ac.currentTime + .05 + at * .3, l * .3, a); })); };
+
+
+  let ans = null; const got = k => ans && k in ans ? ans[k] : ((X.journey.get() || {}).a || {})[k], keep = (k, i) => { if (ans) { ans[k] = i; return; } const j = X.journey.get(); if (j) { j.a = Object.assign({}, j.a, { [k]: i }); X.journey.put(j); } };
+  const list = l => !l ? [] : Array.isArray(l) && typeof l[0] !== 'string' ? l : [l];
 
 
   let W = null;
@@ -66,8 +72,8 @@
     const who = v.firstChild, im = who.firstChild, say = v.lastChild, nm = say.firstChild, tx = nm.nextSibling; L.forEach(x => { if (x[0] && x[0] !== 'BG' && x[0] !== 'letter') new Image().src = body(x[0], x[2]); });
     const put = ([w, t, p, q, go]) => {
        const n = WHO[w]; nm.hidden = !n; say.className = 'say' + (w === 'letter' ? ' let' : n ? '' : ' tell'); if (n) { nm.textContent = n[0]; say.style.setProperty('--tl-c', n[1]); } if (!n && !q || w === 'letter' || /^sc_(return|boat)$/.test(W.bg)) { who.classList.add('dim'); f0 = ''; } else { who.classList.remove('dim'); const f = body(q || w, p); if (f !== f0 || go) { f0 = f; im.src = f; im.className = ''; void im.offsetWidth; im.className = 'hop'; if (go) go(im); } } tx.textContent = t; };
-    const pick = P => { say.classList.add('ask'); say.disabled = true; const d = mk('div', 'pick'); P.forEach(([a, l]) => { const b = mk('button', 'big w', a); b.type = 'button'; b.onclick = () => { d.remove(); say.disabled = false; L.splice(k + 1, 0, l); next(); say.focus({ preventScroll: true }); }; d.append(b); }); v.append(d); d.firstChild.focus({ preventScroll: true }); };
-    const next = () => { if (!W || me !== W.turn) return; const x = L[++k]; if (!x) return end(); if (x.pick) return pick(x.pick); if (x[0] === 'BG') { bg(x[1], x[2] || ''); return next(); } put(x); };
+    const pick = P => { say.classList.add('ask'); say.disabled = true; const d = mk('div', 'pick'); P.pick.forEach(([a, l], i) => { const b = mk('button', 'big w', a); b.type = 'button'; b.onclick = () => { if (P.as) keep(P.as, i); d.remove(); say.classList.remove('ask'); say.disabled = false; L.splice(k + 1, 0, ...list(l)); next(); say.focus({ preventScroll: true }); }; d.append(b); }); v.append(d); d.firstChild.focus({ preventScroll: true }); };
+    const next = () => { if (!W || me !== W.turn) return; const x = L[++k]; if (!x) return end(); if (x.if) { L.splice(k + 1, 0, ...list(got(x.if[0]) === x.if[1] ? x.then : x.else)); return next(); } if (x.pick) return pick(x); if (x[0] === 'BG') { bg(x[1], x[2] || ''); return next(); } put(x); };
     say.onclick = next; next(); say.focus({ preventScroll: true });
   }
   const lamps = n => { const e = mk('div', 'lamps'); e.setAttribute('role', 'img'); e.setAttribute('aria-label', '여덟 곳 가운데 ' + n + '곳에 불이 켜졌다'); for (let i = 0; i < 8; i++) { const g = new Image(); g.alt = ''; g.src = cast(i < n ? 'p_lamp' : 'p_lampoff'); e.append(g); } return e; };
@@ -79,36 +85,71 @@
     p.onclick = () => { const b = p.classList.toggle('b'); p.setAttribute('aria-pressed', String(b)); live.textContent = b ? S.post.mark + '에서. ' + S.post.line : T.flip + '. 보낸 사람은 적혀 있지 않다.'; }; bg('card_' + S.id, 'soft'); show(p, c); p.focus({ preventScroll: true }); tune(i + 1);
   }
 
-  function letters(end) {
-    const S = window.STDG_STORY, L = S.chapters.map(c => c.post.line), u = mk('ul', 'eight'), o = mk('p', 'rd'), say = mk('p', 'tp'), go = mk('button', 'big', T.sky); let n = 0, tm = 0; o.setAttribute('role', 'img'); o.setAttribute('aria-label', T.blank + ' 여덟'); say.setAttribute('aria-live', 'polite'); go.type = 'button'; go.hidden = true; go.onclick = end;
-    [...S.title].forEach(c => o.append(mk('i', c === ' ' ? 'sp' : ''))); const H = [...o.children].filter(e => !e.className);
-    const wait = () => { clearTimeout(tm); tm = setTimeout(() => { if (!u.isConnected || n > 7) return; u.classList.add('tip'); say.textContent = T.tip; }, n ? 12000 : 8000); };
-    L.forEach((t, i) => { const li = mk('li'), b = mk('button'), im = new Image(), s = mk('span'); im.alt = ''; im.src = cast('card_' + S.chapters[i].id); s.append(mk('b', '', t[0]), t.slice(1)); b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.append(im, s); li.append(b); u.append(li);
-      b.onclick = () => { if (b.classList.contains('on')) return; b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); H[i].textContent = t[0]; H[i].className = 'on'; if (snd()) note(HZ(['C4', 'D4', 'E4', 'G4', 'A4', 'C5', 'D5', 'E5'][n]), ac.currentTime, .5, .16); n++; u.classList.remove('tip'); o.setAttribute('aria-label', H.map(h => h.textContent || T.blank).join(' ')); if (n < 8) return wait(); clearTimeout(tm); say.textContent = ''; setTimeout(() => { if (!u.isConnected) return; o.classList.add('done'); o.setAttribute('aria-label', S.title); go.hidden = false; go.focus({ preventScroll: true }); go.scrollIntoView({ block: 'nearest' }); tune(8); }, calm ? 0 : 500); }; });
+  function front(of, go, end) {
+    const S = window.STDG_STORY.after, N = ['', '하나', '둘', '셋', '넷', '다섯'], p = mk('div', 'pc'), n = mk('span', 'in'), f = mk('span', 'f'), im = new Image(); im.src = cast('card_gate'); im.alt = window.STDG_JOURNEY ? window.STDG_JOURNEY.chapters[0].card[1] : ''; f.append(im); n.append(f); p.append(n);
+    show(p, card(WHO.turtle[0], S.card[0], [S.card[1].replace('{모두}', N[of + 1]).replace('{남은}', N[of])], go, end)); tune(1);
+  }
+
+  const play = (L, end) => { const k = L.findIndex(x => x[0] === 'READ'); if (k < 0) return scene(L, end); scene(L.slice(0, k), () => letters(L[k][1], () => play(L.slice(k + 1), end))); };
+
+  function letters(to, end) {
+    const S = window.STDG_STORY, from = to > 7 ? 7 : 0, L = S.chapters.slice(0, to).map(c => c.post.line), u = mk('ul', 'eight'), o = mk('p', 'rd'), say = mk('p', 'tp'), go = mk('button', 'big', to > 7 ? T.sky : T.on); let n = from, tm = 0; o.setAttribute('role', 'img'); say.setAttribute('aria-live', 'polite'); go.type = 'button'; go.hidden = true; go.onclick = end;
+    [...S.title].forEach(c => o.append(mk('i', c === ' ' ? 'sp' : ''))); const H = [...o.children].filter(e => !e.className); L.slice(0, from).forEach((t, i) => { H[i].textContent = t[0]; H[i].className = 'on'; }); o.setAttribute('aria-label', H.map(h => h.textContent || T.blank).join(' '));
+    const wait = () => { clearTimeout(tm); tm = setTimeout(() => { if (!u.isConnected || n >= to) return; u.classList.add('tip'); say.textContent = T.tip; }, n ? 12000 : 8000); };
+    L.forEach((t, i) => { if (i < from) return; const li = mk('li'), b = mk('button'), im = new Image(), s = mk('span'); im.alt = ''; im.src = cast('card_' + S.chapters[i].id); s.append(mk('b', '', t[0]), t.slice(1)); b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.append(im, s); li.append(b); u.append(li);
+      b.onclick = () => { if (b.classList.contains('on')) return; b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); H[i].textContent = t[0]; H[i].className = 'on'; if (snd()) note(HZ(['C4', 'D4', 'E4', 'G4', 'A4', 'C5', 'D5', 'E5'][n]), ac.currentTime, .5, .16); n++; u.classList.remove('tip'); o.setAttribute('aria-label', H.map(h => h.textContent || T.blank).join(' ')); if (n < to) return wait(); clearTimeout(tm); say.textContent = to > 7 ? '' : T.gap; setTimeout(() => { if (!u.isConnected) return; if (to > 7) { o.classList.add('done'); o.setAttribute('aria-label', S.title); } go.hidden = false; go.focus({ preventScroll: true }); go.scrollIntoView({ block: 'nearest' }); tune(to); }, calm ? 0 : 500); }; });
     show(u, o, say, go); u.querySelector('button').focus({ preventScroll: true }); wait();
   }
-  const opening = c => [...c.open, ...(c.pick ? [{ pick: c.pick }] : []), ...c.ask];
-  function closing(i, end) {
-    const c = window.STDG_STORY.chapters[i], J = window.STDG_JOURNEY.chapters[i], night = () => { const k = card((i + 1) + '장 ' + J.title, i > 6 ? T.fin : T.end, [J.next], T.go, end); show(lamps(i + 1), k); };
-    bg('card_' + c.id, 'soft'); scene(c.close, () => postcard(i, () => { if (!c.last) return scene(c.tail, night); const k = c.last.findIndex(x => x[0] === 'READ'); scene(c.last.slice(0, k), () => letters(() => scene(c.last.slice(k + 1), night))); }));
+
+
+  const nowAt = j => !j ? 0 : j.n < 8 ? j.n : 8 + (two(j) ? j.d2 : j.s2 | 0), live = j => !!j && (j.n < 8 || two(j)), shut = j => !!(j.done && j.cl), seen = () => { try { return +localStorage.getItem('stdg-book') || 0; } catch (e) { return 0; } };
+  const pages = j => { const c = nowAt(j), d = live(j) ? j.asks.filter(a => a.d).length : 0, n = 1 + (c ? 6 * c - 1 : 0) + (live(j) ? +!!(j.op || j.done || d) + (j.done ? c ? 3 : 2 : Math.min(d, c ? 3 : 2)) + (shut(j) ? 2 : 0) : 0); return [n, c > 8 || c > 7 && live(j) ? 96 : 48, Math.max(0, n - seen())]; };
+  const of = (j, k, ks) => j.asks.find(a => a.s === k) || j.asks.filter(a => !ks.includes(a.s))[ks.filter(s => !j.asks.some(a => a.s === s)).indexOf(k)];
+  const have = (j, i, k, ks) => { const c = nowAt(j); if (i !== c || !live(j)) return i < c; if (k === 'open') return !!(j.op || j.done || j.asks.some(a => a.d)); if (k === 'end' || k === 'night') return shut(j); const a = of(j, k, ks); return !!(j.done || a && a.d); };
+
+  const ask = (j, i, k, ks) => { if (i !== nowAt(j) || !live(j)) return { text: '' }; if (k === 'open') return { text: T.day, go: 'ask=' + ((j.asks.find(a => !a.d) || {}).s), label: T.open }; if (k === 'end') return j.done ? { text: T.card, go: 'card', label: T.see } : { text: T.last, go: j.asks.some(a => !a.d) ? '' : 'bout', label: T.bout }; if (k === 'night') return { text: j.done ? T.card : T.last }; const a = of(j, k, ks); return a ? { face: Object.keys(WHO).find(w => WHO[w][0] === a.w), text: a.w + T.fill, go: 'ask=' + a.s, label: a.g } : { text: '' }; };
+  const jump = h => { if (location.href.split(/[?#]/)[0].replace(/index\.html$/, '') === ROOT) { location.hash = h; location.reload(); } else location.href = ROOT + 'index.html#' + h; };
+  function book(at, end) {
+    return js('STDG_BOOK', 'book.js').then(() => { const w = win(), j = X.journey.get(), P = pages(j), B = window.STDG_BOOK.book, ks = i => B[i + 1].pages.map(p => p.k).filter(k => !/^(open|end|night)$/.test(k)); let to = ''; w.el.classList.add('tbk'); w.el.setAttribute('aria-label', T.book); w.v.remove(); w.b.remove(); w.el.querySelector('.skip').textContent = T.shut;
+      w.end = () => { if (to) jump(to); else if (end) end(); }; let nick = ''; try { nick = localStorage.getItem('stdg:nick') || ''; } catch (e) {   }
+      window.STDG_BOOK.open(w.el.querySelector('.ph'), { root: ROOT, nick, a: j && j.a || {}, have: (i, k) => have(j, i, k, ks(i)), ask: (i, k) => ask(j, i, k, ks(i)), cur: nowAt(j), done: P[0] === 96, count: P, go: h => { to = h; w.off(false); }, seen: () => { try { localStorage.setItem('stdg-book', P[0]); } catch (e) {   } } }, at); return w; });
   }
+
+  let toBook = null; const shelf = (c, i) => { if (ans) return c; const b = mk('button', 'big w', T.look); b.type = 'button'; b.onclick = () => { toBook = { i }; W.off(false); }; c.append(b); return c; }, after = end => s => { const at = toBook; toBook = null; end(s); if (at) book(at).catch(() => {}); };
+  const opening = c => [...c.open, ...(c.pick ? [{ pick: c.pick, as: c.as }] : []), ...c.ask];
+  function closing(i, end, late) {
+    const c = window.STDG_STORY.chapters[i], J = window.STDG_JOURNEY.chapters[i], night = () => { const k = card((i + 1) + '장 ' + J.title, i > 6 ? T.fin : T.end, [J.next], T.go, end); show(lamps(i + 1), shelf(k, i)); };
+    bg('card_' + c.id, 'soft'); scene([...(late ? window.STDG_STORY.after.scene : []), ...c.close], () => postcard(i, () => play(c.last || c.tail, night)));
+  }
+
+  const hint = (c, j, s) => { const H = c.hint; if (H[s]) return H[s]; const no = Object.keys(H).filter(k => !j.asks.some(a => a.s === k)), i = j.asks.filter(a => !H[a.s]).findIndex(a => a.s === s); return H[no[i]] || []; };
+  const K2 = L => L.flatMap(x => x.if ? K2(list(got(x.if[0]) === x.if[1] ? x.then : x.else)) : [x]);
+
+  const todo = () => { const a = ((X.journey.get() || {}).asks || []).find(q => !q.d); return a ? [a.w + T.help, '../../index.html#ask=' + a.s] : [T.bout, '../../index.html#bout']; };
+
+  const look = b => { const [t, u] = todo(); let on = false; run(w => { w.end = () => { keep('look', 1); if (on) { location.href = u; return; } b.textContent = t; b.onclick = () => { location.href = u; }; }; bg('card_gate', 'soft'); scene(window.STDG_STORY.after.scene, () => front(X.journey.get().asks.length, t, () => { on = true; W.off(false); })); }).catch(() => { location.href = u; }); };
   const run = f => ready.then(() => { const w = win(); f(w); return w; });
-  const K = { scene, card, show, bg, note, HZ, snd, tune, now: () => ac.currentTime }, run2 = (f, end) => more().then(() => run(w => { w.end = end; f(w); }));
+  const K = { scene, card, show, book: shelf, bg, note, HZ, snd, tune, now: () => ac.currentTime }, run2 = (f, end) => more().then(() => run(w => { w.end = end; f(w); }));
   const API = window.STDG_TALE = {
-    ready, more, on: false, two: i => run2(w => window.STDG_TWO.read(K, i, w), () => {}),
-    open: (j, end) => two(j) ? run2(w => window.STDG_TWO.open(K, j, w), end) : run(w => { const c = window.STDG_STORY.chapters[j.n]; w.end = end; bg('card_' + c.id, 'off'); scene(opening(c), () => W.off(false)); }),
-    close: (j, end) => two(j) ? run2(w => window.STDG_TWO.close(K, j, w), end) : run(w => { w.end = end; closing(j.n, () => W.off(false)); }),
-    read: (i, end) => run(w => { const S = window.STDG_STORY, c = S.chapters[i]; w.end = end; bg('card_' + c.id, 'off'); scene([...(i ? opening(c) : [...S.before.slice(2), ...S.after.say, { pick: S.after.pick }, ...S.after.end]), ...c.hint.flat(), ...c.duel], () => closing(i, () => W.off(false))); }),
+    ready, more, book, pages, on: false, two: i => run2(w => { ans = {}; window.STDG_TWO.read(K, i, w); }, () => { ans = null; }),
+    open: (j, end) => two(j) ? run2(w => window.STDG_TWO.open(K, j, w), end) : run(w => { const c = window.STDG_STORY.chapters[j.n]; w.end = end; bg('card_' + c.id, 'off'); play(opening(c), () => W.off(false)); }),
+    close: (j, end) => two(j) ? run2(w => window.STDG_TWO.close(K, j, w), after(end)) : run(w => { w.end = after(end); closing(j.n, () => W.off(false), !j.n && !got('look')); }),
+    read: (i, end) => run(w => { const S = window.STDG_STORY, J = window.STDG_JOURNEY.chapters[i], c = S.chapters[i], H = J.play.flatMap(s => c.hint[s] || []); ans = {}; w.end = s => { ans = null; end(s); }; bg('card_' + c.id, 'off'); play([...(i ? opening(c) : [...S.before, ['', S.after.lamp], ...S.after.scene.slice(1), ...c.step]), ...H, ...c.duel], () => closing(i, () => W.off(false))); }),
 
     res(r, j) {
-      const x = r.jr, S = window.STDG_STORY, DY = window.STDG_DAILY; if (!x || !S || !j || !(j.v > 1) || !(x.k === 'ask' || x.k === 'done')) return null; const c = S.chapters[j.n], w = Object.keys(WHO).find(k => WHO[k][0] === x.w); let L = [], main = null, lit = false;
-      if (two(j) && window.STDG_TWO) [L, main] = window.STDG_TWO.res(x, j);
+      const x = r.jr, S = window.STDG_STORY, DY = window.STDG_DAILY; if (!x || !S || !j || !(j.v > 1) || !(x.k === 'ask' || x.k === 'done')) return null; const c = S.chapters[j.n], w = Object.keys(WHO).find(k => WHO[k][0] === x.w); let L = [], main = null, lit = false, soft = false;
+      if (two(j) && window.STDG_TWO) { [L, main] = window.STDG_TWO.res(x, j, { hint, K2 }); if (!main) { main = todo(); soft = true; } }
       else if (x.k === 'done') { if (!c) return null; if (x.how === 'grit') L.push(c.miss); L.push(['', '「' + x.t + '」의 등이 모두 켜졌다' + (x.key ? ' · 🔑 열쇠 하나' : '')]); if (x.how !== 'grit') L.reverse(); main = [T.post, '../../index.html#card']; }
-      else { if (c && !j.n && x.n === 1) { L = [...S.after.say, { pick: S.after.pick }, ...S.after.end]; lit = true; } else { L = (c && c.hint[x.n - 1] || []).slice(); if (!L.length && w && DY.side[w]) { const P = DY.side[w][r.win === false ? 1 : 0]; L = [[w, P[(j.day + x.n).split('').reduce((a, q) => a + q.charCodeAt(0), 0) % P.length], r.win === false ? 5 : 3]]; } } if (x.fin) { if (c) L = L.concat(c.duel); main = [T.bout, '../../index.html#bout']; } }
-      if (!L.length) return null; const el = mk('div', 'stdg-jr tl'), cnt = x.k === 'ask' ? '부탁 ' + x.n + '/' + x.of : '', b = mk('button', 'tl-b'), im = new Image(), t = mk('span'), i = mk('i'); b.type = 'button'; im.alt = ''; i.setAttribute('aria-hidden', 'true'); t.setAttribute('aria-live', 'polite'); b.append(im, t, i); el.append(b); let k = -1;
-      const next = () => { const q = L[++k]; if (!q) { k--; return; } if (q.pick) { b.disabled = true; i.hidden = true; const d = mk('div', 'tl-p'); q.pick.forEach(([a, l]) => { const z = mk('button', 'btn', a); z.type = 'button'; z.onclick = () => { d.remove(); b.disabled = false; L.splice(k + 1, 0, l); next(); b.focus({ preventScroll: true }); }; d.append(z); }); el.append(d); return; }
-        const n = WHO[q[0]]; t.replaceChildren(...(n || cnt ? [mk('b', '', [n && n[0], cnt].filter(Boolean).join(' · '))] : []), q[1]); im.src = q[3] || n ? q[3] || face(q[0], q[2]) : cast(c || x.k === 'done' ? 'p_lamp' : 'p_star'); im.className = q[4] || (lit && !k ? 'lit' : ''); const more = k < L.length - 1; i.style.display = more ? '' : 'none'; b.setAttribute('aria-label', (n ? n[0] + ': ' : '') + q[1] + (more ? ' ' + T.more : '')); };
-      b.onclick = next; next(); return { el, main };
+      else { if (c && !j.n && !got('look')) { L = [['', S.after.lamp]]; lit = true; } else { L = c ? [...(c.step && c.step[x.n - 2] ? [c.step[x.n - 2]] : []), ...hint(c, j, x.s)] : []; if (!L.length && w && DY.side[w]) { const P = DY.side[w][r.win === false ? 1 : 0]; L = [[w, P[(j.day + x.n).split('').reduce((a, q) => a + q.charCodeAt(0), 0) % P.length], r.win === false ? 5 : 3]]; } } if (x.fin && !lit) { if (c) L = L.concat(K2(c.duel)); main = [T.bout, '../../index.html#bout']; } else if (lit) main = [S.after.go, look]; else { main = todo(); soft = true; } }
+      if (!L.length) return null; const el = mk('div', 'stdg-jr tl'), cnt = x.k === 'ask' ? '부탁 ' + x.n + '/' + x.of : '', b = mk('button', 'tl-b'), im = new Image(), t = mk('span'), i = mk('i'); b.type = 'button'; im.alt = ''; i.setAttribute('aria-hidden', 'true'); t.setAttribute('aria-live', 'polite'); b.append(im, t, i); el.append(b); let k = -1, row = null, page = 0;
+
+      const tag = () => { const h = page && !row && t.querySelector('b'); if (!h) return; const s = mk('small'); s.append(mk('em', '', '이야기책 '), page + '페이지'); h.append(s); }, slim = n => requestAnimationFrame(() => { const C = row && el.closest('.card'); if (!C) return; if (n) return slim(n - 1); const full = () => C.scrollHeight > C.clientHeight + 1; if (!full()) return; const a = C.querySelector('.fl-toy:not(.stdg-one)'), M = el.closest('.overlay').querySelector('.stdg-more'); if (a) { a.remove(); if (!full()) return; } if (M) M.append(row); else row.remove(); row = null; tag(); });
+      const next = () => { const q = L[++k]; if (!q) { k--; return; } if (q.pick) { b.disabled = true; i.hidden = true; const d = mk('div', 'tl-p'); q.pick.forEach(([a, l]) => { const z = mk('button', 'btn', a); z.type = 'button'; z.onclick = () => { d.remove(); b.disabled = false; L.splice(k + 1, 0, ...list(l)); next(); b.focus({ preventScroll: true }); }; d.append(z); }); el.append(d); return; }
+        const n = WHO[q[0]]; t.replaceChildren(...(n || cnt ? [mk('b', '', [n && n[0], cnt].filter(Boolean).join(' · '))] : []), q[1]); im.src = q[3] || n ? q[3] || face(q[0], q[2]) : cast(c || x.k === 'done' ? 'p_lamp' : 'p_star'); im.className = q[4] || (lit && !k ? 'lit' : ''); const more = k < L.length - 1; i.style.display = more ? '' : 'none'; b.setAttribute('aria-label', (n ? n[0] + ': ' : '') + q[1] + (more ? ' ' + T.more : '')); tag(); if (k) slim(0); };
+      b.onclick = next; next();
+
+      if (x.k === 'ask' && !lit && live(j)) { const q = two(j) ? window.STDG_TWO && window.STDG_TWO.ch(j) : c, H = q ? Object.keys(q.hint) : [], ks = j.n ? H : H.slice(0, 2), k = ks.find(a => of(j, a, ks) && of(j, a, ks).s === x.s); if (k) { const z = mk('button', 'tl-k'), g = new Image(), n = nowAt(j), no = (n ? 6 * n : 1) + 2 + ks.indexOf(k); z.type = 'button'; g.alt = ''; g.src = ROOT + 'shared/toy/ui-book.webp'; z.append(g, mk('span', '', T.page.replace('{번호}', no)), mk('b', '', T.read)); z.onclick = () => book({ i: n, k }).catch(() => {}); el.append(z); row = z; page = no; slim(3); } }
+      return { el, main, soft };
     },
     seat(a) { ready.then(() => { const w = Object.keys(WHO).find(k => WHO[k][0] === a.w), L = w && window.STDG_DAILY.seat[w]; if (!L) return; setTimeout(() => { if (!D.querySelector('.overlay.show')) X.note(a.i, a.w, L[Math.floor(Math.random() * L.length)], false, 3000); }, 4700); }).catch(() => {}); },
   };
